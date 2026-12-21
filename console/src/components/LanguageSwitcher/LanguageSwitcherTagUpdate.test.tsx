@@ -4,7 +4,6 @@ import { screen, waitFor, act } from "@testing-library/react";
 import { renderWithProviders } from "@/test/common_setup";
 import { createElement } from "react";
 
-// ---------------------------------------------------------------------------
 // A#85241570 — tags persist after switching the language
 // When the language is switched, ALL translated labels/tags must update to
 // the new language. Stale labels from the previous language must not remain.
@@ -12,7 +11,6 @@ import { createElement } from "react";
 // This test verifies the i18n reactivity contract: components using
 // useTranslation() must re-render with updated text when i18n.changeLanguage
 // is called.
-// ---------------------------------------------------------------------------
 
 // Bilingual translation resources for testing
 const resources = {

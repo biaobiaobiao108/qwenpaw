@@ -60,9 +60,7 @@ from qwenpaw.sandbox import (
     SandboxMode,
 )
 
-# ---------------------------------------------------------------------------
 # _shell_basename
-# ---------------------------------------------------------------------------
 
 
 class TestShellBasename:
@@ -86,9 +84,7 @@ class TestShellBasename:
         assert _shell_basename("/bin/BASH") == "bash"
 
 
-# ---------------------------------------------------------------------------
 # _is_powershell / _is_cmd
-# ---------------------------------------------------------------------------
 
 
 class TestIsPowershell:
@@ -119,9 +115,7 @@ class TestIsCmd:
         assert _is_cmd("/bin/bash") is False
 
 
-# ---------------------------------------------------------------------------
 # _collapse_embedded_newlines
-# ---------------------------------------------------------------------------
 
 
 class TestCollapseEmbeddedNewlines:
@@ -214,9 +208,7 @@ class TestCollapseEmbeddedNewlines:
         assert _collapse_embedded_newlines(command, "/bin/bash") == command
 
 
-# ---------------------------------------------------------------------------
 # _sanitize_win_cmd
-# ---------------------------------------------------------------------------
 
 
 class TestSanitizeWinCmd:
@@ -236,9 +228,7 @@ class TestSanitizeWinCmd:
         assert _sanitize_win_cmd(cmd) == cmd
 
 
-# ---------------------------------------------------------------------------
 # _ensure_user_bins_on_path
-# ---------------------------------------------------------------------------
 
 
 class TestEnsureUserBinsOnPath:
@@ -351,9 +341,7 @@ class TestEnsureUserBinsOnPath:
         assert entries == [str(nvm_dir), "/usr/bin"]
 
 
-# ---------------------------------------------------------------------------
 # _read_temp_file
-# ---------------------------------------------------------------------------
 
 
 class TestReadTempFile:
@@ -621,9 +609,7 @@ def test_windows_background_handles_are_eventually_deleted(
     assert not list(tmp_path.glob("qwenpaw_*"))
 
 
-# ---------------------------------------------------------------------------
 # _extract_powershell_command
-# ---------------------------------------------------------------------------
 
 
 class TestExtractPowershellCommand:
@@ -668,9 +654,7 @@ class TestExtractPowershellCommand:
         assert inner == "echo hi"
 
 
-# ---------------------------------------------------------------------------
 # smart_decode
-# ---------------------------------------------------------------------------
 
 
 class TestSmartDecode:
@@ -696,9 +680,7 @@ class TestSmartDecode:
         assert isinstance(result, str)
 
 
-# ---------------------------------------------------------------------------
 # _is_dangerous_self_kill
-# ---------------------------------------------------------------------------
 
 
 class TestIsDangerousSelfKill:
@@ -773,9 +755,7 @@ class TestIsDangerousSelfKill:
         assert _is_dangerous_self_kill("Stop-Process -Name python")
 
 
-# ---------------------------------------------------------------------------
 # _execute_posix_host
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -1305,9 +1285,7 @@ async def test_execute_posix_host_timeout_preserves_partial_output(tmp_path):
     assert "TimeoutError" in stderr
 
 
-# ---------------------------------------------------------------------------
 # execute_shell_command (mocked)
-# ---------------------------------------------------------------------------
 
 
 class TestExecuteShellCommand:

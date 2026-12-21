@@ -5,7 +5,7 @@ import { useAppMessage } from "../../../hooks/useAppMessage";
 import { useAgentStore } from "../../../stores/agentStore";
 import type { LocalWhisperStatus } from "../../../api/modules/agent";
 
-// ─── Types ──────────────────────────────────────────────────────────────────
+// Types
 
 export interface TranscriptionProvider {
   id: string;
@@ -15,7 +15,7 @@ export interface TranscriptionProvider {
 
 export type { LocalWhisperStatus } from "../../../api/modules/agent";
 
-// ─── Hook ───────────────────────────────────────────────────────────────────
+// Hook
 
 export function useVoiceTranscription() {
   const { t } = useTranslation();

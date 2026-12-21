@@ -51,9 +51,7 @@ def isolated_channel_catalog(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "meta_path", [SDKImportGuard(), *sys.meta_path])
 
 
-# ---------------------------------------------------------------------------
 # _mask
-# ---------------------------------------------------------------------------
 
 
 class TestMask:
@@ -68,9 +66,7 @@ class TestMask:
         assert cc._mask("abcdefgh") == "abcd****"
 
 
-# ---------------------------------------------------------------------------
 # _channel_enabled
-# ---------------------------------------------------------------------------
 
 
 class TestChannelEnabled:
@@ -90,9 +86,7 @@ class TestChannelEnabled:
         assert cc._channel_enabled(object()) is False
 
 
-# ---------------------------------------------------------------------------
 # _channel_config_fields
-# ---------------------------------------------------------------------------
 
 
 class TestChannelConfigFields:
@@ -119,9 +113,7 @@ class TestChannelConfigFields:
         assert fields == {"x": 5}
 
 
-# ---------------------------------------------------------------------------
 # _get_channel_config
-# ---------------------------------------------------------------------------
 
 
 class TestGetChannelConfig:
@@ -141,9 +133,7 @@ class TestGetChannelConfig:
         assert cc._get_channel_config(config, "ghost") is None
 
 
-# ---------------------------------------------------------------------------
 # _get_channel_names / get_channel_configurators
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.usefixtures("isolated_channel_catalog")

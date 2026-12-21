@@ -77,8 +77,7 @@ def _mask(value: str) -> str:
     return value[:4] + "****"
 
 
-# ── per-channel interactive configurators ──────────────────────────
-
+# per-channel interactive configurators
 
 
 def configure_discord(current_config: DiscordConfig) -> DiscordConfig:
@@ -150,7 +149,6 @@ def configure_discord(current_config: DiscordConfig) -> DiscordConfig:
     current_config.streaming_enabled = streaming_enabled
 
     return current_config
-
 
 
 def configure_feishu(current_config: FeishuConfig) -> FeishuConfig:
@@ -400,7 +398,6 @@ def configure_telegram(current_config: TelegramConfig) -> TelegramConfig:
     return current_config
 
 
-
 def configure_console(current_config: ConsoleConfig) -> ConsoleConfig:
     """Configure Console channel interactively."""
     click.echo("\n=== Configure Console Channel ===")
@@ -426,7 +423,7 @@ def configure_console(current_config: ConsoleConfig) -> ConsoleConfig:
     return current_config
 
 
-# ── reusable channel configuration flow (used by init_cmd too) ─────
+# reusable channel configuration flow (used by init_cmd too)
 
 # Full registry — filtered at runtime by get_channel_configurators().
 _ALL_CHANNEL_CONFIGURATORS = {
@@ -617,7 +614,7 @@ def configure_channels_interactive(config: Config) -> None:
         click.echo("\n⚠ Warning: No channels enabled!")
 
 
-# ── CLI commands ───────────────────────────────────────────────────
+# CLI commands
 
 
 class _ChannelsGroup(click.Group):

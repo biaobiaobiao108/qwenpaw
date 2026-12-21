@@ -7,11 +7,9 @@ import {
   serializeDraft,
 } from "./chatInputDraft";
 
-// ---------------------------------------------------------------------------
 // getDraftStorageKey — regression for A#82689956
 // (drafts leaked across agents because all agents shared one storage key;
 // the key must be namespaced per agent so drafts stay isolated)
-// ---------------------------------------------------------------------------
 describe("getDraftStorageKey (A#82689956)", () => {
   it("namespaces the key with the agent id", () => {
     const key = getDraftStorageKey("agent-a");
@@ -46,12 +44,10 @@ describe("getDraftStorageKey (A#82689956)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Per-session drafts — regression for #8351
 // (one agent shares many conversations; the storage key must include the
 // session so an unsent draft does not appear in the agent's other sessions.
 // A legacy per-agent entry must not be read back for every session.)
-// ---------------------------------------------------------------------------
 describe("per-session chat input drafts (#8351)", () => {
   const memory = () => {
     const items = new Map<string, string>();
@@ -264,11 +260,9 @@ describe("per-session chat input drafts (#8351)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // serializeDraft / parseDraft — regression for #4774
 // (navigating away and back must restore the draft exactly; empty drafts
 // must be removed, malformed stored data must never throw)
-// ---------------------------------------------------------------------------
 describe("draft serialize/parse round-trip (#4774)", () => {
   it("round-trips value and cursor selection", () => {
     const draft = { value: "hello draft", selectionStart: 2, selectionEnd: 5 };
@@ -298,12 +292,10 @@ describe("draft serialize/parse round-trip (#4774)", () => {
     ).toBeNull();
   });
 
-  // -------------------------------------------------------------------------
   // Draft cleared after send — regression for A#82576583
   // After a message is sent, the draft must be cleared so it doesn't resurface
   // on the next visit. serializeDraft returns null for an empty draft,
   // signaling callers to removeItem from storage.
-  // -------------------------------------------------------------------------
   it("serializeDraft returns null after send clears the draft (A#82576583)", () => {
     // Simulate: user had a draft, then sent the message (value becomes "")
     const afterSend = { value: "", selectionStart: 0, selectionEnd: 0 };

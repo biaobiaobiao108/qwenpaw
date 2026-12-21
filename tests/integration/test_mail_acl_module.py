@@ -14,9 +14,7 @@ from pathlib import Path
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # address validation
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -57,9 +55,7 @@ def test_validate_acl_address_rejects_garbage() -> None:
             validate_acl_address(bad)
 
 
-# ------------------------------------------------------------------ #
 # dataclass serialization
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -151,9 +147,7 @@ def test_agent_mail_acl_empty_defaults() -> None:
     assert data["approved_replay"] == []
 
 
-# ------------------------------------------------------------------ #
 # sender decision chain
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -182,9 +176,7 @@ def test_extract_domain_pure() -> None:
     assert MailAccessControlStore._extract_domain("no-at") == ""
 
 
-# ------------------------------------------------------------------ #
 # store registry
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

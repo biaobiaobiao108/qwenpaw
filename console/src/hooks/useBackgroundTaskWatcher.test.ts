@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 const mocks = vi.hoisted(() => ({
   getOutput: vi.fn(),

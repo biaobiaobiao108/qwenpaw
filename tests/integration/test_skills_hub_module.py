@@ -16,9 +16,7 @@ import time
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # conflict payload
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -37,9 +35,7 @@ def test_build_hub_conflict_payload() -> None:
     assert "already exists" in payload["message"]
 
 
-# ------------------------------------------------------------------ #
 # env-driven HTTP configuration
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -159,9 +155,7 @@ def test_github_cache_ttl_env(monkeypatch) -> None:
     assert hub._github_cache_ttl() > 0
 
 
-# ------------------------------------------------------------------ #
 # URL builders
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -204,9 +198,7 @@ def test_join_url_normalizes_slashes() -> None:
     assert hub._join_url("https://x.com//", "//api") == "https://x.com/api"
 
 
-# ------------------------------------------------------------------ #
 # cancellation hooks
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -253,9 +245,7 @@ def test_with_cancel_checker_broken_checker_ignored() -> None:
         hub._ensure_not_cancelled()  # must not raise
 
 
-# ------------------------------------------------------------------ #
 # GitHub response cache
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

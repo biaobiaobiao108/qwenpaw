@@ -4,7 +4,7 @@
 from typing import Any, Dict, Optional
 
 
-# ==================== Base Exceptions ====================
+# Base Exceptions
 
 
 class AppBaseException(Exception):
@@ -247,7 +247,7 @@ class AgentException(AppBaseException):
     (task cancellation, etc.)."""
 
 
-# ==================== QwenPaw Business Exceptions ====================
+# QwenPaw Business Exceptions
 
 
 class ProviderError(AgentRuntimeErrorException):
@@ -413,7 +413,7 @@ class SkillScanError(SkillsError):
         super().__init__(message=msg)
 
 
-# ==================== Command Execution Exceptions ====================
+# Command Execution Exceptions
 
 
 class CommandExecutionError(AgentRuntimeErrorException):
@@ -464,7 +464,7 @@ class ProcessLaunchError(AgentRuntimeErrorException):
         )
 
 
-# ==================== Sandbox / Security Exceptions ====================
+# Sandbox / Security Exceptions
 
 
 class SandboxViolationError(AppBaseException):
@@ -474,7 +474,7 @@ class SandboxViolationError(AppBaseException):
         super().__init__(message=message, error_code="SANDBOX_VIOLATION")
 
 
-# ==================== Channel Exceptions ====================
+# Channel Exceptions
 
 
 class QQApiError(ChannelError):
@@ -491,7 +491,7 @@ class QQApiError(ChannelError):
         )
 
 
-# ==================== ACP Exceptions ====================
+# ACP Exceptions
 
 
 class ACPError(ExternalServiceException):
@@ -522,7 +522,7 @@ class ACPSessionError(ACPError):
     """ACP session error (not found, expired, invalid state)."""
 
 
-# ==================== Backup Exceptions ====================
+# Backup Exceptions
 
 
 class BackupConflictError(AppBaseException):
@@ -554,7 +554,7 @@ class BackupValidationError(AppBaseException):
         )
 
 
-# ==================== Misc Runtime Exceptions ====================
+# Misc Runtime Exceptions
 
 
 class PrdValidationError(AppBaseException):
@@ -602,7 +602,7 @@ class LspError(AgentRuntimeErrorException):
         super().__init__("LSP_ERROR", message)
 
 
-# ==================== LLM API Exception Converter ====================
+# LLM API Exception Converter
 
 _ERROR_SUMMARY_MAX_LEN = 200
 

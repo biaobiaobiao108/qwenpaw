@@ -221,9 +221,7 @@ def _formatter(wire_media_count: int = 1) -> SimpleNamespace:
     )
 
 
-# ---------------------------------------------------------------------------
 # _is_media_block
-# ---------------------------------------------------------------------------
 
 
 class TestIsMediaBlock:
@@ -273,9 +271,7 @@ class TestIsMediaBlock:
         )
 
 
-# ---------------------------------------------------------------------------
 # _strip_media_blocks_from_memory
-# ---------------------------------------------------------------------------
 
 
 class TestStripMediaBlocksFromMemory:
@@ -506,9 +502,7 @@ class TestStripMediaBlocksFromMemory:
         assert removed == 2
 
 
-# ---------------------------------------------------------------------------
 # request-only retry for media payload rejections
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -1555,9 +1549,7 @@ def test_account_video_cache_skips_models_with_fallbacks():
     assert agent._video_account_scope_fingerprint("test:video") is None
 
 
-# ---------------------------------------------------------------------------
 # Review follow-ups: retry and omission reporting
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -1730,9 +1722,7 @@ async def test_the_omission_notice_rides_an_event_consumers_receive():
     )
 
 
-# ---------------------------------------------------------------------------
 # Review follow-ups, round 2
-# ---------------------------------------------------------------------------
 
 
 def test_an_image_url_does_not_spend_the_resize_retry() -> None:
@@ -2245,9 +2235,7 @@ async def test_the_inner_recovery_does_not_resize_an_animation(
     assert seen["side"] == 8192, "the resize step must not run"
 
 
-# ---------------------------------------------------------------------------
 # Resize-target lifetime (review: qbc2016, 2026-11-20)
-# ---------------------------------------------------------------------------
 
 
 def _tightening_agent() -> tuple[QwenPawAgent, SimpleNamespace]:
@@ -2374,9 +2362,7 @@ def test_an_accepted_rendition_is_reused_in_the_same_turn():
     assert formatter.max_image_side == 1000
 
 
-# ---------------------------------------------------------------------------
 # Boundary coverage for the resize/report path
-# ---------------------------------------------------------------------------
 
 
 def _gif_bytes(size: int) -> bytes:

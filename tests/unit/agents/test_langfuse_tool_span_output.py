@@ -34,10 +34,8 @@ from agentscope.tool import ToolChunk, ToolResponse
 from qwenpaw.agents.middlewares import LangfuseToolSpanMiddleware
 from qwenpaw.observability import langfuse as lf
 
-# ---------------------------------------------------------------------------
 # Shared fakes (copied from test_langfuse_integration.py so this file
 # stays independent of the SDK-gated module)
-# ---------------------------------------------------------------------------
 
 
 class FakeObservation:
@@ -104,9 +102,7 @@ class FakeClient:
         self.observation_factory = BrokenUpdateObservation
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture(autouse=True)
@@ -133,9 +129,7 @@ def client(monkeypatch) -> FakeClient:
     return c
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _tool_call() -> SimpleNamespace:
@@ -194,9 +188,7 @@ def _recorded_texts(obs: FakeObservation) -> list[str]:
     ]
 
 
-# ---------------------------------------------------------------------------
 # Tests
-# ---------------------------------------------------------------------------
 
 
 class TestLangfuseToolSpanMiddleware:

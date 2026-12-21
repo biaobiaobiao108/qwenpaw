@@ -64,7 +64,7 @@ class PromptManager:
     def __init__(self) -> None:
         self._contributors: list[PromptContributor] = []
 
-    # ---------------------------------------------------------------- register
+    # register
     def register(self, contributor: PromptContributor) -> None:
         if not isinstance(contributor, PromptContributor):
             raise TypeError(
@@ -109,7 +109,7 @@ class PromptManager:
     def __len__(self) -> int:
         return len(self._contributors)
 
-    # ------------------------------------------------------------------ build
+    # build
     async def build(self, ctx: "HookContext") -> str:
         """Run every contributor in priority order, join non-empty pieces.
 

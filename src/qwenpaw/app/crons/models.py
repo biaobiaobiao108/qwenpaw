@@ -14,13 +14,11 @@ from pydantic import (
 
 from ..channels.schema import DEFAULT_CHANNEL
 
-# ---------------------------------------------------------------------------
 # APScheduler v3 uses ISO 8601 weekday numbering (0=Mon … 6=Sun) for
 # CronTrigger(day_of_week=...), while standard crontab uses 0=Sun … 6=Sat.
 # from_crontab() does NOT convert either.  Three-letter English abbreviations
 # (mon, tue, …, sun) are unambiguous in both systems, so we normalise the
 # 5th cron field to abbreviations at validation time.
-# ---------------------------------------------------------------------------
 
 _CRONTAB_NUM_TO_NAME: dict[str, str] = {
     "0": "sun",

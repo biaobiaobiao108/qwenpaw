@@ -147,9 +147,7 @@ def isolated_channel_persistence(tmp_path, monkeypatch, fake_agent_workspace):
     return directory / "agent.json"
 
 
-# ---------------------------------------------------------------------------
 # /config/channels/types — editable workspace catalog
-# ---------------------------------------------------------------------------
 
 
 def test_list_channel_types_returns_list(client, patch_get_agent):
@@ -162,9 +160,7 @@ def test_list_channel_types_returns_list(client, patch_get_agent):
     assert "console" in body
 
 
-# ---------------------------------------------------------------------------
 # /config/channels — list + put
-# ---------------------------------------------------------------------------
 
 
 def test_list_channels_returns_dict_with_isBuiltin_flag(
@@ -298,9 +294,7 @@ def test_put_channels_returns_409_for_stale_agent_config(
     }
 
 
-# ---------------------------------------------------------------------------
 # /config/channels/{name} — per-channel shape must not be coerced
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("channel_name", sorted(ChannelConfig.model_fields))
@@ -355,9 +349,7 @@ def test_put_onebot_channel_rejects_invalid_value(
         )
 
 
-# ---------------------------------------------------------------------------
 # /config/channels/{name}/conflict-check
-# ---------------------------------------------------------------------------
 
 
 def _running_telegram_workspace(
@@ -486,9 +478,7 @@ def test_channel_conflict_check_skips_unsupported_channel(
     assert response.json() == {"conflict": False, "agents": []}
 
 
-# ---------------------------------------------------------------------------
 # /config/heartbeat — get + put
-# ---------------------------------------------------------------------------
 
 
 def test_get_heartbeat_returns_timeout_seconds(
@@ -680,9 +670,7 @@ async def test_run_heartbeat_once_uses_configured_timeout(
     assert seen_timeouts == [240]
 
 
-# ---------------------------------------------------------------------------
 # /config/security/tool-guard
-# ---------------------------------------------------------------------------
 
 
 def test_get_tool_guard_returns_current_config(client):
@@ -728,9 +716,7 @@ def test_put_tool_guard_saves_and_reloads_engine(client):
     engine_mock.reload_rules.assert_called_once()
 
 
-# ---------------------------------------------------------------------------
 # /config/theme
-# ---------------------------------------------------------------------------
 
 
 def test_get_theme_returns_sparse_defaults(client):
@@ -826,9 +812,7 @@ def test_delete_theme_clears_persisted_config(client):
     assert fake_cfg.theme is None
 
 
-# ---------------------------------------------------------------------------
 # /config/security/sandbox — GET
-# ---------------------------------------------------------------------------
 
 
 def test_get_sandbox_returns_enabled_effective_reason(client):
@@ -879,9 +863,7 @@ def test_get_sandbox_preview_with_enabled_param(client):
     mock_status.assert_called_once_with(False)
 
 
-# ---------------------------------------------------------------------------
 # /config/security/sandbox — PUT (idempotent + admin guard)
-# ---------------------------------------------------------------------------
 
 
 def test_put_sandbox_idempotent_same_value_no_save(client):

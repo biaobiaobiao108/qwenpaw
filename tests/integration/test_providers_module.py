@@ -14,9 +14,7 @@ class _Block(dict):
     """Minimal dict-like block for the compat helpers."""
 
 
-# ------------------------------------------------------------------ #
 # block helpers
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -42,9 +40,7 @@ def test_bset_roundtrip() -> None:
     assert _battr(block, "k") == "v"
 
 
-# ------------------------------------------------------------------ #
 # schema sanitization
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -86,9 +82,7 @@ def test_walk_schema_list() -> None:
     assert isinstance(result["items"], list)
 
 
-# ------------------------------------------------------------------ #
 # tool call sanitization
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

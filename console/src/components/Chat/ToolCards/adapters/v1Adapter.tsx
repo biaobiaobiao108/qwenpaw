@@ -22,9 +22,7 @@ import { useToolCallTurnEnded } from "../shared/ToolCallTurnContext";
 import type { BuiltinCardComponent } from "../cards";
 import GenericToolCard from "../cards/GenericToolCard";
 
-// ---------------------------------------------------------------------------
 // Helpers
-// ---------------------------------------------------------------------------
 
 const STREAM_INPUT_PREVIEW_CHARS = 4 * 1024;
 const ERROR_STATUSES = new Set(["failed", "rejected", "canceled"]);
@@ -73,9 +71,7 @@ function deriveToolStatus(
   return unfinished;
 }
 
-// ---------------------------------------------------------------------------
 // V1 props parsing
-// ---------------------------------------------------------------------------
 
 /**
  * Parse the props that @agentscope-ai/chat passes to custom tool renderers.
@@ -178,9 +174,7 @@ function parseV1Props(
   };
 }
 
-// ---------------------------------------------------------------------------
 // Adapter factory
-// ---------------------------------------------------------------------------
 
 /**
  * Wrap a ChatV2 BuiltinCardComponent so it can be used as a ChatV1

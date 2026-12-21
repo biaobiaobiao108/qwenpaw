@@ -51,9 +51,7 @@ def _unmanaged_rule() -> PolicyRule:
     )
 
 
-# ---------------------------------------------------------------------------
 # driver_policy_from_mcp_access_update
-# ---------------------------------------------------------------------------
 
 
 class TestDriverPolicyFromMcpAccessUpdate:
@@ -227,9 +225,7 @@ class TestDriverPolicyFromMcpAccessUpdate:
         assert len(result.rules) == 1
 
 
-# ---------------------------------------------------------------------------
 # _legacy_subject_access_rule
-# ---------------------------------------------------------------------------
 
 
 class TestLegacySubjectAccessRule:
@@ -313,9 +309,7 @@ class TestLegacySubjectAccessRule:
         assert _legacy_subject_access_rule(rule) is None
 
 
-# ---------------------------------------------------------------------------
 # _is_mcp_tool_default_rule
-# ---------------------------------------------------------------------------
 
 
 class TestIsMcpToolDefaultRule:

@@ -29,9 +29,7 @@ class ProviderContractTest(BaseContractTest):
     def create_instance(self) -> Any:
         """Provide a configured provider instance."""
 
-    # =========================================================================
     # Contract: Required Abstract Methods
-    # =========================================================================
 
     def test_has_check_connection_method(self, instance):
         """Contract: All providers must implement check_connection()."""
@@ -54,9 +52,7 @@ class ProviderContractTest(BaseContractTest):
         ), "Missing check_model_connection()"
         assert callable(getattr(instance, "check_model_connection"))
 
-    # =========================================================================
     # Contract: Common Attributes
-    # =========================================================================
 
     def test_has_provider_id(self, instance):
         """Contract: Providers must have id attribute."""
@@ -85,12 +81,4 @@ class ProviderContractTest(BaseContractTest):
         assert hasattr(instance, "chat_model"), "Missing chat_model attribute"
 
 
-# =============================================================================
-# Example Implementations (TODO: Add real ones)
-# =============================================================================
 
-# Example usage:
-# class TestOpenAIProviderContract(ProviderContractTest):
-#     def create_instance(self):
-#         from qwenpaw.providers.openai_provider import OpenAIProvider
-#         return OpenAIProvider(...)

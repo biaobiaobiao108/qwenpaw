@@ -241,9 +241,7 @@ class ToolRegistry:
         )
 
 
-# ---------------------------------------------------------------------------
 # Shared registration helpers
-# ---------------------------------------------------------------------------
 
 
 def snake_to_pascal(name: str) -> str:
@@ -528,9 +526,7 @@ def assert_no_governance_gaps() -> list[str]:
     return _collect_governance_gaps(DEFAULT_REGISTRY)
 
 
-# ---------------------------------------------------------------------------
 # Default registry (lazy singleton)
-# ---------------------------------------------------------------------------
 
 
 def _create_default_registry() -> ToolRegistry:

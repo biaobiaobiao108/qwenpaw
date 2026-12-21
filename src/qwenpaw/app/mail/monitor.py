@@ -1165,7 +1165,7 @@ class MailMonitorService:
             Path(workspace.workspace_dir),
         )
 
-    # -- lifecycle -----------------------------------------------------
+    # lifecycle
 
     async def start(self) -> None:
         """Start the background monitoring task (no-op when disabled)."""
@@ -1285,7 +1285,7 @@ class MailMonitorService:
             if replay_task is not None and replay_task.done():
                 self._approved_replay_task = None
 
-    # -- state persistence ---------------------------------------------
+    # state persistence
 
     def _load_state(self) -> None:
         try:
@@ -1418,7 +1418,7 @@ class MailMonitorService:
         self._delivery_failures[uid] = previous
         raise OSError(f"could not acknowledge retried mail uid {uid}")
 
-    # -- worker thread ---------------------------------------------------
+    # worker thread
 
     def _sleep(self, seconds: float) -> None:
         deadline = time.monotonic() + seconds
@@ -1554,7 +1554,7 @@ class MailMonitorService:
         self._close(conn)
         logger.info("mail monitor stopped for agent %s", self.agent_id)
 
-    # -- IMAP plumbing ---------------------------------------------------
+    # IMAP plumbing
 
     def _connect(self) -> imaplib.IMAP4_SSL:
         """LOGIN (+ RFC 2971 ID for NetEase) then SELECT INBOX."""
@@ -2039,7 +2039,7 @@ class MailMonitorService:
             },
         )
 
-    # -- per-message pipeline ---------------------------------------------
+    # per-message pipeline
 
     def _process_new_email(
         self,
@@ -2067,7 +2067,7 @@ class MailMonitorService:
         # failed fetch yields "" (subject-only matching, no error).
         body_preview = self._fetch_body_preview(conn, uid)
 
-        # -- ACL gate (before rules engine) --
+        # ACL gate (before rules engine)
         if self.push.access_control_enabled:
             sender_email, transport_backed = resolve_acl_sender(
                 sender,
@@ -2315,7 +2315,7 @@ class MailMonitorService:
             provider_name=self.provider or self.domain,
         )
 
-    # -- event loop bridging ------------------------------------------------
+    # event loop bridging
 
     def _submit(self, coro: Any, timeout: float) -> tuple[bool, Any]:
         """Run *coro* on the main loop with explicit cancellation tracking."""

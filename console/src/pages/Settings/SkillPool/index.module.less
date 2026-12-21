@@ -8,7 +8,7 @@
 
 @import (reference) "../../../styles/scaledTypography.less";
 
-/* ─── Page Layout ─────────────────────────────────────────────────────────── */
+/* Page Layout */
 .skillsPage {
   .scaled-control-typography();
   padding: 0;
@@ -19,13 +19,13 @@
   overflow: hidden;
 }
 
-/* ─── Header ──────────────────────────────────────────────────────────────── */
+/* Header */
 .pageHeader {
   .page-header-frame();
   flex-shrink: 0;
 }
 
-/* ─── Scrollable Content ─────────────────────────────────────────────────── */
+/* Scrollable Content */
 .content {
   flex: 1;
   overflow-y: auto;
@@ -103,7 +103,7 @@
   color: var(--app-text);
 }
 
-/* ─── Loading State ───────────────────────────────────────────────────────── */
+/* Loading State */
 .loading {
   text-align: center;
   padding: 84px 60px;
@@ -125,8 +125,8 @@
   font-size: var(--app-font-body);
 }
 
-/* ─── Toolbar (search + view toggle) ─────────────────────────────────────── */
-/* ─── List Mode ─────────────────────────────────────────────────────────── */
+/* Toolbar (search + view toggle) */
+/* List Mode */
 .skillsList {
   display: flex;
   flex-direction: column;
@@ -252,7 +252,7 @@
   margin-left: 24px;
 }
 
-/* ─── Skills Grid ─────────────────────────────────────────────────────────── */
+/* Skills Grid */
 .skillsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -260,7 +260,7 @@
   padding: 16px;
 }
 
-/* ─── Status with Select (batch selection) ───────────────────────────────── */
+/* Status with Select (batch selection) */
 .statusWithSelect {
   display: flex;
   align-items: center;
@@ -288,7 +288,7 @@
   margin-right: 4px;
 }
 
-/* ─── Skill Card ──────────────────────────────────────────────────────────── */
+/* Skill Card */
 .skillCard {
   min-height: max(240px, calc(240px * var(--app-font-scale)));
   height: auto;
@@ -547,7 +547,7 @@
   }
 }
 
-/* ─── Tags ────────────────────────────────────────────────────────────────── */
+/* Tags */
 
 // Tags container above description
 .tagsContainer {
@@ -613,7 +613,7 @@
   white-space: nowrap;
 }
 
-/* ─── Tags ────────────────────────────────────────────────────────────────── */
+/* Tags */
 .descriptionText {
   border-radius: 4px;
   background: var(--app-fill-faint);
@@ -631,7 +631,7 @@
   -webkit-box-orient: vertical;
 }
 
-/* ─── Meta Info ───────────────────────────────────────────────────────────── */
+/* Meta Info */
 .metaContainer {
   display: flex;
   flex-direction: column;
@@ -656,7 +656,7 @@
   color: var(--app-text-secondary);
 }
 
-/* ─── Card Footer ─────────────────────────────────────────────────────────── */
+/* Card Footer */
 .cardFooter {
   position: absolute;
   bottom: 0;
@@ -766,7 +766,7 @@
   padding-top: 4px;
 }
 
-/* ─── Dark Mode ───────────────────────────────────────────────────────────── */
+/* Dark Mode */
 /* Dark-only: the meta icons are raster assets, so they are lifted with a
  * filter instead of a colour token. The selected card also carries a solid
  * accent border here, which the light design never had. */
@@ -780,7 +780,7 @@
   }
 }
 
-/* ─── Responsive ──────────────────────────────────────────────────────────── */
+/* Responsive */
 @media (max-width: 768px) {
   .pageHeader {
     flex-direction: column;

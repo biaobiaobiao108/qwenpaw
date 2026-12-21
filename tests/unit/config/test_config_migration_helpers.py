@@ -16,9 +16,7 @@ from unittest.mock import MagicMock
 from qwenpaw.config import config as cfg_mod
 
 
-# ---------------------------------------------------------------------------
 # _migrate_access_control_fields
-# ---------------------------------------------------------------------------
 
 
 class TestMigrateAccessControlFields:
@@ -132,9 +130,7 @@ class TestMigrateAccessControlFields:
         assert channels["dingtalk"]["allow_from"] == "not-a-list"
 
 
-# ---------------------------------------------------------------------------
 # _sanitize_custom_loop_modes
-# ---------------------------------------------------------------------------
 
 
 class TestSanitizeCustomLoopModes:

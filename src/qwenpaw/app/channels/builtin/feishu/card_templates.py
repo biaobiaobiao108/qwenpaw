@@ -21,9 +21,7 @@ from .constants import (
 )
 
 
-# =====================================================================
 # Shared utilities
-# =====================================================================
 
 
 def _truncate(text: str, limit: int) -> str:
@@ -32,9 +30,7 @@ def _truncate(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
-# =====================================================================
 # Tool-guard approval card
-# =====================================================================
 
 # Marker in ``CallBackAction.value`` that identifies tool-guard
 # approve/deny buttons; avoids clashing with other interactive cards.

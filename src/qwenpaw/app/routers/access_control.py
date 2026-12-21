@@ -22,7 +22,7 @@ async def _get_store(request: Request):
     return get_access_control_store(workspace_dir)
 
 
-# ── Request / Response schemas ──────────────────────────────────────────────
+# Request / Response schemas
 
 
 class UserInfoResponse(BaseModel):
@@ -72,7 +72,7 @@ class PendingEntry(BaseModel):
     username: str = ""
 
 
-# ── Endpoints ───────────────────────────────────────────────────────────────
+# Endpoints
 
 
 @router.get(
@@ -117,7 +117,7 @@ async def get_all_acls(request: Request):
     return result
 
 
-# ── Pending routes MUST come before /{channel} to avoid path conflicts ──────
+# Pending routes MUST come before /{channel} to avoid path conflicts
 
 
 @router.get(
@@ -193,7 +193,7 @@ async def update_pending_remark(
     return {"status": "ok"}
 
 
-# ── Whitelist / Blacklist unified batch endpoints ───────────────────────────
+# Whitelist / Blacklist unified batch endpoints
 
 
 @router.post(
@@ -294,7 +294,7 @@ async def update_username(request: Request, body: UpdateUsernameBody):
     return {"status": "ok"}
 
 
-# ── Channel-specific routes (/{channel} is a catch-all path param) ──────────
+# Channel-specific routes (/{channel} is a catch-all path param)
 
 
 @router.get(

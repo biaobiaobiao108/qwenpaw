@@ -44,7 +44,7 @@ def _tool_entry(app_server, tool_name: str) -> dict:
     raise AssertionError(f"tool {tool_name} not in listing")
 
 
-# ============================ A. enable toggle =============================
+# A. enable toggle
 
 
 @pytest.mark.integration
@@ -104,7 +104,7 @@ def test_toggle_unknown_tool_returns_404(app_server):
     assert "not found" in resp.text.lower(), resp.text
 
 
-# ========================= B. async-execution flag =========================
+# B. async-execution flag
 
 
 @pytest.mark.integration
@@ -173,7 +173,7 @@ def test_async_execution_requires_body_field(app_server):
     assert resp.status_code == 422, resp.text
 
 
-# ============================== C. tool config =============================
+# C. tool config
 
 
 @pytest.mark.integration

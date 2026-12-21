@@ -32,9 +32,7 @@ from qwenpaw.agents.utils.file_handling import (
     read_text_file_with_encoding_fallback,
 )
 
-# ---------------------------------------------------------------------------
 # read_text_file_with_encoding_fallback
-# ---------------------------------------------------------------------------
 
 
 class TestReadTextFileWithEncodingFallback:
@@ -69,9 +67,7 @@ class TestReadTextFileWithEncodingFallback:
         assert result == "content"
 
 
-# ---------------------------------------------------------------------------
 # _default_download_dir
-# ---------------------------------------------------------------------------
 
 
 class TestDefaultDownloadDir:
@@ -90,9 +86,7 @@ class TestDefaultDownloadDir:
         assert "downloads" in result
 
 
-# ---------------------------------------------------------------------------
 # _resolve_local_path
-# ---------------------------------------------------------------------------
 
 
 class TestResolveLocalPath:
@@ -136,9 +130,7 @@ class TestResolveLocalPath:
         assert result is None
 
 
-# ---------------------------------------------------------------------------
 # _guess_suffix_from_file_content
-# ---------------------------------------------------------------------------
 
 
 class TestGuessSuffixFromFileContent:
@@ -179,9 +171,7 @@ class TestGuessSuffixFromFileContent:
         assert result is None
 
 
-# ---------------------------------------------------------------------------
 # download_file_from_base64
-# ---------------------------------------------------------------------------
 
 
 class TestDownloadFileFromBase64:
@@ -229,9 +219,7 @@ class TestDownloadFileFromBase64:
         assert Path(result).exists()
 
 
-# ---------------------------------------------------------------------------
 # download_file_from_url
-# ---------------------------------------------------------------------------
 
 
 class TestDownloadRemoteToPath:

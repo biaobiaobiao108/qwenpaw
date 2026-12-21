@@ -50,9 +50,7 @@ from helpers import (
 _HTTP_TIMEOUT = default_http_timeout(15.0)
 
 
-# ================================================================== #
 # helpers
-# ================================================================== #
 
 
 def _poll_coding_mode(app_server, expected_enabled, *, timeout=6.0):
@@ -106,9 +104,7 @@ def _runtime_state(app_server, agent_id, session_id):
         connection.close()
 
 
-# ================================================================== #
 # A class — coding mode (4 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -219,9 +215,7 @@ def test_coding_mode_unknown_agent_returns_404(app_server) -> None:
     assert resp.status_code == 404, app_server.logs_tail()
 
 
-# ================================================================== #
 # B class — fork (3 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -356,9 +350,7 @@ def test_fork_agent_unknown_returns_404(app_server) -> None:
     assert resp.status_code == 404, app_server.logs_tail()
 
 
-# ================================================================== #
 # C class — agent status (2 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration

@@ -61,9 +61,7 @@ import {
 } from "./editorCopyFormatting";
 import styles from "./TabbedEditor.module.less";
 
-// ---------------------------------------------------------------------------
 // Types
-// ---------------------------------------------------------------------------
 
 export type { EditorTab };
 
@@ -93,9 +91,7 @@ interface TabbedEditorProps {
   } | null;
 }
 
-// ---------------------------------------------------------------------------
 // Helpers
-// ---------------------------------------------------------------------------
 
 function appendToChat(text: string): void {
   const senderEl = document.querySelector('[class*="sender"]');
@@ -108,9 +104,7 @@ function appendToChat(text: string): void {
   textarea.focus();
 }
 
-// ---------------------------------------------------------------------------
 // Hunk-level Keep / Undo helpers
-// ---------------------------------------------------------------------------
 
 interface Hunk {
   originalStartLineNumber: number;
@@ -178,9 +172,7 @@ function applyUndoHunk(original: string, modified: string, hunk: Hunk): string {
   ].join("\n");
 }
 
-// ---------------------------------------------------------------------------
 // Component
-// ---------------------------------------------------------------------------
 
 export default function TabbedEditor({
   tabs,
@@ -424,7 +416,7 @@ export default function TabbedEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onLoadFile, scopeKey]);
 
-  // ---- Monaco setup -------------------------------------------------------
+  // Monaco setup
 
   const handleBeforeMount = useCallback((monaco: Monaco) => {
     monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
@@ -639,7 +631,7 @@ export default function TabbedEditor({
     [refreshHunkWidgets, revealNavigation, scopeKey, updateDiffModified],
   );
 
-  // ---- Save ---------------------------------------------------------------
+  // Save
 
   const handleSave = useCallback(async () => {
     if (
@@ -687,7 +679,7 @@ export default function TabbedEditor({
     [handleSave],
   );
 
-  // ---- Copy to Chat -------------------------------------------------------
+  // Copy to Chat
 
   const handleCopyToChat = useCallback(() => {
     const editor = editorRef.current;
@@ -714,7 +706,7 @@ export default function TabbedEditor({
   void hasSelection;
   void handleCopyToChat;
 
-  // ---- Diff actions -------------------------------------------------------
+  // Diff actions
 
   /**
    * Keep: dismiss the diff and accept the new (modified) content.
@@ -869,7 +861,7 @@ export default function TabbedEditor({
     [],
   );
 
-  // ---- File-watch: show inline diff instead of silent reload ---------------
+  // File-watch: show inline diff instead of silent reload
 
   useWorkspaceWatch(
     (events) => {
@@ -967,7 +959,7 @@ export default function TabbedEditor({
     };
   }, [openFilesVisible]);
 
-  // ---- Empty state --------------------------------------------------------
+  // Empty state
 
   if (tabs.length === 0) {
     return (
@@ -1042,7 +1034,7 @@ export default function TabbedEditor({
 
   return (
     <div className={styles.wrap} onKeyDown={handleKeyDown}>
-      {/* ── Tab bar ────────────────────────────────────────────────────── */}
+      {/* Tab bar */}
       <div className={styles.tabBar}>
         <div className={styles.tabViewport} ref={tabViewportRef} role="tablist">
           <div className={styles.tabRail}>
@@ -1255,7 +1247,7 @@ export default function TabbedEditor({
         )}
       </div>
 
-      {/* ── Toolbar ────────────────────────────────────────────────────── */}
+      {/* Toolbar */}
       <div className={styles.toolbar}>
         <span className={styles.fileName}>{activeDisplayPath}</span>
 
@@ -1345,22 +1337,6 @@ export default function TabbedEditor({
             )}
             {!activeDiff && !activeInPreview && (
               <>
-                {/* <Tooltip
-                  title={
-                    hasSelection
-                      ? t("files.copySelectionToChat")
-                      : t("files.copyFileToChat")
-                  }
-                >
-                  <button
-                    type="button"
-                    className={styles.iconBtn}
-                    onClick={handleCopyToChat}
-                    disabled={!activeTabPath}
-                  >
-                    <MessageSquarePlus size={13} />
-                  </button>
-                </Tooltip> */}
                 <Tooltip title={t("common.save")}>
                   <button
                     type="button"
@@ -1379,10 +1355,10 @@ export default function TabbedEditor({
         </div>
       </div>
 
-      {/* ── Editor area ────────────────────────────────────────────────── */}
+      {/* Editor area */}
       <div className={styles.editor}>
         {activeTab && activeInPreview ? (
-          /* ── Preview mode (image / markdown / pdf / csv) ─────────────── */
+          /* Preview mode (image / markdown / pdf / csv) */
           isPreviewable(activeDisplayPath) ? (
             <FilePreview
               filePath={activeDisplayPath}
@@ -1421,7 +1397,7 @@ export default function TabbedEditor({
         ) : (
           activeTab &&
           (activeDiff ? (
-            /* ── Inline diff view (VS Code "Copilot Edits" style) ─────── */
+            /* Inline diff view (VS Code "Copilot Edits" style) */
             <div className={styles.diffWrap}>
               <DiffEditor
                 height="100%"
@@ -1477,7 +1453,7 @@ export default function TabbedEditor({
               ))}
             </div>
           ) : (
-            /* ── Normal editor ──────────────────────────────────────────── */
+            /* Normal editor */
             <Editor
               height="100%"
               path={`${scopeKey}/${activeTab.path}`}

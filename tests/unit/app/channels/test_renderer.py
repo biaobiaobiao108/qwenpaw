@@ -41,9 +41,7 @@ from qwenpaw.schemas import (
     VideoContent,
 )
 
-# ---------------------------------------------------------------------------
 # Style helpers
-# ---------------------------------------------------------------------------
 
 
 class TestRenderStyle:
@@ -150,9 +148,7 @@ class TestFormatHelpers:
         assert "```" not in _fmt_code_block("x", s)
 
 
-# ---------------------------------------------------------------------------
 # MessageRenderer.message_to_parts
-# ---------------------------------------------------------------------------
 
 
 def _mk_message(
@@ -407,9 +403,7 @@ class TestMessageToParts:
         assert r.message_to_parts(msg) == []
 
 
-# ---------------------------------------------------------------------------
 # parts_to_text
-# ---------------------------------------------------------------------------
 
 
 class TestPartsToText:
@@ -451,9 +445,7 @@ class TestPartsToText:
         assert "blocked" in out
 
 
-# ---------------------------------------------------------------------------
 # Streaming chunk splitting (historical: multi-segment streaming merged)
-# ---------------------------------------------------------------------------
 
 # We spawn ConsoleChannel with a tmp work dir; streaming logic is on
 # BaseChannel and inherited. Override async hooks to capture segment
@@ -733,9 +725,7 @@ class TestStreamingChunkSplitting:
         assert buffers["message"] == "c"
 
 
-# ---------------------------------------------------------------------------
 # CJK emphasis normalization (channel outbound Markdown)
-# ---------------------------------------------------------------------------
 
 
 class TestCjkEmphasisNormalization:

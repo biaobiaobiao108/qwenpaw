@@ -12,9 +12,7 @@ from helpers import default_http_timeout
 _CONFIG_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # Language
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -82,9 +80,7 @@ def test_config_language_put(app_server) -> None:
     )
 
 
-# ------------------------------------------------------------------ #
 # Offload policy
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -142,9 +138,7 @@ def test_config_offload_policy_put(app_server) -> None:
     assert put_resp.status_code == 200, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # Upload limit
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -171,9 +165,7 @@ def test_config_channel_schemas_get(app_server) -> None:
     assert isinstance(payload, dict)
 
 
-# ------------------------------------------------------------------ #
 # Health check
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

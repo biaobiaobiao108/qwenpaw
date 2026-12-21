@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 router = APIRouter(prefix="/tool-calls", tags=["tool-calls"])
 
 
-# ─── Pydantic models ───
+# Pydantic models
 
 
 class ToolCallInfo(BaseModel):
@@ -53,7 +53,7 @@ class ExtendRequest(BaseModel):
     )
 
 
-# ─── Helpers ───
+# Helpers
 
 
 def _get_coordinator(request: Request) -> Any:
@@ -159,7 +159,7 @@ def _remaining_snapshot(entry: Any) -> dict[str, float | None]:
     }
 
 
-# ─── Endpoints ───
+# Endpoints
 
 
 @router.get("/{session_id}", response_model=ListResponse)

@@ -943,7 +943,7 @@ async def view_audio(audio_path: str) -> ToolChunk:
             Transcribed text or an audio block the model can
             inspect, or an error / guidance message.
     """
-    # --- Validate local path ---
+    # Validate local path
     resolved, err = _validate_media_path(
         audio_path,
         _AUDIO_EXTENSIONS,
@@ -954,7 +954,7 @@ async def view_audio(audio_path: str) -> ToolChunk:
 
     local_path = str(resolved)
 
-    # --- Read audio_mode ---
+    # Read audio_mode
     try:
         from ...config import load_config
 
@@ -962,9 +962,7 @@ async def view_audio(audio_path: str) -> ToolChunk:
     except Exception:
         audio_mode = "auto"
 
-    # ================================================================
     # native mode: send audio directly to the model
-    # ================================================================
     if audio_mode == "native":
         try:
             from ..utils.message_processing import (
@@ -1030,9 +1028,7 @@ async def view_audio(audio_path: str) -> ToolChunk:
             ],
         )
 
-    # ================================================================
     # auto mode (default): transcribe to text
-    # ================================================================
     from ..utils.audio_transcription import transcribe_audio
 
     text = await transcribe_audio(local_path)

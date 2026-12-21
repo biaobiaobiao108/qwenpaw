@@ -20,9 +20,7 @@ describe("codingTabsStore", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // Initial state
-  // ---------------------------------------------------------------------------
 
   it("all three maps start empty", () => {
     const state = useCodingTabsStore.getState();
@@ -31,9 +29,7 @@ describe("codingTabsStore", () => {
     expect(state.diffsByAgent).toEqual({});
   });
 
-  // ---------------------------------------------------------------------------
   // openTab
-  // ---------------------------------------------------------------------------
 
   it("openTab adds a tab for the agent", () => {
     useCodingTabsStore.getState().openTab("a1", TAB_FOO);
@@ -62,9 +58,7 @@ describe("codingTabsStore", () => {
     expect(tab?.displayPath).toBe("/workspace/hello.txt");
   });
 
-  // ---------------------------------------------------------------------------
   // closeTab
-  // ---------------------------------------------------------------------------
 
   it("closeTab removes the tab from the list", () => {
     useCodingTabsStore.getState().openTab("a1", TAB_FOO);
@@ -82,18 +76,14 @@ describe("codingTabsStore", () => {
     expect(diffs).not.toHaveProperty("foo.ts");
   });
 
-  // ---------------------------------------------------------------------------
   // setActiveTab
-  // ---------------------------------------------------------------------------
 
   it("setActiveTab sets activeTabByAgent for the agent", () => {
     useCodingTabsStore.getState().setActiveTab("a1", "foo.ts");
     expect(useCodingTabsStore.getState().activeTabByAgent["a1"]).toBe("foo.ts");
   });
 
-  // ---------------------------------------------------------------------------
   // setTabContent + setTabDirty
-  // ---------------------------------------------------------------------------
 
   it("setTabContent updates the content of an open tab", () => {
     useCodingTabsStore.getState().openTab("a1", TAB_FOO);
@@ -184,9 +174,7 @@ describe("codingTabsStore", () => {
     expect(state.diffsByAgent["a1"]).not.toHaveProperty("foo.ts");
   });
 
-  // ---------------------------------------------------------------------------
   // clearAgent
-  // ---------------------------------------------------------------------------
 
   it("clearAgent resets tabs, activeTab, and diffs for the agent", () => {
     useCodingTabsStore.getState().openTab("a1", TAB_FOO);
@@ -203,9 +191,7 @@ describe("codingTabsStore", () => {
     expect(state.diffsByAgent["a1"]).toEqual({});
   });
 
-  // ---------------------------------------------------------------------------
   // setDiff / removeDiff / updateDiffModified / updateDiffOriginal
-  // ---------------------------------------------------------------------------
 
   it("setDiff stores a diff for the given agent and path", () => {
     useCodingTabsStore
@@ -247,17 +233,13 @@ describe("codingTabsStore", () => {
     expect(diff.modified).toBe("new");
   });
 
-  // ---------------------------------------------------------------------------
   // ORIGINAL_DIFF_SIZE_LIMIT
-  // ---------------------------------------------------------------------------
 
   it("ORIGINAL_DIFF_SIZE_LIMIT equals 256 * 1024 (262144)", () => {
     expect(ORIGINAL_DIFF_SIZE_LIMIT).toBe(262144);
   });
 
-  // ---------------------------------------------------------------------------
   // Selector: useTabsForScope
-  // ---------------------------------------------------------------------------
 
   it("useTabsForScope returns tabs for the requested scope", () => {
     useCodingTabsStore.setState({

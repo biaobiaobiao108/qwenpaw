@@ -70,9 +70,7 @@ def _make_zip(files: dict[str, str]) -> bytes:
 SKILL_MD = "---\nname: demo-skill\n---\n# Demo\nbody"
 
 
-# ---------------------------------------------------------------------------
 # Env-driven config
-# ---------------------------------------------------------------------------
 
 
 class TestEnvConfig:
@@ -154,9 +152,7 @@ class TestEnvConfig:
         assert hub._join_url("https://a.b", "x") == "https://a.b/x"
 
 
-# ---------------------------------------------------------------------------
 # Cancellation hooks
-# ---------------------------------------------------------------------------
 
 
 class TestCancellation:
@@ -185,9 +181,7 @@ class TestCancellation:
             hub._ensure_not_cancelled()  # must not raise
 
 
-# ---------------------------------------------------------------------------
 # GitHub response cache
-# ---------------------------------------------------------------------------
 
 
 class TestGithubCache:
@@ -275,9 +269,7 @@ class TestGithubCache:
         assert len(calls) == 1
 
 
-# ---------------------------------------------------------------------------
 # Shared client / request tracking / close
-# ---------------------------------------------------------------------------
 
 
 class TestClientLifecycle:
@@ -366,9 +358,7 @@ class TestClientLifecycle:
         assert hub._async_client is None
 
 
-# ---------------------------------------------------------------------------
 # HTTP primitives: _maybe_retry / headers / limits / streaming
-# ---------------------------------------------------------------------------
 
 
 class TestMaybeRetry:
@@ -749,9 +739,7 @@ class TestHttpWrappers:
         assert hub.http_json_get is hub._http_json_get
 
 
-# ---------------------------------------------------------------------------
 # Search normalization
-# ---------------------------------------------------------------------------
 
 
 class TestNormSearchItems:
@@ -773,9 +761,7 @@ class TestNormSearchItems:
         assert hub._norm_search_items("str") == []
 
 
-# ---------------------------------------------------------------------------
 # Bundle tree helpers
-# ---------------------------------------------------------------------------
 
 
 class TestSafePathParts:
@@ -988,9 +974,7 @@ class TestNormalizeBundle:
         assert extra == {}
 
 
-# ---------------------------------------------------------------------------
 # Text & name helpers
-# ---------------------------------------------------------------------------
 
 
 class TestNameHelpers:
@@ -1073,9 +1057,7 @@ class TestNameHelpers:
         assert hub._format_http_error_body(err) == str(err)
 
 
-# ---------------------------------------------------------------------------
 # Provider URL parsers
-# ---------------------------------------------------------------------------
 
 
 class TestUrlParsers:
@@ -1266,9 +1248,7 @@ class TestUrlParsers:
         assert hub._resolve_clawhub_slug("https://other.ai/x") == ""
 
 
-# ---------------------------------------------------------------------------
 # GitHub URL helpers & path helpers
-# ---------------------------------------------------------------------------
 
 
 class TestGithubHelpers:
@@ -1297,9 +1277,7 @@ class TestGithubHelpers:
         assert hub._relative_from_root("other/a", "root") == "other/a"
 
 
-# ---------------------------------------------------------------------------
 # GitHub API functions (mocked HTTP)
-# ---------------------------------------------------------------------------
 
 
 class TestGithubApiFunctions:
@@ -1530,9 +1508,7 @@ class TestResolveSkillsmpSpec:
         assert spec == ("owner", "repo", "skill-name")
 
 
-# ---------------------------------------------------------------------------
 # Zip → bundle converters
-# ---------------------------------------------------------------------------
 
 
 class TestLobehubZipToBundle:
@@ -1705,9 +1681,7 @@ class TestAliyunResponseToBundle:
             hub._aliyun_response_to_bundle("sk", {"content": "  "})
 
 
-# ---------------------------------------------------------------------------
 # Provider fetchers (mocked network)
-# ---------------------------------------------------------------------------
 
 
 class TestFetchBundleSkillsSh:
@@ -2159,9 +2133,7 @@ class TestFetchBundleAliyun:
             )
 
 
-# ---------------------------------------------------------------------------
 # ClawHub hydrate / fetch
-# ---------------------------------------------------------------------------
 
 
 class TestHydrateClawhubPayload:
@@ -2403,9 +2375,7 @@ class TestFetchBundleClawhub:
         assert bundle == {"content": "c"}
 
 
-# ---------------------------------------------------------------------------
 # Search API
-# ---------------------------------------------------------------------------
 
 
 class TestSearchHubSkills:
@@ -2485,9 +2455,7 @@ class TestSearchHubSkills:
         )
 
 
-# ---------------------------------------------------------------------------
 # Provider routing
-# ---------------------------------------------------------------------------
 
 
 class TestProviderRouting:
@@ -2545,11 +2513,7 @@ class TestProviderRouting:
         assert src == "http://x/bundle.json"
 
 
-# ---------------------------------------------------------------------------
 # Install pipeline
-# ---------------------------------------------------------------------------
-
-
 
 
 class TestPrepareInstallPayload:

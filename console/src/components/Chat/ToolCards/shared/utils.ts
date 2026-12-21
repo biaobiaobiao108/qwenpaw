@@ -8,9 +8,7 @@ import type { ToolCallContent } from "./types";
 import { mediaFilenameFromUrl } from "../../MediaDownload/utils";
 import { chatApi } from "@/api/modules/chat";
 
-// ---------------------------------------------------------------------------
 // URL helpers
-// ---------------------------------------------------------------------------
 
 /** Convert a backend file/image URL to a displayable URL */
 export function toDisplayUrl(url: string): string {
@@ -21,9 +19,7 @@ export function toDisplayUrl(url: string): string {
   return chatApi.filePreviewUrl(url.startsWith("/") ? url : `/${url}`);
 }
 
-// ---------------------------------------------------------------------------
 // File helpers
-// ---------------------------------------------------------------------------
 
 /** Extract short file name from a path */
 export function shortFileName(filePath: string): string {
@@ -98,9 +94,7 @@ export function getFileLanguage(tc: ToolCallContent): string {
   return langMap[ext] || "";
 }
 
-// ---------------------------------------------------------------------------
 // Media detection
-// ---------------------------------------------------------------------------
 
 const IMG_EXTS = ["png", "jpg", "jpeg", "gif", "bmp", "webp", "svg"];
 const VIDEO_EXTS = ["mp4", "avi", "mov", "wmv", "flv", "mkv", "webm"];
@@ -284,9 +278,7 @@ export function extractUrlFromText(resultStr: string): string | null {
   return null;
 }
 
-// ---------------------------------------------------------------------------
 // Formatting helpers
-// ---------------------------------------------------------------------------
 
 interface MemorySearchResultItem {
   path?: string;

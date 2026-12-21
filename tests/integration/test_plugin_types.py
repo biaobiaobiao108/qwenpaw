@@ -40,9 +40,7 @@ from helpers import (
 )
 
 
-# ------------------------------------------------------------------ #
 # helpers (zip builders specific to each plugin type)
-# ------------------------------------------------------------------ #
 
 
 def _build_zip(plugin_id: str, manifest: dict, files: dict) -> bytes:
@@ -248,9 +246,7 @@ def _frontend_plugin_zip(plugin_id: str) -> bytes:
     )
 
 
-# ------------------------------------------------------------------ #
 # generic upload + delete helpers (copied from test_plugins.py)
-# ------------------------------------------------------------------ #
 
 
 def _upload(app_server, plugin_id: str, zip_bytes: bytes):
@@ -314,9 +310,7 @@ def _loaded_ids(app_server) -> set[str]:
     }
 
 
-# ------------------------------------------------------------------ #
 # A. Provider plugin (3 cases)
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -412,9 +406,7 @@ def test_provider_plugin_uninstall_removes_provider(app_server) -> None:
     ), f"provider not removed: {provider_ids}"
 
 
-# ------------------------------------------------------------------ #
 # A4: provider plugin really used by agent (end-to-end LLM call)
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -581,9 +573,7 @@ def test_provider_plugin_actually_serves_llm_call(app_server) -> None:
         srv.shutdown()
 
 
-# ------------------------------------------------------------------ #
 # B. Hook plugin (3 cases)
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -685,9 +675,7 @@ def test_hook_plugin_uninstall_hook_actually_fires(app_server) -> None:
             marker.unlink()
 
 
-# ------------------------------------------------------------------ #
 # C. Command plugin (2 cases)
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -748,9 +736,7 @@ def test_command_plugin_command_actually_registered(app_server) -> None:
         _delete(app_server, pid)
 
 
-# ------------------------------------------------------------------ #
 # D. HTTP API plugin (3 cases)
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -854,9 +840,7 @@ def test_http_router_plugin_uninstall_removes_route(app_server) -> None:
     ), f"route not removed: {post_resp.status_code} | {post_resp.text}"
 
 
-# ------------------------------------------------------------------ #
 # E. Frontend plugin (2 cases)
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -928,9 +912,7 @@ def test_frontend_plugin_static_file_actually_served(app_server) -> None:
         _delete(app_server, pid)
 
 
-# ------------------------------------------------------------------ #
 # F. Composite + error paths (2 cases)
-# ------------------------------------------------------------------ #
 
 
 def _composite_plugin_zip(plugin_id: str) -> bytes:

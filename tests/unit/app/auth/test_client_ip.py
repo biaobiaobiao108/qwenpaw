@@ -27,9 +27,7 @@ def _clear_warn_state():
     _warned_untrusted_ips.clear()
 
 
-# ---------------------------------------------------------------------------
 # _normalize_ip
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizeIp:
@@ -55,9 +53,7 @@ class TestNormalizeIp:
         assert _normalize_ip("not-an-ip") is None
 
 
-# ---------------------------------------------------------------------------
 # _ip_in_networks
-# ---------------------------------------------------------------------------
 
 
 class TestIpInNetworks:
@@ -89,9 +85,7 @@ class TestIpInNetworks:
         assert _ip_in_networks("10.0.0.1", []) is False
 
 
-# ---------------------------------------------------------------------------
 # _resolve_client_ip
-# ---------------------------------------------------------------------------
 
 
 def _make_request(
@@ -222,9 +216,7 @@ class TestResolveClientIp:
         assert _resolve_client_ip(req) == "127.0.0.1"
 
 
-# ---------------------------------------------------------------------------
 # _should_skip_auth defense-in-depth
-# ---------------------------------------------------------------------------
 
 
 class TestShouldSkipAuthDefenseInDepth:

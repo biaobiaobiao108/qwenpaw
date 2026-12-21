@@ -95,7 +95,7 @@ class ToolRegistry:
     def __init__(self) -> None:
         self._descs: dict[str, ToolDescriptor] = {}
 
-    # ---------------------------------------------------------------- register
+    # register
     def register(self, desc: ToolDescriptor) -> None:
         if not isinstance(desc, ToolDescriptor):
             raise TypeError(
@@ -149,7 +149,7 @@ class ToolRegistry:
     def __len__(self) -> int:
         return len(self._descs)
 
-    # ------------------------------------------------------------------ filter
+    # filter
     def filter(
         self,
         *,
@@ -196,9 +196,7 @@ class ToolRegistry:
         return out
 
 
-# ---------------------------------------------------------------------------
 # Global auto-collection — populated by @tool_descriptor at import time
-# ---------------------------------------------------------------------------
 
 _REGISTERED_TOOL_FUNCS: list[Callable[..., Any]] = []
 _REGISTERED_IDS: set[int] = set()
@@ -224,9 +222,7 @@ def get_builtin_tool_funcs() -> list[Callable[..., Any]]:
     ]
 
 
-# ---------------------------------------------------------------------------
 # Decorator
-# ---------------------------------------------------------------------------
 
 
 def tool_descriptor(

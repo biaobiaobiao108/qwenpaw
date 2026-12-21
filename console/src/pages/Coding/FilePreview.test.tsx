@@ -318,11 +318,9 @@ describe("FilePreview read-only HTML", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // getPreviewType / isPreviewable — regression for #5863
 // (Coding session images were not displayed because image files did not
 // enable preview mode; the file-type decision must be covered by tests)
-// ---------------------------------------------------------------------------
 describe("getPreviewType (#5863)", () => {
   it.each([
     ["photo.png", "image"],
@@ -367,11 +365,9 @@ describe("isPreviewable (#5863)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Image preview rendering — regression for A#82584296 (image preview not working)
 // When a file has an image extension, FilePreview must render an <img>
 // element (after blob loading) rather than falling through to null.
-// ---------------------------------------------------------------------------
 
 // Mock dependencies for image preview tests
 vi.mock("@/stores/agentStore", () => ({

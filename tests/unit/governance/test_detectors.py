@@ -22,9 +22,7 @@ def _clear_compiled_cache():
     _COMPILED_CACHE.clear()
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 class _FakeDetectionRule:
@@ -42,9 +40,7 @@ class _FakeDetectionRule:
         self.remediation = kwargs.get("remediation", "Fix it")
 
 
-# ---------------------------------------------------------------------------
 # detect_sensitive_paths
-# ---------------------------------------------------------------------------
 
 
 class TestDetectSensitivePaths:
@@ -133,9 +129,7 @@ class TestDetectSensitivePaths:
         assert not findings
 
 
-# ---------------------------------------------------------------------------
 # detect_dangerous_patterns
-# ---------------------------------------------------------------------------
 
 
 class TestDetectDangerousPatterns:
@@ -374,9 +368,7 @@ class TestDetectDangerousPatterns:
         assert findings_curl[0].rule_id == rule_id
 
 
-# ---------------------------------------------------------------------------
 # detect_shell_evasion
-# ---------------------------------------------------------------------------
 
 
 class TestDetectShellEvasion:
@@ -430,9 +422,7 @@ class TestDetectShellEvasion:
         assert not findings
 
 
-# ---------------------------------------------------------------------------
 # run_deep_scan (integration)
-# ---------------------------------------------------------------------------
 
 
 class TestRunDeepScan:

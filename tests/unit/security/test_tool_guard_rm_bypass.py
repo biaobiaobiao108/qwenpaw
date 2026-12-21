@@ -64,9 +64,7 @@ def workspace(tmp_path: Path) -> Iterator[Path]:
         yield ws
 
 
-# ---------------------------------------------------------------------------
 # Blocked: root, home, absolute, glob-to-root
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -182,9 +180,7 @@ def test_env_prefix_rm_blocked(workspace: Path) -> None:
     assert has_outside is True
 
 
-# ---------------------------------------------------------------------------
 # Allowed: legitimate in-workspace rm
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -217,9 +213,7 @@ def test_workspace_absolute_path_allowed(workspace: Path) -> None:
     assert has_outside is False
 
 
-# ---------------------------------------------------------------------------
 # Comments / no-target rm
-# ---------------------------------------------------------------------------
 
 
 def test_comment_is_ignored(workspace: Path) -> None:

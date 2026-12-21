@@ -32,7 +32,7 @@ _HTTP_TIMEOUT = default_http_timeout(30.0)
 _ABSENT_APP = "integ-absent-pawapp-7742"
 
 
-# ============================== A. listing =================================
+# A. listing
 
 
 @pytest.mark.integration
@@ -57,7 +57,7 @@ def test_list_pawapps_returns_apps_and_total(app_server):
     assert body.get("total") == len(body["apps"]), body
 
 
-# ========================= B. detail / settings ============================
+# B. detail / settings
 
 
 @pytest.mark.integration
@@ -135,7 +135,7 @@ def test_installed_pawapp_settings_shape(app_server):
     assert isinstance(body.get("settings"), list), body
 
 
-# ========================= C. static asset guards ==========================
+# C. static asset guards
 
 
 @pytest.mark.integration
@@ -199,7 +199,7 @@ def test_static_rejects_traversal_in_app_id(app_server):
     assert "root:" not in resp.text, resp.text[:300]
 
 
-# ============================ D. uninstall =================================
+# D. uninstall
 
 
 @pytest.mark.integration

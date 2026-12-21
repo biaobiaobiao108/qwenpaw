@@ -35,9 +35,7 @@ beforeEach(() => {
 });
 
 describe("useSyncCodingMode", () => {
-  // ---------------------------------------------------------------------------
   // Test 1: calls codingModeApi.get() once on mount with a selected agent
-  // ---------------------------------------------------------------------------
   it("calls codingModeApi.get() once on mount when selectedAgent is set", async () => {
     vi.mocked(codingModeApi.get).mockResolvedValue({
       enabled: false,
@@ -51,9 +49,7 @@ describe("useSyncCodingMode", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // Test 2: on success, sets codingModeByAgent[agent] to enabled value
-  // ---------------------------------------------------------------------------
   it("sets codingModeByAgent[selectedAgent] to enabled value on success", async () => {
     vi.mocked(codingModeApi.get).mockResolvedValue({
       enabled: true,
@@ -69,9 +65,7 @@ describe("useSyncCodingMode", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // Test 3: on success, sets projectDirByAgent[agent] to project_dir value
-  // ---------------------------------------------------------------------------
   it("sets projectDirByAgent[selectedAgent] to project_dir on success", async () => {
     vi.mocked(codingModeApi.get).mockResolvedValue({
       enabled: true,
@@ -87,9 +81,7 @@ describe("useSyncCodingMode", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // Test 4: on API failure, defaults codingMode to false and projectDir to null
-  // ---------------------------------------------------------------------------
   it("defaults codingModeByAgent to false and projectDirByAgent to null on API failure", async () => {
     vi.mocked(codingModeApi.get).mockRejectedValue(new Error("network error"));
     vi.mocked(projectDirectoryApi.get).mockRejectedValue(
@@ -108,9 +100,7 @@ describe("useSyncCodingMode", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // Test 5: when selectedAgent changes, a new fetch fires for the new agent
-  // ---------------------------------------------------------------------------
   it("fires a new fetch when selectedAgent changes", async () => {
     vi.mocked(codingModeApi.get)
       .mockResolvedValueOnce({

@@ -31,9 +31,7 @@ from ..utils.io_utils import write_yaml_atomic
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
 # Core types
-# ---------------------------------------------------------------------------
 
 
 class GovernanceAction(str, Enum):
@@ -193,15 +191,13 @@ class GovernanceRule:
             return fnmatch(tc_spec.target, rule_pattern)
 
 
-# ---------------------------------------------------------------------------
 # builtin_rules
-# ---------------------------------------------------------------------------
 
 # (match, reason) pairs for builtin ASK rules, grouped by concern. Expanded
 # into GovernanceRule objects below. All share action=ASK / grantee="*" /
 # duration="permanent" defaults, so only match+reason need to vary.
 _BUILTIN_ASK_SPECS: List[tuple[str, str]] = [
-    # ── Resource protection (any tool access requires confirmation) ──
+    # Resource protection (any tool access requires confirmation)
     ("*(**/.env*)", "Env file may contain secrets/credentials"),
     ("*(**/.ssh/**)", "SSH credentials directory"),
     ("*(**/*.pem)", "Private key file"),
@@ -214,7 +210,7 @@ _BUILTIN_ASK_SPECS: List[tuple[str, str]] = [
     ("*(**/.netrc)", "Netrc login credentials file"),
     ("*(**/.npmrc)", "npm auth token file"),
     ("*(**/.pypirc)", "PyPI API token file"),
-    # ── LLM provider / AI coding-assistant configs (may hold API keys) ──
+    # LLM provider / AI coding-assistant configs (may hold API keys)
     # Generic-name fallback (api_key*/apikey*) catches future providers
     # whose key file is named accordingly; vendor dirs cover the known
     # ones. Shell rc files and PowerShell profiles are included because
@@ -233,14 +229,14 @@ _BUILTIN_ASK_SPECS: List[tuple[str, str]] = [
     ("*(**/.copilot/**)", "GitHub Copilot config may contain token"),
     ("*(**/.codeium/**)", "Codeium config may contain token"),
     ("*(**/.opencode/**)", "OpenCode config may contain API key"),
-    # ── Shell rc / history (users often `export` API keys here) ──
+    # Shell rc / history (users often `export` API keys here)
     ("*(**/.bashrc)", "Shell rc may export API keys"),
     ("*(**/.zshrc)", "Shell rc may export API keys"),
     ("*(**/.profile)", "Shell rc may export API keys"),
     ("*(**/.bash_profile)", "Shell rc may export API keys"),
     ("*(**/.bash_history)", "Shell history may contain typed secrets"),
     ("*(**/.zsh_history)", "Shell history may contain typed secrets"),
-    # ── Windows (PowerShell profile + history may hold keys) ──
+    # Windows (PowerShell profile + history may hold keys)
     ("*(**/Microsoft.PowerShell_profile.ps1)", "PS profile may setx API keys"),
     ("*(**/ConsoleHost_history.txt)", "PowerShell may contain typed secrets"),
     ("Bash(sudo *)", "Privilege escalation, ASK"),
@@ -268,9 +264,7 @@ DEFAULT_BUILTIN_RULES: List[GovernanceRule] = [
 ]
 
 
-# ---------------------------------------------------------------------------
 # Shell danger keyword patterns (supplement to glob-based deny rules)
-# ---------------------------------------------------------------------------
 
 _SHELL_DANGER_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     # rm with recursive flag targeting root-ish paths (/, /*, /etc, ...)
@@ -321,9 +315,7 @@ def _check_shell_danger_keywords(command: str) -> Optional[str]:
     return None
 
 
-# ---------------------------------------------------------------------------
 # Default sandbox deny_paths — paths forbidden for sandbox processes
-# ---------------------------------------------------------------------------
 
 DEFAULT_ENV_BLACKLIST: List[str] = [
     "OPENAI_API_KEY",
@@ -383,9 +375,7 @@ FILE_READ_TOOLS: frozenset[str] = frozenset(
 FILE_WRITE_TOOLS: frozenset[str] = frozenset({"Write", "Edit", "Append"})
 
 
-# ---------------------------------------------------------------------------
 # Default user_rules (for cold start)
-# ---------------------------------------------------------------------------
 
 # Path-level / environment rules kept here manually (cannot be expressed
 # by ``@tool_descriptor``). Tool-level ``ToolName(**)`` ALLOW/ASK/DENY
@@ -393,7 +383,7 @@ FILE_WRITE_TOOLS: frozenset[str] = frozenset({"Write", "Edit", "Append"})
 # :func:`get_default_user_rules`.
 _PATH_LEVEL_USER_RULES: List[GovernanceRule] = [
     # NOTE: Internal tools need no rule — Phase 0 short-circuits them.
-    # ── File tools (operations within WORKSPACE_DIR, always allowed) ──
+    # File tools (operations within WORKSPACE_DIR, always allowed)
     GovernanceRule(
         match="Read(WORKSPACE_DIR/**)",
         action=GovernanceAction.ALLOW,
@@ -444,7 +434,7 @@ _PATH_LEVEL_USER_RULES: List[GovernanceRule] = [
         action=GovernanceAction.ALLOW,
         reason="File send within workspace",
     ),
-    # ── /tmp ──
+    # /tmp
     GovernanceRule(
         match="*(/tmp/**)",
         action=GovernanceAction.ALLOW,
@@ -619,9 +609,7 @@ DEFAULT_USER_RULES: List[
 ] = _DefaultUserRulesProxy()  # type: ignore[assignment]
 
 
-# ---------------------------------------------------------------------------
 # GovernancePolicy
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -685,9 +673,7 @@ class GovernancePolicy:
         if self._registry is None:
             self._registry = DEFAULT_REGISTRY
 
-    # ------------------------------------------------------------------
     # Read-only view
-    # ------------------------------------------------------------------
 
     @property
     def rules(self) -> List[GovernanceRule]:
@@ -717,7 +703,7 @@ class GovernancePolicy:
 
         Returns: GovernanceDecision (with optional findings attached)
         """
-        # ── Phase 0: ToolRegistry type check ──
+        # Phase 0: ToolRegistry type check
         tool_type = self._registry.get_type(tc_spec.tool_name)
         if tool_type == "unknown":
             return GovernanceDecision(
@@ -734,7 +720,7 @@ class GovernancePolicy:
         # execution_level == OFF → skip Phase 1, go to Phase 2
         skip_deep_scan = self.execution_level.lower() == "off"
 
-        # ── Phase 1: Deep security scan ──
+        # Phase 1: Deep security scan
         findings: list[Any] = []
         if not skip_deep_scan:
             findings = self._deep_security_scan(tc_spec, tool_type)
@@ -781,7 +767,7 @@ class GovernancePolicy:
             if getattr(finding, "severity", "") == "CRITICAL"
         ]
 
-        # ── Phase 1.5: Shell danger keyword detection ──
+        # Phase 1.5: Shell danger keyword detection
         # Regex-based check that catches command variants missed by
         # the fnmatch-based builtin deny rules.
         if tool_type == "shell" and tc_spec.target:
@@ -794,7 +780,7 @@ class GovernancePolicy:
                     source="shell_danger_keywords",
                 )
 
-        # ── Phase 2: builtin_rules + user_rules (first-match-wins) ──
+        # Phase 2: builtin_rules + user_rules (first-match-wins)
         is_strict = self.execution_level == "strict"
 
         for rule in self.builtin_rules:
@@ -879,7 +865,7 @@ class GovernancePolicy:
                     source="user_rules",
                 )
 
-        # ── Phase 3: Fallback + execution_level threshold ──
+        # Phase 3: Fallback + execution_level threshold
         if tool_type == "shell":
             # STRICT mode: shell commands also require approval
             if is_strict:
@@ -1147,9 +1133,7 @@ class GovernancePolicy:
                 return "user_rules"
         return "fallback"
 
-    # ------------------------------------------------------------------
     # Dynamic mutation (only operates on user_rules)
-    # ------------------------------------------------------------------
 
     def add_rule(self, rule: GovernanceRule) -> None:
         """Prepend a rule to user_rules (called after user approval).
@@ -1197,9 +1181,7 @@ class GovernancePolicy:
             self.user_rules.pop(index)
 
 
-# ---------------------------------------------------------------------------
 # Helper functions
-# ---------------------------------------------------------------------------
 
 
 def _parse_match(match_str: str) -> tuple[str, str]:
@@ -1269,9 +1251,7 @@ def _findings_source(findings: list[Any]) -> str:
     return "detection_rules"
 
 
-# ---------------------------------------------------------------------------
 # Load / persist
-# ---------------------------------------------------------------------------
 
 
 def load_governance_policy(
@@ -1324,7 +1304,7 @@ def load_governance_policy(
     version = data.get("version", "1.0")
     audit_level = data.get("audit_level", "all")
 
-    # ── builtin_rules: ALWAYS sourced from code (not from YAML) ──
+    # builtin_rules: ALWAYS sourced from code (not from YAML)
     # Rationale: builtin_rules encode system-level protections (e.g. ASK on
     # ``.env`` / ``.ssh``). Honoring a YAML override here would let a
     # tampered or accidentally truncated policy file silently weaken those
@@ -1339,18 +1319,18 @@ def load_governance_policy(
         )
     builtin_rules = copy.deepcopy(DEFAULT_BUILTIN_RULES)
 
-    # ── user_rules ──
+    # user_rules
     user_rules = _parse_rules(data.get("user_rules", []))
 
-    # ── env_blacklist ──
+    # env_blacklist
     env_blacklist = data.get("env_blacklist", [])
     if not isinstance(env_blacklist, list):
         env_blacklist = []
 
-    # ── Applied default-rule migrations (absent in pre-migration files) ──
+    # Applied default-rule migrations (absent in pre-migration files)
     applied_migrations = _parse_applied_migrations(data)
 
-    # ── Cold start / migration: fill in missing default rules ──
+    # Cold start / migration: fill in missing default rules
     if not user_rules:
         user_rules = copy.deepcopy(get_default_user_rules())
     else:
@@ -1368,7 +1348,7 @@ def load_governance_policy(
     if not env_blacklist:
         env_blacklist = list(DEFAULT_ENV_BLACKLIST)
 
-    # ── v2.0 fields ──
+    # v2.0 fields
     execution_level = data.get("execution_level", "smart")
     if execution_level not in ("off", "auto", "smart", "jev", "strict"):
         logger.warning(
@@ -1393,13 +1373,13 @@ def load_governance_policy(
     # policy.yaml.  User rules override defaults when they share an ID.
     detection_rules = _merge_default_detection_rules(detection_rules)
 
-    # ── Replace WORKSPACE_DIR / CODING_PROJECT_DIR with actual paths ──
+    # Replace WORKSPACE_DIR / CODING_PROJECT_DIR with actual paths
     cpd = coding_project_dir or workspace_dir
     if workspace_dir:
         _resolve_placeholders(builtin_rules, workspace_dir, cpd)
         _resolve_placeholders(user_rules, workspace_dir, cpd)
 
-    # ── Sync system-managed ALLOW rules for extra project dirs ──
+    # Sync system-managed ALLOW rules for extra project dirs
     user_rules = _sync_extra_project_dir_rules(
         user_rules,
         workspace_dir,
@@ -1453,7 +1433,7 @@ def save_governance_policy(
         ],
     )
 
-    # ── Restore actual paths to WORKSPACE_DIR / CODING_PROJECT_DIR ──
+    # Restore actual paths to WORKSPACE_DIR / CODING_PROJECT_DIR
     if workspace_dir:
         cpd = coding_project_dir or workspace_dir
         _unresolve_placeholders(builtin_rules, workspace_dir, cpd)
@@ -1500,9 +1480,7 @@ def save_governance_policy(
     )
 
 
-# ---------------------------------------------------------------------------
 # Internal helpers
-# ---------------------------------------------------------------------------
 
 
 # Default shell evasion checks (migrated from config.json)

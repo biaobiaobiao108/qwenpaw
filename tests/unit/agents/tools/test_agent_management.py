@@ -2408,9 +2408,7 @@ def test_spawn_subagent_schema_accepts_timeout_string_and_omission():
     jsonschema.validate({"task": "do work"}, schema)
 
 
-# ---------------------------------------------------------------------------
 # Background task discovery, batch wait, cancel, and nested submissions
-# ---------------------------------------------------------------------------
 
 
 def _patch_caller(

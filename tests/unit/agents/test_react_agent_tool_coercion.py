@@ -59,9 +59,7 @@ def _bad_input_block() -> ToolCallBlock:
     )
 
 
-# ---------------------------------------------------------------------------
 # Schema indexing in _call_model
-# ---------------------------------------------------------------------------
 
 
 async def test_call_model_indexes_tool_schemas(monkeypatch) -> None:
@@ -153,9 +151,7 @@ async def test_call_model_retry_reindexes_refreshed_tools(
     }
 
 
-# ---------------------------------------------------------------------------
 # The _execute_tool_call funnel
-# ---------------------------------------------------------------------------
 
 
 async def test_execute_tool_call_coerces_before_base(

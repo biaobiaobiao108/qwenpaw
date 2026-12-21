@@ -165,7 +165,7 @@ class AccessControlStore:
         self._last_mtime: float = 0.0
         self._load()
 
-    # ── Persistence ─────────────────────────────────────────────────────
+    # Persistence
 
     def _load(self) -> None:
         if not self._path.exists():
@@ -213,7 +213,7 @@ class AccessControlStore:
             self._data[channel] = ChannelACL()
         return self._data[channel]
 
-    # ── Query ───────────────────────────────────────────────────────────
+    # Query
 
     def check_or_add_pending(
         self,
@@ -267,7 +267,7 @@ class AccessControlStore:
             self._reload_if_stale()
             return {k: v.to_dict() for k, v in self._data.items()}
 
-    # ── Whitelist ───────────────────────────────────────────────────────
+    # Whitelist
 
     def add_to_whitelist(
         self,
@@ -349,7 +349,7 @@ class AccessControlStore:
             self._save()
             return True
 
-    # ── Blacklist ───────────────────────────────────────────────────────
+    # Blacklist
 
     def add_to_blacklist(
         self,
@@ -387,7 +387,7 @@ class AccessControlStore:
             acl.blacklist = new_bl
             self._save()
 
-    # ── Pending ─────────────────────────────────────────────────────────
+    # Pending
 
     def add_pending(
         self,
@@ -519,7 +519,7 @@ class AccessControlStore:
                 return True
             return False
 
-    # ── Migration ───────────────────────────────────────────────────────
+    # Migration
 
     def import_allow_from(
         self,

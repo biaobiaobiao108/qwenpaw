@@ -29,9 +29,7 @@ from qwenpaw.agents.utils.setup_utils import (
 )
 
 
-# ---------------------------------------------------------------------------
 # normalize_agent_language
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizeAgentLanguage:
@@ -48,9 +46,7 @@ class TestNormalizeAgentLanguage:
         assert result == "en"
 
 
-# ---------------------------------------------------------------------------
 # ensure_workspace_md_file
-# ---------------------------------------------------------------------------
 
 
 class TestEnsureWorkspaceMdFile:
@@ -81,9 +77,7 @@ class TestEnsureWorkspaceMdFile:
         assert "badfilename.md" in message
 
 
-# ---------------------------------------------------------------------------
 # _resolve_md_lang_dir
-# ---------------------------------------------------------------------------
 
 
 class TestResolveMdLangDir:
@@ -106,9 +100,7 @@ class TestResolveMdLangDir:
         assert result == en_dir
 
 
-# ---------------------------------------------------------------------------
 # _template_fallback_language_order
-# ---------------------------------------------------------------------------
 
 
 class TestTemplateFallbackLanguageOrder:
@@ -128,9 +120,7 @@ class TestTemplateFallbackLanguageOrder:
         assert len(result) == len(set(result))
 
 
-# ---------------------------------------------------------------------------
 # _copy_template_md_files
-# ---------------------------------------------------------------------------
 
 
 class TestCopyTemplateMdFilesInternal:
@@ -206,9 +196,7 @@ class TestCopyTemplateMdFilesInternal:
         assert "AGENTS.md" in result
 
 
-# ---------------------------------------------------------------------------
 # _remove_bootstrap_from_workspace
-# ---------------------------------------------------------------------------
 
 
 class TestRemoveBootstrapFromWorkspace:
@@ -224,9 +212,7 @@ class TestRemoveBootstrapFromWorkspace:
         _remove_bootstrap_from_workspace(tmp_path)
 
 
-# ---------------------------------------------------------------------------
 # copy_workspace_md_files / copy_builtin_qa_md_files (mocked)
-# ---------------------------------------------------------------------------
 
 
 class TestCopyWorkspaceMdFiles:

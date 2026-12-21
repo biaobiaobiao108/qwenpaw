@@ -38,9 +38,7 @@ interface ProjectSelectModalProps {
   onConfirm: (path: string | null) => void;
 }
 
-// ---------------------------------------------------------------------------
 // Clone progress event
-// ---------------------------------------------------------------------------
 
 interface CloneEvent {
   type: "log" | "done" | "error";
@@ -50,9 +48,7 @@ interface CloneEvent {
   detail?: string;
 }
 
-// ---------------------------------------------------------------------------
 // Tab: Workspace
-// ---------------------------------------------------------------------------
 
 function WorkspaceTab({
   workspaceDir,
@@ -89,9 +85,7 @@ function WorkspaceTab({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Tab: Clone
-// ---------------------------------------------------------------------------
 
 function CloneTab({ onDone }: { onDone: (path: string) => void }) {
   const { t } = useTranslation();
@@ -198,10 +192,8 @@ function CloneTab({ onDone }: { onDone: (path: string) => void }) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Helpers for LocalPathTab: read a dropped directory recursively, skipping
 // common large / generated directories so we don't upload gigabytes.
-// ---------------------------------------------------------------------------
 
 const SKIP_SEGMENTS = new Set([
   "node_modules",
@@ -252,9 +244,7 @@ type FolderSelection = {
   entries: Array<{ path: string; file: File }>;
 };
 
-// ---------------------------------------------------------------------------
 // Tab: Open Local Path
-// ---------------------------------------------------------------------------
 
 function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
   const { t } = useTranslation();
@@ -426,9 +416,7 @@ function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Tab: New Project
-// ---------------------------------------------------------------------------
 
 function NewProjectTab({ onDone }: { onDone: (path: string) => void }) {
   const { t } = useTranslation();
@@ -477,9 +465,7 @@ function NewProjectTab({ onDone }: { onDone: (path: string) => void }) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Recent Projects list (shown below tabs)
-// ---------------------------------------------------------------------------
 
 function RecentProjects({
   projects,
@@ -512,9 +498,7 @@ function RecentProjects({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Main Modal
-// ---------------------------------------------------------------------------
 
 export default function ProjectSelectModal({
   agentId,

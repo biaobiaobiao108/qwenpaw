@@ -39,7 +39,7 @@ describe("useWorkspaceWatch — connection lifecycle", () => {
     vi.restoreAllMocks();
   });
 
-  // ─── 测试 1：disabled 时不调用 fetch ───────────────────────────────────────
+  // 测试 1：disabled 时不调用 fetch
   it("disabled 时不调用 fetch", async () => {
     const mockFetch = makePendingFetchMock();
     vi.stubGlobal("fetch", mockFetch);
@@ -53,7 +53,7 @@ describe("useWorkspaceWatch — connection lifecycle", () => {
     unmount();
   });
 
-  // ─── 测试 2：enabled 时会调用 fetch ───────────────────────────────────────
+  // 测试 2：enabled 时会调用 fetch
   it("enabled 时挂载后会调用 fetch", async () => {
     const mockFetch = makePendingFetchMock();
     vi.stubGlobal("fetch", mockFetch);
@@ -118,7 +118,7 @@ describe("useWorkspaceWatch — connection lifecycle", () => {
     unmount();
   });
 
-  // ─── 测试 7：最后一个 listener unmount 后断开连接（abort 被调用）──────────
+  // 测试 7：最后一个 listener unmount 后断开连接（abort 被调用）
   it("最后一个 listener unmount 后 AbortController.abort 被调用", async () => {
     const mockFetch = makePendingFetchMock();
     vi.stubGlobal("fetch", mockFetch);
@@ -155,7 +155,7 @@ describe("useWorkspaceWatch — connection lifecycle", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  // ─── 测试 8：enabled 从 false 变为 true 时启动连接 ────────────────────────
+  // 测试 8：enabled 从 false 变为 true 时启动连接
   it("enabled 从 false 变为 true 时启动连接", async () => {
     const mockFetch = makePendingFetchMock();
     vi.stubGlobal("fetch", mockFetch);

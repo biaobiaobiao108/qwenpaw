@@ -28,7 +28,7 @@ import {
 import { useSkills } from "./useSkills";
 import { useSkillFilter } from "./useSkillFilter";
 
-// ─── Types ──────────────────────────────────────────────────────────────────
+// Types
 
 export type DownloadConflict =
   | { skill_name: string; reason: "conflict" }
@@ -45,7 +45,7 @@ export type DownloadConflict =
       current_language: string;
     };
 
-// ─── Hook ───────────────────────────────────────────────────────────────────
+// Hook
 
 export function useSkillsPage() {
   const { t } = useTranslation();
@@ -87,7 +87,7 @@ export function useSkillsPage() {
     conflictRenameModal,
   } = useConflictRenameModal();
 
-  // ── Local state ─────────────────────────────────────────────────────────
+  // Local state
 
   const savedEdit = useRef<SkillDetail | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -113,7 +113,7 @@ export function useSkillsPage() {
   const [viewMode, setViewMode] = useState<"card" | "list">("card");
   const [filterOpen, setFilterOpen] = useState(false);
 
-  // ── Channel options ─────────────────────────────────────────────────────
+  // Channel options
 
   const [channelTypes, setChannelTypes] = useState<string[]>([]);
   const [channelSchemas, setChannelSchemas] = useState<
@@ -214,7 +214,7 @@ export function useSkillsPage() {
     ],
   );
 
-  // ── Derived ─────────────────────────────────────────────────────────────
+  // Derived
 
   const sortedSkills = useMemo(
     () =>
@@ -243,7 +243,7 @@ export function useSkillsPage() {
     sentinelRef,
   } = useProgressiveRender(renderOrderSkills, renderKey);
 
-  // ── Effects ─────────────────────────────────────────────────────────────
+  // Effects
 
   useEffect(() => {
     if (poolModal === "upload" || poolModal === "download") {
@@ -254,7 +254,7 @@ export function useSkillsPage() {
     }
   }, [poolModal]);
 
-  // ── Helpers ─────────────────────────────────────────────────────────────
+  // Helpers
 
   const confirmOverwrite = (
     title: string,
@@ -310,7 +310,7 @@ export function useSkillsPage() {
 
   const handleUploadClick = () => fileInputRef.current?.click();
 
-  // ── File upload ─────────────────────────────────────────────────────────
+  // File upload
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const operation = {
@@ -365,7 +365,7 @@ export function useSkillsPage() {
     }
   };
 
-  // ── Create / Edit / Delete ──────────────────────────────────────────────
+  // Create / Edit / Delete
 
   const handleCreate = () => {
     detailRequestIdRef.current += 1;
@@ -488,7 +488,7 @@ export function useSkillsPage() {
     setDrawerLoading(false);
   };
 
-  // ── Drawer submit ───────────────────────────────────────────────────────
+  // Drawer submit
 
   const handleSubmit = async (values: SkillDetail) => {
     if (editingSkill) {
@@ -591,7 +591,7 @@ export function useSkillsPage() {
     }
   };
 
-  // ── Pool transfer ───────────────────────────────────────────────────────
+  // Pool transfer
 
   const handleUploadToPool = async (workspaceSkillNames: string[]) => {
     if (workspaceSkillNames.length === 0) return;
@@ -772,7 +772,7 @@ export function useSkillsPage() {
     }
   };
 
-  // ── Batch enable / disable ───────────────────────────────────────────────
+  // Batch enable / disable
 
   const handleBatchEnable = async () => {
     const names = Array.from(selectedSkills);
@@ -842,7 +842,7 @@ export function useSkillsPage() {
     }
   };
 
-  // ── Batch delete ────────────────────────────────────────────────────────
+  // Batch delete
 
   const handleBatchDelete = async () => {
     const owner = captureMutationOwner();

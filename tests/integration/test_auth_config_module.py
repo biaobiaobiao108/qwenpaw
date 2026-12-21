@@ -10,9 +10,7 @@ from __future__ import annotations
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # auth
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -56,9 +54,7 @@ def test_auth_is_enabled() -> None:
     assert isinstance(is_auth_enabled(), bool)
 
 
-# ------------------------------------------------------------------ #
 # config utils
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

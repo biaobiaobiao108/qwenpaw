@@ -64,7 +64,7 @@ describe("toolCallsApi", () => {
   });
 });
 
-// ---- Stream helpers -----------------------------------------------------
+// Stream helpers
 
 /** Build an SSE Response whose body is exactly `body` (already framed). */
 function sseResponse(body: string, status = 200): Response {

@@ -51,9 +51,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 OFFICIAL_PLUGINS_DIR = REPO_ROOT / "plugins"
 
 
-# ------------------------------------------------------------------ #
 # agent helpers
-# ------------------------------------------------------------------ #
 
 
 def scoped(agent_id: str, path: str) -> str:
@@ -127,9 +125,7 @@ def wait_for_agent_startup(
     )
 
 
-# ------------------------------------------------------------------ #
 # plugin helpers
-# ------------------------------------------------------------------ #
 
 
 def wait_until_plugin_loader_ready(
@@ -206,9 +202,7 @@ def delete_plugin_quietly(
         pass
 
 
-# ------------------------------------------------------------------ #
 # inbox helpers
-# ------------------------------------------------------------------ #
 
 
 def inbox_path(working_dir: Path) -> Path:
@@ -293,13 +287,9 @@ def make_event(
     }
 
 
-# ------------------------------------------------------------------ #
 # Mock LLM server
-# ------------------------------------------------------------------ #
 
-# ------------------------------------------------------------------ #
 # Cron history polling helpers (with disk + log fallback)
-# ------------------------------------------------------------------ #
 
 _CRON_HISTORY_HTTP_TIMEOUT = default_http_timeout()
 
@@ -387,9 +377,7 @@ def wait_cron_executed(app_server, job_id, deadline):
     return []
 
 
-# ------------------------------------------------------------------ #
 # MockLLMHandler (HTTPServer handler)
-# ------------------------------------------------------------------ #
 
 MOCK_LLM_RESPONSE = "Mock heartbeat response from integration test."
 MOCK_LLM_PROVIDER_ID = "integ-mock-llm"
@@ -420,7 +408,7 @@ class MockLLMHandler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
-    # -- internals ---------------------------------------------------
+    # internals
 
     def _read_body(self) -> dict:
         length = int(self.headers.get("Content-Length", 0))
@@ -669,9 +657,7 @@ class MockLLMHandler(BaseHTTPRequestHandler):
         pass
 
 
-# ------------------------------------------------------------------ #
 # Mock LLM provider helpers
-# ------------------------------------------------------------------ #
 
 
 def register_mock_provider(app_server, mock_url: str) -> str:

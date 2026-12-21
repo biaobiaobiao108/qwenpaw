@@ -26,9 +26,7 @@ from qwenpaw.security.tool_guard.models import GuardFinding, GuardSeverity
 _FG_MOD = "qwenpaw.security.tool_guard.guardians.file_guardian"
 
 
-# ---------------------------------------------------------------------------
 # Pure-function tests: _looks_like_path_token
-# ---------------------------------------------------------------------------
 
 
 class TestLooksLikePathToken:
@@ -74,9 +72,7 @@ class TestLooksLikePathToken:
         assert _looks_like_path_token(token) is expected
 
 
-# ---------------------------------------------------------------------------
 # Pure-function tests: _extract_paths_from_shell_command
-# ---------------------------------------------------------------------------
 
 
 class TestExtractPathsFromShellCommand:
@@ -185,9 +181,7 @@ class TestExtractPathsFromShellCommand:
         assert not _extract_paths_from_shell_command("ls -la")
 
 
-# ---------------------------------------------------------------------------
 # Pure-function tests: ensure_file_guard_paths
-# ---------------------------------------------------------------------------
 
 
 class TestEnsureFileGuardPaths:
@@ -231,9 +225,7 @@ class TestEnsureFileGuardPaths:
         assert len(result) > 1
 
 
-# ---------------------------------------------------------------------------
 # _normalize_path
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizePath:
@@ -281,9 +273,7 @@ class TestNormalizePath:
         )
 
 
-# ---------------------------------------------------------------------------
 # Fixtures for FilePathToolGuardian tests
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -327,9 +317,7 @@ def disabled_guardian(tmp_path, mock_no_sensitive_files):
         yield g
 
 
-# ---------------------------------------------------------------------------
 # FilePathToolGuardian tests
-# ---------------------------------------------------------------------------
 
 
 class TestFilePathToolGuardianInit:

@@ -57,9 +57,7 @@ from qwenpaw.providers.provider_manager import ProviderManager
 from qwenpaw.agents import model_factory
 
 
-# ---------------------------------------------------------------------------
 # _is_url
-# ---------------------------------------------------------------------------
 
 
 class TestIsUrl:
@@ -78,9 +76,7 @@ class TestIsUrl:
         assert _is_url("images/photo.jpg") is False
 
 
-# ---------------------------------------------------------------------------
 # _validate_url_extension
-# ---------------------------------------------------------------------------
 
 
 class TestValidateUrlExtension:
@@ -129,9 +125,7 @@ class TestValidateUrlExtension:
         assert "video" in result.content[0].text.lower()
 
 
-# ---------------------------------------------------------------------------
 # _validate_media_path
-# ---------------------------------------------------------------------------
 
 
 class TestValidateMediaPath:
@@ -187,9 +181,7 @@ class TestValidateMediaPath:
         assert err is None
 
 
-# ---------------------------------------------------------------------------
 # _check_multimodal_support
-# ---------------------------------------------------------------------------
 
 
 class TestCheckMultimodalSupport:
@@ -352,9 +344,7 @@ class TestCheckMultimodalSupport:
             assert _check_multimodal_support("image") is False
 
 
-# ---------------------------------------------------------------------------
 # _get_multimodal_fallback_hint
-# ---------------------------------------------------------------------------
 
 
 class TestGetMultimodalFallbackHint:
@@ -397,9 +387,7 @@ class TestGetMultimodalFallbackHint:
         assert "no multimodal capability was detected" in hint
 
 
-# ---------------------------------------------------------------------------
 # view_image
-# ---------------------------------------------------------------------------
 
 
 class TestViewImage:
@@ -1317,9 +1305,7 @@ class TestDownloadRemoteImage:
         assert error == "remote image URL targets a non-public address"
 
 
-# ---------------------------------------------------------------------------
 # view_video
-# ---------------------------------------------------------------------------
 
 
 class TestViewVideo:
@@ -1358,9 +1344,7 @@ class TestViewVideo:
         assert "does not exist" in result.content[0].text
 
 
-# ---------------------------------------------------------------------------
 # view_audio
-# ---------------------------------------------------------------------------
 
 
 def _make_native_config():
@@ -1477,9 +1461,7 @@ class TestViewAudio:
         assert "conversion failed" in text_block.text.lower()
 
 
-# ---------------------------------------------------------------------------
 # view_audio → formatter integration
-# ---------------------------------------------------------------------------
 
 
 def _make_openai_formatter():

@@ -22,9 +22,7 @@ from qwenpaw.schemas import ContentType
 META = {"original_id": "id-1"}
 
 
-# ---------------------------------------------------------------------------
 # _build_media_message_from_block
-# ---------------------------------------------------------------------------
 
 
 class TestBuildMediaMessageFromBlock:
@@ -254,9 +252,7 @@ class TestBuildMediaMessageFromBlock:
         assert len(msg.content) == 1
 
 
-# ---------------------------------------------------------------------------
 # parse_legacy_memory_state
-# ---------------------------------------------------------------------------
 
 
 class TestParseLegacyMemoryState:

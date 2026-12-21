@@ -69,7 +69,7 @@ async def _format_prepared_local_video(
     return formatter(prepared, **kwargs)
 
 
-# --------------------------------------------------------------------- OpenAI
+# OpenAI
 
 
 @pytest.mark.asyncio
@@ -139,7 +139,7 @@ def test_openai_remote_url_video_is_passed_through() -> None:
     assert out["video_url"]["url"] == "https://example.com/v.mp4"
 
 
-# ------------------------------------------------------------------ Anthropic
+# Anthropic
 
 
 @pytest.mark.asyncio
@@ -209,7 +209,7 @@ def test_anthropic_missing_file_returns_none(tmp_path) -> None:
     assert _format_anthropic_video_data_block(block) is None
 
 
-# --------------------------------- OpenAI Responses API (input_video)
+# OpenAI Responses API (input_video)
 
 
 def test_openai_response_api_emits_input_video() -> None:
@@ -272,7 +272,7 @@ def test_openai_response_api_oversize_is_placeholder() -> None:
     assert "video omitted" in out["text"]
 
 
-# ------------------------------------------- _replace_video_placeholders
+# _replace_video_placeholders
 
 
 def _make_video_sub():
@@ -376,9 +376,7 @@ def test_replace_placeholders_non_match_untouched() -> None:
     assert item["text"] == "hello"
 
 
-# ---------------------------------------------------------------------
 # _promote_tool_result_videos — Responses API (call_id) + chat (tool_call_id)
-# ---------------------------------------------------------------------
 
 
 def _make_tool_result_video_msg() -> tuple[object, dict]:
@@ -527,7 +525,7 @@ def test_promote_tool_result_videos_chat_tool_call_id() -> None:
     assert "video_url" in json.dumps(promoted[0])
 
 
-# ------------------------------------------------------- configurable cap
+# configurable cap
 
 
 @pytest.mark.asyncio

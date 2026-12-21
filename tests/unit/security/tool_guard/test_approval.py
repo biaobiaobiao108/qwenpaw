@@ -16,9 +16,7 @@ from qwenpaw.security.tool_guard.models import (
 )
 
 
-# ---------------------------------------------------------------------------
 # ApprovalDecision
-# ---------------------------------------------------------------------------
 
 
 class TestApprovalDecision:
@@ -42,9 +40,7 @@ class TestApprovalDecision:
         assert isinstance(ApprovalDecision.DENIED, str)
 
 
-# ---------------------------------------------------------------------------
 # format_findings_summary
-# ---------------------------------------------------------------------------
 
 
 class TestFormatFindingsSummary:

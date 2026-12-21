@@ -33,9 +33,7 @@ def _extract_path_params(http_path: str | None) -> list[str]:
     return re.findall(r"\{(\w+)\}", http_path)
 
 
-# ======================================================================
 # HTTP route auto-registration
-# ======================================================================
 
 
 def _make_endpoint(
@@ -156,9 +154,7 @@ def register_http_routes(
     return count
 
 
-# ======================================================================
 # Slash command auto-collection
-# ======================================================================
 
 
 def collect_slash_specs_from_api_actions(

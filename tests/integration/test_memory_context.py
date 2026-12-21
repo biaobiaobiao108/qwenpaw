@@ -51,9 +51,7 @@ def mock_llm():
     srv.shutdown()
 
 
-# ================================================================== #
 #  A class — Memory file depth (6 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -228,9 +226,7 @@ def test_memory_file_list_metadata_fields_complete(
     assert isinstance(info["modified_time"], str) and info["modified_time"]
 
 
-# ================================================================== #
 #  B class — System-prompt-files + context config depth (5 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -478,9 +474,7 @@ def test_running_config_extra_fields_ignored(
         )
 
 
-# ================================================================== #
 #  C class — Heartbeat delivery to the inbox
-# ================================================================== #
 
 
 @contextmanager

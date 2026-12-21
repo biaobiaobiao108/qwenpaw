@@ -43,9 +43,7 @@ import {
   useSessionSwitchStore,
 } from "../../../stores/sessionSwitchStore";
 
-// ---------------------------------------------------------------------------
 // Constants
-// ---------------------------------------------------------------------------
 
 const DEFAULT_USER_ID = "default";
 const DEFAULT_CHANNEL = "console";
@@ -99,9 +97,7 @@ function hydrateTurnUsageFromMessages(
   useTurnUsageStore.getState().setSnapshot(snap);
 }
 
-// ---------------------------------------------------------------------------
 // Local helper types
-// ---------------------------------------------------------------------------
 
 /** A single item inside a message's content array. */
 interface ContentItem {
@@ -356,9 +352,7 @@ export interface SessionIdentity {
   channel: string;
 }
 
-// ---------------------------------------------------------------------------
 // Message conversion helpers: backend flat messages → card-based UI format
-// ---------------------------------------------------------------------------
 
 /**
  * Cryptographically random base36 suffix for locally generated ids.
@@ -983,9 +977,7 @@ const resolveRealId = (
   };
 };
 
-// ---------------------------------------------------------------------------
 // SessionApi
-// ---------------------------------------------------------------------------
 
 /**
  * Ownership token for asynchronous session work. Captured when an operation
@@ -1021,11 +1013,9 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
    */
   lastActiveChatId: string | null = null;
 
-  // ---------------------------------------------------------------------------
   // Session switch lock (issue #4557)
   // Prevents rapid session switching from causing infinite loops by blocking
   // all clicks until the current switch completes (data loaded + URL updated).
-  // ---------------------------------------------------------------------------
 
   /** Whether a session switch is currently in progress. */
   isSessionSwitching = false;
@@ -1056,9 +1046,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
     { session: IAgentScopeRuntimeWebUISession; owner: SessionOwnerToken }
   > = new Map();
 
-  // ---------------------------------------------------------------------------
   // LRU cache for fully-converted sessions (avoids re-fetching on switch-back)
-  // ---------------------------------------------------------------------------
 
   private static readonly CONVERTED_CACHE_MAX = 10;
   private static readonly CONVERTED_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
@@ -1585,12 +1573,10 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
     this.switchAbortController = null;
   }
 
-  // ---------------------------------------------------------------------------
   // Agent ownership epochs
   // Async session operations capture the active owner token before awaiting;
   // late results from a previous epoch are rejected before they can mutate
   // singleton state or notify the current view.
-  // ---------------------------------------------------------------------------
 
   /** Current ownership epoch. agentId "" = not yet claimed (tests only —
    *  at runtime the module claims the selected agent on load, below). */
@@ -2493,7 +2479,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
     owner: SessionOwnerToken,
     preserveHistoryWindow = false,
   ): Promise<IAgentScopeRuntimeWebUISession> {
-    // --- No session selected (library bug: createSession sets undefined) ---
+    // No session selected (library bug: createSession sets undefined)
     if (!sessionId || sessionId === "undefined" || sessionId === "null") {
       if (this.isActiveOwner(owner)) {
         useTurnUsageStore.getState().setSnapshot(null);
@@ -2509,7 +2495,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
       } as ExtendedSession;
     }
 
-    // --- Local timestamp ID (New Chat before first reply) ---
+    // Local timestamp ID (New Chat before first reply)
     if (isLocalTimestamp(sessionId)) {
       const fromList = this.findSession(sessionId);
       if (fromList?.realId) {
@@ -2547,7 +2533,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
       return this.createEmptySession(sessionId, owner);
     }
 
-    // --- Backend Chat UUID or an opaque runtime session_id alias ---
+    // Backend Chat UUID or an opaque runtime session_id alias
     const listEntry = this.findSession(sessionId);
     const backendId =
       listEntry?.realId ??
@@ -2763,11 +2749,9 @@ useAgentStore.subscribe((state) => {
 
 export default sessionApi;
 
-// ---------------------------------------------------------------------------
 // Test-only exports (used by ./tests/testLargeSession.test.tsx — PR-F3 / #5479)
 // These helpers are pure data transforms with no side effects; exposing them
 // avoids reaching into internals via private reflection. Keep the surface tiny.
-// ---------------------------------------------------------------------------
 export const __test__ = {
   convertMessages,
   buildUserCard,

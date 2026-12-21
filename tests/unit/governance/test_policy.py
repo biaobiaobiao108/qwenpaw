@@ -26,9 +26,7 @@ from qwenpaw.governance.tool_registry import DEFAULT_REGISTRY
 from qwenpaw.governance.audit import AuditLog
 from qwenpaw.sandbox import SandboxCapability
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _tc(tool_name: str, target: str) -> ToolCallSpec:
@@ -132,9 +130,7 @@ def test_governor_stop_keeps_process_audit_log_open(tmp_path):
     audit_log.close()
 
 
-# ---------------------------------------------------------------------------
 # Test: default policy creation & loading
-# ---------------------------------------------------------------------------
 
 
 class TestDefaultPolicyLoad:
@@ -548,9 +544,7 @@ class TestDefaultPolicyLoad:
         ), f"[{label}] reload lost workspace ALLOW: {decision.action}"
 
 
-# ---------------------------------------------------------------------------
 # Test: assert_policy with SSH-related Bash commands
-# ---------------------------------------------------------------------------
 
 
 class TestAssertPolicySSHCommands:
@@ -656,9 +650,7 @@ class TestAssertPolicySSHCommands:
         assert governor.audit_log.count == before + 1
 
 
-# ---------------------------------------------------------------------------
 # Test: GovernancePolicy.evaluate directly (without governor / audit)
-# ---------------------------------------------------------------------------
 
 
 class TestGovernancePolicyEvaluate:
@@ -892,9 +884,7 @@ class TestGovernancePolicyEvaluate:
         assert decision.action == GovernanceAction.ALLOW
 
 
-# ---------------------------------------------------------------------------
 # Test: ResourceGovernor assert_policy with sandbox fallback escalation
-# ---------------------------------------------------------------------------
 
 
 class TestAssertPolicySandboxEscalation:
@@ -927,9 +917,7 @@ class TestAssertPolicySandboxEscalation:
         assert decision.action == GovernanceAction.ALLOW
 
 
-# ---------------------------------------------------------------------------
 # Test: Adding custom DENY rules for SSH commands
-# ---------------------------------------------------------------------------
 
 
 class TestBuiltinRulePriority:
@@ -968,9 +956,7 @@ class TestBuiltinRulePriority:
         assert decision.action == GovernanceAction.ASK
 
 
-# ---------------------------------------------------------------------------
 # Test: add_rule prepends (new rules take priority over existing ones)
-# ---------------------------------------------------------------------------
 
 
 class TestAddRulePrepend:
@@ -1007,9 +993,7 @@ class TestAddRulePrepend:
         assert governor.assert_policy(tc_deny).action == GovernanceAction.DENY
 
 
-# ---------------------------------------------------------------------------
 # Test: File target path resolution in tool_adapter (inline logic)
-# ---------------------------------------------------------------------------
 
 
 class TestFileTargetResolution:
@@ -1048,9 +1032,7 @@ class TestFileTargetResolution:
         assert resolved == ws
 
 
-# ---------------------------------------------------------------------------
 # Test: ToolRegistry.extract_target for Grep/Glob uses "path"
-# ---------------------------------------------------------------------------
 
 
 class TestToolRegistryGrepGlob:
@@ -1086,9 +1068,7 @@ class TestToolRegistryGrepGlob:
         assert target == "*.py"
 
 
-# ---------------------------------------------------------------------------
 # Test: generalize_rule_match (LLM-based rule generalization)
-# ---------------------------------------------------------------------------
 
 
 class _FakeModel:
@@ -1484,10 +1464,8 @@ class TestGeneralizeTargetForApproval:
         assert result == "echo $(date)"
 
 
-# ===========================================================================
 # TestDeepScanConfigMerge — verify _merge_config_rules bridges frontend
 # Security page rules into governance Phase 1.
-# ===========================================================================
 
 
 class TestDeepScanConfigMerge:
@@ -1752,10 +1730,8 @@ class TestFileGuardConfigBridge:
         )
 
 
-# ===========================================================================
 # TestShellFindingDrivenApproval — shell commands with deep-scan findings
 # honor the execution-level severity threshold (Phase 3 fix).
-# ===========================================================================
 
 
 class TestShellFindingDrivenApproval:
@@ -1806,10 +1782,8 @@ class TestShellFindingDrivenApproval:
         assert decision.action is GovernanceAction.SANDBOX_FALLBACK
 
 
-# ===========================================================================
 # TestRawParamsScanning — H4: verify detection against non-target params
 # (e.g. Write content) and empty-target scenarios.
-# ===========================================================================
 
 
 class TestRawParamsScanning:
@@ -1935,9 +1909,7 @@ class TestRawParamsScanning:
             qwenpaw.config.load_config = original
 
 
-# ---------------------------------------------------------------------------
 # Default detection rules: bridge, override, persistence, cache isolation
-# ---------------------------------------------------------------------------
 
 
 class TestDefaultDetectionRules:

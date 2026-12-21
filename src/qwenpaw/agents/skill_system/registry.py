@@ -99,9 +99,7 @@ _WORKSPACE_INVENTORY_LOCKS: weakref.WeakValueDictionary[
 _WORKSPACE_INVENTORY_GUARD = threading.Lock()
 
 
-# ---------------------------------------------------------------------------
 # Builtin skill language preference
-# ---------------------------------------------------------------------------
 
 
 def _normalize_builtin_skill_language(
@@ -156,9 +154,7 @@ def set_builtin_skill_language_preference(language: str) -> None:
         )
 
 
-# ---------------------------------------------------------------------------
 # Packaged builtin discovery + variant selection
-# ---------------------------------------------------------------------------
 
 
 def _parse_builtin_skill_identity(
@@ -301,9 +297,7 @@ def resolve_builtin_skill_dir(
     return str(variant.skill_dir) if variant is not None else None
 
 
-# ---------------------------------------------------------------------------
 # Skill config -> environment variable overrides
-# ---------------------------------------------------------------------------
 
 
 def _stringify_skill_env_value(value: Any) -> str:
@@ -442,9 +436,7 @@ def apply_skill_config_env_overrides(
             _release_skill_env_key(env_key)
 
 
-# ---------------------------------------------------------------------------
 # Builtin import candidate building
-# ---------------------------------------------------------------------------
 
 
 def _resolve_pool_builtin_language(
@@ -725,9 +717,7 @@ def _collect_builtin_import_conflicts(
     return conflicts
 
 
-# ---------------------------------------------------------------------------
 # Builtin import execution + pool initialization
-# ---------------------------------------------------------------------------
 
 
 def import_builtin_skills(
@@ -925,9 +915,7 @@ def ensure_skill_pool_initialized() -> bool:
     return created
 
 
-# ---------------------------------------------------------------------------
 # Manifest reconciliation (pool + workspace)
-# ---------------------------------------------------------------------------
 
 
 def _discover_pool_skill_dirs() -> dict[str, Path]:
@@ -1205,9 +1193,7 @@ def reconcile_workspace_manifest(workspace_dir: Path) -> dict[str, Any]:
     return result
 
 
-# ---------------------------------------------------------------------------
 # Workspace listing + runtime skill resolution
-# ---------------------------------------------------------------------------
 
 
 def list_workspaces() -> list[dict[str, str]]:
@@ -1453,9 +1439,7 @@ def ensure_skills_initialized(workspace_dir: Path) -> None:
             _remember_workspace_inventory(key, reconciled)
 
 
-# ---------------------------------------------------------------------------
 # Builtin sync status + update notices
-# ---------------------------------------------------------------------------
 
 
 def get_pool_builtin_sync_status(

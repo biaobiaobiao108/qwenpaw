@@ -76,9 +76,7 @@ def _reports(caplog) -> list[tuple[int, str]]:
     ]
 
 
-# ============================================================================
 # Requested-constraint detection
-# ============================================================================
 
 
 class TestRequestedConstraints:
@@ -146,9 +144,7 @@ class TestNetworkAllowIsAbsolute:
         )
 
 
-# ============================================================================
 # report_unenforced_config
-# ============================================================================
 
 
 class TestReportUnenforcedConfig:
@@ -245,9 +241,7 @@ class TestReportUnenforcedConfig:
         assert "Run as administrator." not in caplog.text
 
 
-# ============================================================================
 # Backend capability declarations
-# ============================================================================
 
 
 class TestBackendDeclarations:
@@ -457,7 +451,6 @@ class TestLinuxReporting:
         assert "network_allow" not in sandbox._enforced_fields()
 
 
-# ============================================================================
 # Declaration vs. real enforcement
 #
 # A declaration is only worth logging if it matches what the backend
@@ -465,7 +458,6 @@ class TestLinuxReporting:
 # constraints their own enforcement path skipped, so these compare each
 # claim against the artefact the backend really produces -- the Landlock
 # script, the Seatbelt profile, the Windows token mechanism.
-# ============================================================================
 
 
 class TestLandlockClaimMatchesScript:

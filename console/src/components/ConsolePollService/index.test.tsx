@@ -107,7 +107,7 @@ describe("ConsolePollService", () => {
     setHidden(false);
   });
 
-  // ── initial render and polling ──────────────────────────────────────────
+  // initial render and polling
 
 
 
@@ -249,7 +249,7 @@ describe("ConsolePollService", () => {
     expect(screen.getByText("text m1")).toBeInTheDocument();
   });
 
-  // ── bubbles ─────────────────────────────────────────────────────────────
+  // bubbles
 
   it("renders a bubble per new message", async () => {
     mocks.getPushMessages.mockResolvedValue(respond([msg("m1"), msg("m2")]));
@@ -416,7 +416,7 @@ describe("ConsolePollService", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  // ── pending approvals ───────────────────────────────────────────────────
+  // pending approvals
 
   it("forwards pending approvals to the context", async () => {
     const approvals = [approval({ request_id: "r1" })];
@@ -495,7 +495,7 @@ describe("ConsolePollService", () => {
     expect(screen.getByText("text m1")).toBeInTheDocument();
   });
 
-  // ── title blinking ──────────────────────────────────────────────────────
+  // title blinking
 
   it("keeps one completion dot while notification blinking is active", async () => {
     setHidden(true);

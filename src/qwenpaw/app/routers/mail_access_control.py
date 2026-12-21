@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/mail-access-control", tags=["mail-access-control"])
 
 
-# ── Store helpers ───────────────────────────────────────────────────────────
+# Store helpers
 
 
 def _require_mail_mcp(request, *agent_ids: str) -> None:
@@ -92,7 +92,7 @@ def _require_valid_addresses(entries: List["MailACLEntry"]) -> None:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-# ── Request / Response schemas ──────────────────────────────────────────────
+# Request / Response schemas
 
 
 class MailACLEntry(BaseModel):
@@ -293,7 +293,7 @@ def _mutate_list_sync(
     return count
 
 
-# ── Endpoints ───────────────────────────────────────────────────────────────
+# Endpoints
 
 
 @router.get(
@@ -436,7 +436,7 @@ async def update_pending_remark(body: MailACLRemarkBody):
     return {"status": "ok"}
 
 
-# ── Whitelist / Blacklist endpoints ─────────────────────────────────────────
+# Whitelist / Blacklist endpoints
 
 
 @router.post(

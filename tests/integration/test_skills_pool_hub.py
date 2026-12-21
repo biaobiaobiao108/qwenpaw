@@ -36,7 +36,7 @@ _HTTP_TIMEOUT = default_http_timeout(60.0)
 _UNREACHABLE_BUNDLE = "http://127.0.0.1:9/integ-no-such-bundle.zip"
 
 
-# ========================= A. pool reconciliation ==========================
+# A. pool reconciliation
 
 
 @pytest.mark.integration
@@ -175,7 +175,7 @@ def test_skills_refresh_matches_skill_listing(app_server):
     )
 
 
-# ======================= B. hub install task lifecycle =====================
+# B. hub install task lifecycle
 
 
 @pytest.mark.integration

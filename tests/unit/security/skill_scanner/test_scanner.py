@@ -38,9 +38,7 @@ def scanner_with_mock_analyzer(default_policy, mock_analyzer):
     )
 
 
-# ---------------------------------------------------------------------------
 # Initialization
-# ---------------------------------------------------------------------------
 
 
 class TestSkillScannerInit:
@@ -95,9 +93,7 @@ class TestSkillScannerInit:
         assert scanner.policy is default_policy
 
 
-# ---------------------------------------------------------------------------
 # scan_skill
-# ---------------------------------------------------------------------------
 
 
 class TestSkillScannerScanSkill:
@@ -178,9 +174,7 @@ class TestSkillScannerScanSkill:
         assert result.scan_duration_seconds >= 0
 
 
-# ---------------------------------------------------------------------------
 # register_analyzer
-# ---------------------------------------------------------------------------
 
 
 class TestSkillScannerRegisterAnalyzer:
@@ -192,9 +186,7 @@ class TestSkillScannerRegisterAnalyzer:
         assert mock_analyzer in scanner._analyzers
 
 
-# ---------------------------------------------------------------------------
 # _discover_files
-# ---------------------------------------------------------------------------
 
 
 class TestSkillScannerDiscoverFiles:

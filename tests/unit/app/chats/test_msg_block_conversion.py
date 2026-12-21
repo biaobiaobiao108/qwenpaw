@@ -93,9 +93,7 @@ def _contents(message) -> list[dict]:
     return [c.model_dump() for c in message.content]
 
 
-# ---------------------------------------------------------------------------
 # top-level input validation
-# ---------------------------------------------------------------------------
 @pytest.mark.parametrize("bad", ["a string", 123, None, {"role": "user"}])
 def test_invalid_input_type_raises(bad) -> None:
     with pytest.raises(AgentRuntimeErrorException) as excinfo:
@@ -132,9 +130,7 @@ def test_none_user_timezone_falls_back_to_utc() -> None:
     assert out[0].metadata["timestamp"].endswith("+00:00")
 
 
-# ---------------------------------------------------------------------------
 # content as str — defensive branch (validated Msg rejects a str content)
-# ---------------------------------------------------------------------------
 def test_string_content_becomes_single_text_message() -> None:
     with pytest.raises(Exception):
         # proves the public constructor validates content as a list
@@ -153,9 +149,7 @@ def test_string_content_is_cleaned_for_display() -> None:
     assert "⟦" not in text
 
 
-# ---------------------------------------------------------------------------
 # data block -> concrete media type (AgentScope 2.0 shape)
-# ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
     ("media_type", "expected_kind", "expected_message_type"),
     [
@@ -280,9 +274,7 @@ def test_data_block_without_source_type_yields_empty_media_fields() -> None:
     assert content.get("image_url") is None
 
 
-# ---------------------------------------------------------------------------
 # text / thinking / hint segmentation
-# ---------------------------------------------------------------------------
 def test_consecutive_texts_share_one_message() -> None:
     out = _convert(
         _msg([{"type": "text", "text": "a"}, {"type": "text", "text": "b"}]),
@@ -379,9 +371,7 @@ def test_empty_content_list_yields_no_message() -> None:
     assert _convert(_msg([])) == []
 
 
-# ---------------------------------------------------------------------------
 # tool_call / tool_result
-# ---------------------------------------------------------------------------
 def test_tool_call_string_input_is_passed_through() -> None:
     out = _convert(
         _msg([{"type": "tool_call", "id": "c1", "name": "f", "input": "raw"}]),
@@ -557,9 +547,7 @@ def test_media_block_after_thinking_flushes_reasoning() -> None:
     ]
 
 
-# ---------------------------------------------------------------------------
 # original user content restoration
-# ---------------------------------------------------------------------------
 def test_original_user_content_replaces_rendered_text() -> None:
     msg = _msg(
         [{"type": "text", "text": "rendered"}],
@@ -640,9 +628,7 @@ def test_metadata_carries_original_identity() -> None:
     assert meta["finished_at"] is None
 
 
-# ---------------------------------------------------------------------------
 # _is_local_file_url
-# ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
     ("url", "expected"),
     [
@@ -665,9 +651,7 @@ def test_is_local_file_url(url, expected: bool) -> None:
     assert _is_local_file_url(url) is expected
 
 
-# ---------------------------------------------------------------------------
 # _abspath_from_url
-# ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
     ("url", "expected"),
     [
@@ -695,9 +679,7 @@ def test_abspath_from_url_percent_decodes_spaces() -> None:
     assert _abspath_from_url("file:///tmp/a%20b.md") == "/tmp/a b.md"
 
 
-# ---------------------------------------------------------------------------
 # _resolve_content_url
-# ---------------------------------------------------------------------------
 def test_resolve_content_url_passes_remote_through() -> None:
     assert _resolve_content_url("https://x/y.png") == "https://x/y.png"
 
@@ -715,9 +697,7 @@ def test_resolve_content_url_non_string_is_returned_as_is(value) -> None:
     assert _resolve_content_url(value) is value
 
 
-# ---------------------------------------------------------------------------
 # build_env_context
-# ---------------------------------------------------------------------------
 def _env_context(tz: str = "UTC", **kw) -> str:
     with patch(
         "qwenpaw.app.chats.utils.load_config",
@@ -801,9 +781,7 @@ def test_env_context_invalid_timezone_falls_back_to_utc() -> None:
     assert "Mars/Olympus" not in out
 
 
-# ---------------------------------------------------------------------------
 # tool_result oversized-output truncation (GH-8228)
-# ---------------------------------------------------------------------------
 
 
 def _tool_result_msg(output_length: int) -> Msg:

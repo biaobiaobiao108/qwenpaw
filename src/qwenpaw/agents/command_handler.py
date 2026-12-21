@@ -256,10 +256,8 @@ class CommandHandler(ConversationCommandHandlerMixin):
             config = await apply_session_thinking(self._prompt_context, config)
         return config
 
-    # ------------------------------------------------------------------
     # State accessors — short-term memory lives on ``agent.state``
     # or the directly-provided ``_state_direct``.
-    # ------------------------------------------------------------------
 
     @property
     def _state(self):

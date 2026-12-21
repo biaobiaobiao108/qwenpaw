@@ -192,7 +192,7 @@ def _assert_detector_fires(
         unregister_mock_provider(app_server, provider_id)
 
 
-# ========================= individual detectors ===========================
+# individual detectors
 
 
 @pytest.mark.integration
@@ -353,7 +353,7 @@ def test_comment_quote_desync_is_flagged(
     )
 
 
-# ===================== negative control / disabled state ==================
+# negative control / disabled state
 
 
 @pytest.mark.integration

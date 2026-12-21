@@ -21,7 +21,7 @@ def _store(tmp_path: Path) -> MailAccessControlStore:
     return MailAccessControlStore(tmp_path / "mail_access_control.json")
 
 
-# ── Whitelist / blacklist CRUD ──────────────────────────────────────
+# Whitelist / blacklist CRUD
 
 
 def test_whitelist_add_and_remove(tmp_path):
@@ -55,7 +55,7 @@ def test_whitelist_add_removes_from_blacklist_and_pending(tmp_path):
     assert acl["pending"] == []
 
 
-# ── check_sender precedence ─────────────────────────────────────────
+# check_sender precedence
 
 
 def test_check_sender_levels(tmp_path):
@@ -87,7 +87,7 @@ def test_pending_sender_reported_as_pending(tmp_path):
     assert store.check_sender(AGENT, "new@example.com") == "pending"
 
 
-# ── Wildcard validation ─────────────────────────────────────────────
+# Wildcard validation
 
 
 def test_invalid_wildcard_rejected(tmp_path):
@@ -108,7 +108,7 @@ def test_validate_acl_address():
             validate_acl_address(bad)
 
 
-# ── Persistence ─────────────────────────────────────────────────────
+# Persistence
 
 
 def test_persistence_round_trip(tmp_path):
@@ -152,7 +152,7 @@ def test_corrupted_file_does_not_crash_and_reloads_after_repair(tmp_path):
     assert store.check_sender(AGENT, "alice@example.com") == "allow"
 
 
-# ── Pending queue ───────────────────────────────────────────────────
+# Pending queue
 
 
 def test_pending_deduplicates(tmp_path):

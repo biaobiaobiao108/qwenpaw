@@ -43,7 +43,7 @@ import { act } from "react";
 import { Spin } from "antd";
 import type { CheckpointNode, RestoreResult } from "@/api/types/checkpoints";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 const cpMocks = vi.hoisted(() => ({
   status: vi.fn(),
@@ -91,7 +91,7 @@ vi.mock("react-i18next", () => ({
 import { RestoreModal } from "./RestoreModal";
 import styles from "./index.module.less";
 
-// ---- Fixtures --------------------------------------------------------------
+// Fixtures
 
 const COMMIT = "abc1234";
 
@@ -149,7 +149,7 @@ const BTN_BACK = "common.back";
 const BTN_CANCEL = "common.cancel";
 const WARNING = "checkpoints.restore.refreshWarning";
 
-// ---- Helpers ---------------------------------------------------------------
+// Helpers
 
 type Handlers = {
   onClose: ReturnType<typeof vi.fn<() => void>>;
@@ -246,7 +246,7 @@ beforeEach(() => {
   cpMocks.restore.mockResolvedValue(makeResult());
 });
 
-// ---- Tests -----------------------------------------------------------------
+// Tests
 
 describe("visibility", () => {
   it("renders nothing at all while closed", () => {

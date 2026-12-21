@@ -91,9 +91,7 @@ def mock_service(monkeypatch):
     return svc
 
 
-# ---------------------------------------------------------------------------
 # _severity_emoji
-# ---------------------------------------------------------------------------
 
 
 class TestSeverityEmoji:
@@ -109,9 +107,7 @@ class TestSeverityEmoji:
         assert ah.ApprovalCommandHandler._severity_emoji("info") == "🟢"
 
 
-# ---------------------------------------------------------------------------
 # handle() dispatch
-# ---------------------------------------------------------------------------
 
 
 class TestHandleDispatch:
@@ -132,9 +128,7 @@ class TestHandleDispatch:
         assert "无待审批工具" in result
 
 
-# ---------------------------------------------------------------------------
 # _handle_approve
-# ---------------------------------------------------------------------------
 
 
 class TestHandleApprove:
@@ -264,9 +258,7 @@ class TestHandleApprove:
         assert call_kwargs.get("scope") == ApprovalScope.EXACT
 
 
-# ---------------------------------------------------------------------------
 # _handle_deny
-# ---------------------------------------------------------------------------
 
 
 class TestHandleDeny:
@@ -315,9 +307,7 @@ class TestHandleDeny:
         assert "权限不足" in result
 
 
-# ---------------------------------------------------------------------------
 # _handle_list
-# ---------------------------------------------------------------------------
 
 
 class TestHandleList:
@@ -373,9 +363,7 @@ class TestHandleList:
         assert "子Session" in result or "Session" in result
 
 
-# ---------------------------------------------------------------------------
 # _handle_cancel
-# ---------------------------------------------------------------------------
 
 
 class TestHandleCancel:
@@ -401,9 +389,7 @@ class TestHandleCancel:
         )
 
 
-# ---------------------------------------------------------------------------
 # ApproveCommandHandler / DenyCommandHandler shorthand
-# ---------------------------------------------------------------------------
 
 
 class TestShorthandHandlers:

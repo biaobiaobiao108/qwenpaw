@@ -71,9 +71,7 @@ def _workspace(ws_client: TestClient) -> Path:
     return ws_client.app.state.workspace_dir
 
 
-# ---------------------------------------------------------------------------
 # GET /workspace/code-files/{path}
-# ---------------------------------------------------------------------------
 
 
 class TestReadCodeFile:
@@ -138,9 +136,7 @@ class TestReadCodeFile:
         assert "\ufffd" in response.json()["content"]
 
 
-# ---------------------------------------------------------------------------
 # GET /workspace/binary-files/{path}
-# ---------------------------------------------------------------------------
 
 
 class TestReadBinaryFile:
@@ -177,9 +173,7 @@ class TestReadBinaryFile:
         assert response.status_code == 413
 
 
-# ---------------------------------------------------------------------------
 # GET /workspace/html-file-uri
-# ---------------------------------------------------------------------------
 
 
 class TestResolveHtmlFileUri:
@@ -232,9 +226,7 @@ class TestResolveHtmlFileUri:
         assert response.status_code == 400
 
 
-# ---------------------------------------------------------------------------
 # _list_all_files
-# ---------------------------------------------------------------------------
 
 
 class TestListAllFiles:
@@ -269,9 +261,7 @@ class TestListAllFiles:
         assert workspace_router._list_all_files(tmp_path / "nope") == []
 
 
-# ---------------------------------------------------------------------------
 # POST /workspace/transcribe
-# ---------------------------------------------------------------------------
 
 
 class TestTranscribeAudio:

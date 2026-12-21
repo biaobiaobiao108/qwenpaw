@@ -70,7 +70,7 @@ class _Recorder:
         self.selects = []
         self.echoes = []
 
-    # -- scripted prompt implementations -------------------------------
+    # scripted prompt implementations
     def confirm(self, question, *, default=False):
         self.confirms.append((question, default))
         if not self.confirm_answers:
@@ -98,7 +98,7 @@ class _Recorder:
     def echo(self, *args, **kwargs):
         self.echoes.append(args[0] if args else "")
 
-    # -- assertions ----------------------------------------------------
+    # assertions
     def assert_fully_consumed(self):
         """No scripted answer may be left over."""
         leftover = (
@@ -155,9 +155,7 @@ def io(monkeypatch):
     return script
 
 
-# ---------------------------------------------------------------------------
 # iMessage
-# ---------------------------------------------------------------------------
 
 
 class TestConfigureDiscord:
@@ -219,9 +217,7 @@ class TestConfigureDiscord:
         rec.assert_secrets_hidden()
 
 
-# ---------------------------------------------------------------------------
 # DingTalk / Feishu / QQ / Console
-# ---------------------------------------------------------------------------
 
 
 class TestConfigureFeishu:
@@ -307,9 +303,7 @@ class TestConfigureConsole:
         rec.assert_fully_consumed()
 
 
-# ---------------------------------------------------------------------------
 # WeChat (iLink Bot)
-# ---------------------------------------------------------------------------
 
 
 class TestConfigureWeChat:
@@ -356,9 +350,7 @@ class TestConfigureWeChat:
         rec.assert_fully_consumed()
 
 
-# ---------------------------------------------------------------------------
 # Telegram
-# ---------------------------------------------------------------------------
 
 
 class TestConfigureTelegram:
@@ -458,9 +450,7 @@ class TestConfigureTelegram:
         rec.assert_fully_consumed()
 
 
-# ---------------------------------------------------------------------------
 # Twilio voice
-# ---------------------------------------------------------------------------
 
 
 class TestPluginConfigure:
@@ -515,9 +505,7 @@ class TestPluginConfigure:
         assert out is current
 
 
-# ---------------------------------------------------------------------------
 # _load_channel_plugins_for_cli
-# ---------------------------------------------------------------------------
 
 
 class TestLoadChannelPluginsForCli:
@@ -573,9 +561,7 @@ class TestLoadChannelPluginsForCli:
         assert load_kwargs["configs"] == {"sentinel": {}}
 
 
-# ---------------------------------------------------------------------------
 # get_channel_configurators: the default plugin configurator
-# ---------------------------------------------------------------------------
 
 
 class TestDefaultPluginConfigure:
@@ -662,9 +648,7 @@ class TestDefaultPluginConfigure:
         rec.assert_fully_consumed()
 
 
-# ---------------------------------------------------------------------------
 # configure_channels_interactive
-# ---------------------------------------------------------------------------
 
 
 class TestConfigureChannelsInteractive:

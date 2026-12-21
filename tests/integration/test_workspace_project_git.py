@@ -20,9 +20,7 @@ from helpers import default_http_timeout
 _WS_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # project-directory
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -65,9 +63,7 @@ def test_workspace_project_directory_set_invalid(app_server) -> None:
     assert resp.status_code in (400, 404, 422), app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # git status
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -91,9 +87,7 @@ def test_workspace_git_status(app_server) -> None:
     assert "branch" in payload or "dirty" in payload or "status" in payload
 
 
-# ------------------------------------------------------------------ #
 # git branches
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

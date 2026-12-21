@@ -743,7 +743,7 @@ class HistoryStore:
 
         self._retention_task = asyncio.create_task(maintain())
 
-    # --- write path ----------------------------------------------------
+    # write path
 
     @staticmethod
     def _insert_row(
@@ -1383,7 +1383,7 @@ class HistoryStore:
                     dedup_key=current["dedup_key"],
                 )
 
-    # --- read path -----------------------------------------------------
+    # read path
 
     def count(self, session_id: str) -> int:
         with self._lock:

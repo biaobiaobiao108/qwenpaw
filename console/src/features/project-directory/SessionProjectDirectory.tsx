@@ -452,7 +452,7 @@ export default function SessionProjectDirectory({
     void browse(browser?.current ?? draft);
   };
 
-  // ── List scope: the bound directory list ─────────────────────────────
+  // List scope: the bound directory list
   /** Whether a path is already in the list — a hint, not the verdict.
    *
    *  Exact text, so a path the user typed with different case than the bound

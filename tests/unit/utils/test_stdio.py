@@ -25,9 +25,7 @@ def _reset_stdio_state():
     stdio_module._FALLBACK_STREAMS_BY_ENCODING.clear()
 
 
-# ---------------------------------------------------------------------------
 # _is_stream_usable
-# ---------------------------------------------------------------------------
 
 
 def test_is_stream_usable_none() -> None:
@@ -59,9 +57,7 @@ def test_is_stream_usable_no_flush_attr() -> None:
     assert _is_stream_usable(stream) is False
 
 
-# ---------------------------------------------------------------------------
 # ensure_standard_streams
-# ---------------------------------------------------------------------------
 
 
 def test_ensure_standard_streams_keeps_good_streams(
@@ -118,9 +114,7 @@ def test_ensure_standard_streams_replaces_none(
     assert sys.stderr is not None
 
 
-# ---------------------------------------------------------------------------
 # fallback caching and cleanup
-# ---------------------------------------------------------------------------
 
 
 def test_fallback_stream_cached_by_encoding(

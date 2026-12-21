@@ -127,9 +127,7 @@ def _scan_error() -> SkillScanError:
     return SkillScanError(result)
 
 
-# ---------------------------------------------------------------------------
 # automation inbox helpers
-# ---------------------------------------------------------------------------
 
 
 class TestPostAutoSyncInbox:
@@ -225,9 +223,7 @@ class TestPostPoolAutomationInbox:
         assert "0 updated, 1 failed" in kwargs["title"]
 
 
-# ---------------------------------------------------------------------------
 # POST /api/skills (workspace create)
-# ---------------------------------------------------------------------------
 
 
 class TestCreateSkill:
@@ -312,9 +308,7 @@ class TestCreateSkill:
         assert detail["findings"][0]["rule_id"] == "R1"
 
 
-# ---------------------------------------------------------------------------
 # POST /api/skills/pool/create
-# ---------------------------------------------------------------------------
 
 
 class TestCreatePoolSkill:
@@ -348,9 +342,7 @@ class TestCreatePoolSkill:
         assert response.status_code == 422
 
 
-# ---------------------------------------------------------------------------
 # PUT /api/skills/pool/save
-# ---------------------------------------------------------------------------
 
 
 class TestSavePoolSkill:
@@ -397,9 +389,7 @@ class TestSavePoolSkill:
         assert response.status_code == 409
 
 
-# ---------------------------------------------------------------------------
 # PUT /api/skills/save (workspace save)
-# ---------------------------------------------------------------------------
 
 
 class TestSaveWorkspaceSkill:
@@ -486,9 +476,7 @@ class TestSaveWorkspaceSkill:
         assert response.json()["type"] == "security_scan_failed"
 
 
-# ---------------------------------------------------------------------------
 # POST /api/skills/upload
-# ---------------------------------------------------------------------------
 
 
 class TestUploadSkillZip:
@@ -589,9 +577,7 @@ class TestUploadSkillZip:
         assert response.status_code == 422
 
 
-# ---------------------------------------------------------------------------
 # POST /api/skills/pool/upload-zip
-# ---------------------------------------------------------------------------
 
 
 class TestUploadPoolSkillZip:
@@ -636,9 +622,7 @@ class TestUploadPoolSkillZip:
         assert response.status_code == 409
 
 
-# ---------------------------------------------------------------------------
 # batch operations
-# ---------------------------------------------------------------------------
 
 
 class TestBatchDeleteSkills:
@@ -762,9 +746,7 @@ class TestBatchEnableSkills:
         mock_schedule_reload.assert_not_called()
 
 
-# ---------------------------------------------------------------------------
 # POST /api/skills/{name}/enable
-# ---------------------------------------------------------------------------
 
 
 class TestEnableSkill:
@@ -805,9 +787,7 @@ class TestEnableSkill:
         assert response.status_code == 422
 
 
-# ---------------------------------------------------------------------------
 # skill config endpoints (real manifest on tmp workspace)
-# ---------------------------------------------------------------------------
 
 
 class TestSkillConfigEndpoints:
@@ -885,9 +865,7 @@ class TestSkillConfigEndpoints:
         assert response.status_code == 404
 
 
-# ---------------------------------------------------------------------------
 # PUT /api/skills/pool/{name}/automation
-# ---------------------------------------------------------------------------
 
 
 class TestUpdatePoolSkillAutomation:
@@ -991,9 +969,7 @@ class TestUpdatePoolSkillAutomation:
         assert call_kwargs["auto_update"] is None
 
 
-# ---------------------------------------------------------------------------
 # POST /api/skills/pool/download
-# ---------------------------------------------------------------------------
 
 
 class TestDownloadPoolSkill:

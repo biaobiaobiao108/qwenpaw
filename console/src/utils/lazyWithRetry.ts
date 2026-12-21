@@ -13,9 +13,7 @@ export function resetFailedLazyImports(error: object): void {
   resets?.forEach((reset) => reset());
 }
 
-// ---------------------------------------------------------------------------
 // Internal helpers
-// ---------------------------------------------------------------------------
 
 function loadImport<T extends ComponentType<unknown>>(
   factory: () => Promise<{ default: T }>,
@@ -77,9 +75,7 @@ function toGlobKey(path: string): string {
   return `../${afterPages}`;
 }
 
-// ---------------------------------------------------------------------------
 // Public API
-// ---------------------------------------------------------------------------
 
 /**
  * Like `React.lazy` but supports boundary recovery on chunk-load failure.

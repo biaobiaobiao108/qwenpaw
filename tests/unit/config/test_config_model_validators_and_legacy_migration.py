@@ -35,9 +35,7 @@ from qwenpaw.exceptions import ConfigurationException
 LEGACY_DIR = Path("~/.copaw").expanduser()
 
 
-# ---------------------------------------------------------------------------
 # fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture()
@@ -71,9 +69,7 @@ def _seed_config(config_path: Path, config: cfg_mod.Config) -> None:
     config_utils._config_mtime = None
 
 
-# ---------------------------------------------------------------------------
 # _is_safe_css_color
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -137,9 +133,7 @@ def test_theme_config_radius_accepts_pixels_and_zero_only() -> None:
             cfg_mod.ThemeConfig(radius=bad)
 
 
-# ---------------------------------------------------------------------------
 # ChannelConfig._migrate_legacy_weixin_key
-# ---------------------------------------------------------------------------
 
 
 def test_legacy_weixin_key_is_renamed_to_wechat() -> None:
@@ -161,9 +155,7 @@ def test_weixin_migration_passes_non_mapping_input_through() -> None:
     assert cfg_mod.ChannelConfig._migrate_legacy_weixin_key(payload) is payload
 
 
-# ---------------------------------------------------------------------------
 # FeishuConfig._check_domain
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -179,9 +171,7 @@ def test_feishu_domain_rejects_a_bare_third_party_host() -> None:
         cfg_mod.FeishuConfig(domain="slack.com")
 
 
-# ---------------------------------------------------------------------------
 # CustomLoopModeConfig / LoopConfig uniqueness gates
-# ---------------------------------------------------------------------------
 
 
 def _gate(gate_id: str, gate_type: str = "budget") -> dict:
@@ -263,9 +253,7 @@ def test_loop_config_rejects_duplicate_mode_names() -> None:
         )
 
 
-# ---------------------------------------------------------------------------
 # _sanitize_loop_config
-# ---------------------------------------------------------------------------
 
 
 def test_sanitize_loop_replaces_a_non_mapping_loop_with_defaults() -> None:
@@ -288,9 +276,7 @@ def test_sanitize_loop_drops_an_unparseable_loop_payload() -> None:
     assert "max_iterations" not in data["running"]["loop"]
 
 
-# ---------------------------------------------------------------------------
 # AgentsRunningConfig memory backend normalization
-# ---------------------------------------------------------------------------
 
 
 def test_memory_backend_id_is_lowercased_and_stripped() -> None:
@@ -320,9 +306,7 @@ def test_ambiguous_memory_backend_config_ids_are_rejected() -> None:
         )
 
 
-# ---------------------------------------------------------------------------
 # MCPClientConfig alias normalization and transport validation
-# ---------------------------------------------------------------------------
 
 
 def test_mcp_aliases_are_normalized_onto_canonical_fields() -> None:
@@ -422,9 +406,7 @@ def test_http_mcp_requires_a_url(transport: str) -> None:
     assert transport in exc.value.message
 
 
-# ---------------------------------------------------------------------------
 # SecurityConfig._validate_trusted_proxies
-# ---------------------------------------------------------------------------
 
 
 def test_trusted_proxies_are_normalized_to_network_text() -> None:
@@ -452,9 +434,7 @@ def test_trusted_proxies_default_never_trusts_a_proxy_header() -> None:
     assert cfg_mod.SecurityConfig().trusted_proxies == []
 
 
-# ---------------------------------------------------------------------------
 # BrowserConfig deprecated knobs and range validation
-# ---------------------------------------------------------------------------
 
 
 def test_deprecated_extension_backend_becomes_a_user_identity() -> None:
@@ -542,9 +522,7 @@ def test_browser_timeouts_must_be_positive(kwargs: dict) -> None:
         cfg_mod.BrowserConfig(**kwargs)
 
 
-# ---------------------------------------------------------------------------
 # plugin tool defaults
-# ---------------------------------------------------------------------------
 
 
 def test_add_plugin_tool_default_never_overwrites_an_existing_entry():
@@ -562,12 +540,6 @@ def test_add_plugin_tool_default_inserts_a_disabled_visible_tool() -> None:
     assert added.async_execution is False
     assert added.description == "d"
     assert added.icon == "I"
-
-
-
-
-
-
 
 
 def test_tools_config_adopts_a_legacy_browser_use_switch(monkeypatch):
@@ -624,9 +596,7 @@ def test_tools_config_legacy_browser_use_without_a_default(monkeypatch):
     assert "browser_use" not in cfg.builtin_tools
 
 
-# ---------------------------------------------------------------------------
 # _read_agent_config_snapshot
-# ---------------------------------------------------------------------------
 
 
 def test_snapshot_read_returns_the_stable_bytes(tmp_path: Path) -> None:
@@ -663,9 +633,7 @@ def test_snapshot_read_gives_up_when_the_file_keeps_changing(
     assert attempts["n"] == 4
 
 
-# ---------------------------------------------------------------------------
 # build_fallback_agent_profile_config
-# ---------------------------------------------------------------------------
 
 
 def _config_with_profile(agent_id: str, workspace: str) -> cfg_mod.Config:
@@ -695,9 +663,7 @@ def test_fallback_profile_rejects_an_unknown_agent_id() -> None:
         cfg_mod.build_fallback_agent_profile_config("ghost", config)
 
 
-# ---------------------------------------------------------------------------
 # get_model_max_input_length
-# ---------------------------------------------------------------------------
 
 
 def _profile_with_slot(provider_id: str = "", model: str = ""):
@@ -800,9 +766,7 @@ def test_context_length_recovers_the_slot_from_the_manager(monkeypatch):
     assert cfg_mod.get_model_max_input_length(_profile_with_slot()) == 777
 
 
-# ---------------------------------------------------------------------------
 # migrate_legacy_config_to_multi_agent
-# ---------------------------------------------------------------------------
 
 
 def test_migration_is_skipped_when_the_default_agent_exists(

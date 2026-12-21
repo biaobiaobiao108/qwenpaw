@@ -30,9 +30,7 @@ from ..utils.file_handling import (
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
 # Constants
-# ---------------------------------------------------------------------------
 
 _BINARY_EXTENSIONS = frozenset(
     {
@@ -120,9 +118,7 @@ _MAX_FILES_SCANNED = 10_000
 _GREP_TIMEOUT = 30  # seconds
 _GLOB_TIMEOUT = 15  # seconds
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _is_text_file(path: Path) -> bool:
@@ -393,9 +389,7 @@ def _output_context_for_hit(
     return True, total_chars
 
 
-# ---------------------------------------------------------------------------
 # Synchronous workers (run inside asyncio.to_thread)
-# ---------------------------------------------------------------------------
 
 
 class _GrepCancelled(Exception):
@@ -985,9 +979,7 @@ def _walk_and_glob(
     return results, truncated
 
 
-# ---------------------------------------------------------------------------
 # Public async API
-# ---------------------------------------------------------------------------
 
 
 @tool_descriptor(

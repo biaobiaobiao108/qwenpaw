@@ -423,8 +423,6 @@ def test_update_agent_rejects_mail_when_existing_backend_third_party():
     assert "qwenpaw backend" in exc_info.value.detail
 
 
-
-
 def test_update_agent_lock_recheck_rejects_stale_backend_snapshot():
     """The in-lock re-check must catch a concurrent backend switch.
 
@@ -465,7 +463,7 @@ def test_update_agent_lock_recheck_rejects_stale_backend_snapshot():
     assert "qwenpaw backend" in exc_info.value.detail
 
 
-# ── qwenpawmail MCP command resolution ──────────────────────────────
+# qwenpawmail MCP command resolution
 
 
 def test_resolve_qwenpawmail_command_env_override(monkeypatch):
@@ -668,8 +666,6 @@ def test_update_personal_mail_to_none_revokes_driver_card(tmp_path):
     # Repeated close is idempotent.
     _sync_qwenpawmail_driver_card(tmp_path, None, "qwenpaw")
     assert not card_path.exists()
-
-
 
 
 def test_update_cannot_relocate_mail_driver_writes(tmp_path):
@@ -1086,7 +1082,7 @@ def test_dedicated_mailbox_rejects_invalid_optional_auth_code():
     assert "exactly 16 characters" in exc_info.value.detail
 
 
-# ── MAIL_TRIAGE.md seed distribution ──────────────────────────────
+# MAIL_TRIAGE.md seed distribution
 
 
 def test_ensure_mail_triage_file_copies_seed(tmp_path):

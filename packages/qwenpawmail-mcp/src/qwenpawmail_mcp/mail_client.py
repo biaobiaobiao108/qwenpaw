@@ -60,9 +60,7 @@ WORKSPACE_DIR_ENV = "QWENPAWMAIL_WORKSPACE_DIR"
 STATE_DIR_ENV = "QWENPAWMAIL_STATE_DIR"
 
 
-# ---------------------------------------------------------------------------
 # helpers
-# ---------------------------------------------------------------------------
 
 
 def resolve_attachments_base(
@@ -143,7 +141,7 @@ _SMTP_RULES: tuple[
     tuple[Callable[[int, str], bool], type[MailError], str],
     ...,
 ] = (
-    # -- NetEase-specific diagnostic prefixes -----------------------------
+    # NetEase-specific diagnostic prefixes
     (
         lambda code, text: code == 554
         and ("MI:STC" in text or "HL:IHU" in text),
@@ -165,7 +163,7 @@ _SMTP_RULES: tuple[
         "avoid promotional wording and mass identical messages, then send a "
         "revised message.",
     ),
-    # -- standard SMTP reply codes ----------------------------------------
+    # standard SMTP reply codes
     (
         lambda code, text: "AUTH" in text
         and ("FAIL" in text or "INVALID" in text),
@@ -317,7 +315,7 @@ class MailClient:
     def __init__(self, config: Config) -> None:
         self.config = config
 
-    # -- connection management ---------------------------------------------
+    # connection management
 
     def _throttle(self) -> None:
         """Ensure at least _THROTTLE_INTERVAL seconds
@@ -454,7 +452,7 @@ class MailClient:
                 )
                 raise classify_smtp_error(exc.smtp_code, detail) from exc
 
-    # -- folder operations ---------------------------------------------------
+    # folder operations
 
     def list_folders(self) -> list[dict[str, Any]]:
         with self._imap() as conn:
@@ -496,7 +494,7 @@ class MailClient:
                 "already_exists": result["already_exists"],
             }
 
-    # -- message listing / reading -------------------------------------------
+    # message listing / reading
 
     def list_messages(
         self,
@@ -749,7 +747,7 @@ class MailClient:
             ]
             return {"folder": folder, "matched": matched, "messages": messages}
 
-    # -- thread / stats support ----------------------------------------
+    # thread / stats support
 
     def fetch_envelopes_after(
         self,
@@ -830,7 +828,7 @@ class MailClient:
                 envelopes.append(env)
             return envelopes, truncated
 
-    # -- sending -----------------------------------------------------------
+    # sending
 
     def _build_message(
         self,
@@ -949,7 +947,7 @@ class MailClient:
             "message_id": msg["Message-ID"],
         }
 
-    # -- flags / move / delete ---------------------------------------------
+    # flags / move / delete
 
     _MARKS = {
         "read": ("+FLAGS", "\\Seen"),
@@ -1027,7 +1025,7 @@ class MailClient:
                         result["expunge_error"] = expunge.detail
             return result
 
-    # -- diagnostics -------------------------------------------------------
+    # diagnostics
 
     def check_auth(self) -> dict[str, Any]:
         """Verify both IMAP and SMTP credentials with fresh connections."""

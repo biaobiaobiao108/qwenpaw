@@ -65,7 +65,7 @@ def test_create_help_exposes_silent_delivery_flag():
     assert "--silent / --no-silent" in result.output
 
 
-# --- _resolve_update_spec regression tests (issue #6176) ---
+# _resolve_update_spec regression tests (issue #6176)
 
 
 def _update(full_spec: dict, **overrides) -> dict:

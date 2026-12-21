@@ -78,9 +78,7 @@ const {
   normalizeOutputMessageContent,
 } = __test__;
 
-// ---------------------------------------------------------------------------
 // Helpers — build synthetic large payloads representative of real sessions
-// ---------------------------------------------------------------------------
 
 /** A single text chunk ~`bytes` characters long (counted in UTF-16 code units). */
 function bigText(bytes: number, label = "x"): string {
@@ -176,9 +174,7 @@ function buildOneGiantAssistantMessage(bytes: number): Message[] {
   ];
 }
 
-// ---------------------------------------------------------------------------
 // 1. Large payload parse/transform — must not throw on >500KB sessions (#5479)
-// ---------------------------------------------------------------------------
 
 describe("convertMessages — large session regression for #5479", () => {
   it("parses a >500KB session without throwing (issue #5479 core scenario)", () => {
@@ -251,10 +247,8 @@ describe("convertMessages — large session regression for #5479", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 2. Multi-segment streaming — segments must stay SEPARATE blocks
 //    (historical "merged streaming" issue, PR #5487 / commit 5a88d648)
-// ---------------------------------------------------------------------------
 
 describe("convertMessages — streaming segments stay separate (PR #5487)", () => {
   it("keeps each assistant segment as a distinct entry in the ResponseCard output array", () => {
@@ -399,9 +393,7 @@ describe("convertMessages — streaming segments stay separate (PR #5487)", () =
   });
 });
 
-// ---------------------------------------------------------------------------
 // 3. Output card structure correctness on large inputs
-// ---------------------------------------------------------------------------
 
 describe("convertMessages — structural correctness on large input", () => {
   it("produces strictly alternating user/assistant cards for alternating roles", () => {
@@ -487,9 +479,7 @@ describe("convertMessages — structural correctness on large input", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 4. Individual helpers — small, fast pinning of each transform
-// ---------------------------------------------------------------------------
 
 describe("buildUserCard / buildResponseCard helpers", () => {
   it("buildUserCard wraps a string content into a single text part", () => {
@@ -591,9 +581,7 @@ describe("buildUserCard / buildResponseCard helpers", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 5. Small pure helpers — isLocalTimestamp / isGenerating / resolveRealId
-// ---------------------------------------------------------------------------
 
 describe("session id + status helpers", () => {
   it("isLocalTimestamp recognises timestamp-style local ids", () => {
@@ -631,10 +619,8 @@ describe("session id + status helpers", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 6. Integration — SessionApi.getSession on a mocked 500KB+ backend response
 //    (exercises fetch → convert → cache end-to-end)
-// ---------------------------------------------------------------------------
 
 describe("SessionApi.getSession — large payload integration (#5479)", () => {
   beforeEach(() => {

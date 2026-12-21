@@ -16,9 +16,7 @@ from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
 # Constants
-# ---------------------------------------------------------------------------
 
 THINK_START = "<think>"
 THINK_END = "</think>"
@@ -67,9 +65,7 @@ _XML_PARAM_LENIENT_RE = re.compile(
     re.DOTALL,
 )
 
-# ---------------------------------------------------------------------------
 # Data classes
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -112,9 +108,7 @@ class TextWithToolCalls:
     partial_tool_text: str = ""
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _generate_call_id() -> str:
@@ -270,9 +264,7 @@ def _parse_single_tool_call(raw_text: str) -> ParsedToolCall | None:
     return result
 
 
-# ---------------------------------------------------------------------------
 # Public API
-# ---------------------------------------------------------------------------
 
 
 def text_contains_think_tag(text: str) -> bool:
@@ -342,10 +334,10 @@ def parse_tool_calls_from_text(text: str) -> TextWithToolCalls:
             )
         return TextWithToolCalls(text_before=text)
 
-    # --- Text before the first match ---
+    # Text before the first match
     text_before = text[: matches[0].start()].rstrip()
 
-    # --- Text after the last match ---
+    # Text after the last match
     remaining = text[matches[-1].end() :]
     open_idx = remaining.find(TOOL_CALL_START)
     if open_idx != -1:
@@ -357,7 +349,7 @@ def parse_tool_calls_from_text(text: str) -> TextWithToolCalls:
         has_open_tag = False
         partial_tool_text = ""
 
-    # --- Parse each complete block ---
+    # Parse each complete block
     tool_calls: list[ParsedToolCall] = []
     for match in matches:
         parsed = _parse_single_tool_call(match.group(1))

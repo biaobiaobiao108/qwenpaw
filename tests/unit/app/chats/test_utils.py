@@ -29,9 +29,7 @@ from qwenpaw.constant import (
 )
 
 
-# ---------------------------------------------------------------------------
 # _is_local_file_url
-# ---------------------------------------------------------------------------
 
 
 def test_is_local_file_url_file_scheme():
@@ -58,9 +56,7 @@ def test_is_local_file_url_rejects_empty():
     assert _is_local_file_url("") is False
 
 
-# ---------------------------------------------------------------------------
 # _abspath_from_url
-# ---------------------------------------------------------------------------
 
 
 def test_abspath_from_file_url():
@@ -83,9 +79,7 @@ def test_abspath_removes_windows_drive_uri_prefix():
     )
 
 
-# ---------------------------------------------------------------------------
 # _resolve_content_url
-# ---------------------------------------------------------------------------
 
 
 def test_resolve_local_returns_abspath():
@@ -99,9 +93,7 @@ def test_resolve_remote_passthrough():
     )
 
 
-# ---------------------------------------------------------------------------
 # strip_injected_skill_block
-# ---------------------------------------------------------------------------
 
 
 def test_strip_skill_block_removes_user_skill():
@@ -120,9 +112,7 @@ def test_strip_skill_block_skips_when_no_skill_tag():
     assert strip_injected_skill_block("plain text", "user") == "plain text"
 
 
-# ---------------------------------------------------------------------------
 # clean_display_text — headline hidden in the HTTP history path too
-# ---------------------------------------------------------------------------
 
 
 def test_clean_display_text_strips_headline_comment():
@@ -363,9 +353,7 @@ def test_history_batch_hides_scroll_internals_but_keeps_transcript():
     assert "private retrieval headline" not in rendered_text
 
 
-# ---------------------------------------------------------------------------
 # message timestamp normalization
-# ---------------------------------------------------------------------------
 
 
 def test_normalize_msg_timestamp_naive_process_utc_to_shanghai():
@@ -582,9 +570,7 @@ def test_process_local_tz_dst_rule_via_tz_env(monkeypatch):
         time.tzset()
 
 
-# ---------------------------------------------------------------------------
 # _clean_title
-# ---------------------------------------------------------------------------
 
 
 def test_agentscope_msg_to_message_exposes_finished_at():

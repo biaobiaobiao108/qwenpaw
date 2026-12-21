@@ -33,9 +33,8 @@ def resolve_launch(
     elif config.channel:
         engine = "chromium" if engine == "auto" else engine
     elif prefer_desktop_bundle:
-        # Windows Tauri uses a QwenPaw-managed Playwright cache. Leave the
-        # executable unset so Playwright selects the exact driver-matched
-        # Chromium revision instead of an arbitrary system browser.
+        # Managed Playwright cache: leave the executable unset so Playwright
+        # selects the driver-matched Chromium revision, not a system browser.
         engine = "chromium" if engine == "auto" else engine
     elif engine == "auto":
         if (

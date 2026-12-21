@@ -10,9 +10,7 @@ from __future__ import annotations
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # command_handler
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -42,9 +40,7 @@ def test_is_conversation_command() -> None:
     assert handler.is_conversation_command(None) is False
 
 
-# ------------------------------------------------------------------ #
 # middlewares
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -80,9 +76,7 @@ def test_reset_auto_memory_turn_state() -> None:
     assert isinstance(result, dict)
 
 
-# ------------------------------------------------------------------ #
 # prompt
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -115,9 +109,7 @@ def test_prompt_config_defaults() -> None:
     assert config is not None
 
 
-# ------------------------------------------------------------------ #
 # file_handling
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

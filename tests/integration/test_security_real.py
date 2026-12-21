@@ -39,9 +39,7 @@ _HTTP_TIMEOUT = default_http_timeout(15.0)
 _NEVER_FIRE_SCHEDULE = "0 0 1 1 *"
 
 
-# ------------------------------------------------------------------ #
 # fixtures
-# ------------------------------------------------------------------ #
 
 
 @pytest.fixture(scope="module")
@@ -58,9 +56,7 @@ def mock_llm():
     srv.shutdown()
 
 
-# ------------------------------------------------------------------ #
 # A. Tool Guard
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -317,9 +313,7 @@ def test_tool_guard_blocks_dangerous_shell_via_agent_run(
         unregister_mock_provider(app_server, MOCK_LLM_PROVIDER_ID)
 
 
-# ------------------------------------------------------------------ #
 # B. File Guard
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -451,9 +445,7 @@ def test_file_guard_disabled_field_roundtrip(app_server) -> None:
         )
 
 
-# ------------------------------------------------------------------ #
 # C. Skill Scanner
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -583,9 +575,7 @@ def test_skill_scanner_blocked_history_real_entry_via_install(
         assert "skill_name" in entry or "name" in entry, entry
 
 
-# ------------------------------------------------------------------ #
 # D. Approval flow
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

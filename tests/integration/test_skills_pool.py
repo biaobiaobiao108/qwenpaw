@@ -22,9 +22,7 @@ _HTTP_TIMEOUT = default_http_timeout(15.0)
 _POOL_BASE = "/api/skills/pool"
 
 
-# ------------------------------------------------------------------ #
 # helpers
-# ------------------------------------------------------------------ #
 
 
 def _skill_md(name: str, description: str) -> str:
@@ -88,9 +86,7 @@ def _build_skill_zip(skills: dict[str, str]) -> bytes:
     return buf.getvalue()
 
 
-# ------------------------------------------------------------------ #
 # lifecycle
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -178,9 +174,7 @@ def test_pool_skill_duplicate_409(app_server) -> None:
         _delete_pool_skill_quietly(app_server, name)
 
 
-# ------------------------------------------------------------------ #
 # save
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -208,9 +202,7 @@ def test_pool_save_missing_404(app_server) -> None:
     assert resp.status_code == 404, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # delete
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -235,9 +227,7 @@ def test_pool_delete_missing_409(app_server) -> None:
     assert resp.status_code == 409, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # config
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -336,9 +326,7 @@ def test_pool_config_roundtrip(app_server) -> None:
         _delete_pool_skill_quietly(app_server, name)
 
 
-# ------------------------------------------------------------------ #
 # tags
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -360,9 +348,7 @@ def test_pool_tags_put_missing_404(app_server) -> None:
     assert resp.status_code == 404, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # batch-delete
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -445,9 +431,7 @@ def test_pool_batch_delete_all_success(app_server) -> None:
             _delete_pool_skill_quietly(app_server, n)
 
 
-# ------------------------------------------------------------------ #
 # upload-zip
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -495,9 +479,7 @@ def test_pool_upload_zip_valid(app_server) -> None:
         _delete_pool_skill_quietly(app_server, name)
 
 
-# ------------------------------------------------------------------ #
 # upload from workspace
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -565,9 +547,7 @@ def test_pool_upload_from_workspace(app_server) -> None:
         app_server.api_request("DELETE", f"/api/agents/{agent_id}")
 
 
-# ------------------------------------------------------------------ #
 # download
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -661,9 +641,7 @@ def test_pool_download_to_workspace(app_server) -> None:
         _delete_pool_skill_quietly(app_server, pool_name)
 
 
-# ------------------------------------------------------------------ #
 # import-builtin + update-builtin
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -735,9 +713,7 @@ def test_pool_update_builtin_missing_400(app_server) -> None:
     assert resp.status_code == 400, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # import from hub
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -761,9 +737,7 @@ def test_pool_import_hub_invalid_400(app_server) -> None:
     assert resp.status_code == 400, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # hub install start → poll → complete
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

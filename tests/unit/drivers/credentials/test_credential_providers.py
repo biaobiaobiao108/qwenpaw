@@ -47,9 +47,7 @@ def _record(kind="static", public=None, secrets=None, meta=None):
     )
 
 
-# ---------------------------------------------------------------------------
 # register/unregister/build_provider
-# ---------------------------------------------------------------------------
 
 
 class TestRegistry:
@@ -111,9 +109,7 @@ class TestBuiltinProviders:
         assert isinstance(provider, pv.OAuth2AuthCodeProvider)
 
 
-# ---------------------------------------------------------------------------
 # NoneProvider
-# ---------------------------------------------------------------------------
 
 
 class TestNoneProvider:
@@ -126,9 +122,7 @@ class TestNoneProvider:
         await pv.NoneProvider().close()  # must not raise
 
 
-# ---------------------------------------------------------------------------
 # DirectProvider
-# ---------------------------------------------------------------------------
 
 
 class TestDirectProvider:
@@ -157,9 +151,7 @@ class TestDirectProvider:
         assert record.public == {"k": "v"}
 
 
-# ---------------------------------------------------------------------------
 # _is_transient_oauth_status
-# ---------------------------------------------------------------------------
 
 
 def _status_error(status_code: int) -> httpx.HTTPStatusError:
@@ -181,9 +173,7 @@ class TestIsTransientOauthStatus:
         assert pv._is_transient_oauth_status(_status_error(status)) is False
 
 
-# ---------------------------------------------------------------------------
 # _post_oauth_token_with_retry
-# ---------------------------------------------------------------------------
 
 
 class TestPostOauthTokenWithRetry:

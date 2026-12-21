@@ -14,9 +14,7 @@ from qwenpaw.security.tool_guard.models import (
 )
 
 
-# ---------------------------------------------------------------------------
 # GuardSeverity
-# ---------------------------------------------------------------------------
 
 
 class TestGuardSeverity:
@@ -44,9 +42,7 @@ class TestGuardSeverity:
         assert isinstance(GuardSeverity.SAFE, str)
 
 
-# ---------------------------------------------------------------------------
 # GuardThreatCategory
-# ---------------------------------------------------------------------------
 
 
 class TestGuardThreatCategory:
@@ -77,9 +73,7 @@ class TestGuardThreatCategory:
             assert cat.value == cat.name.lower()
 
 
-# ---------------------------------------------------------------------------
 # GuardFinding
-# ---------------------------------------------------------------------------
 
 
 class TestGuardFinding:
@@ -163,9 +157,7 @@ class TestGuardFinding:
         assert not d["metadata"]
 
 
-# ---------------------------------------------------------------------------
 # ToolGuardResult
-# ---------------------------------------------------------------------------
 
 
 class TestToolGuardResult:
@@ -439,9 +431,7 @@ class TestToolGuardResult:
         assert result.timestamp.tzinfo == timezone.utc
 
 
-# ---------------------------------------------------------------------------
 # _safe_repr
-# ---------------------------------------------------------------------------
 
 
 class TestSafeRepr:

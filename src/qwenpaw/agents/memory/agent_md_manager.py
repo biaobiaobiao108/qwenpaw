@@ -45,9 +45,7 @@ class AgentMdManager:
         self.digest_dir: Path = self.working_dir / digest_dir_name
         self.digest_dir.mkdir(parents=True, exist_ok=True)
 
-    # ------------------------------------------------------------------
     # Path safety helpers
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _sanitize_md_name(md_name: str) -> str:

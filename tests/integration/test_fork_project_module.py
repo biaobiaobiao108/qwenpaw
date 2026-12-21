@@ -14,9 +14,7 @@ from pathlib import Path
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # path derivation helpers
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -59,9 +57,7 @@ def test_fork_finalize_lock_path_deterministic(tmp_path: Path) -> None:
     assert path_a.suffix == ".lock"
 
 
-# ------------------------------------------------------------------ #
 # allowed fork directory validation
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -148,9 +144,7 @@ def test_resolve_allowed_fork_dir_workspace_allowed(
     assert result == worktree.resolve()
 
 
-# ------------------------------------------------------------------ #
 # integration project pointer
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -239,9 +233,7 @@ def test_resolve_integration_project_dir_none_workspace() -> None:
     assert resolve_integration_project_dir(None) is None
 
 
-# ------------------------------------------------------------------ #
 # active scope persistence
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -264,9 +256,7 @@ def test_active_scope_read_write_roundtrip(tmp_path: Path) -> None:
     assert _read_active_scope(ws) == "scope-456"
 
 
-# ------------------------------------------------------------------ #
 # lock conflict classification
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -301,9 +291,7 @@ def test_windows_lock_conflict_plain_error() -> None:
     assert _windows_lock_conflict(OSError("something else")) is False
 
 
-# ------------------------------------------------------------------ #
 # git-backed fork flows
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

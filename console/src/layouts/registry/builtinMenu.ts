@@ -6,18 +6,18 @@
  * register via `QwenPaw.menu.add(...)` which lands in the same registry, so
  * Sidebar treats core + plugin items uniformly.
  *
- * ── Naming convention ──────────────────────────────────────────────────────
+ * Naming convention
  *  Group ids: `core.<name>-group` (e.g. core.control-group)
  *  Item ids:  `core.<key>`        (e.g. core.workspace)
  *  Plugin items use their own prefix (e.g. cloudpaw.a2a) — no clash possible.
  *
- * ── Sticky chat button carve-out ───────────────────────────────────────────
+ * Sticky chat button carve-out
  *  `core.chat` is NOT in this data. The sticky chat button lives outside the
  *  antd <Menu> (rendered next to AgentSelector with bespoke styling); see
  *  Sidebar.tsx. We don't model it as menu data because it has zero antd-Menu
  *  semantics in common with the rest of the sidebar entries.
  *
- * ── Order convention ───────────────────────────────────────────────────────
+ * Order convention
  *  Within each group, items use order = 10/20/30/… in their natural sequence
  *  so plugins can insert with order 15/25 without colliding.
  */
@@ -52,7 +52,7 @@ const navLabel = (key: string, defaultValue?: string) => (): string =>
   i18next.t(key, defaultValue ?? key);
 
 export const BUILTIN_MENU: MenuItem[] = [
-  // ── Agent-scoped (Sidebar Menu #1) ───────────────────────────────────────
+  // Agent-scoped (Sidebar Menu #1)
   {
     id: "core.inbox",
     location: "primary.agentScoped",
@@ -180,7 +180,7 @@ export const BUILTIN_MENU: MenuItem[] = [
     order: 80,
   },
 
-  // ── Settings (Sidebar Menu #2) ───────────────────────────────────────────
+  // Settings (Sidebar Menu #2)
   {
     id: "core.settings-group",
     location: "primary.settings",

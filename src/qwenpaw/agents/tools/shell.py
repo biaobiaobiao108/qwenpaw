@@ -101,7 +101,7 @@ def _with_shell_guard(function):
     return guarded
 
 
-# ─── Windows Job Object helpers ──────────────────────────────────────────
+# Windows Job Object helpers
 # A Job Object ensures that ALL descendants (even those that break the PID
 # tree via CREATE_NEW_PROCESS_GROUP or CREATE_BREAKAWAY_FROM_JOB) are killed
 # reliably on timeout/cancel via TerminateJobObject.

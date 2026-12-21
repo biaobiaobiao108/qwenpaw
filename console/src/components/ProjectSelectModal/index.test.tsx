@@ -9,7 +9,7 @@ import { screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 import { renderWithProviders } from "@/test/common_setup";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 const mocks = vi.hoisted(() => ({
   cloneStream: vi.fn(),
@@ -142,7 +142,7 @@ vi.mock("lucide-react", () => {
 
 import ProjectSelectModal from "./index";
 
-// ---- Helpers ---------------------------------------------------------------
+// Helpers
 
 /** The pre-save gate the modal handed to the stubbed directory editor. */
 function latestEditorGate(): (
@@ -238,7 +238,7 @@ beforeEach(() => {
   mocks.confirmVolumeRoot.mockReset().mockResolvedValue(true);
 });
 
-// ---- Tests -----------------------------------------------------------------
+// Tests
 
 describe("ProjectSelectModal", () => {
   it("renders the modal with tabs when open", async () => {

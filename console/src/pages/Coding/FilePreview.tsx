@@ -36,9 +36,7 @@ import {
 import { resolveMarkdownFilePath } from "./markdownFileReferences";
 import styles from "./FilePreview.module.less";
 
-// ---------------------------------------------------------------------------
 // Type detection
-// ---------------------------------------------------------------------------
 
 const IMAGE_EXTS = new Set([
   "png",
@@ -73,9 +71,7 @@ export function isPreviewable(filePath: string): boolean {
   return getPreviewType(filePath) !== "none";
 }
 
-// ---------------------------------------------------------------------------
 // CSV parser (no external dep)
-// ---------------------------------------------------------------------------
 
 function parseCsv(raw: string): string[][] {
   const lines = raw.trimEnd().split(/\r?\n/);
@@ -104,11 +100,9 @@ function parseCsv(raw: string): string[][] {
   });
 }
 
-// ---------------------------------------------------------------------------
 // Authenticated blob loader — browser-native <img>/<embed> won't send
 // X-Agent-Id, so we fetch with headers and create an object URL.
 //
-// ---------------------------------------------------------------------------
 
 function useAuthBlobUrl(
   filePath: string,
@@ -173,9 +167,7 @@ function useAuthBlobUrl(
   return { blobUrl, loading, failed };
 }
 
-// ---------------------------------------------------------------------------
 // Sub-renderers
-// ---------------------------------------------------------------------------
 
 function ImagePreview({
   filePath,
@@ -687,9 +679,7 @@ function CsvPreview({ content }: { content: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Main component
-// ---------------------------------------------------------------------------
 
 export interface FilePreviewProps {
   filePath: string;

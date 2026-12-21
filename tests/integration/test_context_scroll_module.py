@@ -10,9 +10,7 @@ from __future__ import annotations
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # budget
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -38,9 +36,7 @@ def test_estimate_image_tokens_empty() -> None:
     assert estimate_image_tokens([]) == 0
 
 
-# ------------------------------------------------------------------ #
 # precision / factsheet
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -80,9 +76,7 @@ def test_factsheet_text_empty() -> None:
     assert factsheet_text("plain words only") == ""
 
 
-# ------------------------------------------------------------------ #
 # scroll sync
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

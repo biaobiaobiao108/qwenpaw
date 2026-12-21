@@ -80,7 +80,7 @@ describe("useChannelQrcode", () => {
     vi.restoreAllMocks();
   });
 
-  // ── initial state and fetch ─────────────────────────────────────────────
+  // initial state and fetch
 
   it("starts with no image and is not loading until fetchQrcode is called", () => {
     const { result } = renderHook(() => useChannelQrcode(baseConfig()));
@@ -192,7 +192,7 @@ describe("useChannelQrcode", () => {
     expect(mocks.getChannelQrcodeStatus).not.toHaveBeenCalled();
   });
 
-  // ── polling: success ────────────────────────────────────────────────────
+  // polling: success
 
   it("polls with the token from the fetch response", async () => {
     vi.useFakeTimers();
@@ -412,7 +412,7 @@ describe("useChannelQrcode", () => {
     );
   });
 
-  // ── polling: terminal failures ──────────────────────────────────────────
+  // polling: terminal failures
 
   it("reports expiry when the backend says the code expired", async () => {
     vi.useFakeTimers();
@@ -469,7 +469,7 @@ describe("useChannelQrcode", () => {
     expect(mocks.getChannelQrcodeStatus).toHaveBeenCalledTimes(1);
   });
 
-  // ── polling: transient errors keep going ────────────────────────────────
+  // polling: transient errors keep going
 
   it("keeps polling when a single status request throws", async () => {
     vi.useFakeTimers();
@@ -509,7 +509,7 @@ describe("useChannelQrcode", () => {
     expect(result.current.qrcodeImg).toBe(QR);
   });
 
-  // ── wall-clock timeout ──────────────────────────────────────────────────
+  // wall-clock timeout
 
   it("expires on the wall-clock timeout before issuing another request", async () => {
     vi.useFakeTimers();
@@ -594,7 +594,7 @@ describe("useChannelQrcode", () => {
     expect(mocks.getChannelQrcodeStatus).not.toHaveBeenCalled();
   });
 
-  // ── stopPoll and reset ──────────────────────────────────────────────────
+  // stopPoll and reset
 
   it("stops polling when stopPoll is called", async () => {
     vi.useFakeTimers();
@@ -711,7 +711,7 @@ describe("useChannelQrcode", () => {
     );
   });
 
-  // ── unmount cleanup ─────────────────────────────────────────────────────
+  // unmount cleanup
 
   it("clears the pending poll when the component unmounts", async () => {
     vi.useFakeTimers();

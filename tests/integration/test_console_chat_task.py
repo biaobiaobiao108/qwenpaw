@@ -34,9 +34,7 @@ from helpers import (
 _HTTP_TIMEOUT = default_http_timeout(15.0)
 
 
-# ================================================================== #
 # fixtures
-# ================================================================== #
 
 
 @pytest.fixture(scope="module")
@@ -74,9 +72,7 @@ def _wait_task_finished(app_server, task_id, timeout):
     return last_body
 
 
-# ================================================================== #
 # A. Not-found + submit contract (2 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -176,9 +172,7 @@ def test_chat_task_submit_registers_chat_and_completes(
         unregister_mock_provider(app_server, provider_id)
 
 
-# ================================================================== #
 # B. Task isolation (1 test)
-# ================================================================== #
 
 
 @pytest.mark.integration

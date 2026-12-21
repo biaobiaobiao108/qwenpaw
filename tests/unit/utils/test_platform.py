@@ -31,9 +31,7 @@ def _platform_caplog(caplog: pytest.LogCaptureFixture):
     target.propagate = old_propagate
 
 
-# ---------------------------------------------------------------------------
 # is_windows_admin
-# ---------------------------------------------------------------------------
 
 
 class TestIsWindowsAdmin:
@@ -82,9 +80,7 @@ class TestIsWindowsAdmin:
             assert is_windows_admin() is False
 
 
-# ---------------------------------------------------------------------------
 # warn_unelevated_sandbox
-# ---------------------------------------------------------------------------
 
 
 class TestWarnUnelevatedSandbox:

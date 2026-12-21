@@ -97,9 +97,7 @@ class ToolCoordinator:
     def offload_on_deadline(self, value: bool) -> None:
         self._offload_on_deadline = value
 
-    # ================================================================
     # PRIMARY ENTRY
-    # ================================================================
     # pylint: disable-next=too-many-statements
     async def execute(  # pylint: disable=too-many-locals,too-many-branches
         self,
@@ -340,9 +338,7 @@ class ToolCoordinator:
             },
         )
 
-    # ================================================================
     # INDEX / QUERY
-    # ================================================================
     def get(self, tool_call_id: str) -> ToolCallEntry | None:
         entry = self._entries.get(tool_call_id)
         if entry is not None:
@@ -384,9 +380,7 @@ class ToolCoordinator:
         for tcid in expired:
             self._completed_cache.pop(tcid, None)
 
-    # ================================================================
     # PER-AGENT PER-TOOL TIMEOUT CONFIGURATION
-    # ================================================================
     def set_agent_tool_timeout(
         self,
         agent_id: str,
@@ -417,9 +411,7 @@ class ToolCoordinator:
         for k in keys:
             self._per_agent_tool_timeouts.pop(k, None)
 
-    # ================================================================
     # INTERVENTION API
-    # ================================================================
     async def request_offload(
         self,
         tool_call_id: str,
@@ -588,9 +580,7 @@ class ToolCoordinator:
             no_deadline=no_deadline,
         )
 
-    # ================================================================
     # HINT INJECTION + CALLBACKS
-    # ================================================================
     async def pop_pending_hints(
         self,
         session_id: str,
@@ -604,9 +594,7 @@ class ToolCoordinator:
     def on_offloaded(self, handler: OffloadedHandler) -> None:
         self._offloaded_handlers.append(handler)
 
-    # ================================================================
     # LLM CANCEL TOOL
-    # ================================================================
     def as_cancel_tool(self) -> Callable[..., Any]:
         coordinator = self
 
@@ -631,9 +619,7 @@ class ToolCoordinator:
 
         return TaskStop
 
-    # ================================================================
     # SHUTDOWN
-    # ================================================================
     async def shutdown(self) -> None:
         entries = list(self._entries.values())
         for entry in entries:
@@ -649,9 +635,7 @@ class ToolCoordinator:
                 except (asyncio.TimeoutError, asyncio.CancelledError):
                     entry.background_task.cancel()
 
-    # ================================================================
     # INTERNAL
-    # ================================================================
     async def _await_next_event(
         self,
         entry: ToolCallEntry,

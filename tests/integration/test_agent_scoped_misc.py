@@ -19,9 +19,7 @@ from tests.integration.helpers import (
 _HTTP_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # tools
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -119,9 +117,7 @@ def test_tools_config_get_nonexistent_returns_empty(
         delete_agent_quietly(app_server, agent_id)
 
 
-# ------------------------------------------------------------------ #
 # heartbeat
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -155,9 +151,7 @@ def test_heartbeat_run_returns_started(app_server) -> None:
         delete_agent_quietly(app_server, agent_id)
 
 
-# ------------------------------------------------------------------ #
 # console chat
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -233,9 +227,7 @@ def test_console_chat_invalid_body_returns_422(app_server) -> None:
     assert resp.status_code == 422, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # mcp-oauth start
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

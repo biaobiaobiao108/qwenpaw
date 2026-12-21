@@ -30,9 +30,7 @@ _DEFAULT_SIGNATURES_DIR = (
 )
 
 
-# ---------------------------------------------------------------------------
 # SecurityRule – one YAML rule entry
-# ---------------------------------------------------------------------------
 
 
 class SecurityRule:
@@ -82,7 +80,6 @@ class SecurityRule:
                     exc,
                 )
 
-    # ------------------------------------------------------------------
 
     def matches_file_type(self, file_type: str) -> bool:
         """Return *True* if this rule applies to *file_type*."""
@@ -103,7 +100,7 @@ class SecurityRule:
         matches: list[dict[str, Any]] = []
         lines = content.split("\n")
 
-        # --- Pass 1: line-based matching (fast) --------------------------
+        # Pass 1: line-based matching (fast)
         for line_num, line in enumerate(lines, start=1):
             excluded = any(
                 ep.search(line) for ep in self.compiled_exclude_patterns
@@ -123,7 +120,7 @@ class SecurityRule:
                         },
                     )
 
-        # --- Pass 2: multiline patterns ----------------------------------
+        # Pass 2: multiline patterns
         for pattern in self.compiled_patterns:
             stripped = _CHAR_CLASS_RE.sub("", pattern.pattern)
             if "\\n" not in stripped:
@@ -155,9 +152,7 @@ class SecurityRule:
         return matches
 
 
-# ---------------------------------------------------------------------------
 # RuleLoader
-# ---------------------------------------------------------------------------
 
 
 class RuleLoader:
@@ -228,9 +223,7 @@ class RuleLoader:
         return self.rules_by_category.get(category, [])
 
 
-# ---------------------------------------------------------------------------
 # PatternAnalyzer
-# ---------------------------------------------------------------------------
 
 
 class PatternAnalyzer(BaseAnalyzer):
@@ -258,9 +251,7 @@ class PatternAnalyzer(BaseAnalyzer):
         self._rules_by_file_type: dict[str, list[SecurityRule]] = {}
         logger.debug("PatternAnalyzer loaded %d rules", len(self._rules))
 
-    # ------------------------------------------------------------------
     # BaseAnalyzer interface
-    # ------------------------------------------------------------------
 
     def analyze(
         self,
@@ -281,7 +272,7 @@ class PatternAnalyzer(BaseAnalyzer):
 
             applicable = self._get_rules(sf.file_type)
             for rule in applicable:
-                # --- Policy-based rule filtering ---
+                # Policy-based rule filtering
                 # Skip disabled rules early
                 if self.policy.is_rule_disabled(rule.id):
                     continue
@@ -346,9 +337,7 @@ class PatternAnalyzer(BaseAnalyzer):
 
         return findings
 
-    # ------------------------------------------------------------------
     # Credential filtering
-    # ------------------------------------------------------------------
 
     def _is_known_test_credential(self, finding: Finding) -> bool:
         """Suppress findings that match known test/placeholder credentials."""
@@ -363,9 +352,7 @@ class PatternAnalyzer(BaseAnalyzer):
                 return True
         return False
 
-    # ------------------------------------------------------------------
     # De-duplication
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _dedupe_findings(findings: list[Finding]) -> list[Finding]:
@@ -379,9 +366,7 @@ class PatternAnalyzer(BaseAnalyzer):
                 unique.append(f)
         return unique
 
-    # ------------------------------------------------------------------
     # Internals
-    # ------------------------------------------------------------------
 
     def _get_rules(self, file_type: str) -> list[SecurityRule]:
         """Return rules applicable to *file_type* (cached)."""

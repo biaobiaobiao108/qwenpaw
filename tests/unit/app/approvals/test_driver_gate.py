@@ -28,9 +28,7 @@ from qwenpaw.drivers.policy_types import PolicyTarget
 from qwenpaw.drivers.policy import DriverInvocationContext
 from qwenpaw.security.tool_guard.approval import ApprovalDecision
 
-# ---------------------------------------------------------------------------
 # Fixtures / helpers
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -80,9 +78,7 @@ def _ctx(
     )
 
 
-# ---------------------------------------------------------------------------
 # Allow / deny paths
-# ---------------------------------------------------------------------------
 
 
 async def test_request_approval_allow_path_resolves_and_returns(

@@ -60,9 +60,7 @@ def _make_spec(
     return ChatSpec(**kwargs)
 
 
-# ---------------------------------------------------------------------------
 # create / get / list
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -173,9 +171,7 @@ async def test_count_chats(manager: ChatManager):
     assert await manager.count_chats() == 3
 
 
-# ---------------------------------------------------------------------------
 # get_or_create_chat
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -365,9 +361,7 @@ async def test_set_project_dir_persists_and_clears_controlled_meta(
     assert "runtime_context" not in cleared.meta
 
 
-# ---------------------------------------------------------------------------
 # patch_chat / patch_chat_if_name_matches
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -486,9 +480,7 @@ async def test_mark_chat_finished_persists_newest_completion(
     assert stale.last_finished_at == second
 
 
-# ---------------------------------------------------------------------------
 # delete
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -507,9 +499,7 @@ async def test_delete_chats_returns_false_when_missing(manager: ChatManager):
     assert await manager.delete_chats(["nope"]) is False
 
 
-# ---------------------------------------------------------------------------
 # get_chat_id_by_session
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -620,9 +610,7 @@ async def test_touch_chat_by_session_empty_user_disables_filter(
     assert touched.id == latest.id
 
 
-# ---------------------------------------------------------------------------
 # Lock serializes concurrent writes.
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio

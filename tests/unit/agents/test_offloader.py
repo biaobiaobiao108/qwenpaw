@@ -51,9 +51,7 @@ def _offloader(tmp_path) -> QwenPawOffloader:
     )
 
 
-# ---------------------------------------------------------------------------
 # offload_context
-# ---------------------------------------------------------------------------
 
 
 class TestOffloadContext:
@@ -237,9 +235,7 @@ class TestOffloadContext:
         ]
 
 
-# ---------------------------------------------------------------------------
 # offload_tool_result
-# ---------------------------------------------------------------------------
 
 
 def _tool_result(output) -> ToolResultBlock:
@@ -489,9 +485,7 @@ class TestOffloadToolResult:
         assert offloader.cleanup_expired(retention_days=30) == 0
 
 
-# ---------------------------------------------------------------------------
 # cleanup_expired
-# ---------------------------------------------------------------------------
 
 
 def _age_file(path: Path, days: float) -> None:

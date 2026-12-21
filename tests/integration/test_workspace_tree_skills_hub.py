@@ -25,9 +25,7 @@ from helpers import default_http_timeout
 _TREE_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # workspace tree
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -123,9 +121,7 @@ def test_workspace_tree_limit_bounds(app_server) -> None:
     assert resp.status_code == 422, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # available commands
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -153,9 +149,7 @@ def test_workspace_commands_available(app_server) -> None:
     assert "name" in entry
 
 
-# ------------------------------------------------------------------ #
 # skills hub install task surface
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -192,9 +186,7 @@ def test_skills_hub_install_cancel_unknown_task(app_server) -> None:
     assert resp.status_code == 404, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # skills pool builtin surface
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -239,9 +231,7 @@ def test_skills_pool_builtin_notice_structure(app_server) -> None:
     assert "total_changes" in payload
 
 
-# ------------------------------------------------------------------ #
 # skills workspaces + pool
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

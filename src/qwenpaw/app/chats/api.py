@@ -1466,7 +1466,7 @@ async def _fork_chat_at_turn(chat_id, payload, mgr, workspace) -> ChatSpec:
         raise HTTPException(409, str(exc)) from exc
 
 
-# ----- Chat group endpoints -----
+# Chat group endpoints
 
 
 @router.get("/groups", response_model=list[ChatGroup])
@@ -1555,7 +1555,7 @@ async def batch_delete_chats(
     return {"deleted": deleted}
 
 
-# ----- Archive endpoints -----
+# Archive endpoints
 
 
 class BatchChatIds(BaseModel):
@@ -1891,7 +1891,7 @@ async def set_chat_model(
     )
 
 
-# ----- Existing CRUD endpoints -----
+# Existing CRUD endpoints
 
 
 @router.get("/{chat_id}/status", response_model=ChatStatusResponse)

@@ -38,9 +38,7 @@ def handler():
     return ModelCommandHandler()
 
 
-# ---------------------------------------------------------------------------
 # handle() dispatch
-# ---------------------------------------------------------------------------
 
 
 class TestHandleDispatch:
@@ -94,9 +92,7 @@ class TestHandleDispatch:
         assert result == "SWITCH:openai:gpt-4o"
 
 
-# ---------------------------------------------------------------------------
 # _switch_model format guards
-# ---------------------------------------------------------------------------
 
 
 class TestSwitchModelFormat:
@@ -127,9 +123,7 @@ class TestSwitchModelFormat:
         assert "Model not found" in result
 
 
-# ---------------------------------------------------------------------------
 # _show_model_info guards
-# ---------------------------------------------------------------------------
 
 
 class TestShowModelInfo:
@@ -147,9 +141,7 @@ class TestShowModelInfo:
         assert "Provider Not Found" in result
 
 
-# ---------------------------------------------------------------------------
 # _show_current_model
-# ---------------------------------------------------------------------------
 
 
 class TestShowCurrentModel:
@@ -279,10 +271,7 @@ class TestShowCurrentModel:
         assert f"`explicit` ✓" in result
 
 
-
-# ---------------------------------------------------------------------------
 # _list_models
-# ---------------------------------------------------------------------------
 
 
 class TestListModels:
@@ -365,14 +354,7 @@ class TestListModels:
         assert "openai" in result
 
 
-
-
-
-
-
-# ---------------------------------------------------------------------------
 # _reset_model
-# ---------------------------------------------------------------------------
 
 
 class TestResetModel:

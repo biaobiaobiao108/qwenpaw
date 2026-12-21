@@ -28,9 +28,7 @@ from qwenpaw.agents.utils.message_processing import (
 )
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _msg(role: str, content="content"):
@@ -91,9 +89,7 @@ def _data_file_msg(local_path, name=None) -> Msg:
     )
 
 
-# ---------------------------------------------------------------------------
 # is_first_user_interaction
-# ---------------------------------------------------------------------------
 
 
 class TestIsFirstUserInteraction:
@@ -136,9 +132,7 @@ class TestIsFirstUserInteraction:
         assert is_first_user_interaction(msgs) is False
 
 
-# ---------------------------------------------------------------------------
 # prepend_to_message_content
-# ---------------------------------------------------------------------------
 
 
 class TestPrependToMessageContent:

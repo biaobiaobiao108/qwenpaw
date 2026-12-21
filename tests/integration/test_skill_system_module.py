@@ -13,9 +13,7 @@ from pathlib import Path
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # store path helpers
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -87,9 +85,7 @@ def test_store_extra_skill_dirs() -> None:
     assert isinstance(dirs, list)
 
 
-# ------------------------------------------------------------------ #
 # registry
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -131,9 +127,7 @@ def test_registry_builtin_skills_dir() -> None:
     assert isinstance(get_builtin_skills_dir(), Path)
 
 
-# ------------------------------------------------------------------ #
 # pool service
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

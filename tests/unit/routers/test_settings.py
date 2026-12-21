@@ -33,7 +33,7 @@ def api_client():
     return AsyncClient(transport=transport, base_url="http://test")
 
 
-# ── GET /settings/language ───────────────────────────────────────────
+# GET /settings/language
 
 
 async def test_get_language_default(api_client):
@@ -53,7 +53,7 @@ async def test_get_language_persisted(api_client, _use_tmp_settings):
     assert resp.json() == {"language": "ja"}
 
 
-# ── PUT /settings/language ───────────────────────────────────────────
+# PUT /settings/language
 
 
 @pytest.mark.parametrize(
@@ -168,7 +168,7 @@ async def test_concurrent_language_and_offload_policy_updates(
     assert data["offload_policy"] == "offload"
 
 
-# ── language list single source of truth ──────────────────────
+# language list single source of truth
 
 _REPO = Path(__file__).resolve().parents[3]
 _CONSOLE_LANGUAGE_LIST = (

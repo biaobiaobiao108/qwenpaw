@@ -195,9 +195,7 @@ def auth_app_server(  # pylint: disable=too-many-statements
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
-# ------------------------------------------------------------------ #
 # A. Auth=true tests
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -328,9 +326,7 @@ def test_protected_endpoint_with_valid_token_returns_200(
     assert isinstance(agents, list), body
 
 
-# ------------------------------------------------------------------ #
 # B. Token verification / profile / revocation
-# ------------------------------------------------------------------ #
 
 
 def _login(auth_app_server, password: str = _AUTH_PASSWORD) -> str:

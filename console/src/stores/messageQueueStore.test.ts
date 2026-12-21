@@ -54,9 +54,7 @@ describe("messageQueueStore", () => {
     clearStorage();
   });
 
-  // ---------------------------------------------------------------------------
   // Constants / helpers
-  // ---------------------------------------------------------------------------
 
   it("STORAGE_PREFIX is 'qwenpaw:message-queue:'", () => {
     expect(STORAGE_PREFIX).toBe("qwenpaw:message-queue:");
@@ -196,9 +194,7 @@ describe("messageQueueStore", () => {
     ).toBe("chat-uuid");
   });
 
-  // ---------------------------------------------------------------------------
   // Initial state
-  // ---------------------------------------------------------------------------
 
   it("starts with empty queues, runStates, null currentSendingId and lastMigratedTo", () => {
     const state = useMessageQueueStore.getState();
@@ -216,9 +212,7 @@ describe("messageQueueStore", () => {
     expect(useMessageQueueStore.getState().getRunState("unknown")).toBe("idle");
   });
 
-  // ---------------------------------------------------------------------------
   // enqueue
-  // ---------------------------------------------------------------------------
 
   it("enqueue creates a pending item with the given text", () => {
     useMessageQueueStore.getState().enqueue(SESSION_ID, { text: "hello" });
@@ -373,9 +367,7 @@ describe("messageQueueStore", () => {
     expect(item.channel).toBe("web");
   });
 
-  // ---------------------------------------------------------------------------
   // remove / edit / reorder
-  // ---------------------------------------------------------------------------
 
   it("remove drops the item with the matching id", () => {
     useMessageQueueStore.getState().enqueue(SESSION_ID, { text: "keep" });
@@ -430,9 +422,7 @@ describe("messageQueueStore", () => {
     expect(queue.map((i) => i.text)).toEqual(["b", "a"]);
   });
 
-  // ---------------------------------------------------------------------------
   // clear
-  // ---------------------------------------------------------------------------
 
   it("clear removes the session queue and its runState", () => {
     useMessageQueueStore.getState().enqueue(SESSION_ID, { text: "x" });
@@ -447,9 +437,7 @@ describe("messageQueueStore", () => {
     expect(localStorage.getItem(getStorageKey(SESSION_ID))).toBeNull();
   });
 
-  // ---------------------------------------------------------------------------
   // migrateQueue
-  // ---------------------------------------------------------------------------
 
   it("migrateQueue moves items from source to destination and clears source", () => {
     useMessageQueueStore.getState().enqueue("src", { text: "s1" });
@@ -534,9 +522,7 @@ describe("messageQueueStore", () => {
     expect(useMessageQueueStore.getState().getRunState("dst")).toBe("running");
   });
 
-  // ---------------------------------------------------------------------------
   // setItemStatus
-  // ---------------------------------------------------------------------------
 
   it("setItemStatus updates the status of the matching item", () => {
     useMessageQueueStore.getState().enqueue(SESSION_ID, { text: "x" });
@@ -601,9 +587,7 @@ describe("messageQueueStore", () => {
     expect(item.retryCount).toBe(0);
   });
 
-  // ---------------------------------------------------------------------------
   // setRunState / getRunState / persistToStorage
-  // ---------------------------------------------------------------------------
 
   it("setRunState updates the runState and persists it with the items", () => {
     useMessageQueueStore.getState().enqueue(SESSION_ID, { text: "x" });
@@ -630,9 +614,7 @@ describe("messageQueueStore", () => {
     expect(parsed.runState).toBe("idle");
   });
 
-  // ---------------------------------------------------------------------------
   // setCurrentSendingId
-  // ---------------------------------------------------------------------------
 
   it("setCurrentSendingId stores the id and can be cleared with null", () => {
     useMessageQueueStore.getState().setCurrentSendingId("abc");
@@ -641,9 +623,7 @@ describe("messageQueueStore", () => {
     expect(useMessageQueueStore.getState().currentSendingId).toBeNull();
   });
 
-  // ---------------------------------------------------------------------------
   // consumeMigratedTo
-  // ---------------------------------------------------------------------------
 
   it("consumeMigratedTo returns the stored destination then resets to null", () => {
     useMessageQueueStore.getState().enqueue("src", { text: "s" });
@@ -657,9 +637,7 @@ describe("messageQueueStore", () => {
     expect(useMessageQueueStore.getState().consumeMigratedTo()).toBeNull();
   });
 
-  // ---------------------------------------------------------------------------
   // persistToStorage / loadFromStorage
-  // ---------------------------------------------------------------------------
 
   it("persistToStorage writes the current items + runState to localStorage", () => {
     useMessageQueueStore.getState().enqueue(SESSION_ID, { text: "x" });
@@ -712,9 +690,7 @@ describe("messageQueueStore", () => {
     expect(useMessageQueueStore.getState().getQueue(SESSION_ID)).toEqual([]);
   });
 
-  // ---------------------------------------------------------------------------
   // applyRemoteItems / applyRemoteRunState
-  // ---------------------------------------------------------------------------
 
   it("applyRemoteItems replaces the in-memory queue for the session", () => {
     useMessageQueueStore.getState().enqueue(SESSION_ID, { text: "local" });
@@ -752,9 +728,7 @@ describe("messageQueueStore", () => {
     );
   });
 
-  // ---------------------------------------------------------------------------
   // withSendLock — falls back to direct execution in jsdom (no navigator.locks)
-  // ---------------------------------------------------------------------------
 
   it("withSendLock runs the callback and returns its result when Web Locks is unavailable", async () => {
     // jsdom does not implement navigator.locks, so this exercises the fallback path.
@@ -848,9 +822,7 @@ describe("messageQueueStore", () => {
     }
   });
 
-  // ---------------------------------------------------------------------------
   // holdOwnershipLock — fires onAcquired immediately when Web Locks unavailable
-  // ---------------------------------------------------------------------------
 
   it("holdOwnershipLock calls onAcquired synchronously when Web Locks is unavailable", async () => {
     const onAcquired = vi.fn();

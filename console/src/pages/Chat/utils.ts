@@ -1,6 +1,4 @@
-// ---------------------------------------------------------------------------
 // Types
-// ---------------------------------------------------------------------------
 import { chatApi } from "../../api/modules/chat";
 import { encodedPreviewPath } from "../../utils/filePreview";
 export type CopyableContent = {
@@ -30,9 +28,7 @@ export type RuntimeLoadingBridgeApi = {
   setSessionLoading?: (sessionId: string, loading: boolean | string) => void;
 };
 
-// ---------------------------------------------------------------------------
 // Text extraction utilities
-// ---------------------------------------------------------------------------
 
 /** Extract copyable text from assistant response. */
 export function extractCopyableText(response: CopyableResponse): string {
@@ -102,15 +98,11 @@ export function extractTextFromMessage(msg: any): string {
   return extractUserMessageText(innerMessage);
 }
 
-// ---------------------------------------------------------------------------
 // Clipboard utilities
-// ---------------------------------------------------------------------------
 
 export { copyText } from "../../utils/clipboard";
 
-// ---------------------------------------------------------------------------
 // Timestamp formatting utilities
-// ---------------------------------------------------------------------------
 
 /** Format a unix timestamp (seconds or milliseconds) to a short time string (HH:mm:ss). */
 export function formatMessageTime(ts: number): string {
@@ -138,9 +130,7 @@ export function formatMessageTime(ts: number): string {
   return `${date.getFullYear()}-${month}-${day} ${time}`;
 }
 
-// ---------------------------------------------------------------------------
 // Error response utilities
-// ---------------------------------------------------------------------------
 
 /** Build a 400 error response when model is not configured. */
 export function buildModelError(): Response {
@@ -153,9 +143,7 @@ export function buildModelError(): Response {
   );
 }
 
-// ---------------------------------------------------------------------------
 // URL normalization utilities
-// ---------------------------------------------------------------------------
 
 /** Decode each path segment; keeps `/` delimiters (including repeated `/`). */
 function decodeUriPathSegments(path: string): string {
@@ -250,9 +238,7 @@ export function contentToRequestParts(
   return parts;
 }
 
-// ---------------------------------------------------------------------------
 // DOM utilities
-// ---------------------------------------------------------------------------
 
 /** Return the sender textarea belonging to the focused sender surface. */
 export function getActiveSenderTextarea(): HTMLTextAreaElement | null {

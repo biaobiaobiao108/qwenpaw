@@ -209,11 +209,9 @@ describe("useSessionListData cross-agent ownership", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // switchingSessionId lifecycle — regression for #5354
 // (a stuck switchingSessionId kept the session list in a "switching" state
 // forever, blocking further interaction; the flag must always clear)
-// ---------------------------------------------------------------------------
 describe("useSessionListData switchingSessionId lifecycle (#5354)", () => {
   const OTHER_CHAT = "44444444-bbbb-4bbb-8bbb-444444444444";
 
@@ -302,9 +300,7 @@ describe("useSessionListData switchingSessionId lifecycle (#5354)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Pure helpers: getBackendId / formatCreatedAt
-// ---------------------------------------------------------------------------
 describe("getBackendId", () => {
   it("prefers realId over the (possibly local) id", () => {
     const s = {
@@ -348,9 +344,7 @@ describe("formatCreatedAt", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // List shaping: filtering local-only ids, hiding archived, sorting by time
-// ---------------------------------------------------------------------------
 describe("useSessionListData list shaping", () => {
   it("drops local-format ids without realId, hides archived, sorts newest first", () => {
     sessionApi.setActiveAgent("agent-a");
@@ -393,9 +387,7 @@ describe("useSessionListData list shaping", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Rename flow: start → change → submit/cancel
-// ---------------------------------------------------------------------------
 describe("useSessionListData rename flow", () => {
   beforeEach(() => {
     sessionApi.setActiveAgent("agent-a");
@@ -469,9 +461,7 @@ describe("useSessionListData rename flow", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Archive toggle: archive/unarchive, current-session navigation, error path
-// ---------------------------------------------------------------------------
 describe("useSessionListData archive toggle", () => {
   beforeEach(() => {
     sessionApi.setActiveAgent("agent-a");
@@ -553,9 +543,7 @@ describe("useSessionListData archive toggle", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Pin toggle error path
-// ---------------------------------------------------------------------------
 describe("useSessionListData pin toggle failure", () => {
   it("reports an error and keeps going when pinning fails", async () => {
     sessionApi.setActiveAgent("agent-a");
@@ -573,9 +561,7 @@ describe("useSessionListData pin toggle failure", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Delete extras: dual-key message-queue cleanup + current-session navigation
-// ---------------------------------------------------------------------------
 describe("useSessionListData delete extras", () => {
   beforeEach(() => {
     sessionApi.setActiveAgent("agent-a");
@@ -621,9 +607,7 @@ describe("useSessionListData delete extras", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Context menu: items reflect session state and delegate to handlers
-// ---------------------------------------------------------------------------
 describe("useSessionListData context menu", () => {
   beforeEach(() => {
     sessionApi.setActiveAgent("agent-a");
@@ -746,9 +730,7 @@ describe("useSessionListData context menu", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Layout polling: cadence, no-op skip, switch pause, errors and cleanup
-// ---------------------------------------------------------------------------
 describe("SessionListPollingController", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -1124,9 +1106,7 @@ describe("SessionListPollingController", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Owner guards on the refetch paths + remaining sort/delete edges
-// ---------------------------------------------------------------------------
 describe("useSessionListData owner guards and misc edges", () => {
   beforeEach(() => {
     sessionApi.setActiveAgent("agent-a");

@@ -28,9 +28,7 @@ from qwenpaw.agents import model_factory
 from qwenpaw.governance import generalize as g
 
 
-# ---------------------------------------------------------------------------
 # Fakes & patch helpers
-# ---------------------------------------------------------------------------
 
 
 class _FakeModel:
@@ -110,9 +108,7 @@ def _spy_model(monkeypatch, model) -> dict:
     return calls
 
 
-# ---------------------------------------------------------------------------
 # Shell happy-path
-# ---------------------------------------------------------------------------
 
 
 class TestShellGeneralization:
@@ -152,9 +148,7 @@ class TestShellGeneralization:
         assert fnmatch("git status", pattern)
 
 
-# ---------------------------------------------------------------------------
 # File happy-path
-# ---------------------------------------------------------------------------
 
 
 class TestFileGeneralization:
@@ -197,9 +191,7 @@ class TestFileGeneralization:
         assert glob.globmatch("/ws/src/foo.py", pattern, flags=flags)
 
 
-# ---------------------------------------------------------------------------
 # Output normalization (LLM output is messy)
-# ---------------------------------------------------------------------------
 
 
 class TestOutputNormalization:
@@ -247,9 +239,7 @@ class TestOutputNormalization:
         )
 
 
-# ---------------------------------------------------------------------------
 # Safety validation
-# ---------------------------------------------------------------------------
 
 
 class TestSafetyValidation:
@@ -360,9 +350,7 @@ class TestSafetyValidation:
         )
 
 
-# ---------------------------------------------------------------------------
 # Fallbacks
-# ---------------------------------------------------------------------------
 
 
 class TestFallbacks:
@@ -411,9 +399,7 @@ class TestFallbacks:
         assert await g.generalize_rule_match("Bash", "   ") == "Bash(   )"
 
 
-# ---------------------------------------------------------------------------
 # Non-generalizable tool types skip the LLM entirely
-# ---------------------------------------------------------------------------
 
 
 class TestNonGeneralizableTypes:
@@ -446,9 +432,7 @@ class TestNonGeneralizableTypes:
         assert calls["n"] == 1
 
 
-# ---------------------------------------------------------------------------
 # Streaming responses
-# ---------------------------------------------------------------------------
 
 
 class TestStreamingModel:
@@ -478,9 +462,7 @@ class TestStreamingModel:
         )
 
 
-# ---------------------------------------------------------------------------
 # Direct unit tests for internal helpers
-# ---------------------------------------------------------------------------
 
 
 class TestExtractPattern:
@@ -635,12 +617,10 @@ class TestPatternMatchesTarget:
         assert g._pattern_matches_target("git *", "git status", "unknown")
 
 
-# ---------------------------------------------------------------------------
 # Thinking disable — the production path passes a single neutral
 # ``disable_thinking=True`` call kwarg; each provider's compat ``_call_api``
 # translates it into its own wire-format params. These tests pin the
 # forwarding + per-compat translation (no API calls).
-# ---------------------------------------------------------------------------
 
 
 class TestDisableThinkingForwarding:

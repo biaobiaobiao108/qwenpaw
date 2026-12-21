@@ -189,10 +189,8 @@ async def toggle_mcp_client(
     return await _mcp_service(agent).toggle_client(client_key)
 
 
-# ---------------------------------------------------------------------------
 # Catch-all routes using {client_key:path} — MUST be registered last
 # because :path greedily matches any remaining path segments including '/'.
-# ---------------------------------------------------------------------------
 
 
 @router.get(

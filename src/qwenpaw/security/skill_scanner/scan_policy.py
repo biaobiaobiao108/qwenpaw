@@ -66,9 +66,7 @@ def _safe_compile(
         return None
 
 
-# ---------------------------------------------------------------------------
 # Data classes for each policy section
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -148,9 +146,7 @@ class SeverityOverride:
     reason: str = ""
 
 
-# ---------------------------------------------------------------------------
 # The top-level policy object
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -176,9 +172,7 @@ class ScanPolicy:
     severity_overrides: list[SeverityOverride] = field(default_factory=list)
     disabled_rules: set[str] = field(default_factory=set)
 
-    # ------------------------------------------------------------------
     # Convenience helpers
-    # ------------------------------------------------------------------
 
     def get_severity_override(self, rule_id: str) -> str | None:
         """Return the overridden severity for *rule_id*, or ``None``."""
@@ -229,9 +223,7 @@ class ScanPolicy:
         # type: ignore[attr-defined, no-any-return]
         return self._doc_fn_re_cache  # type: ignore
 
-    # ------------------------------------------------------------------
     # Construction helpers
-    # ------------------------------------------------------------------
 
     @classmethod
     def default(cls) -> ScanPolicy:
@@ -302,9 +294,7 @@ class ScanPolicy:
                 width=120,
             )
 
-    # ------------------------------------------------------------------
     # Internal parsing
-    # ------------------------------------------------------------------
 
     @classmethod
     def _load_default_raw(cls) -> dict[str, Any]:

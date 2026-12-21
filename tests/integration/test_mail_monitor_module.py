@@ -15,9 +15,7 @@ from email.message import EmailMessage
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # resolve_idle_timeout / resolve_imap_host
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -82,9 +80,7 @@ def test_resolve_imap_host_unknown_returns_none() -> None:
     assert resolve_imap_host("unknown-domain-xyz.example") is None
 
 
-# ------------------------------------------------------------------ #
 # HTML stripping / MIME decoding
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -148,9 +144,7 @@ def test_decode_mime_header_bytes() -> None:
     assert decode_mime_header(b"plain bytes") == "plain bytes"
 
 
-# ------------------------------------------------------------------ #
 # domain matching
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -192,9 +186,7 @@ def test_domain_matches_unrelated() -> None:
     assert _domain_matches("", "qq.com") is False
 
 
-# ------------------------------------------------------------------ #
 # push rules
-# ------------------------------------------------------------------ #
 
 
 def _rule(field: str, contains: str, action: str = "notify"):
@@ -264,9 +256,7 @@ def test_match_rules_preserves_order() -> None:
     assert [r.contains for r in matched] == ["deploy"]
 
 
-# ------------------------------------------------------------------ #
 # wake decisions and prompts
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -365,9 +355,7 @@ def test_build_wake_prompt_appends_param() -> None:
     assert "reply politely" not in without
 
 
-# ------------------------------------------------------------------ #
 # body preview / truncation
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

@@ -36,14 +36,10 @@ from tests.integration.helpers import (
 _HTTP_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # file-local helpers (not shared)
-# ------------------------------------------------------------------ #
 
 
-# ------------------------------------------------------------------ #
 # plugins — alias endpoints (handler ignores agentId)
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -204,9 +200,7 @@ def test_plugins_install_real_via_agentscoped(app_server) -> None:
         delete_plugin_quietly(app_server, plugin_id)
 
 
-# ------------------------------------------------------------------ #
 # console/inbox — alias endpoints
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -293,9 +287,7 @@ def test_inbox_seed_list_read_delete_lifecycle(app_server) -> None:
         clean_inbox(app_server.working_dir)
 
 
-# ------------------------------------------------------------------ #
 # mcp-oauth — real agent-scoped endpoint
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -331,9 +323,7 @@ def test_mcp_oauth_revoke_unknown_client(app_server) -> None:
         delete_agent_quietly(app_server, agent_id)
 
 
-# ------------------------------------------------------------------ #
 # workspace/transcribe — alias endpoints
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -415,9 +405,7 @@ def test_transcribe_unsupported_extension(app_server) -> None:
         )
 
 
-# ------------------------------------------------------------------ #
 # workspace/transcription-provider-type — alias endpoints
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -517,9 +505,7 @@ def test_transcription_provider_invalid(app_server) -> None:
     assert "Invalid" in resp.json().get("detail", "")
 
 
-# ------------------------------------------------------------------ #
 # skills/hub — alias endpoint
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

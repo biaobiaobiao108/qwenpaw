@@ -13,9 +13,7 @@ from datetime import datetime, timezone
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # proactive_utils
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -76,9 +74,7 @@ def test_extract_content_string() -> None:
     assert extract_content("hello") == "hello"
 
 
-# ------------------------------------------------------------------ #
 # base memory manager
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

@@ -51,9 +51,7 @@ def _make_mock_call_tool(monkeypatch, handler):
     return calls
 
 
-# ---------------------------------------------------------------------------
 # Step / var reference resolution
-# ---------------------------------------------------------------------------
 
 
 class TestResolveStepRefs:
@@ -174,9 +172,7 @@ class TestBuildLabelMap:
         assert rtb._build_label_map(["junk", 5]) == {}
 
 
-# ---------------------------------------------------------------------------
 # Scalar parsing, tokens, conditions, arithmetic
-# ---------------------------------------------------------------------------
 
 
 class TestParseScalar:
@@ -373,9 +369,7 @@ class TestEvaluateSetVarExpr:
             rtb._evaluate_set_var_expr("x=undefined_var+1", [], {})
 
 
-# ---------------------------------------------------------------------------
 # Batch file loading and args substitution
-# ---------------------------------------------------------------------------
 
 
 class TestLoadBatchFile:
@@ -454,9 +448,7 @@ class TestResolveArgs:
         assert rtb._resolve_args(7, {}) == 7
 
 
-# ---------------------------------------------------------------------------
 # _call_tool plumbing (contextvars + toolkit mocking)
-# ---------------------------------------------------------------------------
 
 
 class TestCallTool:
@@ -531,9 +523,7 @@ class TestCallTool:
         assert payload == {"ok": False, "error": "RuntimeError: boom"}
 
 
-# ---------------------------------------------------------------------------
 # Response payload normalisation
-# ---------------------------------------------------------------------------
 
 
 class TestResponsePayload:
@@ -644,9 +634,7 @@ class TestExtractHelpers:
         ]
 
 
-# ---------------------------------------------------------------------------
 # End-to-end batch execution (control flow via mocked _call_tool)
-# ---------------------------------------------------------------------------
 
 
 class TestRunStepsControlFlow:
@@ -967,9 +955,7 @@ async def _async_ok(payload: dict | None = None, text: str | None = None):
     return _ok_chunk(payload, text)
 
 
-# ---------------------------------------------------------------------------
 # Input preparation (entry-point validation)
-# ---------------------------------------------------------------------------
 
 
 class TestPrepareBatchInputs:

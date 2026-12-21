@@ -20,7 +20,7 @@ from qwenpaw.drivers.contracts import CredentialRef
 from qwenpaw.drivers.credentials.bindings import resolve_binding
 from qwenpaw.drivers.credentials.types import ResolvedCredential
 
-# --- plan_env_ref_bindings unit behavior ---
+# plan_env_ref_bindings unit behavior
 
 
 def test_plan_links_single_env_ref_with_format() -> None:
@@ -62,7 +62,7 @@ def test_plan_multi_ref_is_reported_and_kept_plain() -> None:
     assert plan.plain_secrets == {"Authorization": "${USER}:${PASS}"}
 
 
-# --- end-to-end migration behavior ---
+# end-to-end migration behavior
 
 
 def test_migration_links_header_env_ref_and_never_persists_key() -> None:
@@ -129,7 +129,7 @@ def test_migration_stdio_env_ref() -> None:
     )
 
 
-# --- Console save round-trip regression (review #6817) ---
+# Console save round-trip regression (review #6817)
 
 
 def _console_save_roundtrip(

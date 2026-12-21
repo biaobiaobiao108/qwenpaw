@@ -107,7 +107,7 @@ PROVIDERS: dict[str, Provider] = {
     # alias domain of QQ Mail and shares the exact same endpoints.
     "qq.com": _QQ_PROVIDER,
     "foxmail.com": _QQ_PROVIDER,
-    # --- Sina Mail (auth code) ---
+    # Sina Mail (auth code)
     "sina.com": Provider(
         name="Sina Mail",
         imap_host="imap.sina.com",
@@ -131,7 +131,7 @@ PROVIDERS: dict[str, Provider] = {
         provider_type="sina",
         capabilities=_RESTRICTED_CAPS,
     ),
-    # --- Aliyun Mail (login password, no auth code mechanism) ---
+    # Aliyun Mail (login password, no auth code mechanism)
     "aliyun.com": Provider(
         name="Aliyun Mail",
         imap_host="imap.aliyun.com",
@@ -143,8 +143,8 @@ PROVIDERS: dict[str, Provider] = {
         provider_type="aliyun",
         capabilities=_ALIYUN_CAPS,
     ),
-    # --- Gmail (16-char app-specific password;
-    # requires 2-Step Verification) ---
+    # Gmail (16-char app-specific password;
+    # requires 2-Step Verification)
     "gmail.com": Provider(
         name="Gmail",
         imap_host="imap.gmail.com",
@@ -155,7 +155,7 @@ PROVIDERS: dict[str, Provider] = {
         registration_url="https://accounts.google.com/signup",
         provider_type="gmail",
     ),
-    # --- Tencent Exmail (client-specific password) ---
+    # Tencent Exmail (client-specific password)
     "exmail.qq.com": Provider(
         name="Tencent Exmail",
         imap_host="imap.exmail.qq.com",
@@ -166,7 +166,7 @@ PROVIDERS: dict[str, Provider] = {
         registration_url="https://exmail.qq.com/",
         provider_type="tencent_exmail",
     ),
-    # --- Aliyun Enterprise Mail (login password or security password) ---
+    # Aliyun Enterprise Mail (login password or security password)
     "qiye.aliyun.com": Provider(
         name="Aliyun Enterprise Mail",
         imap_host="imap.qiye.aliyun.com",
@@ -178,7 +178,7 @@ PROVIDERS: dict[str, Provider] = {
         provider_type="aliyun_qiye",
         capabilities=_ALIYUN_CAPS,
     ),
-    # --- NetEase Enterprise Mail ---
+    # NetEase Enterprise Mail
     # requires_id_command=True: not officially required,
     # but harmless to send; following QQ precedent
     # NOTE: SMTP port is 994 (NOT 465) per official

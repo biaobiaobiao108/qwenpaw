@@ -33,7 +33,7 @@ from helpers import default_http_timeout
 _HTTP_TIMEOUT = default_http_timeout(30.0)
 
 
-# ========================= A. code-file read/write =========================
+# A. code-file read/write
 
 
 @pytest.mark.integration
@@ -240,7 +240,7 @@ def test_list_code_files_includes_written_file(app_server):
     assert name in resp.text, f"{name} missing from listing"
 
 
-# ======================= B. binary-file preview ============================
+# B. binary-file preview
 
 
 @pytest.mark.integration
@@ -284,7 +284,7 @@ def test_binary_preview_missing_supported_type_returns_404(app_server):
     assert resp.status_code == 404, resp.text
 
 
-# ==================== C. language / audio-mode settings ====================
+# C. language / audio-mode settings
 
 
 @pytest.mark.integration
@@ -410,7 +410,7 @@ def test_invalid_audio_mode_rejected(app_server):
     assert "Invalid audio_mode" in resp.text, resp.text
 
 
-# ================== D. status reads / commands ==================
+# D. status reads / commands
 
 
 @pytest.mark.integration

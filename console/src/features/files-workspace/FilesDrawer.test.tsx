@@ -714,11 +714,9 @@ describe("FilesDrawer", () => {
     expect(screen.getByRole("region")).toHaveStyle({ width: "720px" });
   });
 
-  // -------------------------------------------------------------------------
   // Download button — regression for #4670
   // Clicking the download button in the preview header must trigger the
   // downloadFileFromUrl helper with the correct URL and filename.
-  // -------------------------------------------------------------------------
   it("download button triggers downloadFileFromUrl on click (#4670)", async () => {
     const { downloadFileFromUrl } = await import(
       "../../utils/downloadFileFromUrl"

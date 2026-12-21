@@ -130,7 +130,7 @@ def _force(srv, name: str, arguments: dict) -> None:
     srv.tool_call_arguments = json.dumps(arguments)
 
 
-# ============================== A. shell.py ================================
+# A. shell.py
 
 
 @pytest.mark.integration
@@ -391,7 +391,7 @@ def test_shell_unquoted_newline_is_collapsed(
         unregister_mock_provider(app_server, provider_id)
 
 
-# ============================ B. file_search.py ============================
+# B. file_search.py
 
 
 @pytest.fixture(scope="module")

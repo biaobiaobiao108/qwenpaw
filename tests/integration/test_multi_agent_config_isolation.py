@@ -23,9 +23,7 @@ from tests.integration.helpers import (
 _AGENT_HTTP_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # inheritance — new agents get global defaults
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -124,9 +122,7 @@ def test_new_agent_inherits_global_tool_guard_defaults(
         delete_agent_quietly(app_server, agent_id)
 
 
-# ------------------------------------------------------------------ #
 # bidirectional isolation
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -448,9 +444,7 @@ def test_channel_config_diverge_across_agents(app_server) -> None:
         delete_agent_quietly(app_server, b_id)
 
 
-# ------------------------------------------------------------------ #
 # config persistence across agent lifecycle
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -576,9 +570,7 @@ def test_delete_recreate_agent_gets_fresh_config(
         delete_agent_quietly(app_server, agent_id)
 
 
-# ------------------------------------------------------------------ #
 # security config isolation
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -717,9 +709,7 @@ def test_acp_config_isolated_across_agents(app_server) -> None:
         delete_agent_quietly(app_server, b_id)
 
 
-# ------------------------------------------------------------------ #
 # remaining isolation checks
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

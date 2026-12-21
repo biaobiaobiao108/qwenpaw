@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// ---------------------------------------------------------------------------
 // i18n initial language — regression for #1604
 // (language setting was lost after restart: the app initialized back to
 // English instead of restoring the persisted language).
@@ -9,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 //
 // i18n reads `localStorage("language") || navigator.language || "en"` at
 // module load, so each case re-imports the module fresh.
-// ---------------------------------------------------------------------------
 
 async function freshI18n() {
   vi.resetModules();
@@ -131,9 +129,7 @@ describe("i18n initial language (#1604)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Region-qualified bundle resolution (e.g. zh-CN -> zh).
-// ---------------------------------------------------------------------------
 
 describe("i18n region-qualified bundle resolution", () => {
   afterEach(() => {

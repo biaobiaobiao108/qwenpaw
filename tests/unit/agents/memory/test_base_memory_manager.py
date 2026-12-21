@@ -12,9 +12,7 @@ from agentscope.tool import ToolChunk
 from qwenpaw.agents.memory import base_memory_manager
 from qwenpaw.constant import AUTO_MEMORY_SEARCH_BLOCK_IDS_KEY
 
-# ---------------------------------------------------------------------------
 # Concrete subclass for testing the abstract base
-# ---------------------------------------------------------------------------
 
 
 def _make_concrete_class():
@@ -58,9 +56,7 @@ def _make_concrete_class():
     return ConcreteMemoryManager
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -76,9 +72,7 @@ def manager(manager_class, tmp_path):
     )
 
 
-# ---------------------------------------------------------------------------
 # TestBaseMemoryManagerInit
-# ---------------------------------------------------------------------------
 
 
 class TestBaseMemoryManagerInit:
@@ -108,9 +102,7 @@ class TestBaseMemoryManagerInit:
         manager._close_backend.assert_awaited_once_with()
 
 
-# ---------------------------------------------------------------------------
 # TestBaseMemoryManagerSubmitAutoMemory
-# ---------------------------------------------------------------------------
 
 
 class TestBaseMemoryManagerSubmitAutoMemory:
@@ -615,9 +607,7 @@ class TestAutoMemorySearchSanitization:
         assert manager._messages_without_auto_memory_search([msg]) == []
 
 
-# ---------------------------------------------------------------------------
 # TestBaseMemoryManagerListAutoMemoryTasks
-# ---------------------------------------------------------------------------
 
 
 class TestBaseMemoryManagerListAutoMemoryTasks:

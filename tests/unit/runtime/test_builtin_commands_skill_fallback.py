@@ -22,9 +22,7 @@ from qwenpaw.runtime.builtin_commands import (
 )
 
 
-# ---------------------------------------------------------------------------
 # _parse_skill_query
-# ---------------------------------------------------------------------------
 
 
 class TestParseSkillQuery:
@@ -71,9 +69,7 @@ class TestParseSkillQuery:
         assert _parse_skill_query("  /deploy  arg  ") == ("deploy", "arg")
 
 
-# ---------------------------------------------------------------------------
 # _extract_block_text
-# ---------------------------------------------------------------------------
 
 
 class TestExtractBlockText:
@@ -94,9 +90,7 @@ class TestExtractBlockText:
         assert _extract_block_text({"text": None}) == ""
 
 
-# ---------------------------------------------------------------------------
 # _build_skill_injection
-# ---------------------------------------------------------------------------
 
 
 class TestBuildSkillInjection:
@@ -130,9 +124,7 @@ class TestBuildSkillInjection:
         assert "body" in result
 
 
-# ---------------------------------------------------------------------------
 # _skill_fallback_handler
-# ---------------------------------------------------------------------------
 
 
 def _workspace_ctx(tmp_path: Path, text_blocks=None, content=None):

@@ -79,7 +79,7 @@ def _delete_custom(app_server, mode_id: str) -> None:
         pass
 
 
-# =========================== A. read-only catalogs =========================
+# A. read-only catalogs
 
 
 @pytest.mark.integration
@@ -144,7 +144,7 @@ def test_loop_status_for_idle_session(app_server):
     assert body.get("state") == "idle", body
 
 
-# ======================= B. custom mode lifecycle ==========================
+# B. custom mode lifecycle
 
 
 @pytest.mark.integration
@@ -257,7 +257,7 @@ def test_custom_mode_duplicate_gets_unique_identity(app_server):
         _delete_custom(app_server, mode_id)
 
 
-# ==================== C. conflict / validation branches ====================
+# C. conflict / validation branches
 
 
 @pytest.mark.integration

@@ -19,9 +19,7 @@ from agentscope.message import TextBlock
 from qwenpaw.agents.utils import message_processing as mp
 
 
-# ---------------------------------------------------------------------------
 # _audio_text_block
-# ---------------------------------------------------------------------------
 
 
 class TestAudioTextBlock:
@@ -35,9 +33,7 @@ class TestAudioTextBlock:
         assert result.text == "transcribed"
 
 
-# ---------------------------------------------------------------------------
 # _extract_source_and_filename
-# ---------------------------------------------------------------------------
 
 
 class TestExtractSourceAndFilename:
@@ -83,9 +79,7 @@ class TestExtractSourceAndFilename:
         assert filename is None
 
 
-# ---------------------------------------------------------------------------
 # _quote_display_filename (security-critical bounding)
-# ---------------------------------------------------------------------------
 
 
 class TestQuoteDisplayFilename:
@@ -121,9 +115,7 @@ class TestQuoteDisplayFilename:
         assert "报告.pdf" in result
 
 
-# ---------------------------------------------------------------------------
 # _format_uploaded_file_hint
-# ---------------------------------------------------------------------------
 
 
 class TestFormatUploadedFileHint:
@@ -142,9 +134,7 @@ class TestFormatUploadedFileHint:
         assert result == "用户上传文件，已经下载到 /tmp/f"
 
 
-# ---------------------------------------------------------------------------
 # _media_type_from_path
-# ---------------------------------------------------------------------------
 
 
 class TestMediaTypeFromPath:
@@ -172,9 +162,7 @@ class TestMediaTypeFromPath:
         assert mp._media_type_from_path("A.WAV") == "audio/wav"
 
 
-# ---------------------------------------------------------------------------
 # _local_file_url
-# ---------------------------------------------------------------------------
 
 
 class TestLocalFileUrl:
@@ -200,9 +188,7 @@ class TestLocalFileUrl:
         assert mp.file_url_to_local_path(url) == str(target)
 
 
-# ---------------------------------------------------------------------------
 # _update_block_with_local_path
-# ---------------------------------------------------------------------------
 
 
 class TestUpdateBlockWithLocalPath:
@@ -233,9 +219,7 @@ class TestUpdateBlockWithLocalPath:
         assert result["source"]["media_type"] == "audio/wav"
 
 
-# ---------------------------------------------------------------------------
 # _handle_download_failure
-# ---------------------------------------------------------------------------
 
 
 class TestHandleDownloadFailure:
@@ -249,9 +233,7 @@ class TestHandleDownloadFailure:
         assert mp._handle_download_failure("audio") is None
 
 
-# ---------------------------------------------------------------------------
 # is_first_user_interaction
-# ---------------------------------------------------------------------------
 
 
 def _msg(role):
@@ -279,9 +261,7 @@ class TestIsFirstUserInteraction:
         assert mp.is_first_user_interaction([]) is False
 
 
-# ---------------------------------------------------------------------------
 # prepend_to_message_content
-# ---------------------------------------------------------------------------
 
 
 class TestPrependToMessageContent:
@@ -313,9 +293,7 @@ class TestPrependToMessageContent:
         assert msg.content == 42
 
 
-# ---------------------------------------------------------------------------
 # _coerce_block_to_dict
-# ---------------------------------------------------------------------------
 
 
 class TestCoerceBlockToDict:

@@ -45,7 +45,7 @@ def markdown_to_telegram_html(text: str) -> str:
         placeholders.append(html_fragment)
         return f"\x00PH{idx}\x00"
 
-    # ── Phase 1: extract protected regions ──────────────────────────────
+    # Phase 1: extract protected regions
 
     # Fenced code blocks  ```lang\n…\n```
     def _code_block(m: re.Match) -> str:
@@ -81,10 +81,10 @@ def markdown_to_telegram_html(text: str) -> str:
 
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", _link, text)
 
-    # ── Phase 2: escape HTML in remaining text ─────────────────────────
+    # Phase 2: escape HTML in remaining text
     text = _escape_html(text)
 
-    # ── Phase 3: structural (block-level) elements ─────────────────────
+    # Phase 3: structural (block-level) elements
 
     # Horizontal rules  (*** / --- / ___ on their own line)
     text = re.sub(r"^[\*\-_]{3,}\s*$", "———", text, flags=re.MULTILINE)
@@ -129,7 +129,7 @@ def markdown_to_telegram_html(text: str) -> str:
         flags=re.MULTILINE,
     )
 
-    # ── Phase 4: inline formatting ─────────────────────────────────────
+    # Phase 4: inline formatting
 
     # Spoilers  ||text||
     text = re.sub(
@@ -156,7 +156,7 @@ def markdown_to_telegram_html(text: str) -> str:
     # Strikethrough  ~~text~~
     text = re.sub(r"~~(.+?)~~", r"<s>\1</s>", text)
 
-    # ── Phase 5: restore placeholders ──────────────────────────────────
+    # Phase 5: restore placeholders
     for idx, content in enumerate(placeholders):
         text = text.replace(f"\x00PH{idx}\x00", content)
 

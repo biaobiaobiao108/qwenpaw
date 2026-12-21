@@ -31,9 +31,7 @@ from qwenpaw.providers.openai_provider import OpenAIProvider
 _MOD = "qwenpaw.agents.utils.audio_transcription"
 
 
-# ---------------------------------------------------------------------------
 # _url_for_provider
-# ---------------------------------------------------------------------------
 
 
 class TestUrlForProvider:
@@ -127,9 +125,7 @@ class TestUrlForProvider:
         assert result == ("https://api.openai.com/v1", "key")
 
 
-# ---------------------------------------------------------------------------
 # _get_manager
-# ---------------------------------------------------------------------------
 
 
 class TestGetManager:
@@ -154,9 +150,7 @@ class TestGetManager:
             # Just verify it doesn't crash
 
 
-# ---------------------------------------------------------------------------
 # list_transcription_providers
-# ---------------------------------------------------------------------------
 
 
 class TestListTranscriptionProviders:
@@ -206,9 +200,7 @@ class TestListTranscriptionProviders:
             assert not list_transcription_providers()
 
 
-# ---------------------------------------------------------------------------
 # get_configured_transcription_provider_id
-# ---------------------------------------------------------------------------
 
 
 class TestGetConfiguredTranscriptionProviderId:
@@ -224,16 +216,10 @@ class TestGetConfiguredTranscriptionProviderId:
             assert get_configured_transcription_provider_id() == "my-provider"
 
 
-# ---------------------------------------------------------------------------
 # check_local_whisper_available
-# ---------------------------------------------------------------------------
 
 
-
-
-# ---------------------------------------------------------------------------
 # _get_configured_provider_creds
-# ---------------------------------------------------------------------------
 
 
 class TestGetConfiguredProviderCreds:
@@ -275,9 +261,7 @@ class TestGetConfiguredProviderCreds:
             assert _get_configured_provider_creds() is None
 
 
-# ---------------------------------------------------------------------------
 # transcribe_audio
-# ---------------------------------------------------------------------------
 
 
 class TestTranscribeAudio:
@@ -336,16 +320,10 @@ class TestTranscribeAudio:
             assert result is None
 
 
-# ---------------------------------------------------------------------------
 # _transcribe_local_whisper
-# ---------------------------------------------------------------------------
 
 
-
-
-# ---------------------------------------------------------------------------
 # _transcribe_whisper_api
-# ---------------------------------------------------------------------------
 
 
 class TestTranscribeWhisperApi:

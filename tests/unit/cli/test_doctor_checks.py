@@ -22,9 +22,7 @@ import pytest
 import qwenpaw.cli.doctor_checks as dc
 
 
-# ---------------------------------------------------------------------------
 # fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture()
@@ -50,9 +48,7 @@ def _profile_ref(agent_id: str, workspace_dir: str):
     return AgentProfileRef(id=agent_id, workspace_dir=workspace_dir)
 
 
-# ---------------------------------------------------------------------------
 # _resolve_existing_path_anchor
-# ---------------------------------------------------------------------------
 
 
 class TestResolveExistingPathAnchor:
@@ -71,9 +67,7 @@ class TestResolveExistingPathAnchor:
         assert dc._resolve_existing_path_anchor(tmp_path / "x") is None
 
 
-# ---------------------------------------------------------------------------
 # check_app_log_writable
-# ---------------------------------------------------------------------------
 
 
 class TestCheckAppLogWritable:
@@ -121,9 +115,7 @@ class TestCheckAppLogWritable:
         assert "not writable" in msg
 
 
-# ---------------------------------------------------------------------------
 # check_browser_readiness
-# ---------------------------------------------------------------------------
 
 
 class TestCheckBrowserReadiness:
@@ -173,9 +165,7 @@ class TestCheckBrowserReadiness:
         assert "requires Playwright" in msg
 
 
-# ---------------------------------------------------------------------------
 # check_agent_workspace_writable
-# ---------------------------------------------------------------------------
 
 
 class TestCheckAgentWorkspaceWritable:
@@ -203,9 +193,7 @@ class TestCheckAgentWorkspaceWritable:
         assert "a:" in msg
 
 
-# ---------------------------------------------------------------------------
 # startup_extra_volume_disk_notes
-# ---------------------------------------------------------------------------
 
 
 class _FakeAnchor:
@@ -311,9 +299,7 @@ class TestStartupExtraVolumeDiskNotes:
         assert dc.startup_extra_volume_disk_notes(None) == []
 
 
-# ---------------------------------------------------------------------------
 # environment_summary_lines
-# ---------------------------------------------------------------------------
 
 
 class TestEnvironmentSummaryLines:
@@ -405,9 +391,7 @@ class TestEnvironmentSummaryLines:
         assert any("could not stat" in line for line in lines)
 
 
-# ---------------------------------------------------------------------------
 # load_raw_config_dict / scan_unknown_config_keys
-# ---------------------------------------------------------------------------
 
 
 class TestLoadRawConfigDict:
@@ -471,9 +455,7 @@ class TestScanUnknownConfigKeys:
         assert dc.scan_unknown_config_keys({"agents": "notdict"}) == []
 
 
-# ---------------------------------------------------------------------------
 # legacy_single_agent_workspace_note / check_agent_profile_workspaces
-# ---------------------------------------------------------------------------
 
 
 class TestLegacySingleAgentWorkspaceNote:
@@ -533,9 +515,7 @@ class TestCheckAgentProfileWorkspaces:
         assert "missing" in msg
 
 
-# ---------------------------------------------------------------------------
 # check_cron_jobs_files
-# ---------------------------------------------------------------------------
 
 
 class TestCheckCronJobsFiles:
@@ -601,9 +581,7 @@ class TestCheckCronJobsFiles:
         assert "legacy root" in msg
 
 
-# ---------------------------------------------------------------------------
 # playwright cache helpers
-# ---------------------------------------------------------------------------
 
 
 class TestPlaywrightCacheHelpers:
@@ -655,9 +633,7 @@ class TestPlaywrightCacheHelpers:
         assert dc._playwright_chromium_bundle_present() is False
 
 
-# ---------------------------------------------------------------------------
 # security_baseline_notes / embedding helpers
-# ---------------------------------------------------------------------------
 
 
 class TestSecurityBaselineNotes:
@@ -747,9 +723,7 @@ class TestEmbeddingHelpers:
         assert dc.memory_embedding_notes(cfg) == []
 
 
-# ---------------------------------------------------------------------------
 # workspace_hygiene_notes
-# ---------------------------------------------------------------------------
 
 
 class TestWorkspaceHygieneNotes:
@@ -819,9 +793,7 @@ class TestWorkspaceHygieneNotes:
         assert dc.workspace_hygiene_notes(cfg) == []
 
 
-# ---------------------------------------------------------------------------
 # _read_workspace_agent_json / check_agent_json_profiles
-# ---------------------------------------------------------------------------
 
 
 class TestReadWorkspaceAgentJson:
@@ -881,9 +853,7 @@ class TestCheckAgentJsonProfiles:
         assert "invalid or unreadable" in msg
 
 
-# ---------------------------------------------------------------------------
 # check_enabled_agents_load_agent_config
-# ---------------------------------------------------------------------------
 
 
 class TestCheckEnabledAgentsLoadAgentConfig:
@@ -922,9 +892,7 @@ class TestCheckEnabledAgentsLoadAgentConfig:
         assert "load_agent_config failed" in msg
 
 
-# ---------------------------------------------------------------------------
 # _effective_channels_mcp / enabled_channel_notes
-# ---------------------------------------------------------------------------
 
 
 class TestEffectiveChannelsMcp:
@@ -1125,9 +1093,7 @@ class TestEnabledChannelNotes:
         assert any("myplugin" in n for n in notes)
 
 
-# ---------------------------------------------------------------------------
 # MCP client checks
-# ---------------------------------------------------------------------------
 
 
 class TestMcpClientProblems:
@@ -1290,9 +1256,7 @@ class TestMcpClientNotes:
         assert isinstance(notes, list)
 
 
-# ---------------------------------------------------------------------------
 # skill_layout_notes
-# ---------------------------------------------------------------------------
 
 
 class TestSkillLayoutNotes:
@@ -1362,9 +1326,7 @@ class TestSkillLayoutNotes:
         assert dc.skill_layout_notes(cfg) == []
 
 
-# ---------------------------------------------------------------------------
 # provider_overview_notes / active_llm_local_failure_hint
-# ---------------------------------------------------------------------------
 
 
 class TestProviderOverviewNotes:
@@ -1435,9 +1397,7 @@ class TestActiveLlmLocalFailureHint:
         assert dc.active_llm_local_failure_hint(provider, "cloud") == ""
 
 
-# ---------------------------------------------------------------------------
 # model slot resolution / connection checks
-# ---------------------------------------------------------------------------
 
 
 class TestResolveAgentEffectiveModelSlot:
@@ -1899,9 +1859,7 @@ class TestCheckEnabledAgentsModelConnections:
         assert any("boom" in line for line in lines)
 
 
-# ---------------------------------------------------------------------------
 # console_static_diagnostic_notes / api_target_mismatch_note
-# ---------------------------------------------------------------------------
 
 
 class TestConsoleStaticDiagnosticNotes:

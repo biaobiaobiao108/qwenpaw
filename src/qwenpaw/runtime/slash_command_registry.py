@@ -59,7 +59,7 @@ class SlashCommandRegistry:
         self._by_name: dict[str, CommandSpec] = {}
         self._fallback: FallbackHandler | None = None
 
-    # ---------------------------------------------------------------- register
+    # register
     def _validate_registration(self, spec: CommandSpec) -> tuple[str, ...]:
         names = (spec.name, *spec.aliases)
         keys = tuple(name.lower() for name in names)
@@ -110,7 +110,7 @@ class SlashCommandRegistry:
             )
         self._fallback = handler
 
-    # ------------------------------------------------------------------ query
+    # query
     def resolve(self, raw_text: str) -> tuple[CommandSpec, str] | None:
         """Parse ``raw_text`` and return ``(spec, args)`` or ``None``.
 
@@ -166,7 +166,7 @@ class SlashCommandRegistry:
             result.append((name, spec.help_text))
         return result
 
-    # ---------------------------------------------------------------- dispatch
+    # dispatch
     async def dispatch(
         self,
         raw_text: str,

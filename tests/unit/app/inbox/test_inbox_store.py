@@ -32,9 +32,7 @@ def inbox_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return target
 
 
-# ---------------------------------------------------------------------------
 # append_event
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -116,9 +114,7 @@ async def test_append_event_carries_payload(inbox_path: Path):
     assert event["payload"] == payload
 
 
-# ---------------------------------------------------------------------------
 # list_events: filters + pagination
-# ---------------------------------------------------------------------------
 
 
 async def _seed_events(inbox_path: Path) -> None:
@@ -261,9 +257,7 @@ async def test_list_events_handles_malformed_json(
     assert any("Failed to load" in r.message for r in caplog.records)
 
 
-# ---------------------------------------------------------------------------
 # mark_read / mark_all_read
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -345,9 +339,7 @@ async def test_mark_read_by_acl_sender_uses_agent_and_exact_address(
     }
 
 
-# ---------------------------------------------------------------------------
 # delete_event (with run_id reference tracking)
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -426,9 +418,7 @@ async def test_delete_event_run_id_not_referenced_after_last(inbox_path: Path):
     assert still_ref is False
 
 
-# ---------------------------------------------------------------------------
 # 5000-event cap
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -470,9 +460,7 @@ async def test_append_event_caps_at_max(
     assert str(1) not in {e["source_id"] for e in events}
 
 
-# ---------------------------------------------------------------------------
 # large payload write
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio

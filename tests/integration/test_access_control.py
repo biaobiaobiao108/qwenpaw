@@ -42,9 +42,7 @@ _HTTP_TIMEOUT = default_http_timeout(15.0)
 _CH = "dingtalk"  # arbitrary channel key; ACL store is channel-namespaced
 
 
-# ================================================================== #
 # helpers
-# ================================================================== #
 
 
 def _acl_store_path(app_server) -> Path:
@@ -129,9 +127,7 @@ def _whitelist_add(app_server, channel, user_id, *, remark="", username=""):
     )
 
 
-# ================================================================== #
 # A class — whitelist / blacklist happy path (5 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -264,9 +260,7 @@ def test_get_all_acls_reflects_multiple_channels(app_server) -> None:
     assert "integ_ac_multi_dc" in all_acls["discord"]["whitelist"]
 
 
-# ================================================================== #
 # B class — pending lifecycle via seed (3 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -361,9 +355,7 @@ def test_seed_pending_then_dismiss_removes(app_server) -> None:
     assert user_id not in acl["blacklist"], acl
 
 
-# ================================================================== #
 # C class — remark / username updates (2 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -416,9 +408,7 @@ def test_update_username_on_whitelisted_user(app_server) -> None:
     assert acl["whitelist"][user_id]["username"] == "NewName", acl
 
 
-# ================================================================== #
 # D class — contract / error branches (3 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration

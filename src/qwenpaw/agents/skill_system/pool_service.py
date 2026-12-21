@@ -1262,9 +1262,7 @@ class SkillPoolService:
         }
 
 
-# ---------------------------------------------------------------------------
 # Auto Sync: propagate changed Pool skills into target workspaces
-# ---------------------------------------------------------------------------
 
 
 def _resolve_auto_sync_targets(

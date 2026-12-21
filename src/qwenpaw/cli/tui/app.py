@@ -286,7 +286,7 @@ class PawApp(App):
         self._model = ""
         self._theme_prompt = self._load_theme_prompt()
 
-    # -- layout --------------------------------------------------------------
+    # layout
     def compose(self) -> ComposeResult:
         yield StatusBar()
         yield TranscriptScroll(id="transcript")
@@ -337,7 +337,7 @@ class PawApp(App):
         event.stop()
         await self._handle_permission_key(event.key)
 
-    # -- helpers -------------------------------------------------------------
+    # helpers
     def _status(self) -> StatusBar:
         return self.query_one(StatusBar)
 
@@ -451,7 +451,7 @@ class PawApp(App):
             except Exception:  # noqa: BLE001 - cosmetic, never fatal
                 pass
 
-    # -- input ---------------------------------------------------------------
+    # input
     async def on_text_area_changed(self, event: TextArea.Changed) -> None:
         if not isinstance(event.text_area, PromptInput):
             return
@@ -552,7 +552,7 @@ class PawApp(App):
         widget.remove()
         await self._submit(text)
 
-    # -- actions -------------------------------------------------------------
+    # actions
     async def action_interrupt(self) -> None:
         if self._busy:
             # Reflect the request immediately; the agent may take a moment to
@@ -872,7 +872,7 @@ class PawApp(App):
             label = f"{theme.emoji} {theme.name}" if theme else prompt
             self.notify(f"Theme: {label}", timeout=2)
 
-    # -- event pump ----------------------------------------------------------
+    # event pump
     @work(exclusive=True)
     async def _consume(self) -> None:
         try:

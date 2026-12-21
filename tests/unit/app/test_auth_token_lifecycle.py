@@ -49,9 +49,7 @@ def auth_env(tmp_path, monkeypatch):
     return tmp_path
 
 
-# ---------------------------------------------------------------------------
 # token round-trip
-# ---------------------------------------------------------------------------
 
 
 class TestTokenRoundTrip:
@@ -121,9 +119,7 @@ class TestJwtSecret:
         assert auth_module._get_jwt_secret() == auth_module._get_jwt_secret()
 
 
-# ---------------------------------------------------------------------------
 # revocation
-# ---------------------------------------------------------------------------
 
 
 class TestRevocation:
@@ -190,9 +186,7 @@ class TestCleanExpiredRevocations:
         assert (auth_env / "auth.json").read_text() == before
 
 
-# ---------------------------------------------------------------------------
 # _load_auth_data fail-closed
-# ---------------------------------------------------------------------------
 
 
 class TestLoadAuthData:

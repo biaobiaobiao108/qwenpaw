@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildByDateRows } from "./tokenUsageRows";
 
-// ---------------------------------------------------------------------------
 // buildByDateRows — regression for #3368
 // (the token usage by-date table listed the oldest day first, forcing users
 // to scroll to the bottom to see today's numbers; rows must come out in
 // date-descending order)
-// ---------------------------------------------------------------------------
 describe("buildByDateRows (#3368)", () => {
   const stats = (p = 1, c = 2, n = 3) => ({
     prompt_tokens: p,

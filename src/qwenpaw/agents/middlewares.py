@@ -812,9 +812,7 @@ class ToolResultPruningMiddleware(MiddlewareBase):
         except Exception:
             logger.exception("ToolResultPruningMiddleware failed")
 
-    # ------------------------------------------------------------------
     # Core pruning logic (ported from LightContextManager)
-    # ------------------------------------------------------------------
 
     def prune_tool_response(
         self,

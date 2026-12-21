@@ -32,9 +32,7 @@ from qwenpaw.drivers.policy_types import (
 )
 
 
-# ---------------------------------------------------------------------------
 # _display_name_key
-# ---------------------------------------------------------------------------
 
 
 class TestDisplayNameKey:
@@ -49,9 +47,7 @@ class TestDisplayNameKey:
         assert cs._display_name_key("") == ""
 
 
-# ---------------------------------------------------------------------------
 # _mcp_access_rule_from_rule
-# ---------------------------------------------------------------------------
 
 
 def _policy_rule(
@@ -140,9 +136,7 @@ class TestMcpAccessRuleFromRule:
         )
 
 
-# ---------------------------------------------------------------------------
 # merge_update_with_existing
-# ---------------------------------------------------------------------------
 
 
 class TestMergeUpdateWithExisting:
@@ -187,9 +181,7 @@ class TestMergeUpdateWithExisting:
         assert result.command == "mcp-server"
 
 
-# ---------------------------------------------------------------------------
 # ensure_mcp_display_name_unique
-# ---------------------------------------------------------------------------
 
 
 class TestEnsureDisplayNameUnique:
@@ -246,9 +238,7 @@ class TestEnsureDisplayNameUnique:
             )
 
 
-# ---------------------------------------------------------------------------
 # mcp_access_policy_from_card
-# ---------------------------------------------------------------------------
 
 
 class TestMcpAccessPolicyFromCard:

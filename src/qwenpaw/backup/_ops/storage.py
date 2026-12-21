@@ -31,9 +31,7 @@ from ...constant import BACKUP_DIR
 logger = logging.getLogger(__name__)
 
 
-# ------------------------------------------------------------------
 # List
-# ------------------------------------------------------------------
 
 
 async def list_backups() -> list[BackupMeta]:
@@ -65,9 +63,7 @@ def _list_sync() -> list[BackupMeta]:
     return results
 
 
-# ------------------------------------------------------------------
 # Detail
-# ------------------------------------------------------------------
 
 
 async def get_backup(backup_id: str) -> BackupDetail | None:
@@ -133,9 +129,7 @@ def _detail_sync(backup_id: str) -> BackupDetail | None:
         return None
 
 
-# ------------------------------------------------------------------
 # Delete
-# ------------------------------------------------------------------
 
 
 async def delete_backups(ids: list[str]) -> DeleteBackupsResponse:
@@ -161,9 +155,7 @@ def _delete_sync(ids: list[str]) -> DeleteBackupsResponse:
     return resp
 
 
-# ------------------------------------------------------------------
 # Export
-# ------------------------------------------------------------------
 
 
 async def export_backup(backup_id: str) -> tuple[Path, str]:
@@ -184,9 +176,7 @@ def _export_sync(backup_id: str) -> tuple[Path, str]:
     return zp, meta.name
 
 
-# ------------------------------------------------------------------
 # Import
-# ------------------------------------------------------------------
 
 
 async def import_backup(

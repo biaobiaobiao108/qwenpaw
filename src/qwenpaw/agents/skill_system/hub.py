@@ -48,7 +48,7 @@ from .workspace_service import SkillService
 logger = logging.getLogger(__name__)
 
 
-# ---------- Public types & exceptions --------------------------------------
+# Public types & exceptions
 
 # Registered hubs may provide their own stable source key.
 InstallOrigin = str
@@ -89,7 +89,7 @@ def _build_hub_conflict(name: str) -> dict[str, Any]:
     }
 
 
-# ---------- Constants ------------------------------------------------------
+# Constants
 
 RETRYABLE_HTTP_STATUS = {
     408,
@@ -110,7 +110,7 @@ _GITHUB_CACHE_DEFAULT_TTL = 300  # 5 minutes
 _GITHUB_CACHE_MAX_ENTRIES = 500
 _GITHUB_CACHE_MISS = object()
 
-# ---------- Module-level mutable state -------------------------------------
+# Module-level mutable state
 
 # GitHub response cache: key → (timestamp, value).
 _github_cache: OrderedDict[str, tuple[float, Any]] = OrderedDict()
@@ -143,7 +143,7 @@ _drain_event.set()
 # this module has always used.
 
 
-# ---------- Env-driven config ----------------------------------------------
+# Env-driven config
 
 
 def _github_cache_ttl() -> float:
@@ -194,7 +194,7 @@ def _compute_backoff_seconds(attempt: int) -> float:
     return min(cap, base * (2 ** max(0, attempt - 1)))
 
 
-# ---------- Hub URL builders -----------------------------------------------
+# Hub URL builders
 
 
 def _hub_base_url() -> str:
@@ -236,7 +236,7 @@ def _join_url(base: str, path: str) -> str:
     return f"{base.rstrip('/')}/{path.lstrip('/')}"
 
 
-# ---------- Cancellation hooks ---------------------------------------------
+# Cancellation hooks
 #
 # ``_ensure_not_cancelled`` and ``_with_cancel_checker`` are re-exported from
 # ``store`` in the import block above so that a hub install and a pool
@@ -245,7 +245,7 @@ def _join_url(base: str, path: str) -> str:
 # they used to be defined.
 
 
-# ---------- GitHub response cache ------------------------------------------
+# GitHub response cache
 
 
 def _github_cache_prune(*, now: float | None = None) -> None:
@@ -328,7 +328,7 @@ async def _github_cached_call(
         return result
 
 
-# ---------- Shared httpx async client --------------------------------------
+# Shared httpx async client
 
 
 def _build_async_client() -> httpx.AsyncClient:
@@ -390,7 +390,7 @@ async def aclose_hub_client() -> None:
         _async_client = None
 
 
-# ---------- HTTP request primitives ----------------------------------------
+# HTTP request primitives
 
 
 async def _maybe_retry(
@@ -483,7 +483,7 @@ async def _stream_to_bytes(
     return bytes(body)
 
 
-# ---------- Low-level HTTP fetchers ----------------------------------------
+# Low-level HTTP fetchers
 
 
 # pylint: disable-next=too-many-branches,too-many-statements
@@ -694,7 +694,7 @@ async def _http_text_get(
     )
 
 
-# ---------- Search response normalization ----------------------------------
+# Search response normalization
 
 
 def _norm_search_items(data: Any) -> list[dict[str, Any]]:
@@ -710,7 +710,7 @@ def _norm_search_items(data: Any) -> list[dict[str, Any]]:
     return []
 
 
-# ---------- Bundle tree helpers & normalization ----------------------------
+# Bundle tree helpers & normalization
 
 
 def _safe_path_parts(path: str) -> list[str] | None:
@@ -890,7 +890,7 @@ def _normalize_bundle(
     return name, content, references, scripts, extra_files
 
 
-# ---------- Text & name helpers --------------------------------------------
+# Text & name helpers
 
 
 def _safe_fallback_name(raw: str) -> str:
@@ -965,7 +965,7 @@ def _format_http_error_body(error: httpx.HTTPStatusError) -> str:
     return str(error)
 
 
-# ---------- Provider URL parsers -------------------------------------------
+# Provider URL parsers
 
 
 def _extract_clawhub_slug_from_url(url: str) -> str:
@@ -1151,7 +1151,7 @@ def _resolve_clawhub_slug(bundle_url: str) -> str:
     return ""
 
 
-# ---------- GitHub Contents API client -------------------------------------
+# GitHub Contents API client
 
 
 def _github_api_url(owner: str, repo: str, suffix: str) -> str:
@@ -1391,7 +1391,7 @@ async def _resolve_skillsmp_spec(
     return owner, repo, skill_hint
 
 
-# ---------- Provider: skills.sh / GitHub / SkillsMP (GitHub-backed) --------
+# Provider: skills.sh / GitHub / SkillsMP (GitHub-backed)
 
 
 async def _fetch_bundle_from_skills_sh_url(
@@ -1579,7 +1579,7 @@ async def _fetch_bundle_from_skillsmp_url(
     )
 
 
-# ---------- Provider: LobeHub (zip download) -------------------------------
+# Provider: LobeHub (zip download)
 
 
 def _lobehub_download_url(identifier: str) -> str:
@@ -1688,7 +1688,7 @@ async def _fetch_bundle_from_lobehub_url(
     return bundle, bundle_url
 
 
-# ---------- Provider: ModelScope (archive zip) -----------------------------
+# Provider: ModelScope (archive zip)
 
 
 def _modelscope_archive_to_bundle(
@@ -1890,7 +1890,7 @@ async def _fetch_bundle_from_modelscope_url(
     return bundle, bundle_url
 
 
-# ---------- Provider: Aliyun AgentExplorer (signed API) --------------------
+# Provider: Aliyun AgentExplorer (signed API)
 
 
 def _aliyun_response_to_bundle(
@@ -1943,7 +1943,7 @@ async def _fetch_bundle_from_aliyun_url(
     )
 
 
-# ---------- Provider: ClawHub (slug-based detail API) ----------------------
+# Provider: ClawHub (slug-based detail API)
 
 
 # pylint: disable-next=too-many-return-statements,too-many-branches
@@ -2102,7 +2102,7 @@ async def _fetch_bundle_from_clawhub_url(
     )
 
 
-# ---------- Public search API ----------------------------------------------
+# Public search API
 
 
 async def search_hub_skills(
@@ -2159,7 +2159,7 @@ async def search_hub_skills(
     return results
 
 
-# ---------- Provider routing -----------------------------------------------
+# Provider routing
 
 # Legacy URL import handlers retain their original matching order.
 # Market hubs register through PluginApi.register_market_provider instead.
@@ -2214,7 +2214,7 @@ async def _resolve_bundle_from_url(
     return await _http_json_get(bundle_url), bundle_url
 
 
-# ---------- Public install API ---------------------------------------------
+# Public install API
 
 
 @dataclass

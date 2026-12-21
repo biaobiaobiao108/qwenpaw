@@ -29,9 +29,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-# ======================================================================
 # Daemon command adapters
-# ======================================================================
 
 
 def _make_daemon_adapter(subcommand: str) -> CommandSpec:
@@ -162,9 +160,7 @@ def _collect_daemon_specs() -> list[CommandSpec]:
     return specs
 
 
-# ======================================================================
 # Control command adapters
-# ======================================================================
 
 
 def _make_control_adapter(
@@ -323,9 +319,7 @@ def _collect_control_specs() -> list[CommandSpec]:
     return specs
 
 
-# ======================================================================
 # Conversation command adapters
-# ======================================================================
 
 _CONVERSATION_COMMANDS = frozenset(
     {
@@ -719,9 +713,7 @@ def _collect_conversation_specs() -> list[CommandSpec]:
     ]
 
 
-# ======================================================================
 # Skill fallback handler
-# ======================================================================
 
 
 def _extract_block_text(block: Any) -> str:
@@ -915,9 +907,7 @@ async def _skill_fallback_handler(
     return None
 
 
-# ======================================================================
 # Factory
-# ======================================================================
 
 
 def collect_builtin_command_specs() -> list[CommandSpec]:

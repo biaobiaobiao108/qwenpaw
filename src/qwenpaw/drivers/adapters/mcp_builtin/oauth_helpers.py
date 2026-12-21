@@ -33,9 +33,7 @@ def _code_challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
 
 
-# ---------------------------------------------------------------------------
 # OAuth metadata discovery helpers
-# ---------------------------------------------------------------------------
 
 
 async def _fetch_json(

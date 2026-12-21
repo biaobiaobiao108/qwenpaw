@@ -19,7 +19,7 @@ import sys
 import types
 from unittest.mock import MagicMock, patch
 
-# -- Cross-platform stubs for ctypes.wintypes / ctypes.WinDLL ---------------
+# Cross-platform stubs for ctypes.wintypes / ctypes.WinDLL
 if sys.platform != "win32":
     if not hasattr(ctypes, "wintypes"):
         _wintypes = types.ModuleType("ctypes.wintypes")
@@ -60,7 +60,7 @@ if sys.platform != "win32":
         _msvcrt.LK_UNLCK = 0x0  # type: ignore[attr-defined]
         _msvcrt.locking = lambda *a, **kw: None  # type: ignore[attr-defined]
         sys.modules["msvcrt"] = _msvcrt
-# -- End stubs ---------------------------------------------------------------
+# End stubs
 
 from qwenpaw.sandbox import (
     MountSpec,
@@ -77,9 +77,7 @@ from qwenpaw.sandbox.windows_unelevated_sandbox import (
     _make_random_cap_sid_string,
 )
 
-# ============================================================================
 # Factory routing (create_sandbox dispatches correctly)
-# ============================================================================
 
 
 class TestFactoryRouting:
@@ -123,9 +121,7 @@ class TestFactoryRouting:
         assert not isinstance(sandbox, WindowsUnelevatedSandbox)
 
 
-# ============================================================================
 # Shell command-line building
-# ============================================================================
 
 
 class TestShellCommandLineBuilding:
@@ -183,9 +179,7 @@ class TestShellCommandLineBuilding:
         assert "powershell.exe" not in _WC.CMD_NAMES
 
 
-# ============================================================================
 # Config fingerprint computation
-# ============================================================================
 
 
 class TestConfigFingerprint:
@@ -286,9 +280,7 @@ class TestConfigFingerprint:
         assert all(c in "0123456789abcdef" for c in fp)
 
 
-# ============================================================================
 # Random capability SID generation
-# ============================================================================
 
 
 class TestRandomCapSid:
@@ -314,9 +306,7 @@ class TestRandomCapSid:
         assert sid1 != sid2
 
 
-# ============================================================================
 # Environment block construction
-# ============================================================================
 
 
 class TestBaseEnvironment:
@@ -378,9 +368,7 @@ class TestEnvBlock:
         assert block.value == ""
 
 
-# ============================================================================
 # WindowsUnelevatedSandbox.execute() — success / violation / timeout
-# ============================================================================
 
 
 class TestWindowsUnelevatedSandboxExecute:
@@ -598,9 +586,7 @@ class TestWindowsUnelevatedSandboxExecute:
         assert captured_cwd[0] == r"C:\other"
 
 
-# ============================================================================
 # WindowsUnelevatedSandbox stop/cleanup
-# ============================================================================
 
 
 class TestWindowsUnelevatedSandboxStop:
@@ -658,9 +644,7 @@ class TestWindowsUnelevatedSandboxStop:
         assert sandbox._cap_psid is None
 
 
-# ============================================================================
 # Platform compatibility guard — cross-platform downgrade
-# ============================================================================
 
 
 class TestCreateSandboxWindowsDowngrade:
@@ -685,9 +669,7 @@ class TestCreateSandboxWindowsDowngrade:
         mock_detect.assert_called_once()
 
 
-# ============================================================================
 # ACL guard (#7943): a NULL DACL must never be filled with sandbox-only ACEs
-# ============================================================================
 
 
 class TestSetPathAceNullDaclGuard:

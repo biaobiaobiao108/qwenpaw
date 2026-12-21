@@ -83,9 +83,7 @@ class ToolGuardEngine:
 
         self._reload_tool_sets()
 
-    # ------------------------------------------------------------------
     # Default guardians
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _default_guardians() -> list[BaseToolGuardian]:
@@ -122,9 +120,7 @@ class ToolGuardEngine:
             )
         return guardians
 
-    # ------------------------------------------------------------------
     # Registration
-    # ------------------------------------------------------------------
 
     def register_guardian(self, guardian: BaseToolGuardian) -> None:
         """Register an additional guardian."""
@@ -206,9 +202,7 @@ class ToolGuardEngine:
             return True
         return tool_name in self._guarded_tools
 
-    # ------------------------------------------------------------------
     # Core interface
-    # ------------------------------------------------------------------
 
     def guard(
         self,

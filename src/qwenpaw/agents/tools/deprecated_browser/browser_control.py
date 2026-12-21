@@ -4573,7 +4573,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
         try:
             resp: ToolChunk | None = None
 
-            # --- navigate ---
+            # navigate
             if sub_action == "navigate":
                 resp = await _action_navigate(
                     state,
@@ -4581,7 +4581,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     page_id=sub_page_id,
                 )
 
-            # --- click ---
+            # click
             elif sub_action == "click":
                 resp = await _action_click(
                     state,
@@ -4598,7 +4598,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     frame_selector=act.get("frame_selector", ""),
                 )
 
-            # --- type ---
+            # type
             elif sub_action == "type":
                 resp = await _action_type(
                     state,
@@ -4612,7 +4612,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     frame_selector=act.get("frame_selector", ""),
                 )
 
-            # --- press_key ---
+            # press_key
             elif sub_action == "press_key":
                 resp = await _action_press_key(
                     state,
@@ -4620,7 +4620,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     key=(act.get("key") or "").strip(),
                 )
 
-            # --- evaluate ---
+            # evaluate
             elif sub_action == "evaluate":
                 resp = await _action_evaluate(
                     state,
@@ -4631,7 +4631,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     frame_selector=act.get("frame_selector", ""),
                 )
 
-            # --- eval ---
+            # eval
             elif sub_action == "eval":
                 resp = await _action_eval(
                     state,
@@ -4639,7 +4639,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     code=(act.get("code") or "").strip(),
                 )
 
-            # --- snapshot ---
+            # snapshot
             elif sub_action == "snapshot":
                 resp = await _action_snapshot(
                     state,
@@ -4648,7 +4648,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     frame_selector=act.get("frame_selector", ""),
                 )
 
-            # --- screenshot ---
+            # screenshot
             elif sub_action == "screenshot":
                 resp = await _action_screenshot(
                     state,
@@ -4661,7 +4661,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     frame_selector=act.get("frame_selector", ""),
                 )
 
-            # --- wait_for ---
+            # wait_for
             elif sub_action == "wait_for":
                 resp = await _action_wait_for(
                     state,
@@ -4671,7 +4671,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     text_gone=(act.get("text_gone") or "").strip(),
                 )
 
-            # --- hover ---
+            # hover
             elif sub_action == "hover":
                 resp = await _action_hover(
                     state,
@@ -4682,7 +4682,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     frame_selector=act.get("frame_selector", ""),
                 )
 
-            # --- select_option ---
+            # select_option
             elif sub_action == "select_option":
                 resp = await _action_select_option(
                     state,
@@ -4693,7 +4693,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     frame_selector=act.get("frame_selector", ""),
                 )
 
-            # --- drag ---
+            # drag
             elif sub_action == "drag":
                 resp = await _action_drag(
                     state,
@@ -4707,7 +4707,7 @@ async def _action_batch(  # pylint: disable=too-many-nested-blocks
                     frame_selector=act.get("frame_selector", ""),
                 )
 
-            # --- resize ---
+            # resize
             elif sub_action == "resize":
                 resp = await _action_resize(
                     state,

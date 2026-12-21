@@ -81,9 +81,7 @@ def assistant_tool_result(block: ToolResultBlock) -> Msg:
     return Msg(name="assistant", role="assistant", content=[block])
 
 
-# ---------------------------------------------------------------------------
 # budget
-# ---------------------------------------------------------------------------
 
 
 class TestCountTextTokens:
@@ -156,9 +154,7 @@ class TestEstimateVisualReplacementTokens:
         )
 
 
-# ---------------------------------------------------------------------------
 # receipt
-# ---------------------------------------------------------------------------
 
 
 class TestRecordPages:
@@ -200,9 +196,7 @@ class TestRecordPages:
         assert receipt.replacement_estimated_tokens == 0
 
 
-# ---------------------------------------------------------------------------
 # precision
-# ---------------------------------------------------------------------------
 
 
 class TestExtractFactEntries:
@@ -254,9 +248,7 @@ class TestFactsheetText:
         assert "\u00d72" in sheet
 
 
-# ---------------------------------------------------------------------------
 # messages
-# ---------------------------------------------------------------------------
 
 
 def data_block(media_type: str = "image/png") -> DataBlock:
@@ -447,9 +439,7 @@ class TestEstimateNativeMessageTokens:
         )
 
 
-# ---------------------------------------------------------------------------
 # history
-# ---------------------------------------------------------------------------
 
 
 def conversation_turns(count: int) -> list[Msg]:
@@ -629,9 +619,7 @@ class TestCompressHistory:
         assert left == 0
 
 
-# ---------------------------------------------------------------------------
 # request (end-to-end transform)
-# ---------------------------------------------------------------------------
 
 
 class TestValidateMediaInvariants:

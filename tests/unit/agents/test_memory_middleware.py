@@ -29,9 +29,7 @@ from qwenpaw.constant import (
     QWENPAW_MESSAGE_TAG_KEY,
 )
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _make_agent(*, source: str | None = None):
@@ -102,9 +100,7 @@ async def test_system_prompt_getter_runs_in_worker_thread():
     assert getter_threads[0] != event_loop_thread
 
 
-# ---------------------------------------------------------------------------
 # _is_automation_request unit tests
-# ---------------------------------------------------------------------------
 
 
 class TestIsAutomationRequest:
@@ -150,9 +146,7 @@ class TestIsAutomationRequest:
         assert MemoryMiddleware._is_automation_request(agent) is False
 
 
-# ---------------------------------------------------------------------------
 # on_model_call integration tests
-# ---------------------------------------------------------------------------
 
 
 class TestOnModelCallAutomationSkip:
@@ -333,9 +327,7 @@ class TestOnModelCallAutomationSkip:
         assert _turn_state(agent)["search"]["turn_marker"] == "turn-1"
 
 
-# ---------------------------------------------------------------------------
 # on_reply integration tests
-# ---------------------------------------------------------------------------
 
 
 class TestOnReplyAutomationSkip:
@@ -500,9 +492,7 @@ class TestOnReplyAutomationSkip:
         assert _turn_state(agent)["pending"] == ["turn-6"]
 
 
-# ---------------------------------------------------------------------------
 # on_compress_context integration tests
-# ---------------------------------------------------------------------------
 
 
 class TestOnCompressContextAutomationSkip:
@@ -705,9 +695,7 @@ class TestDidCompressContext:
         assert MemoryMiddleware._did_compress_context(agent, before) is True
 
 
-# ---------------------------------------------------------------------------
 # _flush_auto_memory defensive guard
-# ---------------------------------------------------------------------------
 
 
 class TestFlushAutoMemoryDefensiveGuard:

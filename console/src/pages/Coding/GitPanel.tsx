@@ -63,8 +63,6 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-
 export default function GitPanel({ chatId }: { chatId?: string }) {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
@@ -126,7 +124,7 @@ export default function GitPanel({ chatId }: { chatId?: string }) {
     };
   }, [refresh]);
 
-  // ---- Branch actions -------------------------------------------------------
+  // Branch actions
 
   const handleCheckout = useCallback(
     async (branch: string) => {
@@ -154,7 +152,7 @@ export default function GitPanel({ chatId }: { chatId?: string }) {
     }
   }, [chatId, newBranchName, refresh, msgApi]);
 
-  // ---- Stage / unstage ------------------------------------------------------
+  // Stage / unstage
 
   const handleStage = useCallback(
     async (file: GitChangedFile) => {
@@ -177,7 +175,7 @@ export default function GitPanel({ chatId }: { chatId?: string }) {
     await refresh();
   }, [chatId, refresh]);
 
-  // ---- Discard --------------------------------------------------------------
+  // Discard
 
   const handleDiscard = useCallback(
     async (file: GitChangedFile) => {
@@ -192,7 +190,7 @@ export default function GitPanel({ chatId }: { chatId?: string }) {
     [chatId, refresh, msgApi],
   );
 
-  // ---- Diff -----------------------------------------------------------------
+  // Diff
 
   const handleShowDiff = useCallback(
     async (file: GitChangedFile) => {
@@ -234,7 +232,7 @@ export default function GitPanel({ chatId }: { chatId?: string }) {
     [chatId],
   );
 
-  // ---- Revert ---------------------------------------------------------------
+  // Revert
 
   const handleRevert = useCallback(
     async (commit: CommitInfo) => {
@@ -250,7 +248,7 @@ export default function GitPanel({ chatId }: { chatId?: string }) {
     [chatId, refresh, refreshLog, msgApi],
   );
 
-  // ---- Commit ---------------------------------------------------------------
+  // Commit
 
   const handleCommit = useCallback(async () => {
     if (!commitMsg.trim()) {
@@ -285,7 +283,7 @@ export default function GitPanel({ chatId }: { chatId?: string }) {
     }
   }, [chatId, commitMsg, status, refresh, refreshLog, msgApi]);
 
-  // ---- Render ---------------------------------------------------------------
+  // Render
 
   if (status === null) return null; // not a git repo
 
@@ -574,9 +572,7 @@ export default function GitPanel({ chatId }: { chatId?: string }) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // File row
-// ---------------------------------------------------------------------------
 
 interface FileRowProps {
   file: GitChangedFile;
@@ -655,9 +651,7 @@ function FileRow({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Unified diff viewer
-// ---------------------------------------------------------------------------
 
 function UnifiedDiffView({ diff }: { diff: string }) {
   if (!diff.trim()) {

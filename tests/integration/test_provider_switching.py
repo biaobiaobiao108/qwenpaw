@@ -32,9 +32,7 @@ _HTTP_TIMEOUT = default_http_timeout(15.0)
 _NEVER_FIRE_SCHEDULE = "0 0 1 1 *"
 
 
-# ------------------------------------------------------------------ #
 # fixtures
-# ------------------------------------------------------------------ #
 
 
 def _spawn_mock_llm():
@@ -64,9 +62,7 @@ def second_mock_llm():
     srv.shutdown()
 
 
-# ------------------------------------------------------------------ #
 # helpers
-# ------------------------------------------------------------------ #
 
 
 def _agent_input(text):
@@ -180,9 +176,7 @@ def _unregister_provider(app_server, provider_id: str):
         pass
 
 
-# ------------------------------------------------------------------ #
 # C2: 429 rate-limit then recover
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -231,9 +225,7 @@ def test_rate_limit_429_then_recover(app_server, mock_llm) -> None:
         unregister_mock_provider(app_server, MOCK_LLM_PROVIDER_ID)
 
 
-# ------------------------------------------------------------------ #
 # C3: persistent 500 — eventually fails
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -316,9 +308,7 @@ def test_persistent_5xx_eventually_fails(app_server, mock_llm) -> None:
         unregister_mock_provider(app_server, MOCK_LLM_PROVIDER_ID)
 
 
-# ------------------------------------------------------------------ #
 # C4: agent-scoped running config roundtrip
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -379,10 +369,8 @@ def test_running_config_retry_knobs_roundtrip(app_server) -> None:
         )
 
 
-# ------------------------------------------------------------------ #
 # C1 (runs last — switching between two mock LLMs leaves dangling
 # active-model pointers that can confuse sibling tests' agent runners).
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

@@ -289,7 +289,7 @@ class InProcessChannelProcess:
         self.observed_hello: dict[str, Any] | None = None
         self.last_cleanup: StopResult | None = None
 
-    # -- registration (host side) -------------------------------------
+    # registration (host side)
     def register_method(self, name: str, handler: Any) -> None:
         if self._peer is None:
             self._pending_methods.append((name, handler))
@@ -302,7 +302,7 @@ class InProcessChannelProcess:
             return
         self._peer.register_notification(name, handler)
 
-    # -- diagnostics ---------------------------------------------------
+    # diagnostics
     def health_snapshot(self) -> dict[str, Any]:
         return {
             "state": self._state,
@@ -363,7 +363,7 @@ class InProcessChannelProcess:
             and self._component_task.done()
         )
 
-    # -- hello / control (host side) -----------------------------------
+    # hello / control (host side)
     def _identity(self, spec: LaunchSpec) -> IdentityParams:
         return IdentityParams.from_mapping(
             {
@@ -422,7 +422,7 @@ class InProcessChannelProcess:
                 )
             )
 
-    # -- lifecycle ------------------------------------------------------
+    # lifecycle
     async def start(self, spec: LaunchSpec) -> dict[str, Any]:
         return await self._start(spec, mode="run")
 
@@ -520,7 +520,7 @@ class InProcessChannelProcess:
         except Exception:
             pass
         await peer.start()
-        # --- verify (no source digest in-process) ---
+        # verify (no source digest in-process)
         runtime._send_timeout = validate_send_timeout(spec.send_timeout)
         descriptor = spec.descriptor
         validate_channel_contract(
@@ -622,7 +622,7 @@ class InProcessChannelProcess:
 
         peer.register_method(MANAGEMENT_METHOD, execute)
 
-    # -- calls ----------------------------------------------------------
+    # calls
     async def call(self, method, params=None, *, timeout=None):
         if self._peer is None:
             raise ProcessError("PROCESS_NOT_STARTED")
@@ -667,7 +667,7 @@ class InProcessChannelProcess:
     async def audit(self, spec: LaunchSpec):  # pragma: no cover - builtin path never audits
         raise ProcessError("MANAGEMENT_UNSUPPORTED")
 
-    # -- stop -----------------------------------------------------------
+    # stop
     async def stop(self, *, timeout: float | None = None) -> StopResult:
         self._restart_enabled = False
         budget = (
@@ -720,7 +720,7 @@ class InProcessChannelProcess:
         return result
 
 
-# -- builtin channel construction --------------------------------------
+# builtin channel construction
 _BUILTIN_ROOT = Path(__file__).resolve().parent / "builtin"
 _DESCRIPTOR_CACHE: dict[str, SharedChannelDescriptor] = {}
 BUILTIN_CHANNEL_KEYS_TUPLE = ("telegram", "discord", "feishu", "qq", "wechat")

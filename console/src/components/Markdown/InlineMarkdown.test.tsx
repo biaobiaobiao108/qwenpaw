@@ -27,12 +27,10 @@ describe("InlineMarkdown", () => {
     expect(screen.getByText("ok").tagName).toBe("STRONG");
   });
 
-  // -------------------------------------------------------------------------
   // GFM table handling — regression for #3641
   // InlineMarkdown only allows inline elements (p, strong, em, code, del).
   // GFM table syntax should not crash and table content should remain visible
   // through unwrapDisallowed, even though it doesn't render as <table>.
-  // -------------------------------------------------------------------------
   it("handles GFM table syntax without crashing (#3641)", () => {
     const tableMarkdown = `| Header 1 | Header 2 |
 |----------|----------|

@@ -10,7 +10,7 @@
  */
 import { describe, it, expect } from "vitest";
 
-// --- Barrel re-exports ---
+// Barrel re-exports
 import * as types from "./index";
 
 describe("api/types barrel exports", () => {
@@ -29,7 +29,7 @@ describe("api/types barrel exports", () => {
   });
 });
 
-// --- isFullBackup ---
+// isFullBackup
 import { isFullBackup } from "./backup";
 import type { BackupScope } from "./backup";
 

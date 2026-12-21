@@ -31,7 +31,7 @@ _HTTP_TIMEOUT = default_http_timeout(30.0)
 _ABSENT_CLIENT = "integ-absent-mcp-client-4417"
 
 
-# ========================== A. callback error pages ========================
+# A. callback error pages
 
 
 @pytest.mark.integration
@@ -103,7 +103,7 @@ def test_callback_with_unknown_state_is_error_page(app_server):
     assert "Authorization successful" not in resp.text, resp.text[:800]
 
 
-# ======================== B. status / revoke branches ======================
+# B. status / revoke branches
 
 
 @pytest.mark.integration
@@ -143,7 +143,7 @@ def test_revoke_unknown_client_is_handled(app_server):
     assert resp.status_code != 500, resp.text
 
 
-# =========================== C. start validation ===========================
+# C. start validation
 
 
 @pytest.mark.integration

@@ -25,9 +25,7 @@ from qwenpaw.backup._utils.constants import (
 from qwenpaw.backup.models import BackupMeta, RestoreBackupRequest
 
 
-# ---------------------------------------------------------------------------
 # fixtures / helpers
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -62,9 +60,7 @@ def _open_zip(zp: Path) -> zipfile.ZipFile:
     return zipfile.ZipFile(zp, "r")
 
 
-# ---------------------------------------------------------------------------
 # _zip_has_prefix
-# ---------------------------------------------------------------------------
 
 
 class TestZipHasPrefix:
@@ -86,9 +82,7 @@ class TestZipHasPrefix:
             assert restore._zip_has_prefix(zf, "data/secrets/") is False
 
 
-# ---------------------------------------------------------------------------
 # _dedupe_restore_targets
-# ---------------------------------------------------------------------------
 
 
 class TestDedupeRestoreTargets:
@@ -108,9 +102,7 @@ class TestDedupeRestoreTargets:
         assert result == [p]
 
 
-# ---------------------------------------------------------------------------
 # _merge_profiles_into
-# ---------------------------------------------------------------------------
 
 
 class TestMergeProfilesInto:
@@ -196,9 +188,7 @@ class TestMergeProfilesInto:
         assert merged["user_timezone"] == "UTC"
 
 
-# ---------------------------------------------------------------------------
 # _stage_skill_pool
-# ---------------------------------------------------------------------------
 
 
 class TestStageSkillPool:
@@ -237,9 +227,7 @@ class TestStageSkillPool:
         assert (pool_dir / "existing.txt").exists()
 
 
-# ---------------------------------------------------------------------------
 # _stage_agents
-# ---------------------------------------------------------------------------
 
 
 class TestStageAgents:
@@ -325,9 +313,7 @@ class TestStageAgents:
         assert (dst / "existing.txt").exists()
 
 
-# ---------------------------------------------------------------------------
 # _restore_directory_targets
-# ---------------------------------------------------------------------------
 
 
 class TestRestoreDirectoryTargets:
@@ -368,9 +354,7 @@ class TestRestoreDirectoryTargets:
         assert result == [a]
 
 
-# ---------------------------------------------------------------------------
 # _stage_global_config
-# ---------------------------------------------------------------------------
 
 
 class TestStageGlobalConfig:
@@ -476,9 +460,7 @@ class TestStageGlobalConfig:
         assert result is None
 
 
-# ---------------------------------------------------------------------------
 # _validate_version / _read_meta_or_missing
-# ---------------------------------------------------------------------------
 
 
 class TestValidateVersion:

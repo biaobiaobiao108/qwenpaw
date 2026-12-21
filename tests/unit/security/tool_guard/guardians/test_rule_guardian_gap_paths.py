@@ -30,9 +30,7 @@ def workspace(tmp_path: Path):
         yield tmp_path
 
 
-# ---------------------------------------------------------------------------
 # _get_workspace_root fallbacks
-# ---------------------------------------------------------------------------
 
 
 class TestGetWorkspaceRoot:
@@ -79,9 +77,7 @@ class TestGetWorkspaceRoot:
         assert rg._get_workspace_root() == Path.cwd()
 
 
-# ---------------------------------------------------------------------------
 # _normalize_path fallbacks
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizePathFallbacks:
@@ -111,9 +107,7 @@ class TestNormalizePathFallbacks:
         assert "rg-test" in str(result)
 
 
-# ---------------------------------------------------------------------------
 # _is_outside_workspace project-root granting
-# ---------------------------------------------------------------------------
 
 
 class TestIsOutsideWorkspaceProjectRoots:
@@ -190,9 +184,7 @@ class TestIsOutsideWorkspaceProjectRoots:
         assert rg._is_outside_workspace(target, path_is_resolved=True) is False
 
 
-# ---------------------------------------------------------------------------
 # _extract_rm_targets quoting / shlex fallback / windows flags
-# ---------------------------------------------------------------------------
 
 
 class TestExtractRmTargetsEdgeCases:
@@ -269,9 +261,7 @@ class TestExtractRmTargetsEdgeCases:
         assert result == []
 
 
-# ---------------------------------------------------------------------------
 # _check_rm_targets_outside_workspace
-# ---------------------------------------------------------------------------
 
 
 class TestCheckRmTargets:
@@ -311,9 +301,7 @@ class TestCheckRmTargets:
         assert any("could not resolve" in entry for entry in paths)
 
 
-# ---------------------------------------------------------------------------
 # _load_config_rules
-# ---------------------------------------------------------------------------
 
 
 class TestLoadConfigRules:

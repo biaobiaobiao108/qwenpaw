@@ -74,7 +74,7 @@ def _delete_agent_when_ready(app_server, agent_id: str) -> None:
         time.sleep(1.0)
 
 
-# =============================== A. copy ===================================
+# A. copy
 
 
 @pytest.mark.integration
@@ -137,7 +137,7 @@ def test_copy_unknown_agent_returns_404(app_server):
     assert "not found" in resp.text.lower(), resp.text
 
 
-# ================================ B. pin ===================================
+# B. pin
 
 
 @pytest.mark.integration
@@ -240,7 +240,7 @@ def test_pin_requires_embedded_boolean(app_server):
     assert resp.status_code == 422, resp.text
 
 
-# =========================== C. memory reindex =============================
+# C. memory reindex
 
 
 @pytest.mark.integration

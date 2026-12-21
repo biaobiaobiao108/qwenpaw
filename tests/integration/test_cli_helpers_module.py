@@ -18,9 +18,7 @@ import click
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # providers_cmd
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -55,9 +53,7 @@ def test_mask_api_key_long_keeps_edges() -> None:
     assert "abcdef1234567890" not in masked
 
 
-# ------------------------------------------------------------------ #
 # channels_cmd
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -88,9 +84,7 @@ def test_channel_mask_long_keeps_prefix() -> None:
     assert _mask("supersecrettoken") == "supe****"
 
 
-# ------------------------------------------------------------------ #
 # skills_cmd
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -201,9 +195,7 @@ def test_raise_conflict_formats_suggested_name() -> None:
         _raise_conflict(exc)
 
 
-# ------------------------------------------------------------------ #
 # plugin_commands
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

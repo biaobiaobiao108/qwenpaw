@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 const mocks = vi.hoisted(() => ({
   selectedAgent: "agent-1",

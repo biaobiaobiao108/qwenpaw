@@ -16,9 +16,7 @@ from pathlib import Path
 from qwenpaw.hooks.request_setup import contextvars_hook as cvh
 
 
-# ---------------------------------------------------------------------------
 # _entry_path_strings
-# ---------------------------------------------------------------------------
 
 
 class TestEntryPathStrings:
@@ -55,9 +53,7 @@ class TestEntryPathStrings:
         ]
 
 
-# ---------------------------------------------------------------------------
 # _validated_dir_entries
-# ---------------------------------------------------------------------------
 
 
 class TestValidatedDirEntries:
@@ -103,9 +99,7 @@ class TestValidatedDirEntries:
         assert result == [{"path": str(a), "label": "My Project"}]
 
 
-# ---------------------------------------------------------------------------
 # _trusted_request_project_dir
-# ---------------------------------------------------------------------------
 
 
 class TestTrustedRequestProjectDir:
@@ -138,9 +132,7 @@ class TestTrustedRequestProjectDir:
         assert cvh._trusted_request_project_dir(ctx) == "/acp/proj"
 
 
-# ---------------------------------------------------------------------------
 # _inherited_project_dirs
-# ---------------------------------------------------------------------------
 
 
 class TestInheritedProjectDirs:
@@ -168,9 +160,7 @@ class TestInheritedProjectDirs:
         assert cvh._inherited_project_dirs(ctx) is None
 
 
-# ---------------------------------------------------------------------------
 # _pending_project_dirs
-# ---------------------------------------------------------------------------
 
 
 class TestPendingProjectDirs:
@@ -218,9 +208,7 @@ class TestPendingProjectDirs:
         assert cvh._pending_project_dirs(ctx) is None
 
 
-# ---------------------------------------------------------------------------
 # _project_dirs_unavailable_msg
-# ---------------------------------------------------------------------------
 
 
 class TestProjectDirsUnavailableMsg:

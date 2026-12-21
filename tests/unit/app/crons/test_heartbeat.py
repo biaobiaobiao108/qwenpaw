@@ -14,9 +14,7 @@ from qwenpaw.app.crons.heartbeat import (
     run_heartbeat_once,
 )
 
-# ---------------------------------------------------------------------------
 # is_cron_expression
-# ---------------------------------------------------------------------------
 
 
 def test_is_cron_expression_valid_5_field():
@@ -57,9 +55,7 @@ def test_is_cron_expression_rejects_invalid_named_dow():
     assert is_cron_expression("0 9 * * monday") is False
 
 
-# ---------------------------------------------------------------------------
 # parse_heartbeat_every
-# ---------------------------------------------------------------------------
 
 
 def test_parse_heartbeat_every_minutes():
@@ -86,9 +82,7 @@ def test_parse_heartbeat_every_invalid_defaults_to_30m():
     assert parse_heartbeat_every("bogus") == 1800
 
 
-# ---------------------------------------------------------------------------
 # _extract_message_preview
-# ---------------------------------------------------------------------------
 
 
 def test_extract_message_preview_text_block():
@@ -115,9 +109,7 @@ def test_extract_message_preview_truncates_long_text():
     assert result == long_text
 
 
-# ---------------------------------------------------------------------------
 # run_heartbeat_once turn usage
-# ---------------------------------------------------------------------------
 
 
 class _FakePath:

@@ -27,9 +27,7 @@ from qwenpaw.security.tool_guard.models import (
 )
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -304,9 +302,7 @@ def full_rule(full_rule_data):
     return GuardRule(full_rule_data)
 
 
-# ---------------------------------------------------------------------------
 # GuardRule.__init__
-# ---------------------------------------------------------------------------
 
 
 class TestGuardRuleInit:
@@ -453,9 +449,7 @@ class TestGuardRuleInit:
         assert len(r.compiled_exclude_patterns) == 1
 
 
-# ---------------------------------------------------------------------------
 # GuardRule.applies_to_tool / applies_to_param
-# ---------------------------------------------------------------------------
 
 
 class TestGuardRuleApplies:
@@ -482,9 +476,7 @@ class TestGuardRuleApplies:
         assert full_rule.applies_to_param("command") is False
 
 
-# ---------------------------------------------------------------------------
 # GuardRule.match
-# ---------------------------------------------------------------------------
 
 
 class TestGuardRuleMatch:
@@ -539,9 +531,7 @@ class TestGuardRuleMatch:
         assert m is not None
 
 
-# ---------------------------------------------------------------------------
 # _extract_rm_targets
-# ---------------------------------------------------------------------------
 
 
 class TestExtractRmTargets:
@@ -632,9 +622,7 @@ class TestExtractRmTargets:
         assert "file.txt" in result
 
 
-# ---------------------------------------------------------------------------
 # _normalize_path
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizePath:
@@ -656,9 +644,7 @@ class TestNormalizePath:
         assert "~" not in str(result)
 
 
-# ---------------------------------------------------------------------------
 # _is_outside_workspace
-# ---------------------------------------------------------------------------
 
 
 class TestIsOutsideWorkspace:
@@ -679,9 +665,7 @@ class TestIsOutsideWorkspace:
         assert _is_outside_workspace(mock_workspace_root) is False
 
 
-# ---------------------------------------------------------------------------
 # _check_rm_targets_outside_workspace
-# ---------------------------------------------------------------------------
 
 
 class TestCheckRmTargetsOutsideWorkspace:
@@ -716,9 +700,7 @@ class TestCheckRmTargetsOutsideWorkspace:
         assert len(paths) > 0
 
 
-# ---------------------------------------------------------------------------
 # load_rules_from_yaml
-# ---------------------------------------------------------------------------
 
 
 class TestLoadRulesFromYaml:
@@ -775,9 +757,7 @@ class TestLoadRulesFromYaml:
         assert not rules
 
 
-# ---------------------------------------------------------------------------
 # load_rules_from_directory
-# ---------------------------------------------------------------------------
 
 
 class TestLoadRulesFromDirectory:
@@ -832,9 +812,7 @@ class TestLoadRulesFromDirectory:
         assert len(rules) == 1
 
 
-# ---------------------------------------------------------------------------
 # RuleBasedToolGuardian
-# ---------------------------------------------------------------------------
 
 
 class TestRuleBasedToolGuardianInit:

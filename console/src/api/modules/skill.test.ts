@@ -12,9 +12,7 @@ import { request } from "../request";
 import { buildAuthHeaders } from "../authHeaders";
 import { skillApi, invalidateSkillCache } from "./skill";
 
-// ---------------------------------------------------------------------------
 // listSkills — caching + header pass-through
-// ---------------------------------------------------------------------------
 describe("skillApi.listSkills", () => {
   beforeEach(() => {
     invalidateSkillCache();
@@ -67,9 +65,7 @@ describe("skillApi.listSkills", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // listSkillWorkspaces — caching
-// ---------------------------------------------------------------------------
 describe("skillApi.listSkillWorkspaces", () => {
   beforeEach(() => {
     invalidateSkillCache();
@@ -93,9 +89,7 @@ describe("skillApi.listSkillWorkspaces", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // listSkillPoolSkills — caching + array validation
-// ---------------------------------------------------------------------------
 describe("skillApi.listSkillPoolSkills", () => {
   beforeEach(() => {
     invalidateSkillCache();
@@ -120,9 +114,7 @@ describe("skillApi.listSkillPoolSkills", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // refreshSkills — POST + cache update
-// ---------------------------------------------------------------------------
 describe("skillApi.refreshSkills", () => {
   beforeEach(() => {
     invalidateSkillCache();
@@ -147,9 +139,7 @@ describe("skillApi.refreshSkills", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // searchHubSkills — query params
-// ---------------------------------------------------------------------------
 describe("skillApi.searchHubSkills", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -168,9 +158,7 @@ describe("skillApi.searchHubSkills", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // createSkill — POST with body
-// ---------------------------------------------------------------------------
 describe("skillApi.createSkill", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -196,9 +184,7 @@ describe("skillApi.createSkill", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // enableSkill / disableSkill — POST to encoded path
-// ---------------------------------------------------------------------------
 describe("skillApi.enableSkill", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -225,9 +211,7 @@ describe("skillApi.disableSkill", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // deleteSkill — DELETE to encoded path
-// ---------------------------------------------------------------------------
 describe("skillApi.deleteSkill", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -242,9 +226,7 @@ describe("skillApi.deleteSkill", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // invalidateSkillCache — targeted invalidation
-// ---------------------------------------------------------------------------
 describe("invalidateSkillCache", () => {
   beforeEach(() => {
     invalidateSkillCache(); // start clean
@@ -275,9 +257,7 @@ describe("invalidateSkillCache", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // batchEnableSkills — POST with array body
-// ---------------------------------------------------------------------------
 describe("skillApi.batchEnableSkills", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -291,9 +271,7 @@ describe("skillApi.batchEnableSkills", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // batchDeleteSkills — POST with array body
-// ---------------------------------------------------------------------------
 describe("skillApi.batchDeleteSkills", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -311,9 +289,7 @@ describe("skillApi.batchDeleteSkills", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // saveSkill / pool variants — PUT payloads
-// ---------------------------------------------------------------------------
 describe("skillApi.saveSkill & pool variants", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -365,9 +341,7 @@ describe("skillApi.saveSkill & pool variants", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // getSkill / getPoolSkill — header + encoding
-// ---------------------------------------------------------------------------
 describe("skillApi.getSkill & getPoolSkill", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -394,9 +368,7 @@ describe("skillApi.getSkill & getPoolSkill", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // refreshSkillPool — array guard + cache write
-// ---------------------------------------------------------------------------
 describe("skillApi.refreshSkillPool", () => {
   beforeEach(() => invalidateSkillCache());
   afterEach(() => vi.clearAllMocks());
@@ -418,9 +390,7 @@ describe("skillApi.refreshSkillPool", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // hub install flow — start/status/cancel/import
-// ---------------------------------------------------------------------------
 describe("skillApi hub install flow", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -465,9 +435,7 @@ describe("skillApi hub install flow", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // builtin sources / notice / import / update
-// ---------------------------------------------------------------------------
 describe("skillApi builtin pool management", () => {
   beforeEach(() => invalidateSkillCache());
   afterEach(() => vi.clearAllMocks());
@@ -536,9 +504,7 @@ describe("skillApi builtin pool management", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // channels / tags / automation updates
-// ---------------------------------------------------------------------------
 describe("skillApi metadata updates", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -590,9 +556,7 @@ describe("skillApi metadata updates", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // batchDisable / batchDeletePool
-// ---------------------------------------------------------------------------
 describe("skillApi batch disable/pool-delete", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -615,9 +579,7 @@ describe("skillApi batch disable/pool-delete", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // invalidateSkillCache — pool + agentId targeted branches
-// ---------------------------------------------------------------------------
 describe("invalidateSkillCache targeted branches", () => {
   beforeEach(() => invalidateSkillCache());
   afterEach(() => vi.clearAllMocks());
@@ -654,9 +616,7 @@ describe("invalidateSkillCache targeted branches", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // uploadSkill / uploadSkillPoolZip — fetch-based zip upload
-// ---------------------------------------------------------------------------
 describe("skillApi zip uploads", () => {
   const originalFetch = global.fetch;
 
@@ -758,9 +718,7 @@ describe("skillApi zip uploads", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // streamOptimizeSkill — SSE chunk parsing
-// ---------------------------------------------------------------------------
 describe("skillApi.streamOptimizeSkill", () => {
   const originalFetch = global.fetch;
   afterEach(() => {

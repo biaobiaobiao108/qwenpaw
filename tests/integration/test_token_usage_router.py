@@ -13,9 +13,7 @@ from helpers import default_http_timeout
 _TOKEN_USAGE_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # Summary endpoint
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -165,9 +163,7 @@ def test_token_usage_summary_provider_filter(app_server) -> None:
     assert resp.status_code == 200, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # Details endpoint
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

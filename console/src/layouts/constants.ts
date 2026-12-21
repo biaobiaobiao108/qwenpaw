@@ -1,14 +1,14 @@
-// ── URLs ──────────────────────────────────────────────────────────────────
+// URLs
 
 export const PYPI_URL = "https://pypi.org/pypi/qwenpaw/json";
 
 export const GITHUB_URL = "https://github.com/agentscope-ai/QwenPaw" as const;
 
-// ── Timing ────────────────────────────────────────────────────────────────
+// Timing
 
 export const ONE_HOUR_MS = 60 * 60 * 1000;
 
-// ── URL helpers ───────────────────────────────────────────────────────────
+// URL helpers
 
 export const getWebsiteLang = (lang: string): string =>
   lang.startsWith("zh") ? "zh" : "en";
@@ -27,7 +27,7 @@ export const getFeatureDemosUrl = (lang: string): string =>
     lang,
   )}`;
 
-// ── Version helpers ────────────────────────────────────────────────────────
+// Version helpers
 
 // Filter out pre-release versions; post-releases are treated as stable.
 // PEP 440 pre-release suffixes: aN / bN / rcN (or cN) / devN.
@@ -76,8 +76,7 @@ export const compareVersions = (a: string, b: string): number => {
   return 0;
 };
 
-// ── Update markdown ───────────────────────────────────────────────────────
-// TODO
+// Update markdown
 export const UPDATE_MD: Record<string, string> = {
   zh: `### QwenPaw如何更新
 

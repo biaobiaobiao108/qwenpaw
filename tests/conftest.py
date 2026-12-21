@@ -32,9 +32,7 @@ def capture_qwenpaw_logs(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(logging.getLogger("qwenpaw"), "propagate", True)
 
 
-# =============================================================================
 # Third-Party Library Mocks
-# =============================================================================
 # Mock missing third-party libraries before any imports
 _MISSING_MODULES = {
     "aibot",  # WeCom AI Bot SDK
@@ -46,9 +44,7 @@ for _module in _MISSING_MODULES:
         sys.modules[_module] = MagicMock()
 
 
-# =============================================================================
 # Directory Fixtures
-# =============================================================================
 
 
 @pytest.fixture
@@ -131,9 +127,7 @@ def temp_copaw_home(
         shutil.rmtree(temp_dir, ignore_errors=True)
 
 
-# =============================================================================
 # Mock Fixtures
-# =============================================================================
 
 
 @pytest.fixture
@@ -253,9 +247,7 @@ def mock_channel() -> MagicMock:
     return mock
 
 
-# =============================================================================
 # Configuration Fixtures
-# =============================================================================
 
 
 @pytest.fixture
@@ -282,9 +274,7 @@ def minimal_config() -> dict[str, Any]:
     }
 
 
-# =============================================================================
 # Helper Fixtures
-# =============================================================================
 
 
 @pytest.fixture(scope="session")
@@ -322,9 +312,7 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(var, raising=False)
 
 
-# =============================================================================
 # Contract Test Fixtures
-# =============================================================================
 
 
 @pytest.fixture
@@ -410,9 +398,7 @@ def mock_provider_factory():
     return factory
 
 
-# =============================================================================
 # Pytest Hooks
-# =============================================================================
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -447,9 +433,7 @@ def pytest_collection_modifyitems(
         # This allows module classification to evolve without code changes.
 
 
-# =============================================================================
 # Provider Isolation
-# =============================================================================
 
 
 @pytest.fixture(autouse=True)

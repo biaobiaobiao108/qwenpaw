@@ -266,7 +266,7 @@ class ScrollContextManager:
                     calls[str(getattr(block, "id", ""))] = raw
         return calls
 
-    # -- delegated hooks -----------------------------------------------------
+    # delegated hooks
 
     def on_save(  # pylint: disable=unused-argument
         self,
@@ -1886,7 +1886,7 @@ class ScrollContextManager:
                 break
         return folded, tokens
 
-    # -- write-through -------------------------------------------------------
+    # write-through
 
     def _persist_new(  # pylint: disable=too-many-branches
         self,
@@ -1987,7 +1987,7 @@ class ScrollContextManager:
                 lo, hi = self._seq_by_id.get(mid, (seq, seq))
                 self._seq_by_id[mid] = (min(lo, seq), max(hi, seq))
 
-    # -- eviction ------------------------------------------------------------
+    # eviction
 
     @staticmethod
     def _is_continuation_stub(msg: Any) -> bool:
@@ -2268,7 +2268,7 @@ class ScrollContextManager:
             return ""
         return self._continuation_summary.render()
 
-    # -- checkpoint ----------------------------------------------------------
+    # checkpoint
 
     def to_dict(self) -> dict:
         """Snapshot the dedup bookkeeping + eviction index for the agent

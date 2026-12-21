@@ -24,9 +24,7 @@ class _FakePending:
         self.tool_name = tool_name
 
 
-# ---------------------------------------------------------------------------
 # Non-dict ``display`` payload falls back to safe defaults
-# ---------------------------------------------------------------------------
 
 
 def test_display_non_dict_string_falls_back_safely():
@@ -58,9 +56,7 @@ def test_display_missing_key_entirely():
     assert fields["is_generalized"] is False
 
 
-# ---------------------------------------------------------------------------
 # Partial overrides
-# ---------------------------------------------------------------------------
 
 
 def test_tool_source_honored_when_present():

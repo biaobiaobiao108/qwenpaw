@@ -86,7 +86,7 @@ describe("useDebugLogs", () => {
     vi.clearAllMocks();
   });
 
-  // ── initial load ────────────────────────────────────────────────────────
+  // initial load
 
   it("requests the log tail on mount and clears the initial loading flag", async () => {
     const { result } = renderHook(() => useDebugLogs());
@@ -132,7 +132,7 @@ describe("useDebugLogs", () => {
     expect(getBackendLogs).toHaveBeenCalledTimes(2);
   });
 
-  // ── error paths ─────────────────────────────────────────────────────────
+  // error paths
 
   it("surfaces the thrown message when the request rejects with an Error", async () => {
     getBackendLogs.mockRejectedValueOnce(new Error("gateway 502"));
@@ -173,7 +173,7 @@ describe("useDebugLogs", () => {
     expect(result.current.backendError).toBe("");
   });
 
-  // ── explicit refresh toasts ─────────────────────────────────────────────
+  // explicit refresh toasts
 
   it("confirms an explicitly requested refresh with a success toast", async () => {
     const { result } = renderHook(() => useDebugLogs());
@@ -225,7 +225,7 @@ describe("useDebugLogs", () => {
     expect(result.current.backendError).toBe("Failed to load backend logs");
   });
 
-  // ── auto refresh polling ────────────────────────────────────────────────
+  // auto refresh polling
 
   it("polls on the refresh interval while auto refresh is on", async () => {
     vi.useFakeTimers();
@@ -289,7 +289,7 @@ describe("useDebugLogs", () => {
     expect(getBackendLogs.mock.calls.length).toBe(settled);
   });
 
-  // ── line splitting and ordering ─────────────────────────────────────────
+  // line splitting and ordering
 
   it("reverses the tail so the newest line comes first by default", async () => {
     getBackendLogs.mockResolvedValue(logsResponse("first\nsecond\nthird"));
@@ -351,7 +351,7 @@ describe("useDebugLogs", () => {
     expect(result.current.filteredBackendLines).toEqual([]);
   });
 
-  // ── level filtering ─────────────────────────────────────────────────────
+  // level filtering
 
   const LEVEL_FIXTURE = [
     "2026-09-15 10:00:00 INFO  service up",
@@ -418,7 +418,7 @@ describe("useDebugLogs", () => {
     expect(result.current.filteredBackendLines).toHaveLength(0);
   });
 
-  // ── text query filtering ────────────────────────────────────────────────
+  // text query filtering
 
   it("narrows lines by a case-insensitive substring query", async () => {
     getBackendLogs.mockResolvedValue(
@@ -531,7 +531,7 @@ describe("useDebugLogs", () => {
     expect(writeText).toHaveBeenLastCalledWith("one\ntwo\nthree");
   });
 
-  // ── clipboard ───────────────────────────────────────────────────────────
+  // clipboard
 
   it("copies the filtered text and confirms it", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);

@@ -14,9 +14,7 @@ from typing import Any, Dict, Optional
 logger = logging.getLogger(__name__)
 
 
-# ---------------------------------------------------------------------
 # Event / message extraction
-# ---------------------------------------------------------------------
 
 
 def extract_meta(event: Any) -> Optional[Dict[str, Any]]:
@@ -47,9 +45,7 @@ def extract_body_text(content: Any) -> str:
     return "".join(parts)
 
 
-# ---------------------------------------------------------------------
 # Routing context
-# ---------------------------------------------------------------------
 
 
 def build_session_ctx(

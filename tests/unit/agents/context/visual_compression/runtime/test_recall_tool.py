@@ -17,7 +17,7 @@ from qwenpaw.agents.context.visual_compression.runtime import (
 )
 
 
-# ── RecallRequestError ───────────────────────────────────────────────
+# RecallRequestError
 
 
 class TestRecallRequestError:
@@ -30,7 +30,7 @@ class TestRecallRequestError:
         assert isinstance(rt.RecallRequestError("c", "m"), ValueError)
 
 
-# ── serialize_result ────────────────────────────────────────────────
+# serialize_result
 
 
 class TestSerializeResult:
@@ -61,7 +61,7 @@ class TestSerializeResult:
         assert '": "' not in raw
 
 
-# ── normalize_queries ───────────────────────────────────────────────
+# normalize_queries
 
 
 class TestNormalizeQueries:
@@ -143,7 +143,7 @@ class TestNormalizeQueries:
         assert exc.value.code == "invalid_query"
 
 
-# ── message_sources ─────────────────────────────────────────────────
+# message_sources
 
 
 class _Block:
@@ -238,7 +238,7 @@ class TestMessageSources:
         assert [s.text for s in sources] == ["one", "two"]
 
 
-# ── context_sources ─────────────────────────────────────────────────
+# context_sources
 
 
 class _State:
@@ -278,7 +278,7 @@ class TestContextSources:
         assert isinstance(rt.context_sources(_State([])), tuple)
 
 
-# ── search_sources (real ReMe index) ───────────────────────────────
+# search_sources (real ReMe index)
 
 
 class TestSearchSources:
@@ -347,7 +347,7 @@ class TestSearchSources:
         assert exc.value.code == "result_budget"
 
 
-# ── _bounded_passage ───────────────────────────────────────────────
+# _bounded_passage
 
 
 class TestBoundedPassage:
@@ -400,7 +400,7 @@ class TestBoundedPassage:
         assert start == end
 
 
-# ── make_recall_context_tool / configure_recall_tool ───────────────
+# make_recall_context_tool / configure_recall_tool
 #
 # ToolChunk.content holds agentscope TextBlock objects, which are pydantic
 # models - not dicts - so the payload is read via `.text` (subscripting them

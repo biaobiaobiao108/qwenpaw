@@ -19,9 +19,7 @@ import re
 from dataclasses import dataclass, field
 from enum import Enum
 
-# ---------------------------------------------------------------------------
 # Labels
-# ---------------------------------------------------------------------------
 
 NEEDS_PR_CONTEXT_LABEL = "triage: needs-pr-context"
 PROOF_OVERRIDE_LABEL = "proof: override"
@@ -56,9 +54,7 @@ class ProofEvaluation:
     labels: list[str] = field(default_factory=list)
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _normalize_line_endings(text: str = "") -> str:
@@ -157,9 +153,7 @@ def _has_real_content(text: str) -> bool:
     return True
 
 
-# ---------------------------------------------------------------------------
 # Section name aliases (support legacy + current template)
-# ---------------------------------------------------------------------------
 
 _PROBLEM_ALIASES = [
     "what problem this solves",
@@ -188,9 +182,7 @@ def _find_section(sections: dict[str, str], aliases: list[str]) -> str | None:
     return None
 
 
-# ---------------------------------------------------------------------------
 # Public API
-# ---------------------------------------------------------------------------
 
 
 def evaluate_pull_request_context(
@@ -223,7 +215,7 @@ def evaluate_pull_request_context(
     """
     labels = labels or []
 
-    # --- Skip rules -------------------------------------------------------
+    # Skip rules
     if author_type == "Bot":
         return ProofEvaluation(status=ProofStatus.SKIPPED)
 
@@ -236,7 +228,7 @@ def evaluate_pull_request_context(
     if PROOF_SUFFICIENT_LABEL in labels:
         return ProofEvaluation(status=ProofStatus.SKIPPED)
 
-    # --- Parse body -------------------------------------------------------
+    # Parse body
     sections = _extract_sections(body)
 
     missing: list[str] = []

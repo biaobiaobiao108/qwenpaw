@@ -24,7 +24,7 @@ import type { FormInstance } from "antd";
 import type { ChannelSaveJob } from "../../../../api/modules/channel";
 import type { ChannelQrcodeConfig } from "./useChannelQrcode";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 const langRef = vi.hoisted(() => ({ current: "en" }));
 const mockOpenExternalLink = vi.hoisted(() => vi.fn());
@@ -180,7 +180,7 @@ vi.mock("./QrcodeAuthBlock", () => ({
 
 import { ChannelDrawer } from "./ChannelDrawer";
 
-// ---- Harness ---------------------------------------------------------------
+// Harness
 
 interface DrawerProps {
   open?: boolean;
@@ -248,7 +248,7 @@ afterEach(async () => {
   }
 });
 
-// ---- Builtin channel field branches ---------------------------------------
+// Builtin channel field branches
 
 describe("ChannelDrawer builtin channel rendering", () => {
   it("renders discord fields", () => {
@@ -400,7 +400,7 @@ describe("ChannelDrawer builtin channel rendering", () => {
   });
 });
 
-// ---- QR-code auth callbacks ------------------------------------------------
+// QR-code auth callbacks
 
 describe("ChannelDrawer qrcode auth callbacks", () => {
   it.each([
@@ -458,7 +458,7 @@ describe("ChannelDrawer qrcode auth callbacks", () => {
   );
 });
 
-// ---- Plugin schema fields + resolveLocalized --------------------------------
+// Plugin schema fields + resolveLocalized
 
 describe("ChannelDrawer plugin schema rendering", () => {
   it("renders all schema field types with localized labels", () => {
@@ -598,7 +598,7 @@ describe("ChannelDrawer plugin schema rendering", () => {
   });
 });
 
-// ---- Doc link button ---------------------------------------------------------
+// Doc link button
 
 describe("ChannelDrawer doc link", () => {
   it("opens the EN doc URL for builtin channels under the EN UI", () => {

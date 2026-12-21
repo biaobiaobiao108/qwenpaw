@@ -29,9 +29,7 @@ vi.mock("./ProviderCandidatePicker", () => ({
 const agentStoreState = vi.hoisted(() => ({ selectedAgent: "default" }));
 const navigateMock = vi.hoisted(() => vi.fn());
 
-// ---------------------------------------------------------------------------
 // Mocks
-// ---------------------------------------------------------------------------
 
 vi.mock("@/api/modules/provider", () => ({
   providerApi: {
@@ -104,9 +102,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-// ---------------------------------------------------------------------------
 // Helpers
-// ---------------------------------------------------------------------------
 
 import { providerApi } from "@/api/modules/provider";
 import { agentsApi } from "@/api/modules/agents";
@@ -201,9 +197,7 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
 
 describe("ModelSelector", () => {
   beforeEach(() => {
@@ -2211,11 +2205,9 @@ describe("ModelSelector", () => {
     ).toBeInTheDocument();
   });
 
-  // -------------------------------------------------------------------------
   // is_local provider (e.g. Ollama) — regression for #5108 / #5233
   // A local provider with no api_key must still show its models in the PRO
   // tab and allow selection, because is_local bypasses the api_key check.
-  // -------------------------------------------------------------------------
 
   const ollamaProvider = {
     ...mockProvider,
@@ -2279,11 +2271,9 @@ describe("ModelSelector", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // A#82265510 — debounce rapid successive clicks
   // Rapid consecutive clicks on a model must NOT trigger multiple API calls.
   // The savingRef guard in activateModel prevents concurrent save attempts.
-  // ---------------------------------------------------------------------------
   it("prevents duplicate API calls on rapid consecutive model clicks (A#82265510)", async () => {
     // Make the API slow so we can verify the guard blocks the second call
     let resolveSetActiveLlm!: (value: ActiveModelsInfo) => void;

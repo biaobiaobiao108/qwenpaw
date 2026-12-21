@@ -183,7 +183,7 @@ export interface ModelSlotRequest {
   agent_id?: string;
 }
 
-/* ---- Custom provider CRUD ---- */
+/* Custom provider CRUD */
 
 export interface CreateCustomProviderRequest {
   id: string;
@@ -235,7 +235,7 @@ export interface LocalModelConfigRequest {
   generate_kwargs?: Record<string, unknown>;
 }
 
-/* ---- Local models ---- */
+/* Local models */
 
 export interface LocalModelInfo {
   id: string;
@@ -288,7 +288,7 @@ export interface StartLocalServerRequest {
   model_id: string;
 }
 
-/* ---- Test Connection ---- */
+/* Test Connection */
 
 export interface TestConnectionResponse {
   success: boolean;
@@ -333,7 +333,7 @@ export interface ProbeMultimodalResponse {
   video_message: string;
 }
 
-/* ---- OpenRouter extended model types ---- */
+/* OpenRouter extended model types */
 
 export interface ExtendedModelInfo extends Partial<ModelInfo> {
   id: string;

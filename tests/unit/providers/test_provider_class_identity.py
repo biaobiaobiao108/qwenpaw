@@ -19,10 +19,8 @@ from pydantic import ValidationError
 
 from qwenpaw.providers.provider import ModelInfo, Provider, ProviderInfo
 
-# ---------------------------------------------------------------------------
 # Helpers: create a "foreign" ModelInfo that shares the same schema but is
 # a different Python class — exactly what happens under dual module loading.
-# ---------------------------------------------------------------------------
 
 _FOREIGN_SRC = """\
 from pydantic import BaseModel, Field
@@ -51,9 +49,7 @@ def _make_foreign_model_info(model_id: str, name: str):
     return instance
 
 
-# ---------------------------------------------------------------------------
 # A minimal concrete Provider for testing (Provider is abstract).
-# ---------------------------------------------------------------------------
 
 
 class _StubProvider(Provider):
@@ -70,9 +66,7 @@ class _StubProvider(Provider):
         raise NotImplementedError
 
 
-# ---------------------------------------------------------------------------
 # Tests
-# ---------------------------------------------------------------------------
 
 
 class TestGetInfoClassIdentity:

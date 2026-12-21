@@ -1,9 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-// ---------------------------------------------------------------------------
 // Hoisted mock refs
-// ---------------------------------------------------------------------------
 const hoisted = vi.hoisted(() => {
   const messageMock = {
     success: vi.fn(),
@@ -65,9 +63,7 @@ const hoisted = vi.hoisted(() => {
   };
 });
 
-// ---------------------------------------------------------------------------
 // Module mocks
-// ---------------------------------------------------------------------------
 vi.mock("@agentscope-ai/design", async () => {
   const React = await import("react");
   const passThrough = ({ children, ...props }: Record<string, unknown>) =>

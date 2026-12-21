@@ -41,9 +41,7 @@ def _capability(name="cap", tool_name="", as_tool=True):
     )
 
 
-# ---------------------------------------------------------------------------
 # _stringify
-# ---------------------------------------------------------------------------
 
 
 class TestStringify:
@@ -74,9 +72,7 @@ class TestStringify:
         assert "weird-str" in result
 
 
-# ---------------------------------------------------------------------------
 # _blocks_from_mcp_content
-# ---------------------------------------------------------------------------
 
 
 class TestBlocksFromMcpContent:
@@ -135,9 +131,7 @@ class TestBlocksFromMcpContent:
         assert at._blocks_from_mcp_content([]) == []
 
 
-# ---------------------------------------------------------------------------
 # _blocks_from_value
-# ---------------------------------------------------------------------------
 
 
 class TestBlocksFromValue:
@@ -190,9 +184,7 @@ class TestBlocksFromValue:
         assert blocks[0].text == ""
 
 
-# ---------------------------------------------------------------------------
 # _tool_chunk_from_driver_result
-# ---------------------------------------------------------------------------
 
 
 class TestToolChunkFromDriverResult:
@@ -232,9 +224,7 @@ class TestToolChunkFromDriverResult:
         assert chunk.metadata == {"a": 1}
 
 
-# ---------------------------------------------------------------------------
 # DriverCapabilityTool
-# ---------------------------------------------------------------------------
 
 
 class TestDriverCapabilityTool:
@@ -291,9 +281,7 @@ class TestDriverCapabilityTool:
         assert chunk.state == ToolResultState.ERROR
 
 
-# ---------------------------------------------------------------------------
 # build_driver_agent_tools
-# ---------------------------------------------------------------------------
 
 
 class TestBuildDriverAgentTools:

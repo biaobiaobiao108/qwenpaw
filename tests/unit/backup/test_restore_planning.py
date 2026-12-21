@@ -36,9 +36,7 @@ def _request(**kwargs):
     return backup_models.RestoreBackupRequest(**kwargs)
 
 
-# ---------------------------------------------------------------------------
 # _validate_version
-# ---------------------------------------------------------------------------
 
 
 class TestValidateVersion:
@@ -52,9 +50,7 @@ class TestValidateVersion:
             restore_mod._validate_version(meta)
 
 
-# ---------------------------------------------------------------------------
 # _zip_has_prefix
-# ---------------------------------------------------------------------------
 
 
 class TestZipHasPrefix:
@@ -80,9 +76,7 @@ class TestZipHasPrefix:
         assert restore_mod._zip_has_prefix(zf, "data/secrets/") is False
 
 
-# ---------------------------------------------------------------------------
 # _dedupe_restore_targets
-# ---------------------------------------------------------------------------
 
 
 class TestDedupeRestoreTargets:
@@ -100,9 +94,7 @@ class TestDedupeRestoreTargets:
         assert len(restore_mod._dedupe_restore_targets(targets)) == 2
 
 
-# ---------------------------------------------------------------------------
 # _collect_agent_ids
-# ---------------------------------------------------------------------------
 
 
 class TestCollectAgentIds:
@@ -147,9 +139,7 @@ class TestCollectAgentIds:
         assert ws == {"a1"}
 
 
-# ---------------------------------------------------------------------------
 # resolve_workspace_dst
-# ---------------------------------------------------------------------------
 
 
 class TestResolveWorkspaceDst:
@@ -181,9 +171,7 @@ class TestResolveWorkspaceDst:
         assert is_new is True
 
 
-# ---------------------------------------------------------------------------
 # _plan_agent_destinations
-# ---------------------------------------------------------------------------
 
 
 class TestPlanAgentDestinations:
@@ -256,9 +244,7 @@ class TestPlanAgentDestinations:
             )
 
 
-# ---------------------------------------------------------------------------
 # resolve_preserve_flag / overlay_local_keys
-# ---------------------------------------------------------------------------
 
 
 class TestResolvePreserveFlag:
@@ -313,9 +299,7 @@ class TestOverlayLocalKeys:
         assert backup_cfg == {"security": {"x": 1}}
 
 
-# ---------------------------------------------------------------------------
 # collect_workspace_agents_from_zip
-# ---------------------------------------------------------------------------
 
 
 class TestCollectWorkspaceAgentsFromZip:
@@ -341,9 +325,7 @@ class TestCollectWorkspaceAgentsFromZip:
         assert rh.collect_workspace_agents_from_zip(zf) == set()
 
 
-# ---------------------------------------------------------------------------
 # rewrite_agent_workspace_dir
-# ---------------------------------------------------------------------------
 
 
 class TestRewriteAgentWorkspaceDir:

@@ -33,9 +33,7 @@ _CRON_HTTP_TIMEOUT = default_http_timeout(15.0)
 _NEVER_FIRE_SCHEDULE = "0 0 1 1 *"
 
 
-# ------------------------------------------------------------------ #
 # fixtures
-# ------------------------------------------------------------------ #
 
 
 @pytest.fixture(scope="module")
@@ -51,9 +49,7 @@ def mock_llm():
     srv.shutdown()
 
 
-# ------------------------------------------------------------------ #
 # helpers
-# ------------------------------------------------------------------ #
 
 
 def _text_spec(name, *, text="Hello from cron", channel="console"):
@@ -170,9 +166,7 @@ def _poll_inbox_cron(app_server, deadline, *, event_type=None):
     return []
 
 
-# ------------------------------------------------------------------ #
 # A1: text-type manual run → history record
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -223,9 +217,7 @@ def test_cron_text_manual_run_creates_history(app_server) -> None:
         _delete_job(app_server, job_id)
 
 
-# ------------------------------------------------------------------ #
 # A2: agent-type manual run with Mock LLM (text only, no tool_call)
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -302,9 +294,7 @@ def test_cron_agent_manual_run_with_mock_llm(
         unregister_mock_provider(app_server, provider_id)
 
 
-# ------------------------------------------------------------------ #
 # A3: agent-type with tool_call (get_current_time) — full pipeline
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -381,9 +371,7 @@ def test_cron_agent_tool_call_execution(
         unregister_mock_provider(app_server, provider_id)
 
 
-# ------------------------------------------------------------------ #
 # A4: agent run → inbox event
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -449,9 +437,7 @@ def test_cron_agent_run_creates_inbox_event(
         unregister_mock_provider(app_server, provider_id)
 
 
-# ------------------------------------------------------------------ #
 # A6: agent run error → error history record
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -503,9 +489,7 @@ def test_cron_delivery_error_creates_error_record(
         _delete_job(app_server, job_id)
 
 
-# ------------------------------------------------------------------ #
 # A7: scheduler fires on schedule (P2 — nightly only, ~70s wait)
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -544,9 +528,7 @@ def test_cron_scheduler_fires_on_schedule(app_server) -> None:
         _delete_job(app_server, job_id)
 
 
-# ------------------------------------------------------------------ #
 # A8: paused job not fired by scheduler (P2 — nightly only, ~70s)
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -597,9 +579,7 @@ def test_cron_paused_job_not_fired_by_scheduler(
         _delete_job(app_server, job_id)
 
 
-# ------------------------------------------------------------------ #
 # A9: validation — text job without text field → 422
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

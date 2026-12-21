@@ -56,7 +56,7 @@ describe("useWorkspaceWatch — message handling", () => {
     vi.restoreAllMocks();
   });
 
-  // ─── 测试 3：解析 SSE data 行并调用 callback ─────────────────────────────
+  // 测试 3：解析 SSE data 行并调用 callback
   it("解析 SSE data 行并调用 callback（type=file_change）", async () => {
     const { mockFetch, push, close } = makeSseMock();
     vi.stubGlobal("fetch", mockFetch);
@@ -87,7 +87,7 @@ describe("useWorkspaceWatch — message handling", () => {
     unmount();
   });
 
-  // ─── 测试 4：忽略非 data: 开头的行 ──────────────────────────────────────
+  // 测试 4：忽略非 data: 开头的行
   it("忽略非 data: 开头的行", async () => {
     const { mockFetch, push, close } = makeSseMock();
     vi.stubGlobal("fetch", mockFetch);
@@ -112,7 +112,7 @@ describe("useWorkspaceWatch — message handling", () => {
     unmount();
   });
 
-  // ─── 测试 5：忽略 type !== "file_change" 的消息 ───────────────────────────
+  // 测试 5：忽略 type !== "file_change" 的消息
   it("忽略 type !== file_change 的消息", async () => {
     const { mockFetch, push, close } = makeSseMock();
     vi.stubGlobal("fetch", mockFetch);
@@ -139,7 +139,7 @@ describe("useWorkspaceWatch — message handling", () => {
     unmount();
   });
 
-  // ─── 测试 6：unmount 后从 _listeners 移除，第二个 hook 仍然能收到事件 ────
+  // 测试 6：unmount 后从 _listeners 移除，第二个 hook 仍然能收到事件
   it("unmount 后从 _listeners 移除，第二个 hook 仍然能收到事件", async () => {
     const { mockFetch, push, close } = makeSseMock();
     vi.stubGlobal("fetch", mockFetch);

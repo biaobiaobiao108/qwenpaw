@@ -81,9 +81,7 @@ def stub_playwright_stop(monkeypatch):
     return stopped
 
 
-# ---------------------------------------------------------------------------
 # _start_browser_runtime / _browser_idle_watchdog
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -179,9 +177,7 @@ async def _wait_for(calls: List[str], count: int) -> None:
         await asyncio.sleep(0.005)
 
 
-# ---------------------------------------------------------------------------
 # _stop_browser_runtime
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -244,9 +240,7 @@ async def test_stop_browser_runtime_awaits_an_already_finished_watchdog(
     assert task.done()
 
 
-# ---------------------------------------------------------------------------
 # _resolve_console_static_dir
-# ---------------------------------------------------------------------------
 
 
 def test_console_static_dir_prefers_the_environment(monkeypatch, tmp_path):
@@ -365,9 +359,7 @@ def test_console_static_dir_falls_back_under_the_cwd(
     assert not Path(resolved).exists()
 
 
-# ---------------------------------------------------------------------------
 # read_root
-# ---------------------------------------------------------------------------
 
 
 def test_root_serves_the_console_index_with_no_cache_headers(
@@ -404,9 +396,7 @@ def test_root_treats_an_unset_index_as_missing(monkeypatch) -> None:
     assert "console" in payload["message"]
 
 
-# ---------------------------------------------------------------------------
 # get_doctor_runtime / get_version
-# ---------------------------------------------------------------------------
 
 
 def test_doctor_runtime_reports_the_running_interpreter() -> None:

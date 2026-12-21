@@ -41,7 +41,7 @@ const ChatSessionInitializer: React.FC = () => {
   /** AbortController for embedded session switch — aborted when a new switch starts. */
   const switchControllerRef = useRef<AbortController | null>(null);
 
-  // ── Sidebar event handlers ────────────────────────────────────────────────
+  // Sidebar event handlers
 
   useEffect(() => {
     /**

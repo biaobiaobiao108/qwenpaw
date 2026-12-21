@@ -19,9 +19,7 @@ from qwenpaw.sandbox import (
 )
 from qwenpaw.sandbox.macos_sandbox import MacOSSandbox
 
-# ============================================================================
 # Task 5.1: test_sandbox_config_defaults
-# ============================================================================
 
 
 class TestSandboxConfigDefaults:
@@ -88,9 +86,7 @@ class TestMacOSSandboxExecution:
         )
 
 
-# ============================================================================
 # Task 5.3-5.6: Seatbelt profile generation tests
-# ============================================================================
 
 
 class TestSeatbeltProfile:
@@ -203,9 +199,7 @@ class TestSeatbeltProfile:
         assert "; Platform hints: extra rules" not in profile
 
 
-# ============================================================================
 # Task 5.7: Unsupported features logging
-# ============================================================================
 
 
 class TestUnsupportedFeaturesLogging:
@@ -273,9 +267,7 @@ class TestUnsupportedFeaturesLogging:
         mock_logger.warning.assert_not_called()
 
 
-# ============================================================================
 # Platform compatibility guard — cross-platform downgrade
-# ============================================================================
 
 
 class TestCreateSandboxSeatbeltDowngrade:

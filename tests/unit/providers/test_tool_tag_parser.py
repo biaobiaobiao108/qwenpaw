@@ -11,9 +11,7 @@ from qwenpaw.providers.tool_tag_parser import (
     text_contains_tool_call_tag,
 )
 
-# ---------------------------------------------------------------------------
 # text_contains_think_tag
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -30,9 +28,7 @@ def test_text_contains_think_tag(text: str, expected: bool) -> None:
     assert text_contains_think_tag(text) is expected
 
 
-# ---------------------------------------------------------------------------
 # extract_thinking_from_text
-# ---------------------------------------------------------------------------
 
 
 def test_extract_thinking_complete_block() -> None:
@@ -76,9 +72,7 @@ def test_extract_thinking_multiline() -> None:
     assert result.remaining_text == "after"
 
 
-# ---------------------------------------------------------------------------
 # text_contains_tool_call_tag
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -94,9 +88,7 @@ def test_text_contains_tool_call_tag(text: str, expected: bool) -> None:
     assert text_contains_tool_call_tag(text) is expected
 
 
-# ---------------------------------------------------------------------------
 # parse_tool_calls_from_text — JSON format
-# ---------------------------------------------------------------------------
 
 
 def test_parse_json_tool_call() -> None:
@@ -152,9 +144,7 @@ def test_parse_multiple_tool_calls() -> None:
     assert result.text_after == "end"
 
 
-# ---------------------------------------------------------------------------
 # parse_tool_calls_from_text — XML format
-# ---------------------------------------------------------------------------
 
 
 def test_parse_xml_tool_call_strict() -> None:
@@ -187,9 +177,7 @@ def test_parse_xml_tool_call_lenient_no_closing() -> None:
     assert tc.arguments["arg2"] == "value2"
 
 
-# ---------------------------------------------------------------------------
 # parse_tool_calls_from_text — streaming / partial tags
-# ---------------------------------------------------------------------------
 
 
 def test_parse_open_tag_no_complete_blocks() -> None:

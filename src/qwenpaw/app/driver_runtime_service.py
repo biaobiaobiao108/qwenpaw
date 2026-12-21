@@ -71,7 +71,7 @@ class LazyDriverService:  # keep name: workspace publishes this object
         self._watcher = watcher
         await watcher.start()
 
-    # -- proxy surface used by routers / config service / watcher ------
+    # proxy surface used by routers / config service / watcher
     async def register_driver(self, card):
         card = coerce_card(card)
         validate_card(card)

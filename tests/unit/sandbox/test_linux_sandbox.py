@@ -32,9 +32,7 @@ pytestmark = pytest.mark.skipif(
     ),
 )
 
-# ============================================================================
 # probe_sandbox_support() — platform routing
-# ============================================================================
 
 
 class TestProbeSandboxSupport:
@@ -84,9 +82,7 @@ class TestProbeSandboxSupport:
         assert result.mode == SandboxMode.NONE
 
 
-# ============================================================================
 # _probe_linux_landlock() — detailed Linux detection
-# ============================================================================
 
 
 class TestProbeLinuxLandlock:
@@ -174,9 +170,7 @@ class TestProbeLinuxLandlock:
         assert "syscall failed" in result.reason
 
 
-# ============================================================================
 # _probe_macos_seatbelt()
-# ============================================================================
 
 
 class TestProbeMacosSeatbelt:
@@ -195,9 +189,7 @@ class TestProbeMacosSeatbelt:
         assert result.mode == SandboxMode.NONE
 
 
-# ============================================================================
 # detect_platform_mode() — integration with probe
-# ============================================================================
 
 
 class TestDetectPlatformMode:
@@ -223,9 +215,7 @@ class TestDetectPlatformMode:
         assert detect_platform_mode() == SandboxMode.NONE
 
 
-# ============================================================================
 # LinuxSandbox._generate_sandbox_script — rule compilation
-# ============================================================================
 
 
 class TestLinuxSandboxExecution:
@@ -381,9 +371,7 @@ class TestLinuxSandboxRuleCompilation:
                 break
 
 
-# ============================================================================
 # Governance: sandbox_available=False when the platform cannot sandbox
-# ============================================================================
 
 
 class TestGovernanceSandboxUnavailable:
@@ -427,9 +415,7 @@ class TestGovernanceSandboxUnavailable:
         )
 
 
-# ============================================================================
 # Platform compatibility guard — cross-platform downgrade
-# ============================================================================
 
 
 class TestCreateSandboxLandlockDowngrade:

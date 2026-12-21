@@ -16,9 +16,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -43,9 +41,7 @@ def mock_agent():
     return agent
 
 
-# ---------------------------------------------------------------------------
 # Initialization
-# ---------------------------------------------------------------------------
 
 
 class TestBootstrapHookInit:
@@ -70,9 +66,7 @@ class TestBootstrapHookInit:
         assert hook.language == "en"
 
 
-# ---------------------------------------------------------------------------
 # __call__ — early-exit branches
-# ---------------------------------------------------------------------------
 
 
 class TestBootstrapHookCallEarlyExit:
@@ -113,9 +107,7 @@ class TestBootstrapHookCallEarlyExit:
         assert result is None
 
 
-# ---------------------------------------------------------------------------
 # __call__ — happy path
-# ---------------------------------------------------------------------------
 
 
 class TestBootstrapHookCallHappyPath:
@@ -222,9 +214,7 @@ class TestBootstrapHookCallHappyPath:
         mock_build.assert_called_once_with("en")
 
 
-# ---------------------------------------------------------------------------
 # __call__ — exception handling
-# ---------------------------------------------------------------------------
 
 
 class TestBootstrapHookCallException:

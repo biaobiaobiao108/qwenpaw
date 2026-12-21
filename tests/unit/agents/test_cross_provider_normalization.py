@@ -91,9 +91,7 @@ def _openai_session_history() -> list[Msg]:
     ]
 
 
-# ---------------------------------------------------------------------------
 # Gemini → OpenAI switch
-# ---------------------------------------------------------------------------
 
 
 async def test_gemini_history_to_openai() -> None:
@@ -121,9 +119,7 @@ async def test_gemini_history_to_openai() -> None:
     assert history[1].to_dict() == original_dict
 
 
-# ---------------------------------------------------------------------------
 # Gemini → Anthropic switch
-# ---------------------------------------------------------------------------
 
 
 async def test_gemini_history_to_anthropic() -> None:
@@ -146,9 +142,7 @@ async def test_gemini_history_to_anthropic() -> None:
     assert is_anthropic is True
 
 
-# ---------------------------------------------------------------------------
 # Gemini → Gemini (same provider, no stripping)
-# ---------------------------------------------------------------------------
 
 
 async def test_gemini_history_stays_gemini() -> None:
@@ -173,9 +167,7 @@ async def test_gemini_history_stays_gemini() -> None:
     assert block.type == "tool_call"
 
 
-# ---------------------------------------------------------------------------
 # OpenAI → Gemini (nothing to strip, no crash)
-# ---------------------------------------------------------------------------
 
 
 async def test_openai_history_to_gemini() -> None:
@@ -200,9 +192,7 @@ async def test_openai_history_to_gemini() -> None:
     assert normalized[1].content[0].text == "Hello!"
 
 
-# ---------------------------------------------------------------------------
 # Multiple tool calls in one message
-# ---------------------------------------------------------------------------
 
 
 async def test_gemini_multi_toolcall_to_openai() -> None:
@@ -259,9 +249,7 @@ async def test_gemini_multi_toolcall_to_openai() -> None:
             )
 
 
-# ---------------------------------------------------------------------------
 # Thinking blocks cross-provider
-# ---------------------------------------------------------------------------
 
 
 def _history_with_thinking() -> list[Msg]:
@@ -390,9 +378,7 @@ async def test_thinking_blocks_preserved_for_gemini() -> None:
     assert len(thinking_blocks) == 1
 
 
-# ---------------------------------------------------------------------------
 # raw_input repair survives across provider switches
-# ---------------------------------------------------------------------------
 
 
 def _history_with_raw_input_needing_repair() -> list[Msg]:

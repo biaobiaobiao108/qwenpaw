@@ -11,9 +11,7 @@ from fastapi import HTTPException
 from qwenpaw.app.routers import fork as fork_module
 
 
-# ---------------------------------------------------------------------------
 # _enforce_localhost
-# ---------------------------------------------------------------------------
 
 
 class TestEnforceLocalhost:
@@ -37,9 +35,7 @@ class TestEnforceLocalhost:
         assert "localhost-only" in exc_info.value.detail
 
 
-# ---------------------------------------------------------------------------
 # _get_project_dir
-# ---------------------------------------------------------------------------
 
 
 class TestGetProjectDir:

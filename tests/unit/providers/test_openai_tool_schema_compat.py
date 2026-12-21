@@ -239,7 +239,7 @@ def test_sanitize_tool_schemas_removes_null_from_type_arrays() -> None:
     }
 
 
-# -- Pattern shorthand expansion (#6201) --
+# Pattern shorthand expansion (#6201)
 
 
 @pytest.mark.parametrize(

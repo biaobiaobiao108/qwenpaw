@@ -34,9 +34,7 @@ from qwenpaw.agents.utils.tool_message_utils import (
 )
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _msg(content):
@@ -75,9 +73,7 @@ def _state_value(state):
     return getattr(state, "value", state)
 
 
-# ---------------------------------------------------------------------------
 # extract_tool_ids
-# ---------------------------------------------------------------------------
 
 
 class TestExtractToolIds:
@@ -132,9 +128,7 @@ class TestExtractToolIds:
         assert results == set()
 
 
-# ---------------------------------------------------------------------------
 # check_valid_messages
-# ---------------------------------------------------------------------------
 
 
 class TestCheckValidMessages:
@@ -178,9 +172,7 @@ class TestCheckValidMessages:
         assert check_valid_messages(msgs) is False
 
 
-# ---------------------------------------------------------------------------
 # _remove_invalid_tool_blocks
-# ---------------------------------------------------------------------------
 
 
 class TestRemoveInvalidToolBlocks:
@@ -227,9 +219,7 @@ class TestRemoveInvalidToolBlocks:
         assert result is msgs
 
 
-# ---------------------------------------------------------------------------
 # _dedup_tool_blocks
-# ---------------------------------------------------------------------------
 
 
 class TestDedupToolBlocks:
@@ -265,9 +255,7 @@ class TestDedupToolBlocks:
         assert ids == ["id1", "id2"]
 
 
-# ---------------------------------------------------------------------------
 # _repair_empty_tool_inputs
-# ---------------------------------------------------------------------------
 
 
 class TestRepairEmptyToolInputs:
@@ -408,9 +396,7 @@ class TestRepairEmptyToolInputs:
         assert result is msgs
 
 
-# ---------------------------------------------------------------------------
 # _coerce_tool_inputs_to_json — raw_decode recovery
-# ---------------------------------------------------------------------------
 
 
 class TestCoerceToolInputsRawDecode:
@@ -550,9 +536,7 @@ class TestCoerceToolInputsRawDecode:
             assert bad_input not in text
 
 
-# ---------------------------------------------------------------------------
 # _truncate_text
-# ---------------------------------------------------------------------------
 
 
 class TestTruncateText:
@@ -589,9 +573,7 @@ class TestTruncateText:
         assert len(result) < len(text)
 
 
-# ---------------------------------------------------------------------------
 # _sanitize_tool_messages (orchestrator)
-# ---------------------------------------------------------------------------
 
 
 class TestSanitizeToolMessages:

@@ -15,7 +15,7 @@ import { screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 import { renderWithProviders } from "@/test/common_setup";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 const mockSessionListData = vi.hoisted(() => vi.fn());
 const mockDeleteConfirmation = vi.hoisted(() => vi.fn());
@@ -223,7 +223,7 @@ vi.mock("../stores/sessionListStore", () => ({
 
 import SidebarSessionList from "./SidebarSessionList";
 
-// ---- Fixtures --------------------------------------------------------------
+// Fixtures
 
 const sessionA = {
   id: "sess-a",

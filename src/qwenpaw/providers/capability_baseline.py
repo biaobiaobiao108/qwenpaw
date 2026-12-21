@@ -106,9 +106,7 @@ class ExpectedCapabilityRegistry:
         self._local_path = local_path
         self._data = self._load_snapshot(strict_overlays=False)
 
-    # ------------------------------------------------------------------
     # Public API
-    # ------------------------------------------------------------------
 
     def get_expected(
         self,
@@ -168,9 +166,7 @@ class ExpectedCapabilityRegistry:
         """Atomically replace the registry with a validated snapshot."""
         self._data = self._load_snapshot(strict_overlays=True)
 
-    # ------------------------------------------------------------------
     # Internal
-    # ------------------------------------------------------------------
 
     def _load_snapshot(
         self,

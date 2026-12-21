@@ -101,9 +101,7 @@ def _write_plist(home: Path, payload: dict) -> Path:
     return plist
 
 
-# ---------------------------------------------------------------------------
 # _discover_system_chromium_path
-# ---------------------------------------------------------------------------
 
 
 class _StubPath:
@@ -225,9 +223,7 @@ class TestDiscoverSystemChromiumPath:
         )
 
 
-# ---------------------------------------------------------------------------
 # get_playwright_chromium_executable_path
-# ---------------------------------------------------------------------------
 
 
 class TestPlaywrightChromiumExecutablePath:
@@ -309,9 +305,7 @@ class TestPlaywrightChromiumExecutablePath:
         assert cu.get_playwright_chromium_executable_path() == "/opt/chrome"
 
 
-# ---------------------------------------------------------------------------
 # _get_darwin_default_browser
-# ---------------------------------------------------------------------------
 
 
 class TestDarwinDefaultBrowser:
@@ -469,9 +463,7 @@ class TestDarwinDefaultBrowser:
         assert cu._get_darwin_default_browser() == (None, None)
 
 
-# ---------------------------------------------------------------------------
 # _get_win32_default_browser
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture()
@@ -610,9 +602,7 @@ class TestWin32DefaultBrowser:
         assert cu._get_win32_default_browser() == (None, None)
 
 
-# ---------------------------------------------------------------------------
 # get_system_default_browser win32 leg + _get_linux_default_browser remainder
-# ---------------------------------------------------------------------------
 
 
 class TestSystemDefaultBrowserWin32Leg:
@@ -879,9 +869,7 @@ class TestLinuxDefaultBrowserRemaining:
         assert cu._get_linux_default_browser() == (None, None)
 
 
-# ---------------------------------------------------------------------------
 # is_running_in_container OSError leg
-# ---------------------------------------------------------------------------
 
 
 class TestIsRunningInContainerErrorLeg:
@@ -903,9 +891,7 @@ class TestIsRunningInContainerErrorLeg:
         assert _io is not None  # keeps the import honest for reviewers
 
 
-# ---------------------------------------------------------------------------
 # _remove_nested_key: an intermediate None must abort, not raise
-# ---------------------------------------------------------------------------
 
 
 class TestRemoveNestedKeyNoneIntermediate:
@@ -933,9 +919,7 @@ class TestRemoveNestedKeyNoneIntermediate:
         assert cu._remove_nested_key(data, ["a", 0, "c"]) is False
 
 
-# ---------------------------------------------------------------------------
 # _read_config_data: repairable JSON whose root is not an object
-# ---------------------------------------------------------------------------
 
 
 class TestReadConfigDataRepairedNonDict:
@@ -956,9 +940,7 @@ class TestReadConfigDataRepairedNonDict:
         assert len(list(tmp_path.glob("config.*.bak"))) == 1
 
 
-# ---------------------------------------------------------------------------
 # _load_and_validate_config repair ladder
-# ---------------------------------------------------------------------------
 
 
 def _validation_error(loc):
@@ -1175,9 +1157,7 @@ class TestLoadAndValidateRepairLadder:
         )
 
 
-# ---------------------------------------------------------------------------
 # load_config / save_config stat() failure legs
-# ---------------------------------------------------------------------------
 
 
 class _StatFailPath:
@@ -1273,9 +1253,7 @@ class TestConfigStatFailures:
         assert "theme" not in json.loads(path.read_text(encoding="utf-8"))
 
 
-# ---------------------------------------------------------------------------
 # get_heartbeat_config legacy leg
-# ---------------------------------------------------------------------------
 
 
 class TestHeartbeatConfigLegacy:
@@ -1341,9 +1319,7 @@ class TestHeartbeatConfigLegacy:
         assert cu.get_heartbeat_config() == HeartbeatConfig()
 
 
-# ---------------------------------------------------------------------------
 # update_last_dispatch / _migrate_last_dispatch_state / read_last_api
-# ---------------------------------------------------------------------------
 
 
 class TestLastDispatchLegacyPaths:
@@ -1569,9 +1545,7 @@ class TestLastDispatchLegacyPaths:
         assert persisted["last_api"] == {"host": "127.0.0.1", "port": 5150}
 
 
-# ---------------------------------------------------------------------------
 # get_jobs_path / get_chats_path
-# ---------------------------------------------------------------------------
 
 
 class TestRuntimeFilePaths:
@@ -1588,9 +1562,7 @@ class TestRuntimeFilePaths:
         assert cu.get_jobs_path().parent == working_dir
 
 
-# ---------------------------------------------------------------------------
 # is_qwenpaw_running
-# ---------------------------------------------------------------------------
 
 
 class _FakeSocket:
@@ -1681,9 +1653,7 @@ class TestIsQwenpawRunning:
         assert cu.is_qwenpaw_running() is False
 
 
-# ---------------------------------------------------------------------------
 # sanitize_mcp_clients
-# ---------------------------------------------------------------------------
 
 
 class TestSanitizeMcpClients:

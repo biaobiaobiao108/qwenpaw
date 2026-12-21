@@ -22,9 +22,7 @@ from qwenpaw.sandbox.bubblewrap_sandbox import (
 )
 from qwenpaw.sandbox.config import _probe_linux_bubblewrap
 
-# ============================================================================
 # _build_bwrap_args() — parameter generation
-# ============================================================================
 
 
 class TestBuildBwrapArgs:
@@ -175,9 +173,7 @@ class TestBuildBwrapArgs:
         assert "--die-with-parent" in args
 
 
-# ============================================================================
 # Violation detection regex
-# ============================================================================
 
 
 class TestBwrapViolationRegex:
@@ -203,9 +199,7 @@ class TestBwrapViolationRegex:
         assert _BWRAP_VIOLATION_RE.search("PermissionDenied") is None
 
 
-# ============================================================================
 # Probe logic
-# ============================================================================
 
 
 class TestProbeLinuxBubblewrap:
@@ -246,9 +240,7 @@ class TestProbeLinuxBubblewrap:
         assert "error" in result.reason.lower()
 
 
-# ============================================================================
 # probe_sandbox_support — Linux routing (bwrap > landlock > none)
-# ============================================================================
 
 
 class TestProbeSandboxSupportLinuxBwrap:
@@ -313,9 +305,7 @@ class TestProbeSandboxSupportLinuxBwrap:
         assert result.mode == SandboxMode.LANDLOCK
 
 
-# ============================================================================
 # Factory — create_sandbox()
-# ============================================================================
 
 
 class TestCreateSandboxBubblewrap:
@@ -342,9 +332,7 @@ class TestCreateSandboxBubblewrap:
             create_sandbox(config)
 
 
-# ============================================================================
 # Platform compatibility guard — cross-platform downgrade
-# ============================================================================
 
 
 class TestCreateSandboxPlatformDowngrade:

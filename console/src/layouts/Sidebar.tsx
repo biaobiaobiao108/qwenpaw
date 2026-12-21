@@ -89,7 +89,7 @@ import { AgentStatusIndicator } from "../components/AgentStatusIndicator";
 import { getAgentDisplayName } from "../utils/agentDisplayName";
 import { isAgentAvailableInChat } from "../utils/agentVisibility";
 
-// ── Layout ────────────────────────────────────────────────────────────────
+// Layout
 
 const { Sider } = Layout;
 const MOBILE_SIDEBAR_QUERY = "(max-width: 768px)";
@@ -120,14 +120,14 @@ function readLastOpenToolsMode(): number {
   }
 }
 const INBOX_BADGE_POLLING_MS = 15000;
-// ── Types ─────────────────────────────────────────────────────────────────
+// Types
 
 interface SidebarProps {
   /** Route id of the currently active page (e.g. "core.workspace"). */
   selectedKey: string;
 }
 
-// ── Sidebar ───────────────────────────────────────────────────────────────
+// Sidebar
 
 export default function Sidebar({ selectedKey }: SidebarProps) {
   const navigate = useNavigate();
@@ -276,7 +276,7 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
     ];
     return orderSidebarEntries(uniqueEntries, focusItemIds);
   }, [agentMenu, focusItemIds, routes, selectedSettingsMenu, language]);
-  // ── Effects ──────────────────────────────────────────────────────────────
+  // Effects
 
   useEffect(() => {
     const activeEntry = navScrollRef.current?.querySelector<HTMLElement>(
@@ -401,7 +401,7 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
     };
   }, []);
 
-  // ── Inbox badge dot & wobble ─────────────────────────────────────────────
+  // Inbox badge dot & wobble
   const effectiveShake = shakeInbox && wobbleEnabled;
 
   // ── Adapter: convert MenuItem trees to antd, with inbox badge decoration.
@@ -482,7 +482,7 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
   }, [location.pathname, cancelSidebarSwitch]);
   useEffect(() => cancelSidebarSwitch, [cancelSidebarSwitch]);
 
-  // ── Handlers ──────────────────────────────────────────────────────────────
+  // Handlers
 
   /**
    * Explicit user toggle: the only path that persists the collapsed state.
@@ -671,7 +671,7 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
     }
   };
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // Render
 
   const isChatActive = selectedKey === "core.chat";
 

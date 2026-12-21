@@ -13,9 +13,7 @@ from helpers import default_http_timeout
 _CHECKPOINTS_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # Status endpoint
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -42,9 +40,7 @@ def test_checkpoints_status_returns_structure(app_server) -> None:
     assert isinstance(payload, dict)
 
 
-# ------------------------------------------------------------------ #
 # GC settings
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -157,9 +153,7 @@ def test_checkpoints_gc_settings_validation(app_server) -> None:
     assert resp.status_code == 422, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # Snapshot creation
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -207,9 +201,7 @@ def test_checkpoints_snapshot_empty_session_id_rejected(app_server) -> None:
     assert resp.status_code == 422, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # Restore preview
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -261,9 +253,7 @@ def test_checkpoints_restore_preview_short_commit_rejected(app_server) -> None:
     assert resp.status_code == 422, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # GC execution
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -292,9 +282,7 @@ def test_checkpoints_gc_preview(app_server) -> None:
     assert isinstance(payload, dict)
 
 
-# ------------------------------------------------------------------ #
 # Commit diff
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

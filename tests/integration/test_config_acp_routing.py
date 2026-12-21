@@ -31,7 +31,7 @@ from helpers import default_http_timeout
 _HTTP_TIMEOUT = default_http_timeout(30.0)
 
 
-# ============================== A. ACP config ==============================
+# A. ACP config
 
 
 @pytest.mark.integration
@@ -138,7 +138,7 @@ def test_acp_node_runtime_rejects_bogus_path(app_server):
     )
 
 
-# =========================== B. LLM routing ================================
+# B. LLM routing
 
 
 @pytest.mark.integration
@@ -221,7 +221,7 @@ def test_llm_routing_rejects_unknown_mode(app_server):
     ), after.json()
 
 
-# ====================== C. channel catalogues / heartbeat ==================
+# C. channel catalogues / heartbeat
 
 
 @pytest.mark.integration

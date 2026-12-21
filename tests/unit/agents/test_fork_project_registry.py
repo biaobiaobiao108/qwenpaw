@@ -27,9 +27,7 @@ from qwenpaw.agents.fork_project import (
 )
 
 
-# ---------------------------------------------------------------------------
 # registry read/write
-# ---------------------------------------------------------------------------
 
 
 class TestReadRegistry:
@@ -83,9 +81,7 @@ class TestReadRegistry:
         assert _registry_path_for_project(nested).is_file()
 
 
-# ---------------------------------------------------------------------------
 # has_registered_forks
-# ---------------------------------------------------------------------------
 
 
 def _seed_registry(project: Path, forks: dict, by_task: dict | None = None):
@@ -146,9 +142,7 @@ class TestHasRegisteredForks:
         assert has_registered_forks(tmp_path, scope_id="s1") is False
 
 
-# ---------------------------------------------------------------------------
 # resolve_integration_project_dir
-# ---------------------------------------------------------------------------
 
 
 def _make_git_repo(path: Path) -> Path:
@@ -202,9 +196,7 @@ class TestResolveIntegrationProjectDir:
         assert resolve_integration_project_dir(ws) is None
 
 
-# ---------------------------------------------------------------------------
 # resolve_git_project_dir
-# ---------------------------------------------------------------------------
 
 
 class TestResolveGitProjectDir:
@@ -289,9 +281,7 @@ class TestResolveGitProjectDir:
         assert called == []
 
 
-# ---------------------------------------------------------------------------
 # _lock_file_acquire (unix fcntl branch)
-# ---------------------------------------------------------------------------
 
 
 class TestLockFileAcquire:

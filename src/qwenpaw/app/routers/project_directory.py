@@ -44,9 +44,7 @@ router = APIRouter(
 )
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _list_windows_drives_response() -> dict:
@@ -123,9 +121,7 @@ def _save_project_dirs(agent_id: str, project_dirs: list[dict]) -> None:
     save_agent_config(config.id, config)
 
 
-# ---------------------------------------------------------------------------
 # Models
-# ---------------------------------------------------------------------------
 
 
 class SetProjectRequest(BaseModel):
@@ -194,9 +190,7 @@ class CloneProjectRequest(BaseModel):
     name: str | None = None  # defaults to repo basename
 
 
-# ---------------------------------------------------------------------------
 # Endpoints
-# ---------------------------------------------------------------------------
 
 
 @router.get("/dirs", summary="Get ordered agent default directories")

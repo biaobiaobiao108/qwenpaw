@@ -81,9 +81,7 @@ def _max_instances_event(
     )
 
 
-# ---------------------------------------------------------------------------
 # _is_internal_job / _service_job_id
-# ---------------------------------------------------------------------------
 
 
 class TestJobIdHelpers:
@@ -116,9 +114,7 @@ class TestJobIdHelpers:
             CronManager._service_job_id(source, key)
 
 
-# ---------------------------------------------------------------------------
 # _now_in_job_timezone
-# ---------------------------------------------------------------------------
 
 
 class TestNowInJobTimezone:
@@ -142,9 +138,7 @@ class TestNowInJobTimezone:
         assert now.utcoffset() == timedelta(0)
 
 
-# ---------------------------------------------------------------------------
 # _build_trigger
-# ---------------------------------------------------------------------------
 
 
 class TestBuildTrigger:
@@ -215,9 +209,7 @@ class TestBuildTrigger:
             manager._build_trigger(job)
 
 
-# ---------------------------------------------------------------------------
 # _build_heartbeat_trigger
-# ---------------------------------------------------------------------------
 
 
 class TestBuildHeartbeatTrigger:
@@ -230,9 +222,7 @@ class TestBuildHeartbeatTrigger:
         assert isinstance(trigger, CronTrigger)
 
 
-# ---------------------------------------------------------------------------
 # _record_skipped
-# ---------------------------------------------------------------------------
 
 
 class TestRecordSkipped:
@@ -258,9 +248,7 @@ class TestRecordSkipped:
         assert records[0].trigger == "scheduled"
 
 
-# ---------------------------------------------------------------------------
 # _handle_job_missed
-# ---------------------------------------------------------------------------
 
 
 class TestHandleJobMissed:
@@ -297,9 +285,7 @@ class TestHandleJobMissed:
         assert manager._states["job-1"].last_status == "skipped"
 
 
-# ---------------------------------------------------------------------------
 # _handle_job_max_instances
-# ---------------------------------------------------------------------------
 
 
 class TestHandleJobMaxInstances:
@@ -359,9 +345,7 @@ class TestHandleJobMaxInstances:
         assert manager._states["job-1"].last_status == "skipped"
 
 
-# ---------------------------------------------------------------------------
 # _on_scheduler_event
-# ---------------------------------------------------------------------------
 
 
 class TestOnSchedulerEvent:
@@ -396,9 +380,7 @@ class TestOnSchedulerEvent:
         handler.assert_awaited_once_with(event)
 
 
-# ---------------------------------------------------------------------------
 # _scheduled_callback
-# ---------------------------------------------------------------------------
 
 
 class TestScheduledCallback:
@@ -430,9 +412,7 @@ class TestScheduledCallback:
         assert state.next_run_at is None
 
 
-# ---------------------------------------------------------------------------
 # _run_service_job
-# ---------------------------------------------------------------------------
 
 
 class TestRunServiceJob:
@@ -467,9 +447,7 @@ class TestRunServiceJob:
             await manager._run_service_job("memory", declaration)
 
 
-# ---------------------------------------------------------------------------
 # _heartbeat_callback
-# ---------------------------------------------------------------------------
 
 
 class TestHeartbeatCallback:
@@ -509,9 +487,7 @@ class TestHeartbeatCallback:
             await manager._heartbeat_callback()
 
 
-# ---------------------------------------------------------------------------
 # _task_done_cb
-# ---------------------------------------------------------------------------
 
 
 class TestTaskDoneCb:
@@ -581,9 +557,7 @@ class TestTaskDoneCb:
         push.assert_not_awaited()
 
 
-# ---------------------------------------------------------------------------
 # _register_service_jobs guards
-# ---------------------------------------------------------------------------
 
 
 class TestRegisterServiceJobs:
@@ -644,9 +618,7 @@ class TestRegisterServiceJobs:
         assert manager._scheduler.get_jobs() == []
 
 
-# ---------------------------------------------------------------------------
 # reschedule_heartbeat
-# ---------------------------------------------------------------------------
 
 
 class TestRescheduleHeartbeat:
@@ -709,9 +681,7 @@ class TestRescheduleHeartbeat:
         assert isinstance(job.trigger, CronTrigger)
 
 
-# ---------------------------------------------------------------------------
 # _execute_once remaining branches
-# ---------------------------------------------------------------------------
 
 
 class TestExecuteOnceBranches:

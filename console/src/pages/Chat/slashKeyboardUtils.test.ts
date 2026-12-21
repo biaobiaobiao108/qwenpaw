@@ -6,9 +6,7 @@ import {
 } from "./slashKeyboardUtils";
 
 describe("slash suggestion keyboard events (#3274)", () => {
-  // ---------------------------------------------------------------------------
   // isSuggestionPopupOpen
-  // ---------------------------------------------------------------------------
   describe("isSuggestionPopupOpen", () => {
     it("returns true when value starts with / and no space after", () => {
       expect(isSuggestionPopupOpen("/goal")).toBe(true);
@@ -32,9 +30,7 @@ describe("slash suggestion keyboard events (#3274)", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // shouldPopupHandleArrowKey
-  // ---------------------------------------------------------------------------
   describe("shouldPopupHandleArrowKey", () => {
     it("returns true when popup is open and cursor on first line", () => {
       expect(shouldPopupHandleArrowKey("/go", 3)).toBe(true);
@@ -57,9 +53,7 @@ describe("slash suggestion keyboard events (#3274)", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // shouldTabCompleteSuggestion
-  // ---------------------------------------------------------------------------
   describe("shouldTabCompleteSuggestion", () => {
     const makeSelectedItem = (value: string) => ({
       getAttribute: (attr: string) => (attr === "data-path-key" ? value : null),

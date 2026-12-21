@@ -391,7 +391,7 @@ async def put_channels(
     return saved_channels
 
 
-# ── Channel health check & restart ─────────────────────────────────────────
+# Channel health check & restart
 
 
 async def _resolve_channel_manager(
@@ -490,7 +490,7 @@ async def restart_channel(
         ) from exc
 
 
-# ── Unified QR code endpoints for all channels ─────────────────────────────
+# Unified QR code endpoints for all channels
 
 
 def _management_http_error(error: ManagementError) -> HTTPException:
@@ -1155,7 +1155,7 @@ async def put_agents_llm_routing(
     return body
 
 
-# ── User Timezone ────────────────────────────────────────────────────
+# User Timezone
 
 
 @router.get(
@@ -1193,7 +1193,7 @@ async def put_user_timezone(
     return {"timezone": resolved}
 
 
-# ── Security / Tool Guard ────────────────────────────────────────────
+# Security / Tool Guard
 
 
 @router.get(
@@ -1255,7 +1255,7 @@ async def get_builtin_rules() -> List[ToolGuardRuleConfig]:
     ]
 
 
-# ── Security / Sandbox ───────────────────────────────────────────────
+# Security / Sandbox
 
 
 class SandboxSettingBody(BaseModel):
@@ -1390,7 +1390,7 @@ async def put_sandbox_setting(
     )
 
 
-# ── Security / Sandbox Deny Paths Protection ─────────────────────────
+# Security / Sandbox Deny Paths Protection
 
 
 class DenyPathsProtectionBody(BaseModel):
@@ -1508,7 +1508,7 @@ async def put_deny_paths_protection(
             )
 
 
-# ── Security / File Guard ────────────────────────────────────────────
+# Security / File Guard
 
 
 class FileGuardResponse(BaseModel):
@@ -1581,7 +1581,7 @@ async def put_file_guard(
     )
 
 
-# ── Security / Skill Scanner ────────────────────────────────────────
+# Security / Skill Scanner
 
 
 @router.get(
@@ -1708,7 +1708,7 @@ async def remove_from_whitelist(
     return {"removed": True, "skill_name": skill_name}
 
 
-# ── Security / Allow No Auth Hosts ────────────────────────────────────
+# Security / Allow No Auth Hosts
 
 
 class AllowNoAuthHostsResponse(BaseModel):

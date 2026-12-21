@@ -76,9 +76,7 @@ __all__ = [
     "scan_skill_directory",
 ]
 
-# ---------------------------------------------------------------------------
 # Config helpers
-# ---------------------------------------------------------------------------
 
 
 _VALID_MODES = {"block", "warn", "off"}
@@ -115,9 +113,7 @@ def _scan_timeout(cfg: Any = None) -> float:
     return float(cfg.timeout) if cfg is not None else 30.0
 
 
-# ---------------------------------------------------------------------------
 # Content hash
-# ---------------------------------------------------------------------------
 
 
 def compute_skill_content_hash(skill_dir: Path) -> str:
@@ -135,9 +131,7 @@ def compute_skill_content_hash(skill_dir: Path) -> str:
     return h.hexdigest()
 
 
-# ---------------------------------------------------------------------------
 # Whitelist helpers
-# ---------------------------------------------------------------------------
 
 
 def is_skill_whitelisted(
@@ -169,9 +163,7 @@ def is_skill_whitelisted(
     return False
 
 
-# ---------------------------------------------------------------------------
 # Blocked history persistence
-# ---------------------------------------------------------------------------
 
 _BLOCKED_HISTORY_FILE = "skill_scanner_blocked.json"
 _WORKING_DIR_CURRENT_NAME = ".qwenpaw"
@@ -312,9 +304,7 @@ def remove_blocked_entry(index: int) -> bool:
         return False
 
 
-# ---------------------------------------------------------------------------
 # Lazy singleton (thread-safe)
-# ---------------------------------------------------------------------------
 
 _scanner_instance: SkillScanner | None = None
 _scanner_lock = threading.Lock()
@@ -330,9 +320,7 @@ def _get_scanner() -> SkillScanner:
     return _scanner_instance
 
 
-# ---------------------------------------------------------------------------
 # Scan result cache (mtime-based)
-# ---------------------------------------------------------------------------
 
 _MAX_CACHE_ENTRIES = 64
 _scan_cache: dict[str, tuple[float, ScanResult]] = {}
@@ -389,9 +377,7 @@ def _store_cached_result(
             del _scan_cache[oldest]
 
 
-# ---------------------------------------------------------------------------
 # Public API
-# ---------------------------------------------------------------------------
 
 
 def scan_skill_directory(

@@ -457,9 +457,7 @@ def _unique_probe_path(dst: Path) -> Path:
     raise RuntimeError(f"Could not allocate restore probe path for {dst}")
 
 
-# ---------------------------------------------------------------------------
 # Two-phase transactional API
-# ---------------------------------------------------------------------------
 
 
 def extract_to_tmp(

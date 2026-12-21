@@ -16,9 +16,7 @@ from unittest.mock import AsyncMock, Mock
 
 from qwenpaw.token_usage import turn_usage as tu
 
-# ---------------------------------------------------------------------------
 # fmt_tokens
-# ---------------------------------------------------------------------------
 
 
 class TestFmtTokens:
@@ -32,9 +30,7 @@ class TestFmtTokens:
         assert tu.fmt_tokens(123456) == "123.5K"
 
 
-# ---------------------------------------------------------------------------
 # reconcile_turn_completion_from_stats
-# ---------------------------------------------------------------------------
 
 
 class TestReconcileTurnCompletion:
@@ -88,9 +84,7 @@ class TestReconcileTurnCompletion:
         assert result["completion_tokens"] == 30
 
 
-# ---------------------------------------------------------------------------
 # _turn_from_stats
-# ---------------------------------------------------------------------------
 
 
 class TestTurnFromStats:
@@ -115,9 +109,7 @@ class TestTurnFromStats:
         assert tu._turn_from_stats({}) is None
 
 
-# ---------------------------------------------------------------------------
 # find_turn_closing_assistant_in_context
-# ---------------------------------------------------------------------------
 
 
 class TestFindTurnClosingAssistant:
@@ -159,9 +151,7 @@ class TestFindTurnClosingAssistant:
         assert tu.find_turn_closing_assistant_in_context(msgs) is None
 
 
-# ---------------------------------------------------------------------------
 # _write_turn_usage_meta
-# ---------------------------------------------------------------------------
 
 
 class TestWriteTurnUsageMeta:
@@ -199,9 +189,7 @@ class TestWriteTurnUsageMeta:
         assert isinstance(msg.metadata, dict)
 
 
-# ---------------------------------------------------------------------------
 # commit_turn_usage / discard_turn_usage
-# ---------------------------------------------------------------------------
 
 
 class TestCommitTurnUsage:
@@ -359,9 +347,7 @@ class TestDiscardTurnUsage:
         pop.assert_not_called()
 
 
-# ---------------------------------------------------------------------------
 # _load_agent_state
-# ---------------------------------------------------------------------------
 
 
 class TestLoadAgentState:

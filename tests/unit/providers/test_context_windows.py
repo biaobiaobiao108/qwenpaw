@@ -80,7 +80,7 @@ def test_known_windows(model_id: str, expected: int):
     assert known_context_size(model_id) == expected
 
 
-# -- resolve_context_window: the single resolution entry point ---------------
+# resolve_context_window: the single resolution entry point
 
 
 def test_resolve_explicit_config_wins():

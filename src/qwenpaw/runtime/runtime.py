@@ -123,7 +123,7 @@ class Runtime:
             return value
 
         try:
-            # --- [phase 1] PRE_DISPATCH ---
+            # [phase 1] PRE_DISPATCH
             r = await hooks.run(Phase.PRE_DISPATCH, ctx)
             if r.action == HookAction.SHORT_CIRCUIT:
                 async for ev in envelope.from_msg(r.payload):
@@ -132,7 +132,7 @@ class Runtime:
             if r.action == HookAction.SKIP_AGENT:
                 skip_agent = True
 
-            # --- [fixed 1] slash command dispatch ---
+            # [fixed 1] slash command dispatch
             text = _get_last_user_text(ctx.input_msgs)
             cmd_registry = self.workspace.plugins.slash_command_registry
             cmd_msg = await cmd_registry.dispatch(text or "", ctx)
@@ -141,7 +141,7 @@ class Runtime:
                     yield observe_completion(ev)
                 skip_agent = True
             else:
-                # --- [phase 2] POST_DISPATCH ---
+                # [phase 2] POST_DISPATCH
                 r = await hooks.run(Phase.POST_DISPATCH, ctx)
                 if r.action == HookAction.SHORT_CIRCUIT:
                     async for ev in envelope.from_msg(r.payload):
@@ -151,7 +151,7 @@ class Runtime:
                     skip_agent = True
 
             if not skip_agent:
-                # --- [phase 3] PRE_AGENT_BUILD ---
+                # [phase 3] PRE_AGENT_BUILD
                 r = await hooks.run(Phase.PRE_AGENT_BUILD, ctx)
                 if r.action == HookAction.SHORT_CIRCUIT:
                     async for ev in envelope.from_msg(r.payload):
@@ -161,17 +161,17 @@ class Runtime:
                     skip_agent = True
 
             if not skip_agent:
-                # --- [fixed 2] build agent ---
+                # [fixed 2] build agent
                 builder = AgentBuilder(
                     app_services=self.app_services,
                 )
                 ctx.agent = await builder.build(ctx)
                 await self._start_modes(ctx)
 
-                # --- [phase 4] POST_AGENT_BUILD ---
+                # [phase 4] POST_AGENT_BUILD
                 await hooks.run(Phase.POST_AGENT_BUILD, ctx)
 
-                # --- [phase 5] PRE_EXECUTE ---
+                # [phase 5] PRE_EXECUTE
                 r = await hooks.run(Phase.PRE_EXECUTE, ctx)
                 if r.action == HookAction.SHORT_CIRCUIT:
                     async for ev in envelope.from_msg(r.payload):
@@ -182,7 +182,7 @@ class Runtime:
 
             if not skip_agent:
                 self._apply_context_injections(ctx)
-                # --- [fixed 3] execute agent ---
+                # [fixed 3] execute agent
                 async for ev in envelope.emit_response_created():
                     yield ev
                 executor = AgentExecutor(ctx.agent, envelope)
@@ -214,7 +214,7 @@ class Runtime:
                             break
                         yield ev
 
-            # --- [phase 6] POST_RESPONSE ---
+            # [phase 6] POST_RESPONSE
             await hooks.run(Phase.POST_RESPONSE, ctx)
 
             # Finalize envelope (complete message + response).
@@ -311,7 +311,7 @@ class Runtime:
                         None  # pylint: disable=protected-access
                     )
 
-    # ----------------------------------------------------------------- helpers
+    # helpers
 
     async def _start_modes(self, ctx: HookContext) -> None:
         """Prepare every registered mode for the current user turn."""
@@ -481,7 +481,7 @@ class Runtime:
         try:
             from agentscope.message import TextBlock, ThinkingBlock
 
-            # --- 1) Partial text/thinking injection ---
+            # 1) Partial text/thinking injection
             partial = envelope.collect_partial_blocks()
             injected = 0
 
@@ -519,7 +519,7 @@ class Runtime:
                     agent._save_to_context(blocks)
                 injected = len(blocks)
 
-            # --- 2) Close dangling tool calls ---
+            # 2) Close dangling tool calls
             closed = Runtime._close_dangling_tool_calls(
                 agent,
                 envelope,

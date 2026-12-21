@@ -24,9 +24,7 @@ from qwenpaw.app.chats.session import DatabaseSession
 from qwenpaw.app.chats.transcript_catalog import TranscriptCatalog
 from qwenpaw.runtime._state_utils import StateProxy
 
-# ---------------------------------------------------------------------------
 # ensure_tz_aware
-# ---------------------------------------------------------------------------
 
 
 class TestEnsureTzAware:
@@ -40,9 +38,7 @@ class TestEnsureTzAware:
         assert pu.ensure_tz_aware(aware) == aware
 
 
-# ---------------------------------------------------------------------------
 # is_agent_busy
-# ---------------------------------------------------------------------------
 
 
 class TestIsAgentBusy:
@@ -71,9 +67,7 @@ async def _async_true():
     return True
 
 
-# ---------------------------------------------------------------------------
 # load_json_safely
-# ---------------------------------------------------------------------------
 
 
 class TestLoadJsonSafely:
@@ -100,9 +94,7 @@ class TestLoadJsonSafely:
         assert pu.load_json_safely("{broken") is None
 
 
-# ---------------------------------------------------------------------------
 # extract_content
-# ---------------------------------------------------------------------------
 
 
 class TestExtractContent:
@@ -118,9 +110,7 @@ class TestExtractContent:
         assert pu.extract_content(42) == "42"
 
 
-# ---------------------------------------------------------------------------
 # _clean_message_content
-# ---------------------------------------------------------------------------
 
 
 class TestCleanMessageContent:
@@ -155,9 +145,7 @@ class TestCleanMessageContent:
         assert cleaned is not None
 
 
-# ---------------------------------------------------------------------------
 # _filter_recent_sessions
-# ---------------------------------------------------------------------------
 
 
 class TestFilterRecentSessions:
@@ -194,9 +182,7 @@ class TestFilterRecentSessions:
         assert [s["session_id"] for s in result] == ["b", "a", "c", "d", "e"]
 
 
-# ---------------------------------------------------------------------------
 # _format_session_messages
-# ---------------------------------------------------------------------------
 
 
 class TestFormatSessionMessages:
@@ -242,9 +228,7 @@ class TestFormatSessionMessages:
         assert pu._format_session_messages([]).strip() == ""
 
 
-# ---------------------------------------------------------------------------
 # get_last_message_ts
-# ---------------------------------------------------------------------------
 
 
 class TestGetLastMessageTs:

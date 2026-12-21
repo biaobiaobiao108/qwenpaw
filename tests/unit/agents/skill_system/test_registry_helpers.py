@@ -19,9 +19,7 @@ import pytest
 from qwenpaw.agents.skill_system import registry as skill_registry
 
 
-# ---------------------------------------------------------------------------
 # fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture()
@@ -51,9 +49,7 @@ def fake_working_dir(tmp_path, monkeypatch):
     return tmp_path
 
 
-# ---------------------------------------------------------------------------
 # _normalize_builtin_skill_language
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizeBuiltinSkillLanguage:
@@ -94,9 +90,7 @@ class TestNormalizeBuiltinSkillLanguage:
         )
 
 
-# ---------------------------------------------------------------------------
 # language preference caching
-# ---------------------------------------------------------------------------
 
 
 class TestBuiltinLanguagePreference:
@@ -161,9 +155,7 @@ class TestBuiltinLanguagePreference:
         assert skill_registry.get_builtin_skill_language_preference() == "en"
 
 
-# ---------------------------------------------------------------------------
 # packaged builtin name parsing
-# ---------------------------------------------------------------------------
 
 
 class TestParseBuiltinSkillIdentity:
@@ -229,9 +221,7 @@ class TestCanonicalBuiltinSkillName:
         )
 
 
-# ---------------------------------------------------------------------------
 # env-var override building
-# ---------------------------------------------------------------------------
 
 
 class TestSkillEnvVarName:
@@ -298,9 +288,7 @@ class TestBuildSkillConfigEnvOverrides:
         assert list(overrides) == ["QWENPAW_SKILL_CONFIG_DEMO"]
 
 
-# ---------------------------------------------------------------------------
 # env-key acquire / release accounting
-# ---------------------------------------------------------------------------
 
 
 class TestSkillEnvKeyLifecycle:
@@ -338,9 +326,7 @@ class TestSkillEnvKeyLifecycle:
         skill_registry._release_skill_env_key("QWENPAW_SKILL_CONFIG_NOPE")
 
 
-# ---------------------------------------------------------------------------
 # apply_skill_config_env_overrides context manager
-# ---------------------------------------------------------------------------
 
 
 class TestApplySkillConfigEnvOverrides:

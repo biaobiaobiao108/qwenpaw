@@ -12,9 +12,7 @@ from __future__ import annotations
 from qwenpaw.runtime.commands import daemon as dm
 
 
-# ---------------------------------------------------------------------------
 # parse_daemon_query
-# ---------------------------------------------------------------------------
 
 
 class TestParseDaemonQuery:
@@ -86,9 +84,7 @@ class TestParseDaemonQuery:
         assert dm.parse_daemon_query("/help") is None
 
 
-# ---------------------------------------------------------------------------
 # is_daemon_command
-# ---------------------------------------------------------------------------
 
 
 class TestIsDaemonCommand:
@@ -106,9 +102,7 @@ class TestIsDaemonCommand:
         assert handler.is_daemon_command("") is False
 
 
-# ---------------------------------------------------------------------------
 # _get_last_lines
-# ---------------------------------------------------------------------------
 
 
 class TestGetLastLines:

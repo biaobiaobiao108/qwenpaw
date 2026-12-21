@@ -49,9 +49,7 @@ _UNKNOWN_SESSION = "console:integ-tool-calls-unknown-session"
 _UNKNOWN_CALL_ID = "call_integ_tool_calls_unknown"
 
 
-# ================================================================== #
 # fixtures
-# ================================================================== #
 
 
 @pytest.fixture(scope="module")
@@ -67,9 +65,7 @@ def mock_llm():
     srv.shutdown()
 
 
-# ================================================================== #
 # A class — empty-session contract (5 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -171,9 +167,7 @@ def test_cancel_unknown_returns_404(app_server) -> None:
     assert resp.status_code == 404, app_server.logs_tail()
 
 
-# ================================================================== #
 # B class — offload + extend-deadline (4 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -262,9 +256,7 @@ def test_extend_deadline_accepts_no_deadline_flag(app_server) -> None:
     assert resp.status_code == 404, app_server.logs_tail()
 
 
-# ================================================================== #
 # C class — session isolation (2 tests)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -309,9 +301,7 @@ def test_get_call_url_encoded_session_id_returns_404(app_server) -> None:
     assert resp.status_code == 404, app_server.logs_tail()
 
 
-# ================================================================== #
 # D class — session-level approval plumbing smoke (1 test)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -419,9 +409,7 @@ def test_session_level_approval_off_short_circuits_governance(
         unregister_mock_provider(app_server, provider_id)
 
 
-# ================================================================== #
 # E class — happy path (shell sleep observation window) (6 tests)
-# ================================================================== #
 
 # Wide enough that the RUNNING state stays observable across poll
 # cycles even on slow/loaded Windows CI runners (avoids an

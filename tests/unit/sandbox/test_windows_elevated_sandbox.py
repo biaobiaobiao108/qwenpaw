@@ -24,7 +24,7 @@ import types
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-# -- Cross-platform stubs for ctypes.wintypes / ctypes.WinDLL ---------------
+# Cross-platform stubs for ctypes.wintypes / ctypes.WinDLL
 if sys.platform != "win32":
     if not hasattr(ctypes, "wintypes"):
         _wintypes = types.ModuleType("ctypes.wintypes")
@@ -65,7 +65,7 @@ if sys.platform != "win32":
         _msvcrt.LK_UNLCK = 0x0  # type: ignore[attr-defined]
         _msvcrt.locking = lambda *a, **kw: None  # type: ignore[attr-defined]
         sys.modules["msvcrt"] = _msvcrt
-# -- End stubs ---------------------------------------------------------------
+# End stubs
 
 from qwenpaw.sandbox import MountSpec, SandboxConfig, SandboxMode
 from qwenpaw.sandbox.windows_elevated_sandbox import (
@@ -83,9 +83,7 @@ from qwenpaw.sandbox.windows_elevated_sandbox import (
 )
 from qwenpaw.sandbox.windows_unelevated_sandbox import _WC
 
-# ============================================================================
 # Factory routing (create_sandbox dispatches correctly)
-# ============================================================================
 
 
 class TestFactoryRouting:
@@ -132,9 +130,7 @@ class TestFactoryRouting:
         assert not isinstance(sandbox, WindowsElevatedSandbox)
 
 
-# ============================================================================
 # Shell command-line building
-# ============================================================================
 
 
 class TestShellCommandLineBuilding:
@@ -192,9 +188,7 @@ class TestShellCommandLineBuilding:
         assert "powershell.exe" not in _WC.CMD_NAMES
 
 
-# ============================================================================
 # Config fingerprint computation
-# ============================================================================
 
 
 class TestConfigFingerprint:
@@ -295,9 +289,7 @@ class TestConfigFingerprint:
         assert all(c in "0123456789abcdef" for c in fp)
 
 
-# ============================================================================
 # Random capability SID generation
-# ============================================================================
 
 
 class TestRandomCapSid:
@@ -323,9 +315,7 @@ class TestRandomCapSid:
         assert sid1 != sid2
 
 
-# ============================================================================
 # Environment block construction
-# ============================================================================
 
 
 class TestEnvBlock:
@@ -361,9 +351,7 @@ class TestEnvBlock:
         assert block.value == ""
 
 
-# ============================================================================
 # User provisioning helpers
-# ============================================================================
 
 
 class TestUserProvisioning:
@@ -475,9 +463,7 @@ class TestUserProvisioning:
         assert result is False
 
 
-# ============================================================================
 # WFP network filtering
-# ============================================================================
 
 
 class TestWFPNetworkFiltering:
@@ -539,9 +525,7 @@ class TestWFPNetworkFiltering:
         assert "QwenPaw_Block_qwenpaw_xyz_In" in ps_command
 
 
-# ============================================================================
 # ACL application logic
-# ============================================================================
 
 
 class TestACLApplication:
@@ -816,9 +800,7 @@ class TestACLApplication:
         )
 
 
-# ============================================================================
 # Sandbox metadata and instance management
-# ============================================================================
 
 
 class TestSandboxMetadata:
@@ -844,9 +826,7 @@ class TestSandboxMetadata:
         assert entry.sid_type == "cap"
 
 
-# ============================================================================
 # WindowsElevatedSandbox.execute() — success / violation / timeout
-# ============================================================================
 
 
 class TestWindowsElevatedSandboxExecute:
@@ -1087,9 +1067,7 @@ class TestWindowsElevatedSandboxExecute:
         assert captured_cwd[0] == r"C:\other"
 
 
-# ============================================================================
 # WindowsElevatedSandbox stop/cleanup
-# ============================================================================
 
 
 class TestWindowsElevatedSandboxStop:
@@ -1186,9 +1164,7 @@ class TestWindowsElevatedSandboxStop:
         assert sandbox._instance is None
 
 
-# ============================================================================
 # Shutdown budget enforcement (M3 fix)
-# ============================================================================
 
 
 class TestShutdownBudget:
@@ -1297,9 +1273,7 @@ class TestShutdownBudget:
             wrs._SHUTDOWN_ACL_DEADLINE = old_deadline
 
 
-# ============================================================================
 # ACL guards (#7943): never fill a NULL DACL, never reset a volume root
-# ============================================================================
 
 
 class TestTraverseAceNullDaclGuard:

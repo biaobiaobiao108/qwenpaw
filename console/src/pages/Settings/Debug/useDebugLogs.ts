@@ -33,7 +33,7 @@ export function useDebugLogs() {
   const [backendLevel, setBackendLevel] = useState<BackendLevelFilter>("all");
   const [backendQuery, setBackendQuery] = useState("");
 
-  // ── Fetch backend logs ──────────────────────────────────────────────────
+  // Fetch backend logs
 
   const loadBackendLogs = useCallback(
     async (opts?: { successToast?: boolean }) => {
@@ -70,13 +70,13 @@ export function useDebugLogs() {
     [t, messageApi],
   );
 
-  // ── Initial load ────────────────────────────────────────────────────────
+  // Initial load
 
   useEffect(() => {
     void loadBackendLogs();
   }, [loadBackendLogs]);
 
-  // ── Auto-refresh polling ────────────────────────────────────────────────
+  // Auto-refresh polling
 
   useEffect(() => {
     if (!autoRefresh) return;
@@ -103,7 +103,7 @@ export function useDebugLogs() {
     };
   }, [autoRefresh, loadBackendLogs]);
 
-  // ── Filter and sort ─────────────────────────────────────────────────────
+  // Filter and sort
 
   const backendLines = useMemo(() => {
     const raw = backendLogs?.content || "";
@@ -133,7 +133,7 @@ export function useDebugLogs() {
     [filteredBackendLines],
   );
 
-  // ── Copy to clipboard ──────────────────────────────────────────────────
+  // Copy to clipboard
 
   const handleCopyBackend = useCallback(
     async (text = filteredBackendText) => {

@@ -65,9 +65,7 @@ def _ref(agent_id: str, workspace_dir: str):
     return AgentProfileRef(id=agent_id, workspace_dir=workspace_dir)
 
 
-# ---------------------------------------------------------------------------
 # _get_agent_workspace
-# ---------------------------------------------------------------------------
 
 
 class TestGetAgentWorkspace:
@@ -319,9 +317,7 @@ class TestRunSkillTest:
             sc.scan_skill_directory = original
 
 
-# ---------------------------------------------------------------------------
 # click commands (list / enable / disable)
-# ---------------------------------------------------------------------------
 
 
 class TestListCmd:

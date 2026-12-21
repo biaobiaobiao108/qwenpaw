@@ -209,11 +209,11 @@ class _TuiClient:
     def ignore_session(self, session_id: str) -> None:
         self._ignored_sessions.add(session_id)
 
-    # -- connection lifecycle ------------------------------------------------
+    # connection lifecycle
     def on_connect(self, conn: Any) -> None:  # noqa: D401 - ACP hook
         self._conn = conn
 
-    # -- streaming updates ---------------------------------------------------
+    # streaming updates
     async def session_update(
         self,
         session_id: str,
@@ -227,7 +227,7 @@ class _TuiClient:
         for event in normalize_update(update):
             await self._queue.put(event)
 
-    # -- permission round-trip ----------------------------------------------
+    # permission round-trip
     async def request_permission(
         self,
         options: list[Any],
@@ -327,7 +327,7 @@ class _TuiClient:
                 future.set_result(None)
         self._pending.clear()
 
-    # -- extensions: server-initiated push (design §4.3) --------------------
+    # extensions: server-initiated push (design §4.3)
     async def ext_notification(
         self,
         method: str,

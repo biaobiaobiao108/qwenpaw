@@ -52,9 +52,7 @@ def manager() -> UnifiedQueueManager:
     )
 
 
-# ---------------------------------------------------------------------------
 # Enqueue / consumer creation
-# ---------------------------------------------------------------------------
 
 
 async def _wait_for_qsize(
@@ -151,9 +149,7 @@ class TestEnqueueAndCreate:
             await mgr.stop_all()
 
 
-# ---------------------------------------------------------------------------
 # start / stop lifecycle
-# ---------------------------------------------------------------------------
 
 
 class TestStartStop:
@@ -253,9 +249,7 @@ class TestStartStop:
         assert state.consumer_task.cancelled() or state.consumer_task.done()
 
 
-# ---------------------------------------------------------------------------
 # Cleanup loop
-# ---------------------------------------------------------------------------
 
 
 class TestCleanupLoop:
@@ -305,9 +299,7 @@ class TestCleanupLoop:
         await manager.stop_all()
 
 
-# ---------------------------------------------------------------------------
 # clear_queue
-# ---------------------------------------------------------------------------
 
 
 class TestClearQueue:
@@ -338,9 +330,7 @@ class TestClearQueue:
         assert count == 0
 
 
-# ---------------------------------------------------------------------------
 # Metrics + increment_processed
-# ---------------------------------------------------------------------------
 
 
 class TestMetrics:
@@ -374,9 +364,7 @@ class TestMetrics:
         await manager.increment_processed("nope", "nope:u1", 0, 1)
 
 
-# ---------------------------------------------------------------------------
 # Queue full timeout
-# ---------------------------------------------------------------------------
 
 
 class TestQueueFull:

@@ -19,9 +19,7 @@ import qwenpaw.cli.providers_cmd as pcmd
 from qwenpaw.providers.provider import ModelInfo, ProviderInfo
 
 
-# ---------------------------------------------------------------------------
 # fake provider / manager
-# ---------------------------------------------------------------------------
 
 
 class FakeProvider:
@@ -155,9 +153,7 @@ def manager(monkeypatch):
     return m
 
 
-# ---------------------------------------------------------------------------
 # pure helpers
-# ---------------------------------------------------------------------------
 
 
 class TestMaskApiKey:
@@ -225,9 +221,7 @@ class TestGetOllamaHost:
         assert pcmd._get_ollama_host() == "http://remote:11434"
 
 
-# ---------------------------------------------------------------------------
 # interactive selection helpers
-# ---------------------------------------------------------------------------
 
 
 class TestSelectProviderInteractive:
@@ -522,9 +516,7 @@ class TestSelectLlmModel:
         )
 
 
-# ---------------------------------------------------------------------------
 # configure_llm_slot_interactive
-# ---------------------------------------------------------------------------
 
 
 class TestConfigureLlmSlotInteractive:
@@ -729,9 +721,7 @@ class TestConfigureProvidersInteractive:
         assert activated == [True]
 
 
-# ---------------------------------------------------------------------------
 # CLI commands (models group)
-# ---------------------------------------------------------------------------
 
 
 class TestListCmd:
@@ -973,9 +963,7 @@ class TestRemoveModelCmd:
         assert "not found" in res.output
 
 
-# ---------------------------------------------------------------------------
 # local model commands
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("command", ["download", "local", "remove-local"])

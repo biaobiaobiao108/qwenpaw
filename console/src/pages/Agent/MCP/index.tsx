@@ -59,9 +59,7 @@ function normalizeClientData(key: string, rawData: Record<string, unknown>) {
   };
 }
 
-// ---------------------------------------------------------------------------
 // Form-mode state defaults
-// ---------------------------------------------------------------------------
 
 const defaultForm = {
   key: "",
@@ -165,7 +163,7 @@ function MCPPage() {
     await deleteClient(client);
   };
 
-  // ---------- JSON import ----------
+  // JSON import
   const handleCreateFromJson = async () => {
     const submitAgent = agentId;
     if (activeAgentRef.current !== submitAgent) return;
@@ -232,7 +230,7 @@ function MCPPage() {
     }
   };
 
-  // ---------- Form create ----------
+  // Form create
   const handleCreateFromForm = async () => {
     const submitAgent = agentId;
     if (activeAgentRef.current !== submitAgent) return;

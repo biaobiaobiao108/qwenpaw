@@ -23,7 +23,7 @@ import {
   useSessionSwitchStore,
 } from "../stores/sessionSwitchStore";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 vi.hoisted(() => vi.stubEnv("VITE_CONSOLE_BASENAME", "/qwenpaw"));
 afterAll(() => vi.unstubAllEnvs());

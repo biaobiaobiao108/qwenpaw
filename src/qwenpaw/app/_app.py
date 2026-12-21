@@ -247,10 +247,8 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
     startup_start_time = time.time()
     add_project_file_handler(LOG_FILE_PATH)
 
-    # ================================================================
     # Fast synchronous setup (target < 100ms)
     # Everything here must be lightweight so the server starts quickly.
-    # ================================================================
 
     try:
         cleanup_startup_restore_artifacts()
@@ -311,7 +309,7 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
     # Provider initialization scans and may migrate persisted configuration.
     provider_manager = await asyncio.to_thread(ProviderManager.get_instance)
 
-    # --- AppServiceManager + WorkspaceRegistry ---
+    # AppServiceManager + WorkspaceRegistry
     app_services = None
     workspace_registry = None
     startup_plugins_ready = asyncio.get_running_loop().create_future()
@@ -330,7 +328,7 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
         app.state.workspace_registry = workspace_registry
         logger.debug("Runtime infrastructure initialized")
 
-        # --- @api_action auto-registration ---
+        # @api_action auto-registration
         _api_action_command_specs: list[Any] = []
         try:
             from ..api_action import ManagerRegistry
@@ -369,7 +367,7 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
                 exc_info=True,
             )
 
-        # --- HITL slash commands ---
+        # HITL slash commands
         try:
             from .app_services._builtin_tool_commands import (
                 build_tool_command_specs,
@@ -385,7 +383,7 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
                 exc_info=True,
             )
 
-        # --- Use shared bootstrap factory ---
+        # Use shared bootstrap factory
         from .workspace.bootstrap_factory import WorkspaceBootstrapFactory
 
         factory_kwargs = WorkspaceBootstrapFactory.build_bootstrap_kwargs(
@@ -486,19 +484,17 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
         f"Server ready in {fast_elapsed:.3f}s (agents loading in background)",
     )
 
-    # ================================================================
     # Background heavy initialization
     # Agents, plugins, and services start in a background task so the
     # server can begin accepting HTTP requests immediately.
     # First API requests that need an agent will await its readiness
     # via MultiAgentManager.get_agent() lazy-loading / event wait.
-    # ================================================================
 
     startup_display = AgentStartupDisplay(read_last_api()).start()
 
     async def _background_startup():  # pylint: disable=too-many-statements
         try:
-            # ---- Channel management services ----
+            # Channel management services
             from .channels.management import ChannelManagementService
             from .channels.qrcode_sessions import ChannelQRCodeSessions
 
@@ -544,7 +540,7 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
                 name="qwenpaw-provider-catalog-sync",
             )
 
-            # ---- Approval Service ----
+            # Approval Service
             try:
                 default_agent = await workspace_registry.get_agent(
                     "default",
@@ -558,7 +554,7 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
             except Exception as e:
                 logger.warning(f"Approval service setup skipped: {e}")
 
-            # ---- Skill Pool builtin update + workspace auto-sync ----
+            # Skill Pool builtin update + workspace auto-sync
             try:
                 from ..agents.skill_system import run_pool_automation_pipeline
                 from .routers.skills import post_pool_automation_inbox
@@ -573,7 +569,7 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
                     exc_info=True,
                 )
 
-            # ---- Orphan skill staging dirs ----
+            # Orphan skill staging dirs
             try:
                 from ..agents.skill_system import (
                     cleanup_orphan_skill_stages,

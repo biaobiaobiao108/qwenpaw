@@ -78,7 +78,7 @@ def detect_file_ext(data: bytes, default: str = "bin") -> str:
     return default
 
 
-# ---- shared element text extraction ----
+# shared element text extraction
 
 # Tags whose "text" (or "content") field should be collected.
 _TEXT_TAGS = frozenset(

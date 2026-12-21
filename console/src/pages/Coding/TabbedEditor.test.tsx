@@ -325,12 +325,10 @@ describe("TabbedEditor tab context menu", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Project switch — regression for A#82628675 (open files not following project switch)
 // When the user switches projects/agents, the open file list must update
 // to reflect the new project's tabs (or be empty if the new project has
 // no open tabs). The store's clearAgent/clearProjectTabs handles this.
-// ---------------------------------------------------------------------------
 describe("TabbedEditor project switch (A#82628675)", () => {
   const AGENT_A = "agent:alpha";
   const AGENT_B = "agent:beta";

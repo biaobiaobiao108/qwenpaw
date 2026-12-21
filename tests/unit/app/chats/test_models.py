@@ -19,9 +19,7 @@ from qwenpaw.app.chats.models import (
 )
 
 
-# ---------------------------------------------------------------------------
 # SessionSource enum
-# ---------------------------------------------------------------------------
 
 
 def test_session_source_values():
@@ -30,9 +28,7 @@ def test_session_source_values():
     assert SessionSource.subagent == "subagent"
 
 
-# ---------------------------------------------------------------------------
 # ChatSpec defaults
-# ---------------------------------------------------------------------------
 
 
 def test_chat_spec_auto_generates_uuid():
@@ -104,9 +100,7 @@ def test_chats_file_caps_legacy_long_names():
     assert len(chats_file.chats[0].name) == CHAT_NAME_MAX_LENGTH
 
 
-# ---------------------------------------------------------------------------
 # ChatUpdate
-# ---------------------------------------------------------------------------
 
 
 def test_chat_update_allows_partial_fields():
@@ -138,9 +132,7 @@ def test_chat_group_update_requires_a_field():
         ChatGroupUpdate()
 
 
-# ---------------------------------------------------------------------------
 # ChatsFile
-# ---------------------------------------------------------------------------
 
 
 def test_chats_file_default_empty():

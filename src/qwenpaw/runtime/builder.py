@@ -136,7 +136,7 @@ class AgentBuilder:
     ) -> None:
         self._app_services = app_services
 
-    # ------------------------------------------------------------------ public
+    # public
     async def build_toolkit(
         self,
         agent_config: Any,
@@ -353,7 +353,7 @@ class AgentBuilder:
             if skill.name not in workspace_skill_names
         ]
 
-    # ----------------------------------------------------------------- build
+    # build
 
     async def build(  # pylint: disable=too-many-statements,too-many-branches
         self,

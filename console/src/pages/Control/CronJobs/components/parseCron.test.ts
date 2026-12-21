@@ -83,11 +83,9 @@ describe("visual schedule round trips", () => {
   );
 });
 
-// ---------------------------------------------------------------------------
 // Appended coverage batch: malformed expressions, day-of-week range parsing
 // and the serializeCron fallbacks. Every case below pins observable output of
 // the two exported pure functions; none asserts internal state.
-// ---------------------------------------------------------------------------
 
 type SerializeArg = Parameters<typeof serializeCron>[0];
 

@@ -327,7 +327,7 @@ async def test_check_model_connection_closes_resources_on_error(
     close.assert_awaited_once()
 
 
-# ------ _extract_response_text ----------------------------
+# _extract_response_text
 
 
 def test_extract_response_text_basic() -> None:
@@ -357,7 +357,7 @@ def test_extract_reasoning_text() -> None:
     assert _extract_reasoning_text(res) == "thinking about red color"
 
 
-# ------ _probe_image_support -----------------------------
+# _probe_image_support
 
 
 async def test_image_probe_uses_responses_api(
@@ -452,7 +452,7 @@ async def test_image_probe_reasoning_fallback(
     assert "reasoning" in msg.lower()
 
 
-# ------ _try_video_url -----------------------------------
+# _try_video_url
 
 
 async def test_video_probe_uses_responses_api(
@@ -627,7 +627,7 @@ async def test_video_probe_reasoning_fallback(
     assert "reasoning" in msg.lower()
 
 
-# ------ existing test -----------------------------------
+# existing test
 
 
 @pytest.mark.parametrize(

@@ -66,9 +66,7 @@ def _spec(**overrides) -> ApiActionSpec:
     return ApiActionSpec(**data)
 
 
-# ---------------------------------------------------------------------------
 # _extract_path_params
-# ---------------------------------------------------------------------------
 
 
 class TestExtractPathParams:
@@ -95,9 +93,7 @@ class TestExtractPathParams:
         assert _extract_path_params("/crons/{job-id}") == []
 
 
-# ---------------------------------------------------------------------------
 # _make_endpoint
-# ---------------------------------------------------------------------------
 
 
 class TestMakeEndpoint:
@@ -193,9 +189,7 @@ class TestMakeEndpoint:
         assert instances[0] is not instances[1]
 
 
-# ---------------------------------------------------------------------------
 # register_http_routes
-# ---------------------------------------------------------------------------
 
 
 class _HttpManager(ManagerBase):
@@ -324,9 +318,7 @@ class TestRegisterHttpRoutes:
         assert recorder.calls == [("no_args", (), {})]
 
 
-# ---------------------------------------------------------------------------
 # collect_slash_specs_from_api_actions
-# ---------------------------------------------------------------------------
 
 
 class _SlashManager(ManagerBase):

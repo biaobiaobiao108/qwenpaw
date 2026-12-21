@@ -22,9 +22,7 @@ from qwenpaw.security.tool_guard.utils import (
 )
 
 
-# ---------------------------------------------------------------------------
 # _parse_guarded_tokens
-# ---------------------------------------------------------------------------
 
 
 class TestParseGuardedTokens:
@@ -91,9 +89,7 @@ class TestParseGuardedTokens:
         assert "Execute_Shell_Command" in result
 
 
-# ---------------------------------------------------------------------------
 # resolve_guarded_tools
-# ---------------------------------------------------------------------------
 
 
 class TestResolveGuardedTools:
@@ -193,9 +189,7 @@ class TestResolveGuardedTools:
         assert result == set(_DEFAULT_GUARDED_TOOLS)
 
 
-# ---------------------------------------------------------------------------
 # resolve_denied_tools
-# ---------------------------------------------------------------------------
 
 
 class TestResolveDeniedTools:
@@ -261,9 +255,7 @@ class TestResolveDeniedTools:
         assert result == set()
 
 
-# ---------------------------------------------------------------------------
 # resolve_auto_denied_rules
-# ---------------------------------------------------------------------------
 
 
 class TestResolveAutoDeniedRules:
@@ -383,9 +375,7 @@ class TestResolveAutoDeniedRules:
         assert result == {"SAFETY_CHECKS_DESTRUCTIVE_COMMAND"}
 
 
-# ---------------------------------------------------------------------------
 # DEFAULT_GUARDED_TOOLS
-# ---------------------------------------------------------------------------
 
 
 class TestDefaultGuardedTools:
@@ -409,9 +399,7 @@ class TestDefaultGuardedTools:
         assert _DEFAULT_GUARDED_TOOLS == expected
 
 
-# ---------------------------------------------------------------------------
 # log_findings
-# ---------------------------------------------------------------------------
 
 
 def _format_call(mock_call):

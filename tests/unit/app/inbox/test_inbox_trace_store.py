@@ -31,9 +31,7 @@ def trace_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return target
 
 
-# ---------------------------------------------------------------------------
 # _to_jsonable
-# ---------------------------------------------------------------------------
 
 
 def test_to_jsonable_primitives_passthrough():
@@ -74,9 +72,7 @@ def test_to_jsonable_falls_back_to_repr():
     assert "_Weird" in out["repr"]
 
 
-# ---------------------------------------------------------------------------
 # create_trace
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -100,9 +96,7 @@ async def test_create_trace_default_meta_is_empty_dict(trace_dir: Path):
     assert data["meta"] == {}
 
 
-# ---------------------------------------------------------------------------
 # append_trace_events
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -203,9 +197,7 @@ async def test_append_trace_events_all_non_dict_is_noop(trace_dir: Path):
     assert data["events"] == []
 
 
-# ---------------------------------------------------------------------------
 # flatten_session_messages
-# ---------------------------------------------------------------------------
 
 
 def test_flatten_session_messages_non_list_returns_empty():
@@ -234,9 +226,7 @@ def test_flatten_session_messages_skips_empty_or_non_dict_inner_lists():
     assert flat == [{"a": 1}, {"b": 2}]
 
 
-# ---------------------------------------------------------------------------
 # parse_session_timestamp
-# ---------------------------------------------------------------------------
 
 
 def test_parse_session_timestamp_iso():
@@ -282,9 +272,7 @@ def test_parse_session_timestamp_non_string_returns_none():
     assert trace_store.parse_session_timestamp(123) is None
 
 
-# ---------------------------------------------------------------------------
 # read_session_messages (with a fake runner)
-# ---------------------------------------------------------------------------
 
 
 class _FakeSession:
@@ -371,9 +359,7 @@ async def test_read_session_messages_missing_context_returns_empty(
     assert out == []
 
 
-# ---------------------------------------------------------------------------
 # append_trace_from_session_delta
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -470,9 +456,7 @@ async def test_append_trace_from_session_delta_negative_baseline_clamped(
     assert len(delta) == 2
 
 
-# ---------------------------------------------------------------------------
 # finalize_trace
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -505,9 +489,7 @@ async def test_finalize_trace_without_error_keeps_field_absent(
     assert "error" not in data
 
 
-# ---------------------------------------------------------------------------
 # get_trace
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -534,9 +516,7 @@ async def test_get_trace_on_invalid_json_raises(trace_dir: Path):
         await trace_store.get_trace("run-bad")
 
 
-# ---------------------------------------------------------------------------
 # delete_trace
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio

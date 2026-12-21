@@ -17,9 +17,7 @@ from typing import Any
 # identified and cleaned up across modules (react_agent, runner, etc.).
 TOOL_GUARD_DENIED_MARK = "tool_guard_denied"
 
-# ---------------------------------------------------------------------------
 # Enums
-# ---------------------------------------------------------------------------
 
 
 class GuardSeverity(str, Enum):
@@ -52,9 +50,7 @@ class GuardThreatCategory(str, Enum):
     PRIVILEGE_ESCALATION = "privilege_escalation"
 
 
-# ---------------------------------------------------------------------------
 # AuditFinding
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -95,9 +91,7 @@ class GuardFinding:
         }
 
 
-# ---------------------------------------------------------------------------
 # ToolGuardResult
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -114,9 +108,7 @@ class ToolGuardResult:
         default_factory=lambda: datetime.now(timezone.utc),
     )
 
-    # ------------------------------------------------------------------
     # Convenience properties
-    # ------------------------------------------------------------------
 
     @property
     def is_safe(self) -> bool:

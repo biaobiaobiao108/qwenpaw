@@ -62,7 +62,7 @@ def test_not_runnable_on_malformed_config():
     assert AgentBuilder._scroll_recall_runnable(cfg, governor=None) is False
 
 
-# ── recall_history_python REPL gate: only offered when a sandbox exists ──
+# recall_history_python REPL gate: only offered when a sandbox exists
 #
 # Scroll is already wired (structured recall_history is present regardless);
 # this narrower gate decides whether to ALSO register the sandboxed Python
@@ -104,7 +104,7 @@ def test_repl_gate_survives_malformed_config():
     assert AgentBuilder._scroll_repl_runnable(cfg, governor=None) is False
 
 
-# ── End-to-end: prove the model's tool list omits the REPL with no sandbox ──
+# End-to-end: prove the model's tool list omits the REPL with no sandbox
 #
 # The gate above is the decision; these lock in that the decision actually
 # controls REGISTRATION — i.e. with no sandbox the recall_history_python REPL

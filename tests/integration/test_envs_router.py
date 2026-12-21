@@ -15,9 +15,7 @@ from helpers import default_http_timeout
 _ENVS_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # List envs
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -70,9 +68,7 @@ def test_envs_list_item_schema(app_server) -> None:
         assert isinstance(item["value"], str)
 
 
-# ------------------------------------------------------------------ #
 # Batch save
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -267,9 +263,7 @@ def test_envs_reset_removes_persisted_readonly_setting(app_server) -> None:
     assert response.json() == []
 
 
-# ------------------------------------------------------------------ #
 # Delete single
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

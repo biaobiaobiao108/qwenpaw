@@ -17,7 +17,7 @@ a[href]:focus-visible {
   background: var(--app-bg);
 }
 
-/* ─── Dark mode global token overrides ─────────────────────────────────────── */
+/* Dark mode global token overrides */
 html.dark-mode {
   color-scheme: dark;
 }
@@ -883,7 +883,7 @@ html.dark-mode
   color: var(--app-warning-text) !important;
 }
 
-/* ─── Mobile safe-area & keyboard adaptation (#4738) ──────────────────────── */
+/* Mobile safe-area & keyboard adaptation (#4738) */
 /* Ensure the chat input area stays above the mobile browser toolbar / keyboard */
 
 /* Apply safe-area padding to the chat input container */
@@ -1109,7 +1109,7 @@ html.dark-mode .qwenpaw-sender-content {
   margin-left: 0 !important;
 }
 
-/* ─── Global disabled button styles ────────────────────────────────────────── */
+/* Global disabled button styles */
 /* Primary button disabled state - must show border and gray background */
 .ant-btn-primary:disabled,
 .ant-btn-primary[disabled],

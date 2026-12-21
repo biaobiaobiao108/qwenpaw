@@ -22,7 +22,7 @@ export interface ToolGuardConfig {
   shell_evasion_checks: Record<string, boolean>;
 }
 
-// ── Sandbox switch types ──────────────────────────────
+// Sandbox switch types
 
 export interface SandboxSetting {
   enabled: boolean;
@@ -34,7 +34,7 @@ export interface SandboxStatusResponse {
   reason: string | null;
 }
 
-// ── Deny Paths Protection types ──────────────────────────────
+// Deny Paths Protection types
 
 export interface DenyPathsProtectionSetting {
   enabled: boolean;
@@ -48,7 +48,7 @@ export interface DenyPathsProtectionResponse {
   message: string | null;
 }
 
-// ── File Guard types ──────────────────────────────────────────────
+// File Guard types
 
 export interface FileGuardResponse {
   enabled: boolean;
@@ -62,7 +62,7 @@ export interface FileGuardUpdateBody {
   allow_preview_outside_workspace?: boolean;
 }
 
-// ── Skill Scanner types ────────────────────────────────────────────
+// Skill Scanner types
 
 export interface SkillScannerWhitelistEntry {
   skill_name: string;
@@ -104,7 +104,7 @@ export interface SecurityScanErrorResponse {
   findings: BlockedSkillFinding[];
 }
 
-// ── Allow No Auth Hosts types ──────────────────────────────────────
+// Allow No Auth Hosts types
 
 export interface AllowNoAuthHostsResponse {
   hosts: string[];
@@ -115,7 +115,7 @@ export interface AllowNoAuthHostsUpdateBody {
 }
 
 export const securityApi = {
-  // ── Tool Guard ──────────────────────────────────────────────────
+  // Tool Guard
 
   getToolGuard: () => request<ToolGuardConfig>("/config/security/tool-guard"),
 
@@ -128,7 +128,7 @@ export const securityApi = {
   getBuiltinRules: () =>
     request<ToolGuardRule[]>("/config/security/tool-guard/builtin-rules"),
 
-  // ── Sandbox switch ───────────────────────────
+  // Sandbox switch
 
   getSandbox: (enabled?: boolean) =>
     request<SandboxStatusResponse>(
@@ -143,7 +143,7 @@ export const securityApi = {
       body: JSON.stringify(body),
     }),
 
-  // ── Deny Paths Protection ───────────────────────────
+  // Deny Paths Protection
 
   getDenyPathsProtection: () =>
     request<DenyPathsProtectionResponse>(
@@ -159,7 +159,7 @@ export const securityApi = {
       },
     ),
 
-  // ── File Guard ─────────────────────────────────────────────────
+  // File Guard
 
   getFileGuard: () => request<FileGuardResponse>("/config/security/file-guard"),
 
@@ -169,7 +169,7 @@ export const securityApi = {
       body: JSON.stringify(body),
     }),
 
-  // ── Skill Scanner ───────────────────────────────────────────────
+  // Skill Scanner
 
   getSkillScanner: () =>
     request<SkillScannerConfig>("/config/security/skill-scanner"),
@@ -217,7 +217,7 @@ export const securityApi = {
       { method: "DELETE" },
     ),
 
-  // ── Allow No Auth Hosts ─────────────────────────────────────────
+  // Allow No Auth Hosts
 
   getAllowNoAuthHosts: () =>
     request<AllowNoAuthHostsResponse>("/config/security/allow-no-auth-hosts"),

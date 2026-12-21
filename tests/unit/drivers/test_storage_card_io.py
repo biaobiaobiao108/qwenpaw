@@ -38,9 +38,7 @@ def _minimal_card(**overrides) -> DriverCard:
     return _card_from_mapping(data, Path("demo.yaml"))
 
 
-# ---------------------------------------------------------------------------
 # _card_from_mapping
-# ---------------------------------------------------------------------------
 
 
 class TestCardFromMapping:
@@ -115,9 +113,7 @@ class TestCardFromMapping:
         assert card.policy == DriverPolicy()
 
 
-# ---------------------------------------------------------------------------
 # _condition_from_mapping / _time_range_from_mapping
-# ---------------------------------------------------------------------------
 
 
 class TestConditionAndTimeRange:
@@ -156,9 +152,7 @@ class TestConditionAndTimeRange:
         assert tr.weekdays == ["mon", "fri"]
 
 
-# ---------------------------------------------------------------------------
 # _policy_from_mapping
-# ---------------------------------------------------------------------------
 
 
 class TestPolicyFromMapping:
@@ -211,9 +205,7 @@ class TestPolicyFromMapping:
             _policy_target_from_mapping("bad", Path("p"))
 
 
-# ---------------------------------------------------------------------------
 # load_card / dump_card round trip
-# ---------------------------------------------------------------------------
 
 
 class TestLoadDumpCard:
@@ -249,9 +241,7 @@ class TestLoadDumpCard:
         assert path.exists()
 
 
-# ---------------------------------------------------------------------------
 # store snapshot + deletion helpers
-# ---------------------------------------------------------------------------
 
 
 class TestStoreSnapshotAndDelete:

@@ -132,7 +132,7 @@ def manager():
     return m
 
 
-# ── disabled ──
+# disabled
 
 
 @pytest.mark.asyncio
@@ -148,7 +148,7 @@ async def test_disabled_no_rerank(manager):
     assert manager._rerank_search_results.call_count == 0
 
 
-# ── over-fetch ──
+# over-fetch
 
 
 @pytest.mark.asyncio
@@ -167,7 +167,7 @@ async def test_overfetch_multiplier(manager):
     assert limit == 6, "limit should be max_results * multiplier"
 
 
-# ── enabled + API ok ──
+# enabled + API ok
 
 
 @pytest.mark.asyncio
@@ -191,7 +191,7 @@ async def test_enabled_rerank_ok_and_cap(manager):
     assert "t5" in str(resp.answer)
 
 
-# ── fallback: timeout ──
+# fallback: timeout
 
 
 @pytest.mark.asyncio
@@ -214,7 +214,7 @@ async def test_rerank_timeout_fallback(manager):
     assert len(resp.metadata["results"]) == 2
 
 
-# ── fallback: HTTP error ──
+# fallback: HTTP error
 
 
 @pytest.mark.asyncio
@@ -242,7 +242,7 @@ async def test_rerank_http_error_fallback(manager):
     assert len(resp.metadata["results"]) == 2
 
 
-# ── fallback: wrong index count ──
+# fallback: wrong index count
 
 
 @pytest.mark.asyncio
@@ -265,7 +265,7 @@ async def test_rerank_index_mismatch_fallback(manager):
     assert len(resp.metadata["results"]) == 2
 
 
-# ── fallback: duplicate index (should be rejected as not a permutation) ──
+# fallback: duplicate index (should be rejected as not a permutation)
 
 
 @pytest.mark.asyncio
@@ -289,7 +289,7 @@ async def test_rerank_duplicate_index_fallback(manager):
     assert len(resp.metadata["results"]) == 2
 
 
-# ── no base_url: reranker called but returns None, no reorder ──
+# no base_url: reranker called but returns None, no reorder
 
 
 @pytest.mark.asyncio
@@ -323,7 +323,7 @@ async def test_no_base_url_skip(manager):
     assert resp.answer == original_answer
 
 
-# ── no base_url + truncation: answer rebuilt, expansions preserved ──
+# no base_url + truncation: answer rebuilt, expansions preserved
 
 
 @pytest.mark.asyncio
@@ -358,7 +358,7 @@ async def test_no_base_url_skip_with_truncation(manager):
     assert "anchor=#123" in str(resp.answer)
 
 
-# ── successful rerank preserves expansions ──
+# successful rerank preserves expansions
 
 
 @pytest.mark.asyncio
@@ -399,7 +399,7 @@ async def test_rerank_preserves_expansions(manager):
     assert "score=" in answer
 
 
-# ── fallback preserves answer sections ──
+# fallback preserves answer sections
 
 
 @pytest.mark.asyncio
@@ -436,7 +436,7 @@ async def test_rerank_timeout_preserves_answer_sections(manager):
     assert "inlinks" in answer
 
 
-# ── empty results ──
+# empty results
 
 
 @pytest.mark.asyncio
@@ -455,7 +455,7 @@ async def test_empty_results(manager):
     assert NO_MEMORY_RESULTS in text
 
 
-# ── rebuild answer format ──
+# rebuild answer format
 
 
 def test_rebuild_answer_with_expansions_format():
@@ -500,7 +500,7 @@ def test_rebuild_answer_with_expansions_hybrid_scores():
     assert "hybrid" in out
 
 
-# ── answer preserved when reranker returns same order ──
+# answer preserved when reranker returns same order
 
 
 @pytest.mark.asyncio
@@ -526,7 +526,7 @@ async def test_answer_preserved_when_reranker_no_op(manager):
     assert resp.answer == original_answer
 
 
-# ── auto_memory_search with reranker ──
+# auto_memory_search with reranker
 
 
 @pytest.mark.asyncio
@@ -591,7 +591,7 @@ async def test_auto_memory_search_uses_reranker(manager):
     ), f"expected 2 results, got {len(resp.metadata['results'])}"
 
 
-# ── load_reranker_config credential guard (#8276) ──
+# load_reranker_config credential guard (#8276)
 
 
 @pytest.mark.asyncio
@@ -654,7 +654,7 @@ async def test_load_reranker_config_success_with_valid_api_key():
         assert loaded.api_key == "valid-key"
 
 
-# ── call_reranker_api empty api_key guard (#8276) ──
+# call_reranker_api empty api_key guard (#8276)
 
 
 @pytest.mark.asyncio

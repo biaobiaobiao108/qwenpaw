@@ -10,9 +10,7 @@ from __future__ import annotations
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # observability langfuse
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -65,9 +63,7 @@ def test_current_generation_kwargs() -> None:
     assert isinstance(current_generation_kwargs(), dict)
 
 
-# ------------------------------------------------------------------ #
 # backup safe_swap
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

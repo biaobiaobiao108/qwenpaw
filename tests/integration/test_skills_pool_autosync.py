@@ -29,9 +29,7 @@ _HTTP_TIMEOUT = default_http_timeout(15.0)
 _POOL_BASE = "/api/skills/pool"
 
 
-# ------------------------------------------------------------------ #
 # helpers (mirror test_skills_pool.py house style)
-# ------------------------------------------------------------------ #
 
 
 def _skill_md(name: str, description: str) -> str:
@@ -80,9 +78,7 @@ def _pool_entry(app_server, name: str) -> dict[str, Any] | None:
     return None
 
 
-# ================================================================== #
 # A — auto-sync toggle (happy path, P0/P1)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -200,9 +196,7 @@ def test_auto_sync_unknown_skill_returns_404(app_server) -> None:
     assert "not found" in resp.json()["detail"].lower()
 
 
-# ================================================================== #
 # B — builtin notice / sources (happy path, P1)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -308,9 +302,7 @@ def test_builtin_notice_reflects_import(app_server) -> None:
         _delete_pool_skill_quietly(app_server, target)
 
 
-# ================================================================== #
 # C — refresh (happy path, P1)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -342,9 +334,7 @@ def test_refresh_returns_pool_list_with_created_skill(app_server) -> None:
         _delete_pool_skill_quietly(app_server, name)
 
 
-# ================================================================== #
 # D — adjacent uncovered pool endpoints
-# ================================================================== #
 
 
 @pytest.mark.integration

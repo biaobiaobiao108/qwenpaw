@@ -193,9 +193,7 @@ def _assert_agent_config_unchanged(
         raise AgentConfigConflictError(agent_id)
 
 
-# ============================================================================
 # Core config models (moved here to avoid circular imports)
-# ============================================================================
 
 
 ModelType = Literal["chat", "decision"]
@@ -386,7 +384,6 @@ class BaseChannelConfig(BaseModel):
     group_disabled: bool = False
 
 
-
 class DiscordConfig(BaseChannelConfig):
     bot_token: str = ""
     http_proxy: str = ""
@@ -394,7 +391,6 @@ class DiscordConfig(BaseChannelConfig):
     accept_bot_messages: bool = False
     streaming_enabled: bool = False
     media_dir: Optional[str] = None
-
 
 
 class FeishuConfig(BaseChannelConfig):
@@ -448,7 +444,6 @@ class QQConfig(BaseChannelConfig):
     ack_message: str = ""
 
 
-
 class TelegramConfig(BaseChannelConfig):
     bot_token: str = ""
     base_url: str = ""
@@ -456,8 +451,6 @@ class TelegramConfig(BaseChannelConfig):
     http_proxy_auth: str = ""
     show_typing: Optional[bool] = None
     streaming_enabled: bool = False
-
-
 
 
 class ConsoleConfig(BaseChannelConfig):
@@ -473,12 +466,6 @@ class ConsoleConfig(BaseChannelConfig):
         if not value:
             return True
         return value
-
-
-
-
-
-
 
 
 class WeChatConfig(BaseChannelConfig):
@@ -506,7 +493,6 @@ class WeChatConfig(BaseChannelConfig):
     media_dir: Optional[str] = None
     message_merge_enabled: bool = False
     message_merge_delay_ms: Optional[int] = 0
-
 
 
 class ChannelConfig(BaseModel):

@@ -2,9 +2,7 @@ import { describe, it, expect } from "vitest";
 import { getAgentDisplayName } from "./agentDisplayName";
 import { parseMarkdownFrontmatter, stripFrontmatter } from "./markdown";
 
-// ---------------------------------------------------------------------------
 // getAgentDisplayName
-// ---------------------------------------------------------------------------
 
 const t = (key: string) => key; // test t function: returns the key as-is
 
@@ -46,9 +44,7 @@ describe("getAgentDisplayName", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // stripFrontmatter
-// ---------------------------------------------------------------------------
 
 describe("stripFrontmatter", () => {
   it("removes standard YAML frontmatter", () => {

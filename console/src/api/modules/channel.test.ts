@@ -27,7 +27,7 @@ describe("channelApi", () => {
     vi.unstubAllGlobals();
   });
 
-  // ---- listing & shape ---------------------------------------------------
+  // listing & shape
 
   it("listChannelTypes resolves to a string[] of channel type names", async () => {
     vi.mocked(request).mockResolvedValue(["dingtalk", "wechat"]);
@@ -79,7 +79,7 @@ describe("channelApi", () => {
     expect(result).toBe(cfg);
   });
 
-  // ---- single-channel config --------------------------------------------
+  // single-channel config
 
   it("getChannelConfig returns a SingleChannelConfig", async () => {
     const single = { enabled: true, webhooks: [] } as unknown;
@@ -134,7 +134,7 @@ describe("channelApi", () => {
     );
   });
 
-  // ---- URL-encoding of channel names ------------------------------------
+  // URL-encoding of channel names
 
   it("encodes a channel name with a slash when calling getChannelConfig", async () => {
     vi.mocked(request).mockResolvedValue({});
@@ -145,7 +145,7 @@ describe("channelApi", () => {
     expect(arg).not.toMatch(/\/a\/b\b/);
   });
 
-  // ---- QR-code helpers ---------------------------------------------------
+  // QR-code helpers
 
   it("getChannelQrcode returns { qrcode_img, poll_token }", async () => {
     const resp = { qrcode_img: "data:...", poll_token: "tok-1" };
@@ -179,7 +179,7 @@ describe("channelApi", () => {
     expect(arg).toContain("tok%20with%20space");
   });
 
-  // ---- error propagation -------------------------------------------------
+  // error propagation
 
   it("propagates request errors for listChannels", async () => {
     vi.mocked(request).mockRejectedValue(new Error("503"));

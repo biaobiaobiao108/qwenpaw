@@ -44,9 +44,7 @@ def _agent_config(tool_config: dict | None = None):
     )
 
 
-# ---------------------------------------------------------------------------
 # _builtin_credential_ref
-# ---------------------------------------------------------------------------
 
 
 def test_builtin_credential_ref_with_provider() -> None:
@@ -65,9 +63,7 @@ def test_builtin_credential_ref_blank_provider_returns_empty() -> None:
     assert _builtin_credential_ref("web_search", {"provider": "  "}) == ""
 
 
-# ---------------------------------------------------------------------------
 # GET /tools/web_search/config
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -242,9 +238,7 @@ async def test_get_tool_config_provider_query_wins_over_saved_config() -> None:
     assert result["api_key"] == mask_secret_value("as_sk_query_provider_key")
 
 
-# ---------------------------------------------------------------------------
 # POST /tools/web_search/config — 4-way api_key semantics
-# ---------------------------------------------------------------------------
 
 
 async def _update(
@@ -396,11 +390,9 @@ async def test_update_tool_config_blank_provider_skips_credential_io() -> None:
     credential_store.delete.assert_not_called()
 
 
-# ---------------------------------------------------------------------------
 # POST /tools/web_search/config — transactional ordering (review #7081,
 # Issue 2): agent.json is committed before the credential mutation, and a
 # failed credential write rolls the config back.
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio

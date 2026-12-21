@@ -68,9 +68,7 @@ describe("useIsMobile", () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  // ---------------------------------------------------------------------------
   // Initial state (tri-state-ish: below / above breakpoint)
-  // ---------------------------------------------------------------------------
 
   it("returns true when viewport is exactly at the breakpoint (768px)", () => {
     setViewport(768);
@@ -90,9 +88,7 @@ describe("useIsMobile", () => {
     expect(result.current).toBe(false);
   });
 
-  // ---------------------------------------------------------------------------
   // Responsiveness to resize events
-  // ---------------------------------------------------------------------------
 
   it("updates from false to true when the viewport shrinks below the breakpoint", () => {
     setViewport(1024);
@@ -146,9 +142,7 @@ describe("useIsMobile", () => {
     expect(result.current).toBe(true);
   });
 
-  // ---------------------------------------------------------------------------
   // Cleanup
-  // ---------------------------------------------------------------------------
 
   it("removes the media query listener on unmount", () => {
     setViewport(1024);

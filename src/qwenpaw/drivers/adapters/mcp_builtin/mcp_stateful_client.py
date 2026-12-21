@@ -191,9 +191,7 @@ class _MCPClientMixin:
     _circuit_breaker_threshold: int
     _circuit_half_open_after: float
 
-    # ------------------------------------------------------------------
     # Transport hook (implemented by each concrete subclass)
-    # ------------------------------------------------------------------
 
     async def _setup_transport(
         self,
@@ -209,9 +207,7 @@ class _MCPClientMixin:
         """
         raise NotImplementedError
 
-    # ------------------------------------------------------------------
     # Lifecycle
-    # ------------------------------------------------------------------
 
     async def _run_lifecycle(self) -> None:  # noqa: C901
         # pylint: disable=too-many-statements
@@ -441,9 +437,7 @@ class _MCPClientMixin:
                 "(HTTP 401). Please authorize via the UI before connecting.",
             )
 
-    # ------------------------------------------------------------------
     # Public API
-    # ------------------------------------------------------------------
 
     async def list_tools(self):  # noqa: C901 pylint: disable=too-many-branches
         """Return all tools available from the MCP server.
@@ -646,9 +640,7 @@ class _MCPClientMixin:
             return
         await self.close(ignore_errors=False)
 
-    # ------------------------------------------------------------------
     # Internal helpers
-    # ------------------------------------------------------------------
 
     def _begin_session_teardown(self) -> None:
         self.is_connected, self.session = False, None

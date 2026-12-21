@@ -106,7 +106,7 @@ class BubblewrapSandbox(LocalSandbox):
         # Session and lifecycle
         args.extend(["--new-session", "--die-with-parent"])
 
-        # --- Base filesystem ---
+        # Base filesystem
         if config.allow_read_all:
             # Full disk readable (deny-list mode)
             args.extend(["--ro-bind", "/", "/"])
@@ -133,10 +133,10 @@ class BubblewrapSandbox(LocalSandbox):
                 if not mount.writable and os.path.exists(mount.path):
                     args.extend(["--ro-bind", mount.path, mount.path])
 
-        # --- Minimal /dev ---
+        # Minimal /dev
         args.extend(["--dev", "/dev"])
 
-        # --- Always-writable paths ---
+        # Always-writable paths
         always_writable = ["/tmp"]
         if os.path.exists("/dev/shm"):
             always_writable.append("/dev/shm")
@@ -144,12 +144,12 @@ class BubblewrapSandbox(LocalSandbox):
             if os.path.exists(p):
                 args.extend(["--bind", p, p])
 
-        # --- Writable mounts (workspace + config mounts) ---
+        # Writable mounts (workspace + config mounts)
         for mount in config.mounts:
             if mount.writable and os.path.exists(mount.path):
                 args.extend(["--bind", mount.path, mount.path])
 
-        # --- deny_paths: mask with --tmpfs ---
+        # deny_paths: mask with --tmpfs
         if config.deny_paths:
             for dp in config.deny_paths:
                 expanded = os.path.expanduser(dp)
@@ -162,21 +162,21 @@ class BubblewrapSandbox(LocalSandbox):
                             ["--ro-bind", "/dev/null", expanded],
                         )
 
-        # --- Namespace isolation ---
+        # Namespace isolation
         # --unshare-user creates a user namespace; bwrap automatically
         # maps the calling uid/gid to uid 0/gid 0 inside the sandbox.
         # We add explicit --uid/--gid for clarity and cross-distro safety.
         args.extend(["--unshare-user", "--uid", "0", "--gid", "0"])
         args.extend(["--unshare-pid"])
 
-        # --- Fresh /proc ---
+        # Fresh /proc
         args.extend(["--proc", "/proc"])
 
-        # --- Working directory ---
+        # Working directory
         if cwd and os.path.isdir(cwd):
             args.extend(["--chdir", cwd])
 
-        # --- Command ---
+        # Command
         # Hardcode /bin/sh (POSIX-guaranteed) to avoid injection via
         # SHELL env var and ensure consistent cross-shell semantics.
         args.extend(["--", "/bin/sh", "-c", cmd])

@@ -57,9 +57,7 @@ class ChannelContractTest(BaseContractTest):
         assert instance.channel is not None, "'channel' cannot be None"
         assert isinstance(instance.channel, str), "'channel' must be a string"
 
-    # =========================================================================
     # Contract: Method Signature Compatibility
-    # =========================================================================
 
     def test_resolve_session_id_signature_compatible(self, instance):
         """
@@ -74,17 +72,13 @@ class ChannelContractTest(BaseContractTest):
             f"required 'sender_id' parameter"
         )
 
-    # =========================================================================
     # Contract: Configuration Interface
-    # =========================================================================
 
     def test_uses_manager_queue_is_boolean(self, instance):
         """Channels explicitly select whether the manager owns their queue."""
         assert isinstance(instance.uses_manager_queue, bool)
 
-    # =========================================================================
     # Contract: Policy Attributes
-    # =========================================================================
 
     def test_policy_attributes_types(self, instance):
         """Contract: Policy attributes must have correct types."""

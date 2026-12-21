@@ -126,7 +126,7 @@ def _wait_for_content(target: Path, predicate, timeout: float = 30.0) -> str:
     return text
 
 
-# ======================= A. loops: set_var / goto / label ==================
+# A. loops: set_var / goto / label
 
 
 @pytest.mark.integration
@@ -293,7 +293,7 @@ def test_batch_maxstep_halts_infinite_loop(
         unregister_mock_provider(app_server, provider_id)
 
 
-# ======================= B. reference resolution ===========================
+# B. reference resolution
 
 
 @pytest.mark.integration
@@ -432,7 +432,7 @@ def test_batch_args_placeholder_from_file(
         unregister_mock_provider(app_server, provider_id)
 
 
-# ======================= C. error / validation branches ====================
+# C. error / validation branches
 
 
 @pytest.mark.integration

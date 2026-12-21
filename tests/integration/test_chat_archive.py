@@ -72,7 +72,7 @@ def _delete_chat(app_server, chat_id: str) -> None:
         pass
 
 
-# ========================= A. single chat archive ==========================
+# A. single chat archive
 
 
 @pytest.mark.integration
@@ -184,7 +184,7 @@ def test_unarchive_unknown_chat_returns_404(app_server):
     assert resp.status_code == 404, resp.text
 
 
-# ============================== B. batch actions ===========================
+# B. batch actions
 
 
 @pytest.mark.integration

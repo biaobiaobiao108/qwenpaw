@@ -16,9 +16,7 @@ from helpers import default_http_timeout
 _MARKET_HTTP_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # Search: basic flow
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -115,9 +113,7 @@ def test_market_search_with_query_returns_result_schema(app_server) -> None:
         assert isinstance(item.get("source_url"), str) and item["source_url"]
 
 
-# ------------------------------------------------------------------ #
 # Search: limit boundaries
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -258,9 +254,7 @@ def test_market_search_limit_zero_rejected(app_server) -> None:
     assert resp.status_code == 422, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # Search: empty provider_pages
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -294,9 +288,7 @@ def test_market_search_empty_provider_pages_returns_empty(app_server) -> None:
     assert payload.get("by_provider", {}) == {}
 
 
-# ------------------------------------------------------------------ #
 # Search: lang parameter
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -336,9 +328,7 @@ def test_market_search_lang_zh(app_server) -> None:
     assert isinstance(payload.get("results"), list)
 
 
-# ------------------------------------------------------------------ #
 # Search: category parameter
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -389,9 +379,7 @@ def test_market_search_with_category(app_server) -> None:
     assert resp.status_code == 200, app_server.logs_tail()
 
 
-# ------------------------------------------------------------------ #
 # Search: by_provider pagination info
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -433,9 +421,7 @@ def test_market_search_by_provider_has_pagination_info(app_server) -> None:
         assert isinstance(info.get("total"), int)
 
 
-# ------------------------------------------------------------------ #
 # Providers: supports_browse field
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

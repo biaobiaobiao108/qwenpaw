@@ -28,9 +28,7 @@ describe("sessionListStore", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // Initial state
-  // ---------------------------------------------------------------------------
 
   it("starts with an empty session list and lastUpdated 0", () => {
     const state = useSessionListStore.getState();
@@ -41,9 +39,7 @@ describe("sessionListStore", () => {
     expect(state._setLibrarySessions).toBeNull();
   });
 
-  // ---------------------------------------------------------------------------
   // syncFromLibrary
-  // ---------------------------------------------------------------------------
 
   it("syncFromLibrary stores sessions and the library setter", () => {
     const sessions = [makeSession("a"), makeSession("b")];
@@ -73,9 +69,7 @@ describe("sessionListStore", () => {
     expect(useSessionListStore.getState().lastUpdated).toBe(first + 5);
   });
 
-  // ---------------------------------------------------------------------------
   // syncSessions — propagates to the library if registered
-  // ---------------------------------------------------------------------------
 
   it("syncSessions updates the store even when no library setter is registered", () => {
     const sessions = [makeSession("a")];
@@ -106,9 +100,7 @@ describe("sessionListStore", () => {
     ).not.toThrow();
   });
 
-  // ---------------------------------------------------------------------------
   // syncSessionsGlobal
-  // ---------------------------------------------------------------------------
 
   it("syncSessionsGlobal delegates to the store's syncSessions", () => {
     const setLibrary = vi.fn();
@@ -121,9 +113,7 @@ describe("sessionListStore", () => {
     expect(setLibrary).toHaveBeenCalledWith(sessions);
   });
 
-  // ---------------------------------------------------------------------------
   // Re-registering the library setter
-  // ---------------------------------------------------------------------------
 
   it("calling syncFromLibrary again replaces the previous library setter", () => {
     const first = vi.fn();
@@ -137,9 +127,7 @@ describe("sessionListStore", () => {
     expect(second).toHaveBeenCalledWith([expect.objectContaining({ id: "x" })]);
   });
 
-  // ---------------------------------------------------------------------------
   // Agent scoping — the shared list must not survive an agent switch
-  // ---------------------------------------------------------------------------
 
   it("clears the shared list when the selected agent changes", () => {
     useAgentStore.setState({ selectedAgent: "agent-a" });

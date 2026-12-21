@@ -36,9 +36,7 @@ def _utc(minutes_ago: float) -> datetime:
     return datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)
 
 
-# ---------------------------------------------------------------------------
 # enable/disable lifecycle
-# ---------------------------------------------------------------------------
 
 
 class TestEnableDisable:
@@ -105,9 +103,7 @@ class TestEnableDisable:
             assert pt.proactive_tasks["s1"] is not first_task
 
 
-# ---------------------------------------------------------------------------
 # _should_trigger_proactive
-# ---------------------------------------------------------------------------
 
 
 class TestShouldTriggerProactive:
@@ -178,9 +174,7 @@ class TestShouldTriggerProactive:
         assert result is True
 
 
-# ---------------------------------------------------------------------------
 # _handle_proactive_trigger guards
-# ---------------------------------------------------------------------------
 
 
 class TestHandleProactiveTriggerGuards:

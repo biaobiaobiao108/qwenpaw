@@ -45,7 +45,7 @@ DEFAULT_CONTEXT_WINDOW = 128 * 1024
 
 # (pattern, max input tokens) — longest pattern wins (see _PATTERNS below).
 _KNOWN_CONTEXT_WINDOWS: tuple[tuple[str, int], ...] = (
-    # --- Qwen / DashScope --------------------------------------------------
+    # Qwen / DashScope
     ("qwen-long", 10_000_000),
     ("qwen-flash", 1_000_000),
     ("qwen-turbo-latest", 1_000_000),
@@ -61,24 +61,24 @@ _KNOWN_CONTEXT_WINDOWS: tuple[tuple[str, int], ...] = (
     ("qwen3-max", 262_144),
     ("qwen-max", 131_072),
     ("qwq", 131_072),
-    # --- Anthropic (200k standard; 1M sonnet is a beta-header opt-in) ------
+    # Anthropic (200k standard; 1M sonnet is a beta-header opt-in)
     ("claude-instant", 100_000),  # legacy 100k models still served by
     ("claude-2", 100_000),  # some gateways/Bedrock
     ("claude", 200_000),
-    # --- OpenAI -------------------------------------------------------------
+    # OpenAI
     ("gpt-4.1", 1_047_576),
     ("gpt-5", 272_000),
     ("o4-mini", 200_000),
     ("o3", 200_000),
-    # --- Google (1.5-pro is 2M; the rest of the family is 1M) --------------
+    # Google (1.5-pro is 2M; the rest of the family is 1M)
     ("gemini-1.5-pro", 2_097_152),
     ("gemini", 1_048_576),
-    # --- MiniMax (M3 is a 1M-context multimodal flagship; the M2.7 series
-    #     is 204.8k. Legacy M2.5/M2.1/M2 keep the conservative default.) -----
+    # MiniMax (M3 is a 1M-context multimodal flagship; the M2.7 series
+    # is 204.8k. Legacy M2.5/M2.1/M2 keep the conservative default.)
     ("minimax-m3", 1_000_000),
     ("minimax-m2.7", 204_800),
-    # --- Zhipu GLM (windows vary across generations: 4.5v is 64k, 4.6v is
-    #     128k, 4.6/4.7/5/5.1 are 200k, and 5.2/5.3/5.4 are 1M) -------------
+    # Zhipu GLM (windows vary across generations: 4.5v is 64k, 4.6v is
+    # 128k, 4.6/4.7/5/5.1 are 200k, and 5.2/5.3/5.4 are 1M)
     (f"glm-5.4", 1_000_000),
     (f"glm-5.3", 1_000_000),
     (f"glm-5.2", 1_000_000),
@@ -88,7 +88,7 @@ _KNOWN_CONTEXT_WINDOWS: tuple[tuple[str, int], ...] = (
     (f"glm-4.6v", 128_000),
     (f"glm-4.6", 200_000),
     (f"glm-4.5v", 64_000),
-    # --- Others -------------------------------------------------------------
+    # Others
     ("kimi-k3", 1_000_000),
     ("kimi-k2", 262_144),
     ("grok-4-fast", 2_000_000),

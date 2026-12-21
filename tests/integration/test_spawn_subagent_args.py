@@ -129,7 +129,7 @@ def _spawn(app_server, srv, mock_url, *, user_id: str, args: dict) -> str:
         unregister_mock_provider(app_server, provider_id)
 
 
-# =================== A. accepted (string) argument shapes ==================
+# A. accepted (string) argument shapes
 
 
 @pytest.mark.integration
@@ -246,7 +246,7 @@ def test_spawn_accepts_skills_whitelist(
     assert "SESSION" in body, body[:2000]
 
 
-# ===================== B. rejected argument shapes =========================
+# B. rejected argument shapes
 
 
 @pytest.mark.integration
@@ -397,7 +397,7 @@ def test_spawn_rejects_batch_json_object(
     assert "batch" in body, body[:2000]
 
 
-# ================== C. background submission + status poll =================
+# C. background submission + status poll
 
 
 @pytest.mark.integration

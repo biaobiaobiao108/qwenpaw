@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { PoolSkillSpec, SkillSyncStatus } from "../api/types";
 
-// ─── Channel scope ──────────────────────────────────────────────────────────
+// Channel scope
 
 /** Match the backend's legacy default and wildcard semantics. */
 export function normalizeSkillChannels(channels?: string[]): string[] {
@@ -10,7 +10,7 @@ export function normalizeSkillChannels(channels?: string[]): string[] {
     : [...new Set(channels)];
 }
 
-// ─── Source / Built-in helpers ────────────────────────────────────────────────
+// Source / Built-in helpers
 
 export const getSkillDisplaySource = (source: string) =>
   source === "builtin" ? "builtin" : "customized";
@@ -32,7 +32,7 @@ export const getPoolSkillAutomationState = (
   return autoSync ? "on" : "off";
 };
 
-// ─── Pool sync-status helpers ─────────────────────────────────────────────────
+// Pool sync-status helpers
 
 export const getPoolBuiltinStatusLabel = (
   status: SkillSyncStatus | "" | undefined,
@@ -67,7 +67,7 @@ export const getPoolBuiltinStatusTone = (
   }
 };
 
-// ─── Install-origin helpers ────────────────────────────────────
+// Install-origin helpers
 
 export const INSTALLED_FROM_LABELS: Record<string, string> = {
   qwenpaw: "QwenPaw",

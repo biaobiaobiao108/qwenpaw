@@ -12,7 +12,7 @@
 import type React from "react";
 import type { ToolCallContent } from "../shared/types";
 
-// ── Card imports ──────────────────────────────────────────────────────
+// Card imports
 export { default as ReadFileCard } from "./ReadFileCard";
 export { default as WriteFileCard } from "./WriteFileCard";
 export { default as EditFileCard } from "./EditFileCard";
@@ -24,9 +24,9 @@ export { default as ViewVideoCard } from "./ViewVideoCard";
 export { default as DesktopScreenshotCard } from "./DesktopScreenshotCard";
 export { default as SendFileCard } from "./SendFileCard";
 export { default as BrowserCard } from "./BrowserCard";
-// ── DEPRECATED BROWSER (remove together with backend deprecated_browser/) ──
+// DEPRECATED BROWSER (remove together with backend deprecated_browser/)
 export { default as BrowserUseCard } from "./deprecated/BrowserUseCard";
-// ── END DEPRECATED BROWSER ──
+// END DEPRECATED BROWSER
 export { default as GetCurrentTimeCard } from "./GetCurrentTimeCard";
 export { default as SetTimezoneCard } from "./SetTimezoneCard";
 export { default as TokenUsageCard } from "./TokenUsageCard";
@@ -41,7 +41,7 @@ export { default as CodeModeCard } from "./CodeModeCard";
 export { default as RunToolBatchCard } from "./RunToolBatchCard";
 export { default as GenericToolCard } from "./GenericToolCard";
 
-// ── Re-import for registry ────────────────────────────────────────────
+// Re-import for registry
 import ReadFileCard from "./ReadFileCard";
 import WriteFileCard from "./WriteFileCard";
 import EditFileCard from "./EditFileCard";
@@ -53,9 +53,9 @@ import ViewVideoCard from "./ViewVideoCard";
 import DesktopScreenshotCard from "./DesktopScreenshotCard";
 import SendFileCard from "./SendFileCard";
 import BrowserCard from "./BrowserCard";
-// ── DEPRECATED BROWSER (remove together with backend deprecated_browser/) ──
+// DEPRECATED BROWSER (remove together with backend deprecated_browser/)
 import BrowserUseCard from "./deprecated/BrowserUseCard";
-// ── END DEPRECATED BROWSER ──
+// END DEPRECATED BROWSER
 import GetCurrentTimeCard from "./GetCurrentTimeCard";
 import SetTimezoneCard from "./SetTimezoneCard";
 import TokenUsageCard from "./TokenUsageCard";
@@ -69,7 +69,7 @@ import ShellCard from "./ShellCard";
 import CodeModeCard from "./CodeModeCard";
 import RunToolBatchCard from "./RunToolBatchCard";
 
-// ── Common props type ─────────────────────────────────────────────────
+// Common props type
 
 export interface BuiltinCardProps {
   content: ToolCallContent;
@@ -78,7 +78,7 @@ export interface BuiltinCardProps {
 
 export type BuiltinCardComponent = React.FC<BuiltinCardProps>;
 
-// ── Tool-name → component registry ───────────────────────────────────
+// Tool-name → component registry
 
 export const BUILTIN_CARD_REGISTRY: Record<string, BuiltinCardComponent> = {
   // File I/O
@@ -100,9 +100,9 @@ export const BUILTIN_CARD_REGISTRY: Record<string, BuiltinCardComponent> = {
   // Unified Browser SDK
   browser: BrowserCard,
 
-  // ── DEPRECATED BROWSER (remove together with backend deprecated_browser/) ──
+  // DEPRECATED BROWSER (remove together with backend deprecated_browser/)
   browser_use: BrowserUseCard,
-  // ── END DEPRECATED BROWSER ──
+  // END DEPRECATED BROWSER
 
   // Time
   get_current_time: GetCurrentTimeCard,

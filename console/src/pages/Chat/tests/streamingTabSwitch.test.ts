@@ -196,10 +196,8 @@ describe("Streaming tab switch (#2107)", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // A#80568123 — markdown renders correctly after switching back to chat
   // convertMessages keeps the raw markdown so the render layer can format it
-  // ---------------------------------------------------------------------------
   describe("markdown content preserved through conversion (#80568123)", () => {
     it("assistant message with markdown code blocks preserves content", async () => {
       const { convertMessages } = await import("./convertMessagesHelper");

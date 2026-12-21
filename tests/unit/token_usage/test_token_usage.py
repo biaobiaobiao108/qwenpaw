@@ -63,9 +63,7 @@ def _row(**kwargs) -> dict:
     return base
 
 
-# =============================================================================
 # Fixtures
-# =============================================================================
 
 
 @pytest.fixture(autouse=True)
@@ -77,9 +75,7 @@ def _isolate_token_usage_manager():
     TokenUsageManager._instance = None
 
 
-# =============================================================================
 # Test _apply_event
-# =============================================================================
 
 
 class TestApplyEvent:
@@ -153,9 +149,7 @@ class TestApplyEvent:
         assert day[_EMPTY_AGENT_KEY]["call_count"] == 2
 
 
-# =============================================================================
 # Test Storage
-# =============================================================================
 
 
 class TestStorage:
@@ -228,9 +222,7 @@ class TestStorage:
         assert not path.exists()
 
 
-# =============================================================================
 # Test TokenUsageBuffer
-# =============================================================================
 
 
 class TestTokenUsageBuffer:
@@ -521,9 +513,7 @@ class TestTokenUsageModels:
         assert by_date_model.model == "qwen3-max"
 
 
-# =============================================================================
 # Test TokenUsageManager
-# =============================================================================
 
 
 class TestTokenUsageManagerCore:
@@ -834,9 +824,7 @@ class TestTokenUsageManagerCore:
         ]
 
 
-# =============================================================================
 # Test TokenRecordingModelWrapper
-# =============================================================================
 
 
 class TestTokenRecordingModelWrapper:

@@ -440,9 +440,7 @@ async def test_database_session_imports_legacy_state_once_and_preserves_updates(
     catalog.close()
 
 
-# ---------------------------------------------------------------------------
 # _safe_json_loads
-# ---------------------------------------------------------------------------
 
 
 def test_safe_json_loads_valid_json():
@@ -472,9 +470,7 @@ def test_safe_json_loads_completely_corrupted_returns_empty_dict():
     assert _safe_json_loads("this is not json", filepath="bad.json") == {}
 
 
-# ---------------------------------------------------------------------------
 # sanitize_filename
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -492,9 +488,7 @@ def test_sanitize_filename(raw, expected):
     assert sanitize_filename(raw) == expected
 
 
-# ---------------------------------------------------------------------------
 # SafeJSONSession — save / load round-trip
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -834,9 +828,7 @@ async def test_load_missing_session_raises_when_not_allowed(session):
         )
 
 
-# ---------------------------------------------------------------------------
 # update_session_state
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -977,9 +969,7 @@ async def test_update_session_state_empty_key_path_rejected(session, tmp_path):
         )
 
 
-# ---------------------------------------------------------------------------
 # get_session_state_dict
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -1021,9 +1011,7 @@ async def test_get_session_state_dict_recovers_from_corruption(
     assert result == {"agent": {"a": 1}}
 
 
-# ---------------------------------------------------------------------------
 # Channel sub-directory + cross-channel migration
-# ---------------------------------------------------------------------------
 
 
 def test_get_save_path_uses_channel_subdir(session, tmp_path: Path):
@@ -1075,9 +1063,7 @@ def test_get_save_path_migrates_legacy_session_into_channel(
     assert json.loads(target.read_text("utf-8")) == {"legacy": True}
 
 
-# ---------------------------------------------------------------------------
 # migrate_legacy_weixin_session_files
-# ---------------------------------------------------------------------------
 
 
 def test_migrate_legacy_weixin_session_files_renames_and_archives(
@@ -1138,9 +1124,7 @@ def test_migrate_legacy_weixin_session_files_noop_when_no_legacy(
     assert not (tmp_path / ".weixin-legacy").exists()
 
 
-# ---------------------------------------------------------------------------
 # Module exports — defensive check for the migration constant.
-# ---------------------------------------------------------------------------
 
 
 def test_archive_dir_constant_excluded_from_session_scans():

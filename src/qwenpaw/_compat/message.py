@@ -114,13 +114,11 @@ def _coerce_source(
     raise ValueError(f"Unknown source type: {src_type!r}")
 
 
-# ---------------------------------------------------------------------------
 # Msg deserialization shim.
 # Sessions saved by 1.x stored messages as ``{id, name, role, content,
 # metadata, timestamp}``; 2.0 uses ``{name, content, role, id, metadata,
 # created_at, finished_at, usage}``.  ``Msg.from_dict`` is gone in 2.0,
 # so we provide a translator that accepts either shape.
-# ---------------------------------------------------------------------------
 
 
 # pylint: disable=too-many-return-statements, too-many-branches

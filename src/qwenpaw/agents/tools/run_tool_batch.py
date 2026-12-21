@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 MAX_BATCH_STEPS = 50
 DEFAULT_MAX_EXECUTION_STEPS = 500
 
-# --- Step-reference patterns -----------------------------------------------
+# Step-reference patterns
 # Only the brace-delimited form ${steps.N.path} is recognised.  This avoids
 # ambiguity when $-prefixed text appears inside shell commands or other
 # mixed-content strings.  N is the action index; in loops, it resolves to that
@@ -78,7 +78,7 @@ _ARITHMETIC_EXPR_CHARS_PATTERN = re.compile(
 )
 
 
-# --- Helpers --------------------------------------------------------------
+# Helpers
 
 
 def _json_tool_response(payload: dict[str, Any]) -> ToolChunk:
@@ -206,7 +206,7 @@ def _response_payload(response: ToolChunk) -> dict[str, Any]:
     return {"ok": True, "text": text, "_raw_blocks": content}
 
 
-# --- Step-reference resolution --------------------------------------------
+# Step-reference resolution
 
 
 def resolve_step_refs(
@@ -499,7 +499,7 @@ def _evaluate_set_var_expr(
     return name, _evaluate_arithmetic_expr(resolved, variables)
 
 
-# --- Batch file loading & $args resolution --------------------------------
+# Batch file loading & $args resolution
 
 # Only the brace-delimited form ${args.name} is recognised.
 _ARG_REF_PATTERN = re.compile(r"^\$\{args\.([A-Za-z0-9_.-]+)\}$")
@@ -580,7 +580,7 @@ def _lookup_arg(path: str, args: dict[str, Any]) -> Any:
     return current
 
 
-# --- Single-step execution ------------------------------------------------
+# Single-step execution
 
 
 async def _call_tool(
@@ -687,7 +687,7 @@ async def _append_error_and_should_stop(
     return False
 
 
-# --- Step execution loop --------------------------------------------------
+# Step execution loop
 
 
 async def _run_steps(  # pylint: disable=too-many-branches,too-many-statements
@@ -1097,7 +1097,7 @@ def _validate_maxstep(maxstep: int) -> int:
     return resolved_maxstep
 
 
-# --- Main entry point -----------------------------------------------------
+# Main entry point
 
 
 @tool_descriptor(
@@ -1248,7 +1248,7 @@ async def run_tool_batch(  # pylint: disable=too-many-return-statements
     except ValueError as exc:
         return _json_tool_response({"ok": False, "error": str(exc)})
 
-    # --- Execute ---
+    # Execute
     results, all_content_blocks, last_text_block = await _run_steps(
         actions,
         stop_on_error,

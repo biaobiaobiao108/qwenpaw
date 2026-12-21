@@ -52,9 +52,7 @@ describe("request", () => {
     vi.clearAllMocks();
   });
 
-  // ---------------------------------------------------------------------------
   // Successful requests
-  // ---------------------------------------------------------------------------
 
   it("GET request does not set Content-Type", async () => {
     mockFetch(200, { data: "ok" });
@@ -105,9 +103,7 @@ describe("request", () => {
     expect(result).toBeUndefined();
   });
 
-  // ---------------------------------------------------------------------------
   // Error handling
-  // ---------------------------------------------------------------------------
 
   it("calls clearAuthToken and redirects to /login on 401", async () => {
     mockFetch(401);
@@ -181,9 +177,7 @@ describe("request", () => {
     );
   });
 
-  // ---------------------------------------------------------------------------
   // Timeout handling
-  // ---------------------------------------------------------------------------
 
   it("aborts request after default timeout (30s)", async () => {
     vi.useFakeTimers();
@@ -366,9 +360,7 @@ describe("request", () => {
     vi.useRealTimers();
   });
 
-  // ---------------------------------------------------------------------------
   // External AbortSignal handling
-  // ---------------------------------------------------------------------------
 
   it("does not send request when caller signal is already aborted", async () => {
     mockFetch(200, { data: "ok" });
@@ -460,13 +452,11 @@ describe("request", () => {
     removeSpy.mockRestore();
   });
 
-  // ---------------------------------------------------------------------------
   // 429 error message — regression for A#83794374
   // When the 429 response body has no usable error detail (empty object,
   // null fields, or empty body), the thrown Error.message must never contain
   // the literal string "undefined". It should either include the raw body or
   // fall back to "Request failed: 429 Too Many Requests".
-  // ---------------------------------------------------------------------------
 
   function mock429Fetch(body: string, contentType = "application/json") {
     global.fetch = vi.fn().mockResolvedValue({

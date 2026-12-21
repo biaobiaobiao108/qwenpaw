@@ -81,7 +81,7 @@ def _workspace_root() -> Path:
     return Path(get_tool_base_dir())
 
 
-# Windows path recognition helpers --------------------------------------------
+# Windows path recognition helpers
 # Drive-letter absolute path, e.g. C:\foo, D:/bar
 _WIN_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
 # Drive-letter only (no separator), e.g. C:foo – treated as relative on drive C

@@ -1053,7 +1053,7 @@ class OpenAIChatModelCompat(CompletionReasonMixin, OpenAIChatModel):
 
             recovered_tool_calls: list[ToolCallBlock] = []
             if not has_tool_use:
-                # --- 1. Scan thinking blocks ---
+                # 1. Scan thinking blocks
                 for block in parsed.content:
                     btype = _battr(block, "type")
                     if btype != "thinking":
@@ -1078,7 +1078,7 @@ class OpenAIChatModelCompat(CompletionReasonMixin, OpenAIChatModel):
                         )
                         next_think_tool_call_id += 1
 
-                # --- 2. Scan text/content blocks ---
+                # 2. Scan text/content blocks
                 new_content: list | None = None
                 for i, block in enumerate(parsed.content):
                     if _battr(block, "type") != "text":

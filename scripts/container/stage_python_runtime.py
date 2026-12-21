@@ -1,18 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Stage a standalone CPython runtime for the Tauri desktop bundle.
+"""Stage a standalone CPython runtime (python-build-standalone).
 
-The Tauri backend is a PyInstaller-frozen executable, so ``sys.executable`` is
-not a usable Python interpreter. To install third-party *plugin* dependencies
-at runtime we ship a standalone CPython (python-build-standalone) whose
-``X.Y``/architecture match the frozen interpreter, and drive ``pip install``
-with it (see ``qwenpaw.plugins.loader``).
-
-This script downloads the matching ``install_only`` build and extracts it to
-``<dest>/python``. The desktop build scripts use their bootstrap interpreter
-only to select the requested ``X.Y``; they then create the PyInstaller build
-environment from this staged interpreter. This makes python-build-standalone
-the shared binary source for both the frozen backend and the helper runtime.
+Downloads the matching ``install_only`` build and extracts it to
+``<dest>/python``. The container image uses it as the interpreter for
+QwenPaw's virtualenv; Debian's system Python is left for system services.
 """
 from __future__ import annotations
 

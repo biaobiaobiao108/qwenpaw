@@ -12,9 +12,7 @@ import pytest
 import qwenpaw.tunnel.binary_manager as bm_module
 from qwenpaw.tunnel.binary_manager import BinaryManager, _download_file
 
-# ---------------------------------------------------------------------------
 # BinaryManager.get_binary_path — PATH lookup
-# ---------------------------------------------------------------------------
 
 
 async def test_get_binary_path_found_in_path(
@@ -56,9 +54,7 @@ async def test_get_binary_path_triggers_download(
     fake_download.assert_awaited_once()
 
 
-# ---------------------------------------------------------------------------
 # BinaryManager._verify_checksum
-# ---------------------------------------------------------------------------
 
 
 def test_verify_checksum_success(tmp_path: Path) -> None:
@@ -80,9 +76,7 @@ def test_verify_checksum_mismatch_deletes(tmp_path: Path) -> None:
     assert not filepath.exists()
 
 
-# ---------------------------------------------------------------------------
 # BinaryManager._download — unsupported platform
-# ---------------------------------------------------------------------------
 
 
 async def test_download_unsupported_platform(
@@ -96,9 +90,7 @@ async def test_download_unsupported_platform(
         await mgr._download()
 
 
-# ---------------------------------------------------------------------------
 # _download_file — HTTP error mapping
-# ---------------------------------------------------------------------------
 
 
 async def test_download_file_timeout() -> None:
@@ -142,9 +134,7 @@ async def test_download_file_http_error() -> None:
         await _download_file(client, "https://example.com/file", "/tmp/out")
 
 
-# ---------------------------------------------------------------------------
 # _platform_key
-# ---------------------------------------------------------------------------
 
 
 def test_platform_key_returns_tuple(monkeypatch: pytest.MonkeyPatch) -> None:

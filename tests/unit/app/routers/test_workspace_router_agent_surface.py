@@ -125,9 +125,7 @@ def _lookup(table: dict):
     return lookup
 
 
-# --------------------------------------------------------------------- #
 # _safe_memory_validation_error — never echoes submitted secrets
-# --------------------------------------------------------------------- #
 
 
 class TestSafeMemoryValidationError:
@@ -192,9 +190,7 @@ class TestSafeMemoryValidationError:
         assert detail == "rejected ***"
 
 
-# --------------------------------------------------------------------- #
 # Markdown file routes (working dir + memory dir)
-# --------------------------------------------------------------------- #
 
 
 async def test_list_working_files_validates_each_entry(tmp_path) -> None:
@@ -476,9 +472,7 @@ async def test_write_memory_file_failure_is_500(tmp_path) -> None:
     assert raised.value.status_code == 500
 
 
-# --------------------------------------------------------------------- #
 # Agent language
-# --------------------------------------------------------------------- #
 
 
 async def test_get_agent_language_reports_config_and_agent(
@@ -632,9 +626,7 @@ async def test_put_agent_language_for_qa_agent_uses_qa_template(
     assert seen == ["qa"]
 
 
-# --------------------------------------------------------------------- #
 # System prompt files
-# --------------------------------------------------------------------- #
 
 
 async def test_get_system_prompt_files_returns_configured_list(
@@ -705,9 +697,7 @@ async def test_put_system_prompt_files_persists_and_reloads(
     assert reloaded == ["agent-x"]
 
 
-# --------------------------------------------------------------------- #
 # Audio mode + transcription provider (all guarded by a value allowlist)
-# --------------------------------------------------------------------- #
 
 
 @pytest.mark.parametrize(
@@ -930,9 +920,7 @@ async def test_get_transcription_providers_reports_selection() -> None:
     }
 
 
-# --------------------------------------------------------------------- #
 # Running config read
-# --------------------------------------------------------------------- #
 
 
 async def test_get_running_config_offloads_read_and_injects_approval(
@@ -1014,9 +1002,7 @@ async def test_mask_memory_backend_drops_unregistered_backend_entry() -> None:
     )
 
 
-# --------------------------------------------------------------------- #
 # Slash-command menu
-# --------------------------------------------------------------------- #
 
 
 async def test_available_commands_without_plugin_registry_is_empty(

@@ -15,9 +15,7 @@ def registry() -> CommandRegistry:
     return CommandRegistry()
 
 
-# ---------------------------------------------------------------------------
 # Initialization & defaults
-# ---------------------------------------------------------------------------
 
 
 class TestCommandRegistryDefaults:
@@ -65,9 +63,7 @@ class TestCommandRegistryDefaults:
             assert registry.get_priority_level(cmd) == 10, cmd
 
 
-# ---------------------------------------------------------------------------
 # Registration
-# ---------------------------------------------------------------------------
 
 
 class TestRegisterCommand:
@@ -108,9 +104,7 @@ class TestRegisterCommand:
         assert registry.get_priority_level("/foo") == 10
 
 
-# ---------------------------------------------------------------------------
 # Lookup conflict resolution
-# ---------------------------------------------------------------------------
 
 
 class TestLookupAndConflictResolution:
@@ -168,9 +162,7 @@ class TestLookupAndConflictResolution:
         assert registry.get_priority_level("/daemon status info") == 10
 
 
-# ---------------------------------------------------------------------------
 # is_control_command
-# ---------------------------------------------------------------------------
 
 
 class TestIsControlCommand:
@@ -197,9 +189,7 @@ class TestIsControlCommand:
         assert registry.is_control_command("/stop\tnow")
 
 
-# ---------------------------------------------------------------------------
 # Unregister
-# ---------------------------------------------------------------------------
 
 
 class TestUnregisterCommand:
@@ -225,9 +215,7 @@ class TestUnregisterCommand:
         assert registry.is_registered("/FOO")
 
 
-# ---------------------------------------------------------------------------
 # get_registered_commands
-# ---------------------------------------------------------------------------
 
 
 class TestGetRegisteredCommands:

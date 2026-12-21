@@ -14,9 +14,7 @@ from helpers import default_http_timeout
 _BACKUP_HTTP_TIMEOUT = default_http_timeout(30.0)
 
 
-# --------------------------------------------------------------------------- #
 # shared helpers for export / import cases
-# --------------------------------------------------------------------------- #
 
 
 _DEFAULT_BACKUP_PAYLOAD = {
@@ -265,9 +263,7 @@ def test_backup_create_stream_and_restore_lifecycle(app_server) -> None:
         assert backup_id not in remaining
 
 
-# --------------------------------------------------------------------------- #
 # Sprint 1.3 — export + import coverage
-# --------------------------------------------------------------------------- #
 
 
 @pytest.mark.integration

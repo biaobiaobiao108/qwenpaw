@@ -128,9 +128,7 @@ class AgentConfigWatcher:
             self._task = None
         logger.info(f"AgentConfigWatcher stopped for agent {self._agent_id}")
 
-    # ------------------------------------------------------------------
     # Internal helpers
-    # ------------------------------------------------------------------
 
     async def _snapshot(self) -> None:
         """Record current section hashes as the new baseline."""

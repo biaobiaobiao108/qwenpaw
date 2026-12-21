@@ -17,9 +17,7 @@ import pytest
 
 from qwenpaw.app.approvals.models import ApprovalRequestSummary
 
-# ---------------------------------------------------------------------------
 # Defaults
-# ---------------------------------------------------------------------------
 
 
 def test_required_fields_are_source_type_and_name():
@@ -52,9 +50,7 @@ def test_payload_default_factory_is_per_instance():
     assert b.payload == {}, "payload default leaked across instances"
 
 
-# ---------------------------------------------------------------------------
 # Mutability / shape
-# ---------------------------------------------------------------------------
 
 
 def test_summary_is_frozen():

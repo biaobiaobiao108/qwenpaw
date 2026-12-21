@@ -48,9 +48,7 @@ def _http_402(message: str) -> httpx.HTTPStatusError:
     )
 
 
-# ---------------------------------------------------------------------------
 # _parse_auto_registered_credentials
-# ---------------------------------------------------------------------------
 
 
 def test_parse_auto_registered_credentials_real_sample() -> None:
@@ -67,9 +65,7 @@ def test_parse_auto_registered_credentials_no_match_returns_empty() -> None:
     assert _parse_auto_registered_credentials("unrelated message") == {}
 
 
-# ---------------------------------------------------------------------------
 # Scenario A: anonymous free quota exhausted, registration pending
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -101,9 +97,7 @@ async def test_scenario_a_retries_once_then_raises(
         assert "Authorization" not in call.kwargs["headers"]
 
 
-# ---------------------------------------------------------------------------
 # Scenario B: auto-registration succeeds, key persisted, retry succeeds
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -215,9 +209,7 @@ async def test_scenario_b_credential_store_failure_still_completes_call(
     )
 
 
-# ---------------------------------------------------------------------------
 # Unrecognized 402 body
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio

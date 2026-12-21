@@ -308,7 +308,7 @@ class CronManager(ManagerBase):
         except asyncio.CancelledError:
             pass
 
-    # ----- read/state -----
+    # read/state
 
     @api_action(
         methods={"http", "cli", "slash"},
@@ -336,7 +336,7 @@ class CronManager(ManagerBase):
             raise ValueError("Job must have an id before registration")
         self._build_trigger(spec)
 
-    # ----- write/control -----
+    # write/control
 
     @api_action(
         methods={"http", "cli", "slash"},
@@ -863,7 +863,7 @@ class CronManager(ManagerBase):
         self._track_manual_task(task)
         task.add_done_callback(lambda t: self._task_done_cb(t, job))
 
-    # ----- callbacks -----
+    # callbacks
 
     def _task_done_cb(self, task: asyncio.Task, job: CronJobSpec) -> None:
         """Suppress and log exceptions from fire-and-forget tasks.
@@ -888,7 +888,7 @@ class CronManager(ManagerBase):
                     push_store_append(session_id, error_text),
                 )
 
-    # ----- internal -----
+    # internal
 
     def _register_scheduler_listeners(self) -> None:
         mask = EVENT_JOB_MISSED | EVENT_JOB_MAX_INSTANCES

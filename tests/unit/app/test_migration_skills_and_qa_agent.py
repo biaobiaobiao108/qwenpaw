@@ -141,9 +141,7 @@ def single_default_workspace(migrated_env, monkeypatch):
     return ws
 
 
-# ---------------------------------------------------------------------------
 # _do_migrate_legacy_skills: the copy pipeline
-# ---------------------------------------------------------------------------
 
 
 class TestLegacySkillsCopyPipeline:
@@ -509,9 +507,7 @@ class TestLegacySkillsCopyPipeline:
         assert entry["metadata"]["name"] == "sch"
 
 
-# ---------------------------------------------------------------------------
 # _other_agent_owns_workspace
-# ---------------------------------------------------------------------------
 
 
 class TestOtherAgentOwnsWorkspace:
@@ -565,9 +561,7 @@ class TestOtherAgentOwnsWorkspace:
         )
 
 
-# ---------------------------------------------------------------------------
 # _fallback_active_agent_id
-# ---------------------------------------------------------------------------
 
 
 class TestFallbackActiveAgentId:
@@ -632,9 +626,7 @@ class TestFallbackActiveAgentId:
         )
 
 
-# ---------------------------------------------------------------------------
 # _apply_legacy_qa_disable_for_migration
-# ---------------------------------------------------------------------------
 
 
 class TestApplyLegacyQaDisable:
@@ -685,9 +677,7 @@ class TestApplyLegacyQaDisable:
         assert cfg.agents.profiles[LEGACY_QA_AGENT_ID].enabled is False
 
 
-# ---------------------------------------------------------------------------
 # _do_ensure_qa_agent
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture()
@@ -812,9 +802,7 @@ class TestDoEnsureQaAgent:
         migration.ensure_qa_agent_exists()  # must not raise
 
 
-# ---------------------------------------------------------------------------
 # _do_ensure_default_agent / _do_migrate_legacy_workspace failure legs
-# ---------------------------------------------------------------------------
 
 
 class TestDefaultAgentLegs:

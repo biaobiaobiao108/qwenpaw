@@ -107,11 +107,9 @@ describe("ChatSessionInitializer", () => {
     expect(mockSetCurrentSessionId).not.toHaveBeenCalled();
   });
 
-  // -------------------------------------------------------------------------
   // Session restore after page refresh — regression for #5142
   // (in Coding Mode a refresh lost the active session and fell back to the
   // first one; ChatPage's controlled option now owns the URL selection)
-  // -------------------------------------------------------------------------
   it("syncs the sidebar without competing with URL restore (#5142)", async () => {
     // Fresh app state: sessions arrived from the list but nothing selected.
     mockSessionState.sessions = [{ id: HISTORY_SESSION_ID }];

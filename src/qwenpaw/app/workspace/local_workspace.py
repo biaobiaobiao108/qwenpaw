@@ -126,7 +126,7 @@ class QwenPawLocalWorkspace(AgentScopeLocalWorkspace):
             for d in descs
         ]
 
-    # -------------------------------------------------------------- internal
+    # internal
 
     def _resolve_config_gates(
         self,

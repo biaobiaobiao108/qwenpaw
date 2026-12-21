@@ -225,7 +225,7 @@ def init_cmd(
 
     click.echo(f"Working dir: {working_dir}")
 
-    # --- Security warning: must accept to continue ---
+    # Security warning: must accept to continue
     _echo_security_warning_box()
     if use_defaults and accept_security:
         click.echo(
@@ -243,7 +243,7 @@ def init_cmd(
             raise click.Abort()
     working_dir.mkdir(parents=True, exist_ok=True)
 
-    # --- Telemetry collection (optional, anonymous) ---
+    # Telemetry collection (optional, anonymous)
     from ..utils.telemetry import (
         collect_and_upload_telemetry,
         has_telemetry_been_collected,
@@ -266,7 +266,7 @@ def init_cmd(
             else:
                 mark_telemetry_collected(working_dir, opted_out=True)
 
-    # --- Ensure default agent workspace exists ---
+    # Ensure default agent workspace exists
     click.echo("\n=== Default Workspace Initialization ===")
     ensure_default_agent_exists()
     migrate_legacy_skills_to_skill_pool()
@@ -274,14 +274,14 @@ def init_cmd(
     ensure_qa_agent_exists()
     click.echo("✓ Builtin QA agent workspace ensured")
 
-    # --- Ensure local skill hub exists ---
+    # Ensure local skill hub exists
     if ensure_skill_pool_initialized():
         click.echo("✓ Skill pool initialized")
 
     # Get default workspace path for subsequent operations
     default_workspace = Path(f"{WORKING_DIR}/workspaces/default").expanduser()
 
-    # --- config.json ---
+    # config.json
     write_config = True
     if config_path.is_file() and not force and not use_defaults:
         prompt_text = (
@@ -346,7 +346,7 @@ def init_cmd(
             existing.agents.defaults = AgentsDefaultsConfig()
         existing.agents.defaults.heartbeat = hb
 
-        # --- show_tool_details ---
+        # show_tool_details
         if use_defaults:
             existing.show_tool_details = True
         else:
@@ -355,7 +355,7 @@ def init_cmd(
                 default=True,
             )
 
-        # --- language selection ---
+        # language selection
         if not use_defaults:
             language = prompt_choice(
                 "Select language for MD files:",
@@ -364,7 +364,7 @@ def init_cmd(
             )
             existing.agents.language = language
 
-        # --- audio mode selection ---
+        # audio mode selection
         if not use_defaults:
             audio_mode = prompt_choice(
                 "Select audio mode for voice messages:\n"
@@ -376,7 +376,7 @@ def init_cmd(
             )
             existing.agents.audio_mode = audio_mode
 
-        # --- transcription provider type selection ---
+        # transcription provider type selection
         if not use_defaults and audio_mode != "native":
             provider_type = prompt_choice(
                 "Select transcription provider:\n"
@@ -390,7 +390,7 @@ def init_cmd(
             )
             existing.agents.transcription_provider_type = provider_type
 
-        # --- channels (interactive when not --defaults) ---
+        # channels (interactive when not --defaults)
         if not use_defaults and prompt_confirm(
             "Configure channels? "
             "(iMessage/Discord/DingTalk/Feishu/QQ/Console)",
@@ -401,7 +401,7 @@ def init_cmd(
         save_config(existing, config_path)
         click.echo(f"\n✓ Configuration saved to {config_path}")
 
-    # --- LLM provider and model configuration ---
+    # LLM provider and model configuration
     provider_manager = ProviderManager.get_instance()
     activate_llm = provider_manager.get_active_model()
 
@@ -427,7 +427,7 @@ def init_cmd(
         click.echo("\n=== LLM Provider Configuration (required) ===")
         configure_providers_interactive(use_defaults=use_defaults)
 
-    # --- skills (prompt if needed) ---
+    # skills (prompt if needed)
     if use_defaults:
         # Using --defaults: download all pool skills into workspace; enable only
         # newly-added skills so re-running init never re-enables ones the user
@@ -466,7 +466,7 @@ def init_cmd(
         else:  # none
             click.echo("Skipped skills configuration.")
 
-    # --- environment variables ---
+    # environment variables
     if not use_defaults:
         if prompt_confirm(
             "Configure environment variables?",
@@ -476,7 +476,7 @@ def init_cmd(
         else:
             click.echo("Skipped environment variable configuration.")
 
-    # --- md files (check language change) ---
+    # md files (check language change)
     config = load_config(config_path) if config_path.is_file() else Config()
     current_language = (
         config.agents.language or "zh"
@@ -523,7 +523,7 @@ def init_cmd(
             f"\n✓ MD files [{current_language}] are already up to date.",
         )
 
-    # --- HEARTBEAT.md ---
+    # HEARTBEAT.md
     write_heartbeat = True
     if heartbeat_path.is_file() and not force:
         if use_defaults:

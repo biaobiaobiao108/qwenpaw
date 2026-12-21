@@ -34,9 +34,7 @@ from qwenpaw.sandbox.windows_appcontainer_sandbox import (
 )
 from qwenpaw.sandbox.windows_unelevated_sandbox import _WC
 
-# ============================================================================
 # probe_sandbox_support() — platform routing
-# ============================================================================
 
 
 class TestProbeSandboxSupport:
@@ -70,9 +68,7 @@ class TestProbeSandboxSupport:
         assert result.mode == SandboxMode.WINDOWS
 
 
-# ============================================================================
 # _probe_windows() — detailed probe logic
-# ============================================================================
 
 
 class TestProbeWindows:
@@ -155,9 +151,7 @@ class TestProbeWindows:
             assert "AppContainer" in result.reason
 
 
-# ============================================================================
 # ACL rule compilation — _apply_all_acls via Win32 API (_set_path_ace)
-# ============================================================================
 
 
 class TestACLCommandGeneration:
@@ -370,9 +364,7 @@ class TestACLCommandGeneration:
         assert r"C:\Users\testuser\.ssh" in manifest["deny_paths"]
 
 
-# ============================================================================
 # Violation detection regex
-# ============================================================================
 
 
 class TestViolationDetection:
@@ -399,9 +391,7 @@ class TestViolationDetection:
         assert _WC.VIOLATION_RE.search("ACCESS IS DENIED")
 
 
-# ============================================================================
 # Network capabilities (Windows-specific)
-# ============================================================================
 
 
 class TestNetworkCapabilities:
@@ -437,9 +427,7 @@ class TestNetworkCapabilities:
         assert "internetClient" in caps
 
 
-# ============================================================================
 # Container reuse (Windows-specific)
-# ============================================================================
 
 
 class TestSandboxReuse:
@@ -574,9 +562,7 @@ class TestSandboxReuse:
         assert len(_compute_acl_fingerprint(config1)) == 16
 
 
-# ============================================================================
 # Factory (create_sandbox routing)
-# ============================================================================
 
 
 class TestFactoryAppContainer:
@@ -622,9 +608,7 @@ class TestFactoryAppContainer:
         assert isinstance(sandbox, WindowsElevatedSandbox)
 
 
-# ============================================================================
 # AppContainer profile creation / deletion lifecycle
-# ============================================================================
 
 
 class TestAppContainerProfileLifecycle:
@@ -789,9 +773,7 @@ class TestAppContainerProfileLifecycle:
         assert _delete_appcontainer_profile("qwenpaw_err") is False
 
 
-# ============================================================================
 # WindowsAppContainerSandbox.execute() — success / violation / timeout
-# ============================================================================
 
 
 class TestWindowsSandboxExecute:
@@ -968,9 +950,7 @@ class TestWindowsSandboxExecute:
         assert result.sandbox_violation is not None
 
 
-# ============================================================================
 # WindowsAppContainerSandbox rejects allow_read_all=True
-# ============================================================================
 
 
 class TestWindowsSandboxRejectsAllowReadAll:

@@ -637,9 +637,7 @@ def resolve_effective_project_dir(
     return resolved.primary_path, resolved.source
 
 
-# ---------------------------------------------------------------------------
 # Chat metadata readers
-# ---------------------------------------------------------------------------
 
 
 def session_project_dir(meta: dict[str, Any] | None) -> str | None:

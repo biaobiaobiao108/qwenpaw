@@ -21,7 +21,7 @@ from qwenpaw.providers.provider_manager import ProviderManager
 from qwenpaw.runtime.builder import AgentBuilder
 
 
-# ── _read_instruction ────────────────────────────────────────────────
+# _read_instruction
 
 
 def test_read_instruction_returns_raw_text() -> None:
@@ -39,7 +39,7 @@ def test_read_instruction_nonexistent_path_returns_raw() -> None:
     assert result == "/nonexistent/path/to/file.md"
 
 
-# ── CLI surface ──────────────────────────────────────────────────────
+# CLI surface
 
 
 def test_task_command_registered_in_cli() -> None:
@@ -107,7 +107,7 @@ def test_task_reports_missing_agent_without_traceback(monkeypatch) -> None:
     assert "Traceback" not in output
 
 
-# ── --model flag ─────────────────────────────────────────────────────
+# --model flag
 
 
 def test_model_flag_overrides_agent_config(monkeypatch) -> None:
@@ -157,7 +157,7 @@ def test_model_flag_without_slash(monkeypatch) -> None:
     assert fake_config.active_model.model == "gpt-4o"
 
 
-# ── --output-dir ─────────────────────────────────────────────────────
+# --output-dir
 
 
 def test_output_dir_writes_result_json(monkeypatch, tmp_path) -> None:
@@ -203,7 +203,7 @@ def test_output_dir_writes_result_json(monkeypatch, tmp_path) -> None:
     assert data["response"] == "42"
 
 
-# ── Exit codes & stdout ─────────────────────────────────────────────
+# Exit codes & stdout
 
 
 @pytest.mark.parametrize(
@@ -264,7 +264,7 @@ def test_stdout_json_and_default_context(monkeypatch) -> None:
     assert "_headless_skills_dir" not in captured_ctx
 
 
-# ── Full CLI → request_context → component e2e ──────────────────────
+# Full CLI → request_context → component e2e
 
 
 def test_e2e_cli_no_guard_and_skills_dir(monkeypatch, tmp_path):
@@ -346,7 +346,7 @@ def test_e2e_cli_no_guard_and_skills_dir(monkeypatch, tmp_path):
     assert data["status"] == "success"
 
 
-# ── _isolated_skills_workspace ───────────────────────────────────────
+# _isolated_skills_workspace
 
 
 def test_isolated_workspace_creates_overlay(tmp_path):
@@ -427,7 +427,7 @@ def test_isolated_workspace_does_not_pollute_real_workspace(tmp_path):
     assert set(real_ws.iterdir()) == original_contents
 
 
-# ── _run_task ────────────────────────────────────────────────────────
+# _run_task
 
 
 @pytest.mark.parametrize("outcome", ["success", "error", "timeout"])

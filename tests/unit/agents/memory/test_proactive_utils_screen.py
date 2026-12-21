@@ -20,9 +20,7 @@ from agentscope.message import Base64Source, DataBlock, TextBlock
 from qwenpaw.agents.memory.proactive import proactive_utils as pu
 
 
-# ---------------------------------------------------------------------------
 # _clean_message_content — remaining branches
-# ---------------------------------------------------------------------------
 
 
 class TestCleanMessageContentExtra:
@@ -52,9 +50,7 @@ class TestCleanMessageContentExtra:
         assert pu._clean_message_content(msg) is None
 
 
-# ---------------------------------------------------------------------------
 # _analyze_screen_activity
-# ---------------------------------------------------------------------------
 
 
 def _screenshot_result(result_text: str, with_image: bool = True):
@@ -160,9 +156,7 @@ class TestAnalyzeScreenActivity:
             assert await pu._analyze_screen_activity(agent) is None
 
 
-# ---------------------------------------------------------------------------
 # _read_chat_sessions_metadata
-# ---------------------------------------------------------------------------
 
 
 class TestReadChatSessionsMetadata:

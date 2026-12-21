@@ -78,9 +78,7 @@ _SUBJECT_PREFIX_RE = re.compile(
 _MSGID_RE = re.compile(r"<[^<>\s]+>")
 
 
-# ---------------------------------------------------------------------------
 # pure helpers
-# ---------------------------------------------------------------------------
 
 
 def resolve_state_dir(
@@ -203,9 +201,7 @@ def _date_to_ts(value: str | None, end_of_day: bool = False) -> float | None:
     return dt.timestamp()
 
 
-# ---------------------------------------------------------------------------
 # ThreadStore
-# ---------------------------------------------------------------------------
 
 
 class ThreadStore:
@@ -241,7 +237,7 @@ class ThreadStore:
         namespaced.mkdir(parents=True, exist_ok=True)
         return cls(namespaced)
 
-    # -- persistence -------------------------------------------------------
+    # persistence
 
     @staticmethod
     def _load(path: Path) -> Any:
@@ -346,7 +342,7 @@ class ThreadStore:
         self._atomic_write(self._threads_path, self._data)
         self._atomic_write(self._labels_path, self._labels)
 
-    # -- thread building -----------------------------------------------------
+    # thread building
 
     @_synchronized
     def add_message(
@@ -428,7 +424,7 @@ class ThreadStore:
         anchor = "subject:" + norm + "|" + "|".join(sorted(participants))
         return _thread_id_for(anchor)
 
-    # -- incremental sync ------------------------------------------------
+    # incremental sync
 
     @_synchronized
     def sync(
@@ -527,7 +523,7 @@ class ThreadStore:
         for mid in stale:
             del index[mid]
 
-    # -- queries -------------------------------------------------------------
+    # queries
 
     def _thread_sorted_messages(
         self,
@@ -679,7 +675,7 @@ class ThreadStore:
             dict(message) for message in self._thread_sorted_messages(thread)
         ]
 
-    # -- labels ---------------------------------------------------------------
+    # labels
 
     @_synchronized
     def update_labels(
@@ -716,7 +712,7 @@ class ThreadStore:
         self.save()
         return current
 
-    # -- deletion ----------------------------------------------------------
+    # deletion
 
     @_synchronized
     def remove_messages(
@@ -756,7 +752,7 @@ class ThreadStore:
             del self._data["msg_index"][mid]
         self.save()
 
-    # -- stats helpers -------------------------------------------------------
+    # stats helpers
 
     @_synchronized
     def pending_reply_count(self) -> int:
@@ -774,9 +770,7 @@ class ThreadStore:
         return count
 
 
-# ---------------------------------------------------------------------------
 # mailbox statistics aggregation (server.py only orchestrates)
-# ---------------------------------------------------------------------------
 
 
 def _top_counter(

@@ -113,7 +113,7 @@ class SkillScanner:
         else:
             self._analyzers = self._default_analyzers(self._policy)
 
-        # --- file limits: explicit arg > policy > hardcoded fallback ------
+        # file limits: explicit arg > policy > hardcoded fallback
         policy_limits = self._policy.file_limits
         self._max_files = (
             max_files
@@ -126,7 +126,7 @@ class SkillScanner:
             else policy_limits.max_file_size_bytes or _FALLBACK_MAX_FILE_SIZE
         )
 
-        # --- skip extensions: policy classification > hardcoded fallback --
+        # skip extensions: policy classification > hardcoded fallback
         policy_fc = self._policy.file_classification
         policy_skip = policy_fc.inert_extensions | policy_fc.archive_extensions
         base_skip = policy_skip if policy_skip else _FALLBACK_SKIP_EXTENSIONS
@@ -137,9 +137,7 @@ class SkillScanner:
         """The active scan policy."""
         return self._policy
 
-    # ------------------------------------------------------------------
     # Public API
-    # ------------------------------------------------------------------
 
     def register_analyzer(self, analyzer: BaseAnalyzer) -> None:
         """Add an analyzer at runtime (e.g. a future LLM analyzer)."""
@@ -178,7 +176,7 @@ class SkillScanner:
                 scan_duration_seconds=time.monotonic() - t0,
             )
 
-        # 1. Discover files ------------------------------------------------
+        # 1. Discover files
         files = self._discover_files(skill_path)
         logger.debug(
             "Discovered %d scannable files in %s",
@@ -186,7 +184,7 @@ class SkillScanner:
             skill_path,
         )
 
-        # 2. Run analyzers --------------------------------------------------
+        # 2. Run analyzers
         all_findings: list[Finding] = []
         analyzers_used: list[str] = []
         analyzers_failed: list[dict[str, str]] = []
@@ -211,7 +209,7 @@ class SkillScanner:
                     {"analyzer": analyzer.get_name(), "error": str(exc)},
                 )
 
-        # 3. De-duplicate by finding id (if policy permits) ----------------
+        # 3. De-duplicate by finding id (if policy permits)
         if self._policy.rule_scoping.dedupe_duplicate_findings:
             seen: set[str] = set()
             unique: list[Finding] = []
@@ -241,9 +239,7 @@ class SkillScanner:
         )
         return result
 
-    # ------------------------------------------------------------------
     # File discovery
-    # ------------------------------------------------------------------
 
     def _discover_files(self, skill_dir: Path) -> list[SkillFile]:
         """Walk *skill_dir* and return scannable :class:`SkillFile` objects."""
@@ -298,9 +294,7 @@ class SkillScanner:
 
         return result
 
-    # ------------------------------------------------------------------
     # Default analyzer set
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _default_analyzers(

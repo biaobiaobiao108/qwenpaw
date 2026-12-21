@@ -342,9 +342,7 @@ class _ReasoningRetryMsgStreamModel:
         return _successful_stream()
 
 
-# ---------------------------------------------------------------------------
 # Wrapper contract
-# ---------------------------------------------------------------------------
 
 
 def test_retry_wrapper_exposes_inner_formatter() -> None:
@@ -355,9 +353,7 @@ def test_retry_wrapper_exposes_inner_formatter() -> None:
     assert model.formatter is inner.formatter
 
 
-# ---------------------------------------------------------------------------
 # _is_retryable
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("code", sorted(RETRYABLE_STATUS_CODES))
@@ -1331,9 +1327,7 @@ async def test_response_only_429_reports_rate_limit_and_retries(
         _limiters.clear()
 
 
-# ---------------------------------------------------------------------------
 # _is_rate_limit
-# ---------------------------------------------------------------------------
 
 
 def test_is_rate_limit_429() -> None:
@@ -1352,9 +1346,7 @@ def test_is_rate_limit_no_attr() -> None:
     assert _is_rate_limit(Exception()) is False
 
 
-# ---------------------------------------------------------------------------
 # _is_missing_reasoning_content_error
-# ---------------------------------------------------------------------------
 
 
 def test_missing_reasoning_content_400() -> None:
@@ -1375,9 +1367,7 @@ def test_missing_reasoning_content_wrong_message() -> None:
     assert _is_missing_reasoning_content_error(exc) is False
 
 
-# ---------------------------------------------------------------------------
 # _inject_reasoning_content
-# ---------------------------------------------------------------------------
 
 
 def test_inject_reasoning_content_via_kwargs() -> None:
@@ -1488,9 +1478,7 @@ def test_reasoning_fallback_rejects_unsupported_formatter() -> None:
     )
 
 
-# ---------------------------------------------------------------------------
 # _extract_retry_after
-# ---------------------------------------------------------------------------
 
 
 def test_extract_retry_after_from_headers() -> None:
@@ -1529,9 +1517,7 @@ def test_extract_retry_after_non_numeric() -> None:
     assert _extract_retry_after(exc) is None
 
 
-# ---------------------------------------------------------------------------
 # _compute_backoff
-# ---------------------------------------------------------------------------
 
 
 def test_compute_backoff_first_attempt() -> None:
@@ -1559,9 +1545,7 @@ def test_compute_backoff_zero_attempt() -> None:
     assert _compute_backoff(0, cfg) == 3.0
 
 
-# ---------------------------------------------------------------------------
 # _normalize_retry_config
-# ---------------------------------------------------------------------------
 
 
 def test_normalize_retry_config_none_returns_default() -> None:
@@ -1587,9 +1571,7 @@ def test_normalize_retry_config_min_retries() -> None:
     assert result.max_retries >= 1
 
 
-# ---------------------------------------------------------------------------
 # _normalize_rate_limit_config
-# ---------------------------------------------------------------------------
 
 
 def test_normalize_rate_limit_config_none_returns_default() -> None:
@@ -1613,9 +1595,7 @@ def test_normalize_rate_limit_config_clamps() -> None:
     assert result.acquire_timeout >= 10.0
 
 
-# ---------------------------------------------------------------------------
 # RetryChatModel streaming reasoning_content recovery
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -1731,9 +1711,7 @@ async def test_stream_recovers_agentscope_msg_via_formatter_fallback() -> None:
         cache.clear(model_key)
 
 
-# ---------------------------------------------------------------------------
 # Streaming rate-limit policy
-# ---------------------------------------------------------------------------
 
 
 async def _failing_stream_rate_limit(

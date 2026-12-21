@@ -15,9 +15,7 @@ from types import SimpleNamespace
 from qwenpaw.cli import shutdown_cmd as sc
 
 
-# ---------------------------------------------------------------------------
 # _backend_port
-# ---------------------------------------------------------------------------
 
 
 class TestBackendPort:
@@ -38,9 +36,7 @@ class TestBackendPort:
         assert sc._backend_port(ctx, None) == 6666
 
 
-# ---------------------------------------------------------------------------
 # _pid_exists (unix)
-# ---------------------------------------------------------------------------
 
 
 class TestPidExists:
@@ -61,9 +57,7 @@ class TestPidExists:
         assert sc._pid_exists(999999) is False
 
 
-# ---------------------------------------------------------------------------
 # _wait_for_pid_exit
-# ---------------------------------------------------------------------------
 
 
 class TestWaitForPidExit:
@@ -86,9 +80,7 @@ class TestWaitForPidExit:
         assert sc._wait_for_pid_exit(1, 5.0, 0.01) is True
 
 
-# ---------------------------------------------------------------------------
 # _child_pids_unix
-# ---------------------------------------------------------------------------
 
 
 class TestChildPidsUnix:
@@ -150,9 +142,7 @@ class TestChildPidsUnix:
         assert result == {200, 100}
 
 
-# ---------------------------------------------------------------------------
 # _listening_pids_for_port (unix: lsof then fuser fallback)
-# ---------------------------------------------------------------------------
 
 
 class TestListeningPidsForPort:
@@ -210,9 +200,7 @@ class TestListeningPidsForPort:
         assert sc._listening_pids_for_port(8088) == {42}
 
 
-# ---------------------------------------------------------------------------
 # _stop_pid_set
-# ---------------------------------------------------------------------------
 
 
 class TestStopPidSet:

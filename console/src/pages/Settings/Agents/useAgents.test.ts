@@ -91,7 +91,7 @@ describe("useAgents", () => {
     vi.restoreAllMocks();
   });
 
-  // ── initial load ────────────────────────────────────────────────────────
+  // initial load
 
   it("loads the agent list on mount and settles the loading flag", async () => {
     const { result } = renderHook(() => useAgents());
@@ -128,7 +128,7 @@ describe("useAgents", () => {
     expect(result.current.loading).toBe(false);
   });
 
-  // ── load failure reporting ──────────────────────────────────────────────
+  // load failure reporting
 
   it("reports an Error rejection with its own message and toasts once", async () => {
     mocks.refreshAgents.mockRejectedValueOnce(new Error("gateway 502"));
@@ -178,7 +178,7 @@ describe("useAgents", () => {
     expect(result.current.error?.message).toBe("late");
   });
 
-  // ── deleteAgent ─────────────────────────────────────────────────────────
+  // deleteAgent
 
   it("deletes an agent, purges its Desktop OS space, then reloads silently", async () => {
     const { result } = renderHook(() => useAgents());
@@ -238,7 +238,7 @@ describe("useAgents", () => {
     });
   });
 
-  // ── toggleAgent ─────────────────────────────────────────────────────────
+  // toggleAgent
 
   it("optimistically marks the agent as starting before enabling it", async () => {
     const { result } = renderHook(() => useAgents());
@@ -328,7 +328,7 @@ describe("useAgents", () => {
     expect(mocks.messageError).toHaveBeenCalledWith("agent.toggleFailed");
   });
 
-  // ── pinAgent ────────────────────────────────────────────────────────────
+  // pinAgent
 
   it("optimistically pins the agent and reports success", async () => {
     const { result } = renderHook(() => useAgents());
@@ -393,7 +393,7 @@ describe("useAgents", () => {
     expect(mocks.messageError).toHaveBeenCalledWith("agent.pinFailed");
   });
 
-  // ── exposed setter ──────────────────────────────────────────────────────
+  // exposed setter
 
   it("exposes a setter that writes straight to the store", async () => {
     const { result } = renderHook(() => useAgents());

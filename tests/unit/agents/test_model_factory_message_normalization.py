@@ -1226,9 +1226,7 @@ async def test_openai_formatter_respects_disabled_reasoning_relay() -> None:
     assert all("reasoning_content" not in item for item in assistant_messages)
 
 
-# -----------------------------------------------------------------------------
 # target_family propagation tests
-# -----------------------------------------------------------------------------
 
 
 def _messages_with_extra_content() -> list[Msg]:
@@ -1422,9 +1420,7 @@ async def test_extra_content_original_preserved():
     assert msgs[0].to_dict() == original_dict
 
 
-# -----------------------------------------------------------------
 # _fixup_media_list: normalize local file URIs for DataBlock
-# -----------------------------------------------------------------
 
 
 def test_datablock_windows_file_uri_preserved(

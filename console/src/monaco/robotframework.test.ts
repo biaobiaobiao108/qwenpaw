@@ -12,9 +12,7 @@ import {
   registerRobotFramework,
 } from "./robotframework";
 
-// ---------------------------------------------------------------------------
 // Mock Monaco instance
-// ---------------------------------------------------------------------------
 
 function createMonacoMock(existingIds: string[] = []) {
   return {
@@ -57,12 +55,10 @@ describe("registerRobotFramework", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Grammar smoke tests
 //
 // Minimal emulation of Monarch's first-match-wins scanning, including the
 // state transitions used by the variable rules.
-// ---------------------------------------------------------------------------
 
 type MonarchAction = string | { token: string; next?: string };
 type MonarchRule = [RegExp, MonarchAction];

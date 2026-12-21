@@ -91,9 +91,7 @@ class ILinkClient:
         self.base_url = base_url.rstrip("/")
         self._client: Optional[httpx.AsyncClient] = None
 
-    # ------------------------------------------------------------------
     # Lifecycle
-    # ------------------------------------------------------------------
 
     async def start(self) -> None:
         """Create the underlying httpx client."""
@@ -107,9 +105,7 @@ class ILinkClient:
             await self._client.aclose()
             self._client = None
 
-    # ------------------------------------------------------------------
     # Internal helpers
-    # ------------------------------------------------------------------
 
     def _url(self, path: str) -> str:
         path = path.lstrip("/")
@@ -188,9 +184,7 @@ class ILinkClient:
         resp.raise_for_status()
         return resp.json()
 
-    # ------------------------------------------------------------------
     # Auth APIs
-    # ------------------------------------------------------------------
 
     async def get_bot_qrcode(self) -> Dict[str, Any]:
         """Fetch login QR code.
@@ -257,9 +251,7 @@ class ILinkClient:
             elapsed += poll_interval
         raise TimeoutError(f"WeChat QR code not scanned within {max_wait}s")
 
-    # ------------------------------------------------------------------
     # Messaging APIs
-    # ------------------------------------------------------------------
 
     async def getupdates(self, cursor: str = "") -> Dict[str, Any]:
         """Long-poll for incoming messages (holds up to 35 seconds).
@@ -393,9 +385,7 @@ class ILinkClient:
             )
         return resp
 
-    # ------------------------------------------------------------------
     # Media helpers
-    # ------------------------------------------------------------------
 
     async def download_media(
         self,

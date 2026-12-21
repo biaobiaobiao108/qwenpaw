@@ -62,7 +62,7 @@ def mcp_client(app_server):
     )
 
 
-# ============================ A. policy round trip =========================
+# A. policy round trip
 
 
 @pytest.mark.integration
@@ -208,7 +208,7 @@ def test_policy_for_unknown_client_is_handled(app_server):
     assert resp.status_code != 500, resp.text
 
 
-# =========================== B. access principals ==========================
+# B. access principals
 
 
 @pytest.mark.integration

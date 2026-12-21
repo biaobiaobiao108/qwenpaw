@@ -220,7 +220,7 @@ export function ChannelDrawer({
   const showToolResults = Form.useWatch("show_tool_results", form) ?? true;
   const streamingEnabled = Form.useWatch("streaming_enabled", form) ?? false;
 
-  // ── Access control fields (shared across multiple channels) ──────────────
+  // Access control fields (shared across multiple channels)
 
   const renderAccessControlFields = () => (
     <>
@@ -254,7 +254,7 @@ export function ChannelDrawer({
     </>
   );
 
-  // ── Builtin channel-specific fields ─────────────────────────────────────
+  // Builtin channel-specific fields
 
   const renderKnownChannelFields = (key: ChannelKey) => {
     switch (key) {
@@ -622,7 +622,7 @@ export function ChannelDrawer({
     }
   };
 
-  // ── Custom channel fields (key-value editor) ─────────────────────────────
+  // Custom channel fields (key-value editor)
 
   const renderStructuredField = (
     name: string,
@@ -822,7 +822,7 @@ export function ChannelDrawer({
     );
   };
 
-  // ── Drawer title ─────────────────────────────────────────────────────────
+  // Drawer title
 
   const drawerTitle = (
     <div className={styles.drawerTitle}>
@@ -894,7 +894,7 @@ export function ChannelDrawer({
     </div>
   );
 
-  // ── Render ───────────────────────────────────────────────────────────────
+  // Render
 
   const prepareSave = async (
     enqueue?: (save: () => Promise<boolean>) => void,

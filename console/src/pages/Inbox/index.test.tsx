@@ -11,7 +11,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { renderWithProviders } from "@/test/common_setup";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 const mocks = vi.hoisted(() => ({
   inboxData: null as unknown,
@@ -280,7 +280,7 @@ vi.mock("antd", async () => {
 import InboxPage from "./index";
 import type { PushMessage } from "./types";
 
-// ---- Fixtures --------------------------------------------------------------
+// Fixtures
 
 function pushMsg(
   id: string,
@@ -340,7 +340,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-// ---- Tests -----------------------------------------------------------------
+// Tests
 
 describe("InboxPage", () => {
   it.each([false, true])(

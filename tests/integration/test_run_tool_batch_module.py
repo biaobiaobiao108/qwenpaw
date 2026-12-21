@@ -13,9 +13,7 @@ import json
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # reference resolution
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -63,9 +61,7 @@ def test_resolve_step_refs_nested() -> None:
     assert resolved == {"a": ["x", 1]}
 
 
-# ------------------------------------------------------------------ #
 # scalar parsing
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -90,9 +86,7 @@ def test_parse_scalar_int() -> None:
     assert _parse_scalar("3.5") == "3.5"
 
 
-# ------------------------------------------------------------------ #
 # condition evaluation
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -116,9 +110,7 @@ def test_evaluate_condition_bool_token() -> None:
     assert _evaluate_condition("false", [], {}) is False
 
 
-# ------------------------------------------------------------------ #
 # arithmetic evaluation
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -147,9 +139,7 @@ def test_evaluate_set_var_expr() -> None:
     assert value == 2
 
 
-# ------------------------------------------------------------------ #
 # batch file loading
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -180,9 +170,7 @@ def test_load_batch_file_plain_list(tmp_path) -> None:
     assert actions[0]["tool_name"] == "y"
 
 
-# ------------------------------------------------------------------ #
 # args resolution
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

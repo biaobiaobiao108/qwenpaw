@@ -14,9 +14,7 @@ from pathlib import Path
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # detectors
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -99,9 +97,7 @@ def test_detect_dangerous_patterns_no_rules() -> None:
     assert not findings
 
 
-# ------------------------------------------------------------------ #
 # audit log
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -155,9 +151,7 @@ def test_audit_event_fields() -> None:
     assert ev.tool_name == "t"
 
 
-# ------------------------------------------------------------------ #
 # policy
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -194,9 +188,7 @@ def test_load_governance_policy_default() -> None:
         assert policy is not None
 
 
-# ------------------------------------------------------------------ #
 # secret store
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -215,9 +207,7 @@ def test_secret_store_roundtrip() -> None:
     assert restored == secret
 
 
-# ------------------------------------------------------------------ #
 # rule guardian
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

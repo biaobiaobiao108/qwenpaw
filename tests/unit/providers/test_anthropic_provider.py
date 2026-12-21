@@ -378,7 +378,7 @@ async def test_update_config_updates_only_non_none_values() -> None:
     assert not provider_info.support_connection_check
 
 
-# ---------------------------------------- _try_video_source
+# _try_video_source
 
 
 def _make_text_block(text: str):

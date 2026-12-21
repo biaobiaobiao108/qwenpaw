@@ -39,7 +39,7 @@ def _fmt_count(n: int) -> str:
     return f"{n / 1_000_000:.2f}".rstrip("0").rstrip(".") + "M"
 
 
-# --- live context-usage bar -------------------------------------------------
+# live context-usage bar
 # Renders e.g. ``  ctx [█████░╵░░] 650k / 1M`` into the status line.
 # ``used``/``size`` are the *current* tokens-in-context and the model context
 # window (distinct from the cumulative ``tok ↑↓`` tallies). A fixed 10-cell

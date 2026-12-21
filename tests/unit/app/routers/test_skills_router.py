@@ -72,9 +72,7 @@ def patch_get_agent(fake_workspace):
         yield patched
 
 
-# ---------------------------------------------------------------------------
 # GET /skills
-# ---------------------------------------------------------------------------
 
 
 def test_list_skills_returns_workspace_specs(client, patch_get_agent):
@@ -103,9 +101,7 @@ def test_list_skills_404_when_agent_lookup_fails(client):
     assert response.status_code == 404
 
 
-# ---------------------------------------------------------------------------
 # GET /skills/hub/search
-# ---------------------------------------------------------------------------
 
 
 def test_search_hub_returns_mapped_specs(client):
@@ -133,9 +129,7 @@ def test_search_hub_returns_mapped_specs(client):
     search_mock.assert_awaited_once_with("cool", limit=5)
 
 
-# ---------------------------------------------------------------------------
 # GET /skills/pool
-# ---------------------------------------------------------------------------
 
 
 def test_list_pool_skills_returns_pool_specs(client):
@@ -150,9 +144,7 @@ def test_list_pool_skills_returns_pool_specs(client):
     build_mock.assert_called_once()
 
 
-# ---------------------------------------------------------------------------
 # Hub install lifecycle
-# ---------------------------------------------------------------------------
 
 
 def test_start_install_registers_task_and_returns_id(
@@ -235,9 +227,7 @@ def test_cancel_install_404_for_unknown_task(client):
     assert response.status_code == 404
 
 
-# ---------------------------------------------------------------------------
 # Validation: missing bundle_url returns 422
-# ---------------------------------------------------------------------------
 
 
 def test_start_install_422_on_missing_bundle_url(client, patch_get_agent):

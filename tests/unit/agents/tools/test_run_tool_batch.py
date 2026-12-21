@@ -23,9 +23,7 @@ import importlib
 rtb = importlib.import_module("qwenpaw.agents.tools.run_tool_batch")
 
 
-# ---------------------------------------------------------------------------
 # fixtures / helpers
-# ---------------------------------------------------------------------------
 
 
 def _text_chunk(
@@ -75,9 +73,7 @@ def patch_call_tool():
         yield mock
 
 
-# ---------------------------------------------------------------------------
 # _extract_text / _is_error_text / _extract_files_info
-# ---------------------------------------------------------------------------
 
 
 class TestExtractText:
@@ -151,9 +147,7 @@ class TestExtractFilesInfo:
         assert rtb._extract_files_info(blocks) == []
 
 
-# ---------------------------------------------------------------------------
 # _response_payload
-# ---------------------------------------------------------------------------
 
 
 class TestResponsePayload:
@@ -210,9 +204,7 @@ class TestResponsePayload:
         assert "_raw_blocks" in payload
 
 
-# ---------------------------------------------------------------------------
 # resolve_step_refs / _lookup_step_ref / _lookup_var
-# ---------------------------------------------------------------------------
 
 
 RESULTS: list[dict[str, Any]] = [
@@ -314,9 +306,7 @@ class TestStringifyResolvedValue:
         assert rtb._stringify_resolved_value({"k": 1}) == '{"k": 1}'
 
 
-# ---------------------------------------------------------------------------
 # _build_label_map
-# ---------------------------------------------------------------------------
 
 
 class TestBuildLabelMap:
@@ -358,9 +348,7 @@ class TestBuildLabelMap:
         assert rtb._build_label_map(actions) == {"aliased": 0}
 
 
-# ---------------------------------------------------------------------------
 # _parse_scalar / _resolve_token / _coerce_bool
-# ---------------------------------------------------------------------------
 
 
 class TestParseScalar:
@@ -421,9 +409,7 @@ class TestCoerceBool:
             rtb._coerce_bool("notabool", "notabool")
 
 
-# ---------------------------------------------------------------------------
 # _evaluate_condition / arithmetic / set_var
-# ---------------------------------------------------------------------------
 
 
 class TestEvaluateCondition:
@@ -557,9 +543,7 @@ class TestEvaluateSetVarExpr:
             rtb._evaluate_set_var_expr("", [], {})
 
 
-# ---------------------------------------------------------------------------
 # _load_batch_file / _resolve_args / _lookup_arg
-# ---------------------------------------------------------------------------
 
 
 class TestLoadBatchFile:
@@ -643,9 +627,7 @@ class TestLookupArg:
             rtb._lookup_arg("a.b", {"a": {}})
 
 
-# ---------------------------------------------------------------------------
 # _step_error / _wait_after_step
-# ---------------------------------------------------------------------------
 
 
 class TestStepError:
@@ -679,9 +661,7 @@ class TestWaitAfterStep:
         )
 
 
-# ---------------------------------------------------------------------------
 # _run_steps — control flow (label / goto / set_var) with mocked tools
-# ---------------------------------------------------------------------------
 
 
 class TestRunStepsControlFlow:
@@ -922,9 +902,7 @@ class TestRunStepsControlFlow:
         assert "Duplicate label" in results[0]["error"]
 
 
-# ---------------------------------------------------------------------------
 # _call_tool error paths (no toolkit / no agent state / exception)
-# ---------------------------------------------------------------------------
 
 
 class TestCallTool:
@@ -1058,9 +1036,7 @@ class TestCallTool:
         assert chunk.state == ToolResultState.INTERRUPTED
 
 
-# ---------------------------------------------------------------------------
 # _build_batch_response / last_only shaping
-# ---------------------------------------------------------------------------
 
 
 def _summary_payload(chunk: ToolChunk) -> dict:
@@ -1171,9 +1147,7 @@ class TestLastStepResultContainsText:
         )
 
 
-# ---------------------------------------------------------------------------
 # input validation helpers
-# ---------------------------------------------------------------------------
 
 
 class TestPrepareBatchInputs:
@@ -1267,9 +1241,7 @@ class TestPrepareBatchInputs:
         assert actions[0]["arguments"]["x"] == 42
 
 
-# ---------------------------------------------------------------------------
 # run_tool_batch top-level entry point
-# ---------------------------------------------------------------------------
 
 
 class TestRunToolBatchEntry:

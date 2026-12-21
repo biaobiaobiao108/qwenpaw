@@ -61,7 +61,7 @@ def _reset_f1_registry():
     current_session_id.reset(token)
 
 
-# ---------- 1. Session registry semantics ----------
+# 1. Session registry semantics
 
 
 def test_registry_activation_roundtrip():
@@ -121,7 +121,7 @@ def test_activation_tool_without_session_id_is_safe():
     assert not _f1_sessions
 
 
-# ---------- Helpers for the PolicyGuardedTool path ----------
+# Helpers for the PolicyGuardedTool path
 
 
 class _FakePolicy:
@@ -190,7 +190,7 @@ def _stub_ask_approval(monkeypatch):
     return calls
 
 
-# ---------- 2. PolicyGuardedTool: F1 gates ALL tools ----------
+# 2. PolicyGuardedTool: F1 gates ALL tools
 
 
 @pytest.mark.parametrize(
@@ -261,7 +261,7 @@ def test_policy_tool_f1_overrides_off_level(_stub_ask_approval):
     assert "approval requested" in decision.message
 
 
-# ---------- 3. PolicyGuardedTool: unaffected when F1 inactive ----------
+# 3. PolicyGuardedTool: unaffected when F1 inactive
 
 
 def test_policy_tool_normal_when_f1_inactive(_stub_ask_approval):
@@ -307,7 +307,7 @@ def test_policy_tool_normal_after_deactivate(_stub_ask_approval):
     assert not _stub_ask_approval
 
 
-# ---------- 4. Driver/MCP path: F1 forces STRICT ----------
+# 4. Driver/MCP path: F1 forces STRICT
 
 
 def test_driver_level_strict_when_f1_active():
@@ -365,7 +365,7 @@ def test_driver_level_normal_after_deactivate():
     assert level is ToolExecutionLevel.AUTO
 
 
-# ---------- 5. create_task isolation (the real production scenario) ----------
+# 5. create_task isolation (the real production scenario)
 
 
 def test_activation_survives_create_task_isolation(_stub_ask_approval):
@@ -416,7 +416,7 @@ def test_activation_survives_create_task_isolation(_stub_ask_approval):
     assert level is ToolExecutionLevel.STRICT
 
 
-# ---------- 6. Reasoning registry (session_id → latest reason) ----------
+# 6. Reasoning registry (session_id → latest reason)
 
 
 def test_reasoning_empty_right_after_activation():
@@ -467,7 +467,7 @@ def test_reasoning_cleared_after_deactivate():
     assert get_f1_reasoning(_SESSION) == ""
 
 
-# ---------- 7. Middleware: _extract_last_assistant_text ----------
+# 7. Middleware: _extract_last_assistant_text
 
 
 def _agent_with_context(context: Any) -> SimpleNamespace:
@@ -602,7 +602,7 @@ def test_extract_text_tolerates_none_content():
     assert _extract_last_assistant_text(agent) == ""
 
 
-# ---------- 8. Middleware: on_acting captures reasoning ----------
+# 8. Middleware: on_acting captures reasoning
 
 
 class _FakeCoordinator:
@@ -747,7 +747,7 @@ def test_on_reasoning_captures_reasoning_after_stream():
     assert get_f1_reasoning(_SESSION) == "当步理由：准备写入文件"
 
 
-# ---------- 9. Reasoning injected into approval requests ----------
+# 9. Reasoning injected into approval requests
 
 
 class _FakeApprovalService:

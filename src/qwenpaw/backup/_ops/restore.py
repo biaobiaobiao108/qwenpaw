@@ -91,9 +91,7 @@ def preflight_restore(backup_id: str, req: RestoreBackupRequest) -> BackupMeta:
         return meta
 
 
-# ---------------------------------------------------------------------------
 # Internal helpers
-# ---------------------------------------------------------------------------
 
 
 def _validate_version(meta: BackupMeta) -> None:
@@ -195,9 +193,7 @@ def _plan_agent_destinations(
     return dst_map
 
 
-# ---------------------------------------------------------------------------
 # Main restore logic
-# ---------------------------------------------------------------------------
 
 
 def _collect_agent_ids(

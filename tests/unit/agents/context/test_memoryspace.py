@@ -71,7 +71,7 @@ def ms(history_db: Path) -> MemorySpace:
     space.close()
 
 
-# -- the read-only-attach contract ------------------------------------------
+# the read-only-attach contract
 
 
 @pytest.mark.parametrize(
@@ -114,7 +114,7 @@ def test_hist_is_readable(ms: MemorySpace):
     assert rows[0]["content"] == "tanks rolled in"
 
 
-# -- recall scope semantics --------------------------------------------------
+# recall scope semantics
 
 
 def test_search_default_is_this_agent_cross_session(ms: MemorySpace):
@@ -1413,7 +1413,7 @@ def test_no_notice_when_fts_available(ms: MemorySpace):
     assert all(r["kind"] != "_notice" for r in rows)
 
 
-# -- strict date arithmetic -------------------------------------------------
+# strict date arithmetic
 
 
 @pytest.mark.parametrize(
@@ -1487,7 +1487,7 @@ def test_days_between_rejects_unsupported_types(ms: MemorySpace):
         ms.days_between(20241101, "2024-12-16")
 
 
-# -- intent-named recall helpers --------------------------------------------
+# intent-named recall helpers
 
 
 def test_expand_returns_full_turns_in_span(ms: MemorySpace):
@@ -1548,7 +1548,7 @@ def test_recall_tool_is_agent_scoped_by_default(history_db: Path, tmp_path):
         space.close()
 
 
-# -- session / agent discovery ----------------------------------------------
+# session / agent discovery
 
 
 def test_sessions_lists_this_agents_conversations(ms: MemorySpace):
@@ -1584,7 +1584,7 @@ def test_sanitize_suffix():
     assert sanitize_suffix("ok_123") == "ok_123"
 
 
-# -- SQL values are bound, not f-string-concatenated ------------------------
+# SQL values are bound, not f-string-concatenated
 
 
 def test_recall_values_with_sql_metacharacters_are_bound(tmp_path: Path):
@@ -1652,7 +1652,7 @@ def test_recall_values_with_sql_metacharacters_are_bound(tmp_path: Path):
         space.close()
 
 
-# -- saved tool-output search -----------------------------------------------
+# saved tool-output search
 
 
 def _saved_tool_notice(path: Path, *, quoted: bool = False) -> str:

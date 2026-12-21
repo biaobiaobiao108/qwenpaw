@@ -22,9 +22,7 @@ export interface FileChangeEvent {
 
 type FileChangeCallback = (events: FileChangeEvent[]) => void;
 
-// ---------------------------------------------------------------------------
 // Singleton SSE manager
-// ---------------------------------------------------------------------------
 
 const _listeners = new Map<string, Set<FileChangeCallback>>();
 const _controllers = new Map<string, AbortController>();
@@ -145,9 +143,7 @@ function _sleep(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-// ---------------------------------------------------------------------------
 // Hook
-// ---------------------------------------------------------------------------
 
 export function useWorkspaceWatch(
   onFileChange: FileChangeCallback,

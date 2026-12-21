@@ -8,7 +8,6 @@ import {
   stopBackgroundQueue,
 } from "./backgroundQueueRegistry";
 
-// ---------------------------------------------------------------------------
 // Background queue abort registry — regression for #505 and #424
 //
 // The background sender keeps draining the message queue after the Chat page
@@ -20,7 +19,6 @@ import {
 //   was "Answer has been stopped" until a page refresh).
 // - #424: a switch/stop must actually abort the running sender — the signal
 //   handed to fetch is only useful if stop() aborts its controller.
-// ---------------------------------------------------------------------------
 describe("background queue registry (#505 / #424)", () => {
   beforeEach(() => {
     resetBackgroundQueueRegistryForTests();

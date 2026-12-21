@@ -671,7 +671,7 @@ class ConsoleChannel(BaseChannel):
         async for _ in self.stream_one(payload):
             pass
 
-    # ── pretty-print helpers ────────────────────────────────────────
+    # pretty-print helpers
 
     def _mark_stdout_broken(self, exc: OSError) -> None:
         """Disable further console prints after stdout becomes unusable."""
@@ -811,7 +811,7 @@ class ConsoleChannel(BaseChannel):
             body = prefix + "  " + body
         return body
 
-    # ── send (for proactive sends / cron) ───────────────────────────
+    # send (for proactive sends / cron)
 
     async def send(
         self,
@@ -852,7 +852,7 @@ class ConsoleChannel(BaseChannel):
             if body.strip():
                 await push_store_append(sid, body.strip())
 
-    # ── lifecycle ───────────────────────────────────────────────────
+    # lifecycle
 
     async def health_check(self) -> Dict[str, Any]:
         """Console channel is always healthy when enabled."""

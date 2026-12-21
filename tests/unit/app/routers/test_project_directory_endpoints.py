@@ -81,9 +81,7 @@ def _sse_events(response) -> list[dict]:
     return events
 
 
-# ---------------------------------------------------------------------------
 # GET /workspace/project-directory
-# ---------------------------------------------------------------------------
 
 
 class TestGetProject:
@@ -178,9 +176,7 @@ class TestAgentDefaultDirs:
         assert config.project_dirs == []
 
 
-# ---------------------------------------------------------------------------
 # POST /workspace/project-directory/create
-# ---------------------------------------------------------------------------
 
 
 class TestCreateProject:
@@ -222,9 +218,7 @@ class TestCreateProject:
         assert response.status_code == 400
 
 
-# ---------------------------------------------------------------------------
 # POST /workspace/project-directory/import-local
-# ---------------------------------------------------------------------------
 
 
 def _build_source(home: Path) -> Path:
@@ -338,9 +332,7 @@ class TestImportLocal:
         assert response.json()["name"] == "demo"
 
 
-# ---------------------------------------------------------------------------
 # POST /workspace/project-directory/upload-zip
-# ---------------------------------------------------------------------------
 
 
 def _zip_bytes(entries: dict[str, str]) -> bytes:
@@ -428,9 +420,7 @@ class TestUploadZip:
         assert "Symlink in zip not allowed" in response.json()["detail"]
 
 
-# ---------------------------------------------------------------------------
 # GET /workspace/project-directory/browse-dirs
-# ---------------------------------------------------------------------------
 
 
 class TestBrowseDirs:
@@ -493,9 +483,7 @@ class TestBrowseDirs:
         assert "Not a directory" in response.json()["detail"]
 
 
-# ---------------------------------------------------------------------------
 # POST /workspace/project-directory/clone (SSE)
-# ---------------------------------------------------------------------------
 
 
 class _FakeStdout:

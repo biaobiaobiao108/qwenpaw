@@ -22,9 +22,7 @@ from qwenpaw.backup._utils import constants as bc
 from qwenpaw.backup._utils import meta as bm
 
 
-# ---------------------------------------------------------------------------
 # meta.py
-# ---------------------------------------------------------------------------
 
 
 class TestGetQwenpawVersion:
@@ -106,9 +104,7 @@ class TestReadMetaFromZip:
         assert bm.read_meta_from_zip(zf) is None
 
 
-# ---------------------------------------------------------------------------
 # constants.py
-# ---------------------------------------------------------------------------
 
 
 class TestValidateBackupId:

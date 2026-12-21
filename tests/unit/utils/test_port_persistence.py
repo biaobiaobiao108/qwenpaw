@@ -18,9 +18,7 @@ import pytest
 from qwenpaw.utils import port as port_mod
 
 
-# ---------------------------------------------------------------------------
 # read_last_port
-# ---------------------------------------------------------------------------
 
 
 class TestReadLastPort:
@@ -49,9 +47,7 @@ class TestReadLastPort:
         assert port_mod.read_last_port(str(path)) == 9999
 
 
-# ---------------------------------------------------------------------------
 # write_port_file
-# ---------------------------------------------------------------------------
 
 
 class TestWritePortFile:
@@ -70,9 +66,7 @@ class TestWritePortFile:
         assert not path.exists()
 
 
-# ---------------------------------------------------------------------------
 # try_bind_port / find_free_port
-# ---------------------------------------------------------------------------
 
 
 class TestBindAndFindPort:
@@ -96,9 +90,7 @@ class TestBindAndFindPort:
         assert 1024 <= free <= 65535
 
 
-# ---------------------------------------------------------------------------
 # get_stable_port
-# ---------------------------------------------------------------------------
 
 
 class TestGetStablePort:

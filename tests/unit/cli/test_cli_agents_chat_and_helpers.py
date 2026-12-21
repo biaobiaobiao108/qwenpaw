@@ -28,9 +28,7 @@ from qwenpaw.cli import agents_cmd as mod
 from qwenpaw.cli.main import cli
 from qwenpaw.config.config import AgentProfileConfig, ModelSlotConfig
 
-# --------------------------------------------------------------------- #
 # shared stubs
-# --------------------------------------------------------------------- #
 
 
 def _stub_chat_request(monkeypatch, session_id="sid-1"):
@@ -68,9 +66,7 @@ def _chat_args(*extra: str) -> list[str]:
     ]
 
 
-# --------------------------------------------------------------------- #
 # _extract_and_print_text
-# --------------------------------------------------------------------- #
 
 
 def test_extract_and_print_text_reports_missing_text_to_stderr() -> None:
@@ -115,9 +111,7 @@ def _capture_streams(func, *args, **kwargs):
     return stdout, stderr
 
 
-# --------------------------------------------------------------------- #
 # _handle_stream_mode / _handle_final_mode
-# --------------------------------------------------------------------- #
 
 
 def test_handle_stream_mode_delegates_to_shared_streamer(
@@ -223,9 +217,7 @@ def test_handle_final_mode_text_output_prints_reply(monkeypatch) -> None:
     assert "the answer" in result.stdout
 
 
-# --------------------------------------------------------------------- #
 # _validate_chat_parameters
-# --------------------------------------------------------------------- #
 
 
 @pytest.mark.parametrize(
@@ -307,9 +299,7 @@ def test_validate_chat_parameters_accepts_status_probe() -> None:
     )
 
 
-# --------------------------------------------------------------------- #
 # _submit_background_task
-# --------------------------------------------------------------------- #
 
 
 def _run_background(monkeypatch, submit_result, submit_error=None):
@@ -405,9 +395,7 @@ def test_submit_background_task_aborts_on_transport_error(
     assert "ERROR: Failed to submit task: connection refused" in result.stderr
 
 
-# --------------------------------------------------------------------- #
 # _check_task_status
-# --------------------------------------------------------------------- #
 
 
 def _run_status(monkeypatch, status_result, status_error=None):
@@ -666,9 +654,7 @@ def test_check_task_status_generic_error_aborts(monkeypatch) -> None:
     assert "ERROR: socket closed" in result.stderr
 
 
-# --------------------------------------------------------------------- #
 # _normalized_agent_order
-# --------------------------------------------------------------------- #
 
 
 def test_normalized_agent_order_dedupes_and_appends_missing() -> None:
@@ -697,9 +683,7 @@ def test_normalized_agent_order_ignores_unknown_ordered_ids() -> None:
     assert mod._normalized_agent_order(config) == ["only"]
 
 
-# --------------------------------------------------------------------- #
 # _generate_agent_id
-# --------------------------------------------------------------------- #
 
 
 def _config_with(profile_ids):
@@ -760,9 +744,7 @@ def test_generate_agent_id_gives_up_after_ten_attempts(monkeypatch) -> None:
     assert len(attempts) == 10
 
 
-# --------------------------------------------------------------------- #
 # _build_agent_workspace_dir
-# --------------------------------------------------------------------- #
 
 
 def test_build_agent_workspace_dir_honours_explicit_value(
@@ -797,9 +779,7 @@ def test_build_agent_workspace_dir_defaults_under_working_dir(
     assert resolved == tmp_path / "workspaces" / "a2"
 
 
-# --------------------------------------------------------------------- #
 # _initialize_new_agent_workspace
-# --------------------------------------------------------------------- #
 
 
 def test_initialize_new_agent_workspace_delegates(monkeypatch) -> None:
@@ -823,9 +803,7 @@ def test_initialize_new_agent_workspace_delegates(monkeypatch) -> None:
     assert seen["call"] == (target, ["skill-a"], "qa")
 
 
-# --------------------------------------------------------------------- #
 # _build_active_model_config
-# --------------------------------------------------------------------- #
 
 
 def test_build_active_model_config_returns_none_without_inputs() -> None:
@@ -897,9 +875,7 @@ def test_build_active_model_config_builds_slot(monkeypatch) -> None:
     manager.get_provider.assert_called_once_with("openai")
 
 
-# --------------------------------------------------------------------- #
 # _fetch_agent_workspace_dir
-# --------------------------------------------------------------------- #
 
 
 def test_fetch_agent_workspace_dir_raises_on_404() -> None:
@@ -941,9 +917,7 @@ def test_fetch_agent_workspace_dir_expands_user(monkeypatch, tmp_path) -> None:
     client.get.assert_called_once_with("/agents/a1")
 
 
-# --------------------------------------------------------------------- #
 # _remove_agent_workspace
-# --------------------------------------------------------------------- #
 
 
 def test_remove_agent_workspace_returns_false_when_absent(
@@ -1003,9 +977,7 @@ def test_remove_agent_workspace_surfaces_oserror(
     assert "device or resource busy" in excinfo.value.message
 
 
-# --------------------------------------------------------------------- #
 # create_cmd remaining branches
-# --------------------------------------------------------------------- #
 
 
 def test_create_cmd_rejects_whitespace_only_name(monkeypatch) -> None:

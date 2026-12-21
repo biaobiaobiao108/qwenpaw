@@ -412,7 +412,7 @@ class BaseChannel(ABC):
         merged = pending + list(content_parts)
         return (True, merged)
 
-    # ── Access-control i18n messages ───────────────────────────────────
+    # Access-control i18n messages
 
     _ACL_I18N = {
         "blocked": {
@@ -517,7 +517,7 @@ class BaseChannel(ABC):
             return False
         deny_msg = self._acl_msg(decision, sender_id=sender_id)
 
-        # ── Send deny message back via the channel's own send() ─────────
+        # Send deny message back via the channel's own send()
         try:
             if isinstance(payload, dict):
                 to_handle = sender_id
@@ -1043,7 +1043,7 @@ class BaseChannel(ABC):
             streaming_buffers.get(stream_type, "") + delta_text
         )
 
-        # --- Non-blocking flush with in-flight guard ---
+        # Non-blocking flush with in-flight guard
         flush_meta = self._get_stream_flush_meta(send_meta, stream_type)
         now = time.monotonic()
 
@@ -1258,7 +1258,7 @@ class BaseChannel(ABC):
 
                 yield f"data: {data}\n\n"
 
-                # --- streaming path ---
+                # streaming path
                 handled_by_streaming = False
                 if self.streaming_enabled:
                     stream_fallback = (
@@ -1282,7 +1282,7 @@ class BaseChannel(ABC):
                         ),
                     )
 
-                # --- non-streaming / fallback path ---
+                # non-streaming / fallback path
                 if obj == "content":
                     if await _guard(
                         f"event_content",
@@ -1844,7 +1844,7 @@ class BaseChannel(ABC):
         if not self._debounce_payload(payload):
             return
 
-        # ── Unified access control gate ─────────────────────────────────
+        # Unified access control gate
         if await self._access_control_gate(payload):
             return
 
@@ -2090,9 +2090,7 @@ class BaseChannel(ABC):
         )
         return True
 
-    # ------------------------------------------------------------------
     # Streaming hooks — override in subclasses
-    # ------------------------------------------------------------------
 
     def _stream_flush_timeout(self) -> float | None:
         """Fallback for hooks without their own outbound execution budget."""

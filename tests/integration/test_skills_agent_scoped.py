@@ -347,9 +347,7 @@ def test_agent_scoped_skills_disable_enable_roundtrip(app_server) -> None:
         app_server.api_request("DELETE", f"/api/agents/{agent_id}")
 
 
-# ------------------------------------------------------------------ #
 # helpers for the new cases below
-# ------------------------------------------------------------------ #
 
 
 def _build_skill_zip(skills: dict[str, str]) -> bytes:
@@ -402,9 +400,7 @@ def _cleanup_agent_skill(app_server, agent_id: str, *skill_names: str):
     app_server.api_request("DELETE", f"/api/agents/{agent_id}")
 
 
-# ------------------------------------------------------------------ #
 # save — full lifecycle
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -484,9 +480,7 @@ def test_agent_scoped_skills_save_config_channels_tags_lifecycle(
         _cleanup_agent_skill(app_server, agent_id, skill_name)
 
 
-# ------------------------------------------------------------------ #
 # save — error branches
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -583,9 +577,7 @@ def test_agent_scoped_skills_save_conflict_409(app_server) -> None:
         )
 
 
-# ------------------------------------------------------------------ #
 # upload zip
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -695,9 +687,7 @@ def test_agent_scoped_skills_upload_zip_bad_archive(
         )
 
 
-# ------------------------------------------------------------------ #
 # channels / config / tags — error branches
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -892,9 +882,7 @@ def test_agent_scoped_skills_tags_missing_404(app_server) -> None:
         )
 
 
-# ------------------------------------------------------------------ #
 # workspace → pool roundtrip
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -985,9 +973,7 @@ def test_agent_scoped_skills_workspace_to_pool_roundtrip(
         _cleanup_agent_skill(app_server, agent_b, skill_name)
 
 
-# ------------------------------------------------------------------ #
 # save rename preserves content
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

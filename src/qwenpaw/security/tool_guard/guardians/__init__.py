@@ -27,9 +27,7 @@ class BaseToolGuardian(ABC):
         self.name = name
         self.always_run = always_run
 
-    # ------------------------------------------------------------------
     # Abstract interface
-    # ------------------------------------------------------------------
 
     @abstractmethod
     def guard(
@@ -53,9 +51,7 @@ class BaseToolGuardian(ABC):
             no issues were found.
         """
 
-    # ------------------------------------------------------------------
     # Helpers
-    # ------------------------------------------------------------------
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__} name={self.name!r}>"

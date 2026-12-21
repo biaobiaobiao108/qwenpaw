@@ -23,9 +23,7 @@ from click.testing import CliRunner
 import qwenpaw.cli.doctor_cmd as dc
 
 
-# ---------------------------------------------------------------------------
 # helpers
-# ---------------------------------------------------------------------------
 
 
 class _Resp:
@@ -65,9 +63,7 @@ def _run_checks(deep):
         dc.run_doctor_checks(ctx, 1.0, 1.0, deep=deep)
 
 
-# ---------------------------------------------------------------------------
 # small pure helpers
-# ---------------------------------------------------------------------------
 
 
 class TestDoctorFixHint:
@@ -336,9 +332,7 @@ class TestServerPythonMismatchNote:
         )
 
 
-# ---------------------------------------------------------------------------
 # _check_api_health / _fetch_running_server_python
-# ---------------------------------------------------------------------------
 
 
 def test_doctor_default_api_url_includes_runtime_base_path(monkeypatch):
@@ -470,9 +464,7 @@ class TestFetchRunningServerPython:
         assert "HTTP 500" in note
 
 
-# ---------------------------------------------------------------------------
 # _check_active_llm
-# ---------------------------------------------------------------------------
 
 
 class _Slot:
@@ -600,9 +592,7 @@ def _run_async(coro):
     return asyncio.run(coro)
 
 
-# ---------------------------------------------------------------------------
 # CLI plumbing
-# ---------------------------------------------------------------------------
 
 
 class TestCliApiHostPortFromCtx:
@@ -697,9 +687,7 @@ class TestRunDoctorFixCli:
         assert "err line" in combined.err
 
 
-# ---------------------------------------------------------------------------
 # run_doctor_checks (full pipeline)
-# ---------------------------------------------------------------------------
 
 
 class _OkPatch:
@@ -1121,7 +1109,7 @@ class TestRunDoctorChecks:
         assert "API target" in out
         assert "target differs" in out
 
-    # ── remaining branch coverage: notes sections & FAIL variants ────
+    # remaining branch coverage: notes sections & FAIL variants
 
     def test_python_mismatch_note_printed(self, monkeypatch, capsys):
         with _OkPatch(
@@ -1340,9 +1328,7 @@ class TestSamePythonExecutableResolveFallback:
             monkeypatch.setattr(dc.Path, "resolve", real_resolve)
 
 
-# ---------------------------------------------------------------------------
 # Click command wiring (doctor group / fix subcommand)
-# ---------------------------------------------------------------------------
 
 
 class TestDoctorCommandWiring:

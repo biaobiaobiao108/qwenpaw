@@ -681,7 +681,7 @@ def create_server(
 
         return await _run_store_operation(_sync)
 
-    # -- thread management & statistics tools ---------------------------------
+    # thread management & statistics tools
 
     @mcp.tool(
         annotations=_ann("List Threads", read_only=True, idempotent=True),

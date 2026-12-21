@@ -92,7 +92,7 @@ def _manager(prefix="crons", actions=None):
     return _Mgr
 
 
-# ── _base_url ────────────────────────────────────────────────────────────
+# _base_url
 
 
 class TestBaseUrl:
@@ -131,7 +131,7 @@ class TestBaseUrl:
         assert auto_mod._base_url(ctx, None) == "http://127.0.0.1:8088/api"
 
 
-# ── _ensure_daemon_alive ─────────────────────────────────────────────
+# _ensure_daemon_alive
 
 
 class TestEnsureDaemonAlive:
@@ -181,7 +181,7 @@ class _BoomClient:
         return False
 
 
-# ── _load_manager_classes ────────────────────────────────────────────
+# _load_manager_classes
 
 
 class TestLoadManagerClasses:
@@ -210,7 +210,7 @@ class TestLoadManagerClasses:
         assert auto_mod._load_manager_classes() == [CronManager]
 
 
-# ── _LazyAutoGroup registration ─────────────────────────────────────
+# _LazyAutoGroup registration
 
 
 class TestLazyGroup:
@@ -298,7 +298,7 @@ class TestLazyGroup:
         assert group.get_command(click.Context(group), "nope") is None
 
 
-# ── generated command execution ─────────────────────────────────────
+# generated command execution
 
 
 class TestGeneratedCommand:

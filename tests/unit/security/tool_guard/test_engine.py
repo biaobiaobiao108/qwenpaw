@@ -21,9 +21,7 @@ from qwenpaw.security.tool_guard.models import (
 )
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _make_guardian(
@@ -58,9 +56,7 @@ def _make_finding(
     )
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture(autouse=True)
@@ -91,9 +87,7 @@ def engine_with_defaults():
     return eng
 
 
-# ===================================================================
 # TestGuardEnabled
-# ===================================================================
 
 
 class TestGuardEnabled:
@@ -130,9 +124,7 @@ class TestGuardEnabled:
             assert _guard_enabled() is False
 
 
-# ===================================================================
 # TestToolGuardEngineInit
-# ===================================================================
 
 
 class TestToolGuardEngineInit:
@@ -176,9 +168,7 @@ class TestToolGuardEngineInit:
         mock_reload.assert_called_once()
 
 
-# ===================================================================
 # TestToolGuardEngineProperties
-# ===================================================================
 
 
 class TestToolGuardEngineProperties:
@@ -208,9 +198,7 @@ class TestToolGuardEngineProperties:
         assert engine_with_defaults.denied_tools == {"dangerous_tool"}
 
 
-# ===================================================================
 # TestToolGuardEngineRegister
-# ===================================================================
 
 
 class TestToolGuardEngineRegister:
@@ -234,9 +222,7 @@ class TestToolGuardEngineRegister:
         assert result is False
 
 
-# ===================================================================
 # TestToolGuardEngineIsDenied
-# ===================================================================
 
 
 class TestToolGuardEngineIsDenied:
@@ -252,9 +238,7 @@ class TestToolGuardEngineIsDenied:
         assert engine_with_defaults.is_denied("read_file") is False
 
 
-# ===================================================================
 # TestToolGuardEngineShouldAutoDenyResult
-# ===================================================================
 
 
 class TestToolGuardEngineShouldAutoDenyResult:
@@ -336,9 +320,7 @@ class TestToolGuardEngineShouldAutoDenyResult:
         assert engine_with_defaults.auto_denied_rules == {"R1", "R2"}
 
 
-# ===================================================================
 # TestToolGuardEngineIsGuarded
-# ===================================================================
 
 
 class TestToolGuardEngineIsGuarded:
@@ -359,9 +341,7 @@ class TestToolGuardEngineIsGuarded:
         assert engine_with_defaults.is_guarded("execute_shell") is False
 
 
-# ===================================================================
 # TestToolGuardEngineGuard
-# ===================================================================
 
 
 class TestToolGuardEngineGuard:
@@ -489,9 +469,7 @@ class TestToolGuardEngineGuard:
         assert result.guard_duration_seconds >= 0.0
 
 
-# ===================================================================
 # TestGetGuardEngine
-# ===================================================================
 
 
 class TestGetGuardEngine:
@@ -519,9 +497,7 @@ class TestGetGuardEngine:
         assert r1 is r2
 
 
-# ===================================================================
 # TestReloadRules
-# ===================================================================
 
 
 class TestToolGuardEngineReloadRules:
@@ -559,9 +535,7 @@ class TestToolGuardEngineReloadRules:
             engine_with_defaults.reload_rules()
 
 
-# ===================================================================
 # Shared safety → auto-deny integration
-# ===================================================================
 
 
 class TestSharedSafetyAutoDenyIntegration:

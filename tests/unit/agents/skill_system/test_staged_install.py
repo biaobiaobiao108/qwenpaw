@@ -329,9 +329,7 @@ class TestRetiredTreeRetention:
         ) == "previous version"
 
 
-# ---------------------------------------------------------------------------
 # Cleanup timing (review: Leirunlin, 2026-11-20)
-# ---------------------------------------------------------------------------
 
 
 def test_a_failed_install_never_schedules_cleanup(tmp_path: Path, monkeypatch):

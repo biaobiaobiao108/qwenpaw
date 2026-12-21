@@ -45,9 +45,7 @@ from qwenpaw.agents.utils.file_handling import (
     decode_text_bytes_with_encoding_fallback,
 )
 
-# ---------------------------------------------------------------------------
 # _resolve_file_path
-# ---------------------------------------------------------------------------
 
 
 class TestResolveFilePath:
@@ -94,9 +92,7 @@ class TestResolveFilePath:
         assert result.endswith("file.txt")
 
 
-# ---------------------------------------------------------------------------
 # _get_encoding_for_file
-# ---------------------------------------------------------------------------
 
 
 class TestGetEncodingForFile:
@@ -119,9 +115,7 @@ class TestGetEncodingForFile:
         assert _get_encoding_for_file(str(path)) == f"utf-8"
 
 
-# ---------------------------------------------------------------------------
 # read_file
-# ---------------------------------------------------------------------------
 
 
 class TestReadFile:
@@ -611,9 +605,7 @@ def test_truncated_decode_respects_normalize_newlines():
     assert folded.text == "A\nB\n"
 
 
-# ---------------------------------------------------------------------------
 # write_file
-# ---------------------------------------------------------------------------
 
 
 class TestWriteFile:
@@ -662,9 +654,7 @@ class TestWriteFile:
         assert content_bytes[:3] != b"\xef\xbb\xbf"
 
 
-# ---------------------------------------------------------------------------
 # edit_file
-# ---------------------------------------------------------------------------
 
 
 class TestEditFile:
@@ -1068,9 +1058,7 @@ class TestEditFile:
         assert f.read_bytes() == b"\n\nb"
 
 
-# ---------------------------------------------------------------------------
 # append_file
-# ---------------------------------------------------------------------------
 
 
 class TestAppendFile:

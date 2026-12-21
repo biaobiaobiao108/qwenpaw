@@ -1,4 +1,4 @@
-// ─── Skill Hub URL prefixes ───────────────────────────────────────────────────
+// Skill Hub URL prefixes
 
 export const SUPPORTED_SKILL_URL_PREFIXES = [
   "https://platform.agentscope.io/skills/",
@@ -15,7 +15,7 @@ export function isSupportedSkillUrl(url: string): boolean {
   return SUPPORTED_SKILL_URL_PREFIXES.some((prefix) => url.startsWith(prefix));
 }
 
-// ─── Search / filter ──────────────────────────────────────────────────────────
+// Search / filter
 
 /** Prefix used to distinguish tag-filter tokens from plain text queries */
 export const SKILL_TAG_FILTER_PREFIX = "tag:";

@@ -58,7 +58,7 @@ export interface ProjectDirPayloadEntry {
 }
 
 export const chatProjectDirectoryApi = {
-  // ── Plural (session-scoped ordered list) ──────────────────────────────
+  // Plural (session-scoped ordered list)
   /** Get the chat's effective project-directory list, primary first. */
   getProjectDirs: (chatId: string, agentId?: string) =>
     request<ChatProjectDirs>(

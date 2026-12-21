@@ -13,9 +13,7 @@ from datetime import date, datetime
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # FTS MATCH query building
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -93,9 +91,7 @@ def test_or_query_groups_malformed_kept_literal() -> None:
     assert _or_query_groups("") == [""]
 
 
-# ------------------------------------------------------------------ #
 # LIKE search helpers
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -144,9 +140,7 @@ def test_like_pattern_wraps_and_escapes() -> None:
     assert _like_pattern("a\\b") == r"%a\\b%"
 
 
-# ------------------------------------------------------------------ #
 # session suffix sanitization
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -178,9 +172,7 @@ def test_sanitize_suffix_empty_scratch() -> None:
     assert sanitize_suffix("") == "scratch"
 
 
-# ------------------------------------------------------------------ #
 # strict date parsing
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -238,9 +230,7 @@ def test_parse_date_wrong_type_raises() -> None:
         parse_date(None)
 
 
-# ------------------------------------------------------------------ #
 # scan budget guard
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

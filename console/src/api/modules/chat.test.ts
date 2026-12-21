@@ -27,9 +27,7 @@ it("resolves a deep link with an explicit alias scope and abort signal", async (
   );
 });
 
-// ---------------------------------------------------------------------------
 // filePreviewUrl — pure function, highest ROI
-// ---------------------------------------------------------------------------
 describe("chatApi.filePreviewUrl", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -78,9 +76,7 @@ describe("chatApi.filePreviewUrl", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // uploadFile — raw fetch, includes error handling logic
-// ---------------------------------------------------------------------------
 describe("chatApi.uploadFile", () => {
   afterEach(() => vi.clearAllMocks());
 
@@ -138,9 +134,7 @@ describe("chatApi.uploadFile", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // listChats — query string construction
-// ---------------------------------------------------------------------------
 describe("chatApi.listChats", () => {
   beforeEach(() => vi.mocked(request).mockResolvedValue([]));
   afterEach(() => vi.clearAllMocks());
@@ -186,9 +180,7 @@ describe("chatApi.listChats", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Other methods — verify path and HTTP method
-// ---------------------------------------------------------------------------
 describe("chatApi CRUD", () => {
   beforeEach(() => vi.mocked(request).mockResolvedValue(undefined));
   afterEach(() => vi.clearAllMocks());
@@ -209,11 +201,9 @@ describe("chatApi CRUD", () => {
     );
   });
 
-  // -------------------------------------------------------------------------
   // Signal passthrough — regression for #598
   // When getChat is called with an AbortSignal, it must be forwarded to the
   // underlying request so callers can cancel in-flight fetches.
-  // -------------------------------------------------------------------------
   it("getChat forwards AbortSignal to request (#598)", async () => {
     const controller = new AbortController();
     await chatApi.getChat("chat-1", { signal: controller.signal });

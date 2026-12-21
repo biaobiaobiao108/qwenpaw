@@ -139,9 +139,7 @@ def _state_payload(**extra: Any) -> dict:
     return payload
 
 
-# ---------------------------------------------------------------------------
 # _make_daemon_adapter
-# ---------------------------------------------------------------------------
 
 
 class TestDaemonAdapter:
@@ -270,9 +268,7 @@ class TestDaemonSpecCollection:
         assert all(s.category == "daemon" for s in specs)
 
 
-# ---------------------------------------------------------------------------
 # _make_daemon_compound_adapter
-# ---------------------------------------------------------------------------
 
 
 class TestDaemonCompoundAdapter:
@@ -334,9 +330,7 @@ class TestDaemonCompoundAdapter:
         )
 
 
-# ---------------------------------------------------------------------------
 # _make_control_adapter
-# ---------------------------------------------------------------------------
 
 
 def _control_handler(**overrides: Any) -> SimpleNamespace:
@@ -483,9 +477,7 @@ class TestCollectControlSpecs:
         assert all(s.category == "control" for s in specs)
 
 
-# ---------------------------------------------------------------------------
 # _load_agent_state / _save_agent_state
-# ---------------------------------------------------------------------------
 
 
 class TestLoadAgentState:
@@ -652,9 +644,7 @@ class TestSaveAgentState:
         assert saved["save"]["channel"] == ""
 
 
-# ---------------------------------------------------------------------------
 # _make_conversation_adapter
-# ---------------------------------------------------------------------------
 
 
 def _state_with_context() -> dict:
@@ -1005,9 +995,7 @@ class TestConversationSpecCollection:
         assert len({s.name for s in specs}) == len(specs)
 
 
-# ---------------------------------------------------------------------------
 # _request_reme_action_approval
-# ---------------------------------------------------------------------------
 
 
 def _approval_service(decision: Any = ApprovalDecision.APPROVED):

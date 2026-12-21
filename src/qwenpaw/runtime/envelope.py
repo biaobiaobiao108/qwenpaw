@@ -146,9 +146,7 @@ class Envelope:
         self._finalized = False
         self._cancelled = False
 
-    # ------------------------------------------------------------------
     # Sequence number helper
-    # ------------------------------------------------------------------
 
     def _next_seq(self) -> int:
         self._seq_counter += 1
@@ -184,9 +182,7 @@ class Envelope:
         obj.sequence_number = self._next_seq()
         return obj
 
-    # ------------------------------------------------------------------
     # Response lifecycle
-    # ------------------------------------------------------------------
 
     async def emit_response_created(self) -> AsyncGenerator[Any, None]:
         from ..schemas import RunStatus
@@ -196,9 +192,7 @@ class Envelope:
         self._response.status = RunStatus.InProgress
         yield self._tag_seq(self._response)
 
-    # ------------------------------------------------------------------
     # Text message finalize helper
-    # ------------------------------------------------------------------
 
     def _should_finalize_text_message(self) -> bool:
         return (
@@ -267,9 +261,7 @@ class Envelope:
         self._response.output.append(message)
         self.input_anchor = message.id
 
-    # ------------------------------------------------------------------
     # Event translation
-    # ------------------------------------------------------------------
 
     # pylint: disable=too-many-return-statements
     # pylint: disable=too-many-branches,too-many-statements
@@ -299,7 +291,7 @@ class Envelope:
         if hasattr(evt_type, "value"):
             evt_type = evt_type.value
 
-        # === TEXT BLOCK ===
+        # TEXT BLOCK
         if evt_type == EventType.TEXT_BLOCK_START.value:
             if not self._message_started:
                 yield self._tag_seq(self._completed_message)
@@ -358,7 +350,7 @@ class Envelope:
             )
             state.pop("text_fragments", None)
 
-        # === THINKING BLOCK ===
+        # THINKING BLOCK
         elif evt_type == EventType.THINKING_BLOCK_START.value:
             # A new reasoning block marks the start of a fresh ReAct
             # iteration.  Finalize any accumulated (not-yet-rotated) text
@@ -455,7 +447,7 @@ class Envelope:
             state.pop("text_fragments", None)
             yield self._tag_seq(state["envelope"])
 
-        # === TOOL CALL ===
+        # TOOL CALL
         elif evt_type == EventType.TOOL_CALL_START.value:
             # P0-5: finalize current text message if needed
             if self._should_finalize_text_message():
@@ -542,7 +534,7 @@ class Envelope:
             self._response.output.append(state["message"])
             yield self._tag_seq(state["message"].completed())
 
-        # === TOOL RESULT ===
+        # TOOL RESULT
         elif evt_type == EventType.TOOL_RESULT_START.value:
             call_id = event.tool_call_id
             state = self._tool_calls.get(call_id)
@@ -707,7 +699,7 @@ class Envelope:
             state.pop("output_order", None)
             yield self._tag_seq(out_message.completed())
 
-        # === DATA BLOCK ===
+        # DATA BLOCK
         elif evt_type == EventType.DATA_BLOCK_START.value:
             block_id = event.block_id
             media_type = getattr(event, "media_type", "")
@@ -772,7 +764,7 @@ class Envelope:
             self._completed_message.content.append(content_block)
             yield self._tag_seq(content_block)
 
-        # === MODEL_CALL_END / REPLY_END ===
+        # MODEL_CALL_END / REPLY_END
         elif evt_type in {
             EventType.MODEL_CALL_END.value,
             EventType.REPLY_END.value,
@@ -801,7 +793,7 @@ class Envelope:
             if self._message_started:
                 self._completed_message.usage = usage
 
-        # === EXCEED_MAX_ITERS ===
+        # EXCEED_MAX_ITERS
         elif evt_type == EventType.EXCEED_MAX_ITERS.value:
             agent_name = getattr(event, "name", "agent")
             err_msg_id = _gen_msg_id()
@@ -833,7 +825,7 @@ class Envelope:
             self._response.output.append(err_message)
             yield self._tag_seq(err_message)
 
-        # === HINT_BLOCK (P2-2: warn and drop) ===
+        # HINT_BLOCK (P2-2: warn and drop)
         # ``EventType.HINT_BLOCK`` does not exist in every agentscope version;
         # guard the lookup so an unmatched event falls through to a no-op
         # instead of raising AttributeError and killing the whole turn.
@@ -848,9 +840,7 @@ class Envelope:
                 source,
             )
 
-    # ------------------------------------------------------------------
     # Tool result snapshot emission gate
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _should_emit_tool_snapshot(
@@ -888,9 +878,7 @@ class Envelope:
         state["last_emitted_at"] = now
         return True
 
-    # ------------------------------------------------------------------
     # Tool result content builder
-    # ------------------------------------------------------------------
 
     @staticmethod
     def _build_tool_result_content(
@@ -936,9 +924,7 @@ class Envelope:
             index=0,
         )
 
-    # ------------------------------------------------------------------
     # Heartbeat
-    # ------------------------------------------------------------------
 
     async def flush_tool_snapshots(self) -> AsyncGenerator[Any, None]:
         """Publish dirty tool output even when no further delta arrives."""
@@ -973,9 +959,7 @@ class Envelope:
         heartbeat = Event(object="message", type="heartbeat")
         yield self._tag_seq(heartbeat)
 
-    # ------------------------------------------------------------------
     # Command short-circuit
-    # ------------------------------------------------------------------
 
     async def from_msg(self, cmd_msg: Any) -> AsyncGenerator[Any, None]:
         """Translate a completed ``Msg`` from a slash
@@ -1014,9 +998,7 @@ class Envelope:
         yield self._tag_seq(self._response)
         self._finalized = True
 
-    # ------------------------------------------------------------------
     # Error / Cancel
-    # ------------------------------------------------------------------
 
     async def error_envelope(
         self,
@@ -1033,9 +1015,7 @@ class Envelope:
         async for obj in self._finalize_response():
             yield obj
 
-    # ------------------------------------------------------------------
     # Finalize
-    # ------------------------------------------------------------------
 
     async def finalize(self) -> AsyncGenerator[Any, None]:
         if self._finalized:
@@ -1188,9 +1168,7 @@ class Envelope:
         yield self._tag_seq(self._response)
         self._finalized = True
 
-    # ------------------------------------------------------------------
     # Partial content extraction (used by cancel-save)
-    # ------------------------------------------------------------------
 
     def collect_partial_blocks(self) -> list[tuple[str, str]]:
         """Return ``(block_type, content)`` tuples for streaming content

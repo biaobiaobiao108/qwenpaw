@@ -422,7 +422,7 @@ class QwenPawAgent(Agent):
         point on the base path ensures memory and plugin middlewares observe
         both strategies consistently.
         """
-        # ── Always sanitize tool messages before any model call ──
+        # Always sanitize tool messages before any model call
         # Orphan tool_result messages (whose tool_call was evicted by a
         # prior compression) can survive in context across session
         # boundaries. compress() itself only cleans during an active split;
@@ -576,7 +576,7 @@ class QwenPawAgent(Agent):
                 raise KeyError("state_dict is not a dict")
             return
 
-        # --- 2.0 format (preferred) ---
+        # 2.0 format (preferred)
         raw = state_dict.get("state")
         if raw is not None:
             try:
@@ -603,7 +603,7 @@ class QwenPawAgent(Agent):
                     cm.reconcile_loaded_context(self)
             return
 
-        # --- 1.x legacy format: migrate ``memory`` → ``state`` ---
+        # 1.x legacy format: migrate ``memory`` → ``state``
         memory_raw = state_dict.get("memory")
         if isinstance(memory_raw, dict):
             from qwenpaw.app.chats.utils import parse_legacy_memory_state
@@ -754,7 +754,6 @@ class QwenPawAgent(Agent):
                         e,
                     )
 
-    # ------------------------------------------------------------------
     # Media-block fallback: strip unsupported media blocks (image, audio,
     # video, file) from memory and retry when the model rejects them.
     # Unlike ``model_factory._fixup_media_list`` (which converts file
@@ -762,7 +761,6 @@ class QwenPawAgent(Agent):
     # stays readable), this fallback strips them entirely — its purpose
     # is to make a previously-rejected request retryable, so leaving
     # residue would defeat the point.
-    # ------------------------------------------------------------------
 
     def _get_model_key(self) -> str | None:
         """Return the capability-cache key for the active model."""
@@ -1878,10 +1876,10 @@ class QwenPawAgent(Agent):
         # lost the notice before the final reply could carry it. It is reset
         # once per turn in :meth:`_reply`.
 
-        # ── Inject background-tool results before each reasoning step ──
+        # Inject background-tool results before each reasoning step
         await self._inject_pending_hints()
 
-        # ── Pre-check: pending gate actions from previous iter ──
+        # Pre-check: pending gate actions from previous iter
         from ..loop.gates.runner import check_pending_gates
 
         pending_stop = check_pending_gates(self)
@@ -1942,7 +1940,7 @@ class QwenPawAgent(Agent):
         ):
             self._set_formatter_video_strip(True)
 
-        # ── Model call with passive retry on media error ──
+        # Model call with passive retry on media error
         final_msg: Msg | None = None
         context_manager = self._context_manager
         pending_seen_ids: set[str] = set()
@@ -2230,7 +2228,7 @@ class QwenPawAgent(Agent):
             self._attach_model_completion(stored_msg)
         self._attach_model_completion(final_msg)
 
-        # ── Stop Hook: run every iteration ──
+        # Stop Hook: run every iteration
         stop_result = await self._run_stop_handlers(final_msg)
 
         if final_msg is None:
@@ -2544,9 +2542,7 @@ class QwenPawAgent(Agent):
         """Return True if *block* carries model media/document data."""
         return _is_media_block(block)
 
-    # ------------------------------------------------------------------
     # Middleware-injected exchanges, surfaced to the UI as tool calls
-    # ------------------------------------------------------------------
 
     def _reasoning_events(self, tool_choice: Any) -> Any:
         """The base reasoning stream, with injected exchanges merged in
@@ -2570,9 +2566,7 @@ class QwenPawAgent(Agent):
         queue.put_nowait(event)
         return True
 
-    # ------------------------------------------------------------------
     # Tool call enhancement: hint injection + hook registration
-    # ------------------------------------------------------------------
 
     def _get_tool_coordinator(self) -> Any:
         """Return the ToolCoordinator from request_context, or None."""
@@ -2699,9 +2693,7 @@ class QwenPawAgent(Agent):
                     float(t),
                 )
 
-    # ------------------------------------------------------------------
     # Stop Hook: loop continuation support
-    # ------------------------------------------------------------------
 
     def _get_stop_handlers(self) -> list:
         """Retrieve stop handlers for this agent."""

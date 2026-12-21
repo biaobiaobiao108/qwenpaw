@@ -241,9 +241,7 @@ def _read_pool_manifest(pool_dir: Path) -> dict:
     return json.loads((pool_dir / "skill.json").read_text(encoding="utf-8"))
 
 
-# ---------------------------------------------------------------------------
 # _cleanup_imported_skill
-# ---------------------------------------------------------------------------
 
 
 class TestCleanupImportedSkill:
@@ -280,9 +278,7 @@ class TestCleanupImportedSkill:
             skills_module._cleanup_imported_skill(tmp_path, "demo")
 
 
-# ---------------------------------------------------------------------------
 # _follow_auto_sync
-# ---------------------------------------------------------------------------
 
 
 class TestFollowAutoSync:
@@ -317,9 +313,7 @@ class TestFollowAutoSync:
         post_mock.assert_not_awaited()
 
 
-# ---------------------------------------------------------------------------
 # _run_hub_install_task
-# ---------------------------------------------------------------------------
 
 
 class TestRunHubInstallTask:
@@ -630,9 +624,7 @@ class TestRunHubInstallTask:
         assert "evicted" not in skills_module._hub_install_runtime_tasks
 
 
-# ---------------------------------------------------------------------------
 # spec/detail builder failure legs
-# ---------------------------------------------------------------------------
 
 
 class TestSpecBuilderFailureLegs:
@@ -803,9 +795,7 @@ class TestSpecBuilderFailureLegs:
         assert names == ["demo"]
 
 
-# ---------------------------------------------------------------------------
 # list / refresh routes
-# ---------------------------------------------------------------------------
 
 
 class TestListAndRefreshRoutes:
@@ -969,9 +959,7 @@ class TestListAndRefreshRoutes:
         }
 
 
-# ---------------------------------------------------------------------------
 # hub install route legs
-# ---------------------------------------------------------------------------
 
 
 class TestHubInstallRouteLegs:
@@ -997,9 +985,7 @@ class TestHubInstallRouteLegs:
         assert task.status == skills_module.HubInstallTaskStatus.CANCELLED
 
 
-# ---------------------------------------------------------------------------
 # pool read/write routes
-# ---------------------------------------------------------------------------
 
 
 class TestPoolSkillRoutes:
@@ -1237,9 +1223,7 @@ class TestAutomationInvalidReason:
         assert response.json()["detail"] == "Invalid automation"
 
 
-# ---------------------------------------------------------------------------
 # POST /pool/import
-# ---------------------------------------------------------------------------
 
 
 class TestImportPoolFromHub:
@@ -1326,9 +1310,7 @@ class TestImportPoolFromHub:
         assert response.json()["detail"] == str(exc)
 
 
-# ---------------------------------------------------------------------------
 # POST /pool/upload (workspace -> pool)
-# ---------------------------------------------------------------------------
 
 
 class TestUploadWorkspaceSkillToPool:
@@ -1445,9 +1427,7 @@ class TestUploadWorkspaceSkillToPool:
         assert response.json()["detail"]["suggested_name"] == "demo-1"
 
 
-# ---------------------------------------------------------------------------
 # download preflight / plan / execution helpers
-# ---------------------------------------------------------------------------
 
 
 def _target(workspace_id: str = "default"):
@@ -2482,9 +2462,7 @@ class TestDownloadPoolSkillRoute:
         assert list(second.glob(".qwenpaw_skill_rollback_demo_*")) == []
 
 
-# ---------------------------------------------------------------------------
 # builtin import / update routes
-# ---------------------------------------------------------------------------
 
 
 class TestImportPoolBuiltins:
@@ -2664,9 +2642,7 @@ class TestUpdatePoolBuiltin:
         follow_mock.assert_not_awaited()
 
 
-# ---------------------------------------------------------------------------
 # workspace-side route failure legs
-# ---------------------------------------------------------------------------
 
 
 class TestWorkspaceSkillRoutes:
@@ -2918,9 +2894,7 @@ class TestWorkspaceSkillConfigRoute:
         assert response.json()["detail"] == "Skill not found"
 
 
-# ---------------------------------------------------------------------------
 # remaining scan/validation legs of the write routes
-# ---------------------------------------------------------------------------
 
 
 class TestWriteRouteFailureLegs:

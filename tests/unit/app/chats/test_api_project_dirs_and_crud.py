@@ -105,9 +105,7 @@ def _meta_dirs(*entries: tuple[str, str | None]) -> dict:
     }
 
 
-# --------------------------------------------------------------------- #
 # Dependency injection seams
-# --------------------------------------------------------------------- #
 
 
 async def test_get_workspace_delegates_to_agent_context() -> None:
@@ -145,9 +143,7 @@ async def test_get_session_returns_workspace_session() -> None:
         assert await chats_api.get_session(SimpleNamespace()) is session
 
 
-# --------------------------------------------------------------------- #
 # Effective project-directory projection
-# --------------------------------------------------------------------- #
 
 
 async def test_dirs_response_reports_labels_and_nesting(dirs) -> None:
@@ -336,9 +332,7 @@ async def test_single_dir_response_uses_legacy_singular_agent_value(
     assert payload["agent_project_dir"] == str(dirs.middle)
 
 
-# --------------------------------------------------------------------- #
 # Project-directory routes (deprecated singular + plural)
-# --------------------------------------------------------------------- #
 
 
 async def test_get_project_dir_route_reads_chat_then_projects(dirs) -> None:
@@ -632,9 +626,7 @@ async def test_clear_project_dirs_route_missing_chat_is_404() -> None:
     assert raised.value.detail == "Chat not found: gone"
 
 
-# --------------------------------------------------------------------- #
 # GET /{chat_id}: history projection from persisted session state
-# --------------------------------------------------------------------- #
 
 
 def _state_with_context(text: str) -> dict:

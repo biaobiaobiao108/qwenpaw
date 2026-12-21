@@ -1,9 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-// ---------------------------------------------------------------------------
 // Hoisted mock refs (shared across vi.mock factories)
-// ---------------------------------------------------------------------------
 const hoisted = vi.hoisted(() => {
   const messageMock = {
     success: vi.fn(),
@@ -61,9 +59,7 @@ const hoisted = vi.hoisted(() => {
   };
 });
 
-// ---------------------------------------------------------------------------
 // Module mocks
-// ---------------------------------------------------------------------------
 vi.mock("@agentscope-ai/design", async () => {
   const React = await import("react");
   const passThrough = ({ children, ...props }: Record<string, unknown>) =>
@@ -315,9 +311,7 @@ describe("useSkillPool — install/upload refreshes list", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Helper: render and wait for initial load
-// ---------------------------------------------------------------------------
 async function renderAndLoad(overrides?: {
   skills?: Record<string, unknown>[];
   workspaces?: Record<string, unknown>[];
@@ -339,9 +333,7 @@ async function renderAndLoad(overrides?: {
   return hook;
 }
 
-// ---------------------------------------------------------------------------
 // State management: togglePoolSelect, clearPoolSelection, toggleBatchMode, selectAllPool
-// ---------------------------------------------------------------------------
 describe("useSkillPool — state management", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -466,9 +458,7 @@ describe("useSkillPool — state management", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // loadData error path
-// ---------------------------------------------------------------------------
 describe("useSkillPool — loadData error", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -511,9 +501,7 @@ describe("useSkillPool — loadData error", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Modal / Drawer state: closeModal, openCreate, openBroadcast, closeDrawer
-// ---------------------------------------------------------------------------
 describe("useSkillPool — modal and drawer state", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -655,9 +643,7 @@ describe("useSkillPool — modal and drawer state", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // openEdit
-// ---------------------------------------------------------------------------
 describe("useSkillPool — openEdit", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -753,9 +739,7 @@ describe("useSkillPool — openEdit", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // validateFrontmatter
-// ---------------------------------------------------------------------------
 describe("useSkillPool — validateFrontmatter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -825,9 +809,7 @@ describe("useSkillPool — validateFrontmatter", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // openImportBuiltin
-// ---------------------------------------------------------------------------
 describe("useSkillPool — openImportBuiltin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -983,9 +965,7 @@ describe("useSkillPool — openImportBuiltin", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // getBuiltinImportStatusLabel
-// ---------------------------------------------------------------------------
 describe("useSkillPool — getBuiltinImportStatusLabel", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1037,9 +1017,7 @@ describe("useSkillPool — getBuiltinImportStatusLabel", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Independent automation actions from the card menu.
-// ---------------------------------------------------------------------------
 describe("useSkillPool — handleAutomationQuickAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1249,9 +1227,7 @@ describe("useSkillPool — handleAutomationQuickAction", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // handleBuiltinLanguageSwitch
-// ---------------------------------------------------------------------------
 describe("useSkillPool — handleBuiltinLanguageSwitch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1382,9 +1358,7 @@ describe("useSkillPool — handleBuiltinLanguageSwitch", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // handleImportBuiltins
-// ---------------------------------------------------------------------------
 describe("useSkillPool — handleImportBuiltins", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1503,9 +1477,7 @@ describe("useSkillPool — handleImportBuiltins", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // handleBroadcast
-// ---------------------------------------------------------------------------
 const completedDownloadJob = (skillName = "skill-a") => ({
   job_id: `job-${skillName}`,
   state: "completed",
@@ -1899,9 +1871,7 @@ describe("useSkillPool — handleBroadcast", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // handleSavePoolSkill
-// ---------------------------------------------------------------------------
 describe("useSkillPool — handleSavePoolSkill", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -2149,9 +2119,7 @@ describe("useSkillPool — handleSavePoolSkill", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // handleZipImport edge cases
-// ---------------------------------------------------------------------------
 describe("useSkillPool — handleZipImport edge cases", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -2253,9 +2221,7 @@ describe("useSkillPool — handleZipImport edge cases", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // handleConfirmImport edge cases
-// ---------------------------------------------------------------------------
 describe("useSkillPool — handleConfirmImport edge cases", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -2316,9 +2282,7 @@ describe("useSkillPool — handleConfirmImport edge cases", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // handleBatchDeletePool edge cases
-// ---------------------------------------------------------------------------
 describe("useSkillPool — handleBatchDeletePool edge cases", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -2438,9 +2402,7 @@ describe("useSkillPool — handleBatchDeletePool edge cases", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // handleRefresh error path
-// ---------------------------------------------------------------------------
 describe("useSkillPool — handleRefresh error", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -2484,9 +2446,7 @@ describe("useSkillPool — handleRefresh error", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Computed properties: sortedSkills, allTags, builtinNotice
-// ---------------------------------------------------------------------------
 describe("useSkillPool — computed properties", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -2691,9 +2651,7 @@ describe("useSkillPool — computed properties", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // handleDelete edge cases
-// ---------------------------------------------------------------------------
 describe("useSkillPool — handleDelete edge cases", () => {
   beforeEach(() => {
     vi.clearAllMocks();

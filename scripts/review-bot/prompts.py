@@ -53,9 +53,7 @@ def build_review_prompt(
     return _build_fallback_prompt(pr_number, repo)
 
 
-# ----------------------------------------------------------------------
 # Enhanced prompt: change map is provided up front
-# ----------------------------------------------------------------------
 def _build_enhanced_prompt(
     pr_number: int,
     repo: str,
@@ -259,9 +257,7 @@ issue.
 """
 
 
-# ----------------------------------------------------------------------
 # Fallback prompt: no change map (identical intent to the base bot)
-# ----------------------------------------------------------------------
 def _build_fallback_prompt(pr_number: int, repo: str) -> str:
     return f"""\
 Please perform a thorough yet precise code review for \

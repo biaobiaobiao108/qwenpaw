@@ -14,9 +14,7 @@ from types import SimpleNamespace
 from qwenpaw.app.routers import mcp_oauth as mo
 
 
-# ---------------------------------------------------------------------------
 # _redirect_uri
-# ---------------------------------------------------------------------------
 
 
 class TestRedirectUri:
@@ -57,9 +55,7 @@ class TestRedirectUri:
         )
 
 
-# ---------------------------------------------------------------------------
 # _popup_html / _make_error_page
-# ---------------------------------------------------------------------------
 
 
 class TestPopupHtml:

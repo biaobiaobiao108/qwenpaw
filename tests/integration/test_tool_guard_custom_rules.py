@@ -161,7 +161,7 @@ def _deny(app_server, approval: dict, session_id: str) -> None:
         pass
 
 
-# ============================== A. matching ================================
+# A. matching
 
 
 @pytest.mark.integration

@@ -10,9 +10,7 @@
  */
 import { describe, it, expect } from "vitest";
 
-// ---------------------------------------------------------------------------
 // Pure helpers from the module (imported directly to avoid rendering)
-// ---------------------------------------------------------------------------
 
 // extractTextFromContent
 const extractTextFromContent = (content: unknown): string => {

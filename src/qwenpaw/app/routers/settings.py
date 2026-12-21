@@ -86,7 +86,7 @@ async def get_upload_limit() -> dict:
     return {"upload_max_size_mb": UPLOAD_MAX_SIZE_MB}
 
 
-# ─── Offload policy ───
+# Offload policy
 
 
 class OffloadPolicyRequest(BaseModel):

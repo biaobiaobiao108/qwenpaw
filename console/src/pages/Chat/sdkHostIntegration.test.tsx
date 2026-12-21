@@ -41,9 +41,7 @@ import {
 } from "../../features/project-directory/pendingProjectDirectory";
 import { listenForProjectDirectoryChanges } from "../../features/project-directory/projectDirectoryChangeEvent";
 
-// ---------------------------------------------------------------------------
 // Hoisted mocks
-// ---------------------------------------------------------------------------
 const {
   mockListProviders,
   mockPreviewModelInfo,
@@ -117,9 +115,7 @@ const mockSdkHistoryLoad = vi.fn(async (id: string) => ({
 }));
 let observedSdkSessions: Array<{ agent: string; sessionId?: string }> = [];
 
-// ---------------------------------------------------------------------------
 // Module mocks
-// ---------------------------------------------------------------------------
 vi.mock("../../hooks/useAppMessage", () => ({
   useAppMessage: () => ({
     message: {
@@ -695,9 +691,7 @@ vi.mock("./utils", async () => {
   };
 });
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
 describe("ChatPage coverage", () => {
   beforeEach(() => {
     mockUnknownRoutes.clear();
@@ -1540,7 +1534,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── responseParser: turn_usage → null ──────────────────────────────────
+  // responseParser: turn_usage → null
   it("responseParser returns null for turn_usage payload", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -1555,7 +1549,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── responseParser: replay_end → heartbeat ─────────────────────────────
+  // responseParser: replay_end → heartbeat
   it("responseParser maps replay_end to heartbeat", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -1571,7 +1565,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── responseParser: rate_limited → null ────────────────────────────────
+  // responseParser: rate_limited → null
   it("responseParser handles rate_limited payload", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -1596,7 +1590,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── responseParser: completed with empty output fills trailing delta ───
+  // responseParser: completed with empty output fills trailing delta
   it("responseParser fills empty output with trailing delta on completion", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -1622,7 +1616,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── responseParser: model fallback events in stream ────────────────────
+  // responseParser: model fallback events in stream
   it("responseParser handles model fallback events before completion", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -1668,7 +1662,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── customFetch: no active model → shows model prompt ─────────────────
+  // customFetch: no active model → shows model prompt
   it("customFetch shows model prompt when no active model", async () => {
     mockGetActiveModels.mockResolvedValueOnce({
       active_llm: { provider_id: null, model: null },
@@ -1688,7 +1682,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── customFetch: getActiveModels throws → shows model prompt ──────────
+  // customFetch: getActiveModels throws → shows model prompt
   it("customFetch shows model prompt when getActiveModels throws", async () => {
     mockGetActiveModels.mockRejectedValueOnce(new Error("network error"));
     renderWithProviders(<ChatPage />, {
@@ -1705,7 +1699,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── cancel callback → calls stopChat ───────────────────────────────────
+  // cancel callback → calls stopChat
   it("cancel callback invokes stopChat", async () => {
     const { chatApi } = await import("@/api/modules/chat");
     renderWithProviders(<ChatPage />, {
@@ -1994,7 +1988,7 @@ describe("ChatPage coverage", () => {
     expect(useStoppedTurnsStore.getState().stoppedSessionIds.size).toBe(0);
   });
 
-  // ── reconnect callback → calls fetch ───────────────────────────────────
+  // reconnect callback → calls fetch
   it("reconnect callback invokes fetch with reconnect body", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2016,7 +2010,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── replaceMediaURL → converts URL ─────────────────────────────────────
+  // replaceMediaURL → converts URL
   it("replaceMediaURL converts URL via toDisplayUrl", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2031,7 +2025,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── actions list: copy onClick ─────────────────────────────────────────
+  // actions list: copy onClick
   it("actions list copies only the assistant text message", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2062,7 +2056,7 @@ describe("ChatPage coverage", () => {
     });
   });
 
-  // ── actions list: timestamp render ─────────────────────────────────────
+  // actions list: timestamp render
   it("actions list timestamp render returns element", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2080,7 +2074,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── requestActions: copy user message onClick ──────────────────────────
+  // requestActions: copy user message onClick
   it("requestActions copy onClick invokes copyText", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2102,7 +2096,7 @@ describe("ChatPage coverage", () => {
     expect(mockCopyText).toHaveBeenCalledWith("user msg");
   });
 
-  // ── requestActions: timestamp render ───────────────────────────────────
+  // requestActions: timestamp render
   it("requestActions timestamp render returns element", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2118,7 +2112,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── SDK 1.2 API and immutable submission snapshot ─────────────────────
+  // SDK 1.2 API and immutable submission snapshot
   it("keeps the SDK queue disabled and snapshots direct-send identity", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2497,7 +2491,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── handleBeforeSubmit: SDK query override ─────────────────────────────
+  // handleBeforeSubmit: SDK query override
   it("returns the prepared query after the SDK captures input data", async () => {
     const { holdOwnershipLock } = await import("@/stores/messageQueueStore");
     let acquireOwnership: (() => void) | undefined;
@@ -2583,7 +2577,7 @@ describe("ChatPage coverage", () => {
     expect(mockBeginLoopModeSubmission).not.toHaveBeenCalled();
   });
 
-  // ── sender attachments trigger renders ─────────────────────────────────
+  // sender attachments trigger renders
   it("sender attachments trigger has a localized accessible name", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2624,7 +2618,7 @@ describe("ChatPage coverage", () => {
     expect(mockMessageWarning).not.toHaveBeenCalled();
   });
 
-  // ── file upload: multimodal warning path ───────────────────────────────
+  // file upload: multimodal warning path
   it("file upload warns when model has no multimodal support", async () => {
     // The initial render has multimodalCaps all false (before async fetch resolves)
     // So the handleFileUpload in capturedOptions will warn but not block
@@ -2650,7 +2644,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── file upload: error path ────────────────────────────────────────────
+  // file upload: error path
   it("file upload calls onError when upload fails", async () => {
     mockUploadFile.mockRejectedValueOnce(new Error("upload failed"));
     renderWithProviders(<ChatPage />, {
@@ -2672,7 +2666,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── onFileCardClick → dispatches file preview ──────────────────────────
+  // onFileCardClick → dispatches file preview
   it("onFileCardClick dispatches file preview event", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2690,7 +2684,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── onFileCardClick: no url → early return ─────────────────────────────
+  // onFileCardClick: no url → early return
   it("onFileCardClick does nothing when no url", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2703,7 +2697,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── customFetch: successful fetch with full request body ───────────────
+  // customFetch: successful fetch with full request body
   it("customFetch sends correct request body and returns response", async () => {
     const mockResponse = {
       ok: true,
@@ -2871,7 +2865,7 @@ describe("ChatPage coverage", () => {
     },
   );
 
-  // ── customFetch: with biz_params ───────────────────────────────────────
+  // customFetch: with biz_params
   it("customFetch merges biz_params into request body", async () => {
     const mockResponse = { ok: true, status: 200, body: null };
     global.fetch = vi.fn().mockResolvedValue(mockResponse) as any;
@@ -2924,7 +2918,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── responseParser: completed with error and empty output ──────────────
+  // responseParser: completed with error and empty output
   it("responseParser uses error message when output is empty on completion", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2947,7 +2941,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── customFetch: non-ok response passthrough ────────────────────────────
+  // customFetch: non-ok response passthrough
   it("customFetch returns a non-ok response", async () => {
     const mockResponse = { ok: false, status: 500, body: null };
     global.fetch = vi.fn().mockResolvedValue(mockResponse) as any;
@@ -2977,7 +2971,7 @@ describe("ChatPage coverage", () => {
     expect(capturedOptions?.sender?.components?.input).toBe(LongTextPasteInput);
   });
 
-  // ── sender placeholder ─────────────────────────────────────────────────
+  // sender placeholder
   it("sender has placeholder text", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -2988,7 +2982,7 @@ describe("ChatPage coverage", () => {
     expect(typeof capturedOptions?.sender?.placeholder).toBe("string");
   });
 
-  // ── sender suggestions ─────────────────────────────────────────────────
+  // sender suggestions
   it("sender has suggestions array", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3000,7 +2994,7 @@ describe("ChatPage coverage", () => {
     expect(capturedOptions.sender.suggestions.length).toBeGreaterThanOrEqual(2);
   });
 
-  // ── session config ─────────────────────────────────────────────────────
+  // session config
   it("session config follows the deep-link route in controlled mode", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3043,7 +3037,7 @@ describe("ChatPage coverage", () => {
     expect(capturedOptions?.session?.currentSessionId).toBe("first-send-chat");
   });
 
-  // ── welcome config ─────────────────────────────────────────────────────
+  // welcome config
   it("welcome config has nick and avatar", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3054,7 +3048,7 @@ describe("ChatPage coverage", () => {
     expect(capturedOptions?.welcome?.avatar).toBeTruthy();
   });
 
-  // ── theme config ───────────────────────────────────────────────────────
+  // theme config
   it("theme config has darkMode and rightHeader", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3065,7 +3059,7 @@ describe("ChatPage coverage", () => {
     expect(capturedOptions?.theme?.rightHeader).toBeTruthy();
   });
 
-  // ── actions config ─────────────────────────────────────────────────────
+  // actions config
   it("extends SDK actions and hides the right action group", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3076,7 +3070,7 @@ describe("ChatPage coverage", () => {
     expect(capturedOptions?.actions?.right).toBe(false);
   });
 
-  // ── customToolRenderConfig ─────────────────────────────────────────────
+  // customToolRenderConfig
   it("customToolRenderConfig is defined", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3087,7 +3081,7 @@ describe("ChatPage coverage", () => {
     expect(typeof capturedOptions.customToolRenderConfig).toBe("object");
   });
 
-  // ── request/response extension config ──────────────────────────────────
+  // request/response extension config
   it("uses the public request seam and keeps the custom response card", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3103,7 +3097,7 @@ describe("ChatPage coverage", () => {
     expect(capturedOptions?.cards?.Audios).toBeTruthy();
   });
 
-  // ── Whisper speech button renders when enabled ─────────────────────────
+  // Whisper speech button renders when enabled
   it("renders whisper button when transcription is enabled", async () => {
     mockGetTranscriptionProviderType.mockResolvedValueOnce({
       transcription_provider_type: "openai_whisper",
@@ -3118,7 +3112,7 @@ describe("ChatPage coverage", () => {
     });
   });
 
-  // ── /chat/new route creates fresh session ──────────────────────────────
+  // /chat/new route creates fresh session
   it("/chat/new route renders with correct options", async () => {
     renderWithProviders(<ChatPage />, { initialEntries: ["/chat/new"] });
     await screen.findByTestId("chat-ui");
@@ -3126,14 +3120,14 @@ describe("ChatPage coverage", () => {
     expect(capturedOptions?.sender?.placeholder).toBeTruthy();
   });
 
-  // ── root route redirects behavior ──────────────────────────────────────
+  // root route redirects behavior
   it("root route renders chat page", async () => {
     renderWithProviders(<ChatPage />, { initialEntries: ["/"] });
     await screen.findByTestId("chat-ui");
     expect(capturedOptions).toBeTruthy();
   });
 
-  // ── responseParser: invalid JSON handling ──────────────────────────────
+  // responseParser: invalid JSON handling
   it("responseParser handles invalid JSON gracefully", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3148,7 +3142,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── file upload: image-only warning when only image supported ──────────
+  // file upload: image-only warning when only image supported
   it("file upload warns for non-image when only image supported", async () => {
     // Default mocks already return supports_multimodal: true, supports_image: true, supports_video: false
     renderWithProviders(<ChatPage />, {
@@ -3174,7 +3168,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── file upload: video file when video supported ───────────────────────
+  // file upload: video file when video supported
   it("file upload handles video file when video supported", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3198,7 +3192,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── model-switched event with maxInputLength ───────────────────────────
+  // model-switched event with maxInputLength
   it("model-switched refreshes capabilities for the session model", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3220,7 +3214,7 @@ describe("ChatPage coverage", () => {
     });
   });
 
-  // ── qwenpaw:open-file-preview event ────────────────────────────────────
+  // qwenpaw:open-file-preview event
   it("handles qwenpaw:open-file-preview custom event", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3243,7 +3237,7 @@ describe("ChatPage coverage", () => {
     expect(true).toBe(true);
   });
 
-  // ── responseParser: duplicate fallback events are deduplicated ─────────
+  // responseParser: duplicate fallback events are deduplicated
   it("responseParser deduplicates identical fallback events", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3289,7 +3283,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── Ctrl+Shift+M shortcut for voice recording ─────────────────────────
+  // Ctrl+Shift+M shortcut for voice recording
   it("Ctrl+Shift+M shortcut triggers whisper recording when enabled", async () => {
     mockGetTranscriptionProviderType.mockResolvedValueOnce({
       transcription_provider_type: "openai_whisper",
@@ -3320,7 +3314,7 @@ describe("ChatPage coverage", () => {
     expect(true).toBe(true);
   });
 
-  // ── Tab key completion for slash commands ──────────────────────────────
+  // Tab key completion for slash commands
   it("Tab key in sender textarea with slash command does not crash", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3340,7 +3334,7 @@ describe("ChatPage coverage", () => {
     expect(true).toBe(true);
   });
 
-  // ── Enter key enqueue when loading ─────────────────────────────────────
+  // Enter key enqueue when loading
   it("Enter key enqueue handler is registered without crash", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3360,7 +3354,7 @@ describe("ChatPage coverage", () => {
     expect(true).toBe(true);
   });
 
-  // ── composition events (IME) ───────────────────────────────────────────
+  // composition events (IME)
   it("IME composition events are handled", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3382,7 +3376,7 @@ describe("ChatPage coverage", () => {
     expect(true).toBe(true);
   });
 
-  // ── ArrowUp/ArrowDown history navigation ──────────────────────────────
+  // ArrowUp/ArrowDown history navigation
   it("ArrowUp/ArrowDown key events are handled without crash", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3403,7 +3397,7 @@ describe("ChatPage coverage", () => {
     expect(true).toBe(true);
   });
 
-  // ── Trigger rate limit banner via responseParser ───────────────────────
+  // Trigger rate limit banner via responseParser
   it("renders rate limit banner when rate_limited payload received", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3438,7 +3432,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── Trigger model prompt modal via customFetch ─────────────────────────
+  // Trigger model prompt modal via customFetch
   it("renders model prompt modal when no active model", async () => {
     mockGetActiveModels.mockResolvedValueOnce({
       active_llm: { provider_id: null, model: null },
@@ -3460,7 +3454,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── Cancel callback with no resolved chat ID ───────────────────────────
+  // Cancel callback with no resolved chat ID
   it("cancel callback rejects missing chat ID for SDK cleanup", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3474,7 +3468,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── Reconnect callback with signal ─────────────────────────────────────
+  // Reconnect callback with signal
   it("reconnect callback handles abort signal", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3491,7 +3485,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── customFetch with empty input ───────────────────────────────────────
+  // customFetch with empty input
   it("rejects an empty request before transport or model lookup", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3802,7 +3796,7 @@ describe("ChatPage coverage", () => {
     localStorage.clear();
   });
 
-  // ── customFetch with session in input ──────────────────────────────────
+  // customFetch with session in input
   it("customFetch extracts session from input", async () => {
     const mockResponse = { ok: true, status: 200, body: null };
     global.fetch = vi.fn().mockResolvedValue(mockResponse) as any;
@@ -3835,7 +3829,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── responseParser with non-object payload ─────────────────────────────
+  // responseParser with non-object payload
   it("responseParser handles non-object payload gracefully", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3850,7 +3844,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── responseParser with null payload ───────────────────────────────────
+  // responseParser with null payload
   it("responseParser handles null-like payload", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3865,7 +3859,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── File upload with progress callback ─────────────────────────────────
+  // File upload with progress callback
   it("file upload calls onProgress callback", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -3888,7 +3882,7 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // ── onFileCardClick with url containing query params ───────────────────
+  // onFileCardClick with url containing query params
   it("onFileCardClick handles url with query params", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],

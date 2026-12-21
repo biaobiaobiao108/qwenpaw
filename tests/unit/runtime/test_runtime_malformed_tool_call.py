@@ -35,9 +35,7 @@ def _msg_with_blocks(blocks: list) -> SimpleNamespace:
     return SimpleNamespace(content=list(blocks))
 
 
-# ---------------------------------------------------------------------------
 # _coerce_tool_inputs_to_json — single-pass, no loop
-# ---------------------------------------------------------------------------
 
 
 def test_malformed_truncated_json_is_failed_in_single_pass() -> None:
@@ -155,9 +153,7 @@ def test_coercion_is_idempotent() -> None:
     assert twice is once or len(twice) == 1
 
 
-# ---------------------------------------------------------------------------
 # _parse_tool_input — executor-level fallback
-# ---------------------------------------------------------------------------
 
 
 def test_parse_tool_input_returns_empty_for_malformed_string() -> None:
@@ -183,9 +179,7 @@ def test_parse_tool_input_handles_missing_input_attr() -> None:
     assert _parse_tool_input(tool_call) == {}
 
 
-# ---------------------------------------------------------------------------
 # helper
-# ---------------------------------------------------------------------------
 
 
 def _block_attr(block, key, default=None):

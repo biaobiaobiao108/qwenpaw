@@ -130,7 +130,7 @@ export const providerApi = {
       return result;
     }),
 
-  /* ---- Custom provider CRUD ---- */
+  /* Custom provider CRUD */
 
   createCustomProvider: (body: CreateCustomProviderRequest) =>
     request<ProviderInfo>("/models/custom-providers", {
@@ -144,7 +144,7 @@ export const providerApi = {
       { method: "DELETE" },
     ),
 
-  /* ---- Model CRUD (works for both built-in and custom providers) ---- */
+  /* Model CRUD (works for both built-in and custom providers) */
 
   addModel: (providerId: string, body: AddModelRequest) =>
     request<ProviderInfo>(`/models/${encodeURIComponent(providerId)}/models`, {
@@ -194,7 +194,7 @@ export const providerApi = {
 
   getLocalModelConfig: () => request<LocalModelConfig>("/local-models/config"),
 
-  /* ---- Test Connection ---- */
+  /* Test Connection */
 
   testProviderConnection: (providerId: string, body?: TestProviderRequest) =>
     request<TestConnectionResponse>(
@@ -238,7 +238,7 @@ export const providerApi = {
       { method: "POST" },
     ),
 
-  /* ---- OpenRouter specific endpoints ---- */
+  /* OpenRouter specific endpoints */
 
   getOpenRouterSeries: () =>
     request<SeriesResponse>("/models/openrouter/series"),
@@ -255,7 +255,7 @@ export const providerApi = {
       body: JSON.stringify(body),
     }),
 
-  /* ---- Provider OAuth ---- */
+  /* Provider OAuth */
 
   startOAuth: (providerId: string) =>
     request<{ authorize_url: string; state: string; flow_type: string }>(

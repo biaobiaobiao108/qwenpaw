@@ -19,9 +19,7 @@ def repo(tmp_path: Path) -> JsonChatRepository:
     return JsonChatRepository(tmp_path / "chats.json")
 
 
-# ---------------------------------------------------------------------------
 # load / save round-trip
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -99,9 +97,7 @@ async def test_load_persists_storage_id_for_existing_chat(
     assert reloaded.chats[0].storage_id == loaded.chats[0].storage_id
 
 
-# ---------------------------------------------------------------------------
 # get_chat / upsert_chat / delete_chats
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -149,9 +145,7 @@ async def test_delete_chats_returns_false_when_missing(
     assert await repo.delete_chats(["ghost"]) is False
 
 
-# ---------------------------------------------------------------------------
 # migrate_legacy_weixin_chats_file
-# ---------------------------------------------------------------------------
 
 
 def test_migrate_weixin_session_ids(tmp_path: Path):

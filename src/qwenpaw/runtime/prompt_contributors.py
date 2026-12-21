@@ -36,9 +36,7 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_SYSTEM_PROMPT_FILES = ("AGENTS.md", "SOUL.md", "PROFILE.md")
 
-# ---------------------------------------------------------------------------
 # Shared helpers
-# ---------------------------------------------------------------------------
 
 _HEARTBEAT_PATTERN = re.compile(
     r"<!-- heartbeat:start -->.*?<!-- heartbeat:end -->",
@@ -130,9 +128,7 @@ def _process_memory_section(
     return (content or memory_section).strip()
 
 
-# ---------------------------------------------------------------------------
 # Contributors
-# ---------------------------------------------------------------------------
 
 
 class ProtectedExecutionContractContributor(SyncPromptContributor):
@@ -495,9 +491,7 @@ class PreloadedSkillsContributor(SyncPromptContributor):
         return "\n".join(parts)
 
 
-# ---------------------------------------------------------------------------
 # Factory
-# ---------------------------------------------------------------------------
 
 _ALL_CONTRIBUTORS = (
     ProtectedExecutionContractContributor,

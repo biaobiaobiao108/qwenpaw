@@ -190,7 +190,7 @@ class GoalMode(AgentMode):
         if self._handler is not None:
             self._handler.reset_session()
 
-    # ---- AgentMode interface ----
+    # AgentMode interface
 
     def commands(self) -> list[CommandSpec]:
         """Return /goal command spec."""
@@ -307,7 +307,7 @@ class GoalMode(AgentMode):
         """Goal mode is active when session live."""
         return self.active_session() is not None
 
-    # ---- slash command handlers ----
+    # slash command handlers
 
     async def _activate_handler(
         self,
@@ -372,7 +372,7 @@ class GoalMode(AgentMode):
         rewrite_user_msg(ctx, goal_text)
         return None
 
-    # ---- prompt / session helpers ----
+    # prompt / session helpers
 
     def prompt_provider(
         self,

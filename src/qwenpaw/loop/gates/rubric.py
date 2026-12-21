@@ -90,7 +90,7 @@ class RubricEvaluation:
     feedback: str = ""
 
 
-# ---- Abstract Strategy ----
+# Abstract Strategy
 
 
 class RubricStrategy(ABC):
@@ -106,7 +106,7 @@ class RubricStrategy(ABC):
         """Evaluate whether the goal is met."""
 
 
-# ---- Concrete Strategies ----
+# Concrete Strategies
 
 
 class DefaultRubric(RubricStrategy):

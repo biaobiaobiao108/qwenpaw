@@ -35,9 +35,7 @@ from qwenpaw.constant import (
     SYNTHETIC_USER_MESSAGE_TAGS,
 )
 
-# -----------------------------------------------------------------------------
 # Helpers
-# -----------------------------------------------------------------------------
 
 
 def _data_block(media_type: str, url: str = "file:///tmp/test") -> DataBlock:
@@ -90,9 +88,7 @@ def test_video_only_message_uses_existing_media_placeholder():
     ]
 
 
-# -----------------------------------------------------------------------------
 # Fixtures
-# -----------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -170,9 +166,7 @@ def mixed_content_message():
     )
 
 
-# -----------------------------------------------------------------------------
 # _clone_msg tests
-# -----------------------------------------------------------------------------
 
 
 def test_clone_msg_creates_independent_copy(text_message):
@@ -188,9 +182,7 @@ def test_clone_msg_modifications_dont_affect_original(text_message):
     assert text_message.content[0].text == "Hello world"
 
 
-# -----------------------------------------------------------------------------
 # _clone_messages tests
-# -----------------------------------------------------------------------------
 
 
 def test_clone_messages_copies_list(text_message, image_message):
@@ -203,9 +195,7 @@ def test_clone_messages_copies_list(text_message, image_message):
     assert cloned[1] is not image_message
 
 
-# -----------------------------------------------------------------------------
 # _strip_media_blocks_in_place tests
-# -----------------------------------------------------------------------------
 
 
 def test_strip_media_blocks_removes_image(image_message):
@@ -305,9 +295,7 @@ def test_strip_media_blocks_handles_text_only_content():
     assert msgs[0].content[0].text == "Plain text message"
 
 
-# -----------------------------------------------------------------------------
 # normalize_messages_for_model_request tests
-# -----------------------------------------------------------------------------
 
 
 def test_normalize_with_multimodal_support_keeps_media(image_message):
@@ -506,9 +494,7 @@ def test_normalize_returns_new_message_instances(text_message):
     assert normalized[0].content is not msgs[0].content
 
 
-# -----------------------------------------------------------------------------
 # Integration tests with multiple messages
-# -----------------------------------------------------------------------------
 
 
 def test_normalize_conversation_with_multiple_messages():
@@ -551,9 +537,7 @@ def test_normalize_conversation_with_multiple_messages():
     assert msgs[2].content[0].type == "data"
 
 
-# -----------------------------------------------------------------------------
 # _clean_provider_specific_fields tests
-# -----------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -601,9 +585,7 @@ def test_clean_ignores_non_tool_blocks():
     assert msg.content[0].text == "hello"
 
 
-# -----------------------------------------------------------------------------
 # normalize_messages_for_model_request with target_family tests
-# -----------------------------------------------------------------------------
 
 
 def _paired_tool_messages():
@@ -844,9 +826,7 @@ def test_body_placeholder_keeps_mime_without_inventing_path():
     )
 
 
-# -----------------------------------------------------------------------------
 # empty media blocks -> empty data URI (dropped before formatting)
-# -----------------------------------------------------------------------------
 
 
 def _empty_base64_block(media_type: str = "image/png") -> DataBlock:
@@ -981,9 +961,7 @@ def test_normalize_preserves_originally_empty_tool_result(family):
     assert normalized[0].content[1].output == []
 
 
-# -----------------------------------------------------------------------------
 # Omitted-media markers
-# -----------------------------------------------------------------------------
 
 
 def _tool_result_image() -> DataBlock:

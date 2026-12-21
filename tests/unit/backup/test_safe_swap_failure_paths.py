@@ -36,9 +36,7 @@ from qwenpaw.backup._utils._mount_swap import (
 _LOCK_ENV = "QWENPAW_RESTORE_LOCK_TIMEOUT_SECONDS"
 
 
-# --------------------------------------------------------------------- #
 # helpers
-# --------------------------------------------------------------------- #
 
 
 def _zip(entries: dict[str, str]) -> zipfile.ZipFile:
@@ -145,9 +143,7 @@ def _patch_rmtree(monkeypatch, failing_paths):
     monkeypatch.setattr(mod.shutil, "rmtree", fake_rmtree)
 
 
-# --------------------------------------------------------------------- #
 # _restore_lock_timeout_seconds / _raise_restore_lock_timeout
-# --------------------------------------------------------------------- #
 
 
 def test_lock_timeout_defaults_without_environment(monkeypatch) -> None:
@@ -198,9 +194,7 @@ def test_raise_restore_lock_timeout_names_path_and_env(monkeypatch) -> None:
     )
 
 
-# --------------------------------------------------------------------- #
 # restore_process_lock / _acquire_file_lock / _release_file_lock
-# --------------------------------------------------------------------- #
 
 
 @_POSIX_FLOCK
@@ -334,9 +328,7 @@ def test_release_file_lock_propagates_oserror(
             mod._release_file_lock(handle)
 
 
-# --------------------------------------------------------------------- #
 # _dedupe_paths / _startup_restore_targets
-# --------------------------------------------------------------------- #
 
 
 def test_dedupe_paths_collapses_equivalent_paths(tmp_path) -> None:
@@ -428,9 +420,7 @@ def test_startup_restore_targets_expands_user_home(monkeypatch) -> None:
     ]
 
 
-# --------------------------------------------------------------------- #
 # _cleanup_stale_restore_artifacts_locked
-# --------------------------------------------------------------------- #
 
 
 def test_cleanup_keeps_old_artifact_when_recovery_rename_fails(
@@ -535,9 +525,7 @@ def test_cleanup_stale_restore_artifacts_holds_the_per_path_lock(
     assert not real_lock.locked()
 
 
-# --------------------------------------------------------------------- #
 # _extract_zip_to
-# --------------------------------------------------------------------- #
 
 
 def test_extract_zip_to_skips_zip_slip_entries(tmp_path, caplog) -> None:
@@ -592,9 +580,7 @@ def test_extract_zip_to_skips_reserved_internal_names(tmp_path) -> None:
     assert _snapshot(staging) == {}
 
 
-# --------------------------------------------------------------------- #
 # _swap_directories
-# --------------------------------------------------------------------- #
 
 
 def test_swap_directories_requires_a_staging_directory(tmp_path) -> None:
@@ -716,9 +702,7 @@ def test_swap_directories_returns_after_content_swap(
     assert staging.exists()
 
 
-# --------------------------------------------------------------------- #
 # extract_to_tmp / discard_tmp
-# --------------------------------------------------------------------- #
 
 
 def test_extract_to_tmp_replaces_an_existing_staging_dir(tmp_path) -> None:
@@ -791,9 +775,7 @@ def test_commit_tmp_raises_without_staging(tmp_path) -> None:
         mod.commit_tmp(dst)
 
 
-# --------------------------------------------------------------------- #
 # assert_directory_renamable / _unique_probe_path
-# --------------------------------------------------------------------- #
 
 
 def test_assert_directory_renamable_is_a_noop_off_windows(
@@ -961,9 +943,7 @@ def test_unique_probe_path_gives_up_after_100_slots(tmp_path) -> None:
         mod._unique_probe_path(target)
 
 
-# --------------------------------------------------------------------- #
 # find_busy_restore_paths / _find_busy_descendants
-# --------------------------------------------------------------------- #
 
 
 def test_find_busy_restore_paths_is_empty_off_windows(

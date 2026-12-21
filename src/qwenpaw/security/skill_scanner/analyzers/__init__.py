@@ -50,9 +50,7 @@ class BaseAnalyzer(ABC):
         """The active scan policy."""
         return self._policy
 
-    # ------------------------------------------------------------------
     # Abstract interface
-    # ------------------------------------------------------------------
 
     @abstractmethod
     def analyze(
@@ -80,9 +78,7 @@ class BaseAnalyzer(ABC):
             Findings discovered by this analyzer.
         """
 
-    # ------------------------------------------------------------------
     # Helpers
-    # ------------------------------------------------------------------
 
     def get_name(self) -> str:
         """Analyzer name."""

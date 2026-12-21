@@ -14,9 +14,7 @@ from qwenpaw.app.crons.models import (
 from tests.unit.app.conftest import make_cron_job_spec
 
 
-# ---------------------------------------------------------------------------
 # _crontab_dow_to_name — crontab numeric DOW → abbreviation
-# ---------------------------------------------------------------------------
 
 
 def test_dow_wildcard_passthrough():
@@ -48,9 +46,7 @@ def test_dow_step():
     assert _crontab_dow_to_name("*/2") == "*/2"
 
 
-# ---------------------------------------------------------------------------
 # ScheduleSpec — cron type
-# ---------------------------------------------------------------------------
 
 
 def test_schedule_cron_normalizes_5_fields():
@@ -146,9 +142,7 @@ def test_schedule_once_repeat_until_rejects_non_later_mixed_deadline(
         )
 
 
-# ---------------------------------------------------------------------------
 # CronJobSpec validation
-# ---------------------------------------------------------------------------
 
 
 def test_cron_job_spec_agent_syncs_request_with_target():

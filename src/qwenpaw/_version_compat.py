@@ -61,15 +61,10 @@ def check_plugin_version_compat(
             else _derive_exclusive_max(manifest.min_version)
         )
 
-    # Temporary: only enforce >= min.  Original full-range check:
-    # if current < min_v or current >= max_v:
-    #     msg = (
-    #         f"requires QwenPaw >={min_v}, <{max_v}, current is {current}"
-    #     )
-    #     return False, msg
-    # return True, ""
+    # Only the lower bound is enforced; max_v is retained for the
+    # full-range check this replaces.
     if current < min_v:
         msg = f"requires QwenPaw >={min_v}, current is {current}"
         return False, msg
-    _ = max_v  # retained for restoring the upper-bound check above
+    _ = max_v
     return True, ""

@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getValidApiKeyPrefixes, validateApiKey } from "./apiKeyValidation";
 
-// ---------------------------------------------------------------------------
 // API key validation — regression for #79
 // (the validation condition and its message were written backwards, so a
 // correct key was rejected and a wrong-prefix key was accepted. The
 // direction of the check is now nailed down by tests.)
-// ---------------------------------------------------------------------------
 describe("getValidApiKeyPrefixes", () => {
   it("prefers the prefix list over the single prefix", () => {
     expect(

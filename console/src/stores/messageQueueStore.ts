@@ -4,9 +4,7 @@ import {
   extractClientMessageId,
 } from "../utils/clientMessageId";
 
-// ---------------------------------------------------------------------------
 // Types
-// ---------------------------------------------------------------------------
 
 export type QueueItemStatus = "pending" | "sending" | "failed" | "sent";
 
@@ -135,10 +133,8 @@ export function getLatestQueuedSessionIdForAgent(
   return latestSessionId;
 }
 
-// ---------------------------------------------------------------------------
 // Storage helpers (localStorage; persists across browser close, sent items
 // removed eagerly via remove())
-// ---------------------------------------------------------------------------
 
 export const STORAGE_PREFIX = "qwenpaw:message-queue:";
 
@@ -238,18 +234,14 @@ export function removeQueueFromStorage(sessionId: string) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // ID generator
-// ---------------------------------------------------------------------------
 
 let _nextQueueId = 0;
 export function nextQueueId(): string {
   return "mq-" + Date.now().toString(36) + "-" + (++_nextQueueId).toString(36);
 }
 
-// ---------------------------------------------------------------------------
 // Cross-tab synchronization
-// ---------------------------------------------------------------------------
 
 type BroadcastPayload = {
   type:
@@ -292,9 +284,7 @@ function broadcast(payload: BroadcastPayload) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // Send lock (Web Locks API). Ensures only one tab actively sends per session.
-// ---------------------------------------------------------------------------
 
 type LockLike = { request: (...args: unknown[]) => Promise<unknown> };
 
@@ -420,9 +410,7 @@ export function holdOwnershipLock(
     .catch(() => undefined);
 }
 
-// ---------------------------------------------------------------------------
 // Store
-// ---------------------------------------------------------------------------
 
 interface MessageQueueStore {
   /** All session queues: sessionId -> items */
@@ -838,10 +826,8 @@ export async function recoverLegacyDraftQueue(
   }
 }
 
-// ---------------------------------------------------------------------------
 // Cross-tab listeners. These mutate in-memory state only; they never re-write
 // storage or re-broadcast (which would loop).
-// ---------------------------------------------------------------------------
 
 if (typeof window !== "undefined") {
   // BroadcastChannel: same-origin, instant updates between tabs.

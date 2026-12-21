@@ -25,9 +25,7 @@ import pytest
 from qwenpaw.app.replay_store import RECONNECT_REQUIRED_SSE
 from qwenpaw.app.task_tracker import TaskTracker
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 async def _drain(queue: asyncio.Queue, n: int) -> list:
@@ -47,9 +45,7 @@ def _make_stream(events: list[str]):
     return stream
 
 
-# ---------------------------------------------------------------------------
 # get_status / has_active_tasks / list_active_tasks
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -128,9 +124,7 @@ async def test_has_active_tasks_excluding_uses_task_identity():
         pass
 
 
-# ---------------------------------------------------------------------------
 # attach_or_start: producer/consumer flow
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -349,9 +343,7 @@ async def test_attach_or_start_existing_run_returns_buffer_replay():
     assert rest_b == ["data: second\n\n", None]
 
 
-# ---------------------------------------------------------------------------
 # request_stop: cancellation
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -667,9 +659,7 @@ async def test_request_stop_returns_false_when_no_run():
     assert await tracker.request_stop("missing") is False
 
 
-# ---------------------------------------------------------------------------
 # Error path: producer exception broadcasts an error SSE.
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -698,9 +688,7 @@ async def test_producer_exception_emits_error_sse():
     assert sentinel is None
 
 
-# ---------------------------------------------------------------------------
 # detach_subscriber: idempotent
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -732,9 +720,7 @@ async def test_detach_subscriber_is_idempotent():
     await asyncio.sleep(0.05)
 
 
-# ---------------------------------------------------------------------------
 # stream_from_queue: consumer detaches on exit
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -874,9 +860,7 @@ async def test_owned_stream_cancellation_never_stops_successor_run(
         await asyncio.gather(consumer, successor, return_exceptions=True)
 
 
-# ---------------------------------------------------------------------------
 # wait_all_done: timeout behaviour
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -1031,9 +1015,7 @@ async def test_wait_tasks_done_ignores_runs_started_after_snapshot():
         pass
 
 
-# ---------------------------------------------------------------------------
 # Concurrent attach / start safety
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -1103,9 +1085,7 @@ async def test_failed_task_creation_leaves_no_zombie_run(monkeypatch):
     assert status["status"] == "idle"
 
 
-# ---------------------------------------------------------------------------
 # attach(): replay-end marker for reconnect fast-forward
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio

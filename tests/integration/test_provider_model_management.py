@@ -86,7 +86,7 @@ def _models_of(app_server, provider_id: str) -> dict[str, dict]:
     raise AssertionError(f"provider {provider_id} not found in listing")
 
 
-# ============================ A. add / remove ==============================
+# A. add / remove
 
 
 @pytest.mark.integration
@@ -178,7 +178,7 @@ def test_remove_unknown_model_is_idempotent(
     ), "an idempotent delete changed the model list"
 
 
-# =========================== B. per-model config ===========================
+# B. per-model config
 
 
 @pytest.mark.integration

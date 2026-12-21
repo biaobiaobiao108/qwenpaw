@@ -2490,7 +2490,6 @@ async def test_discovery_preserves_explicit_context_override(
     assert provider.get_context_size("vendor/model") == 64_000
 
 
-
 async def test_discovery_applies_metadata_to_configured_model(
     isolated_secret_dir,
     monkeypatch,
@@ -3747,14 +3746,12 @@ def test_dashscope_max_inline_media_bytes_defaults_when_absent(
     )
 
 
-# ---------------------------------------------------------------------------
 # Inline-media capping for the other providers (OpenAI / Anthropic / Gemini).
 # Same oversized-request bug as DashScope: their agentscope formatters read
 # every file:// media off disk and base64-inline the whole file on every
 # call. Each provider now wires a shared capping formatter and exposes the
 # same configurable ``max_inline_media_bytes`` field, restored by
 # ``_init_from_storage`` via the generic ``hasattr`` branch.
-# ---------------------------------------------------------------------------
 
 # (provider_id, chat_model, model_id, capping_formatter_cls)
 _CAPPING_PROVIDER_CASES = [

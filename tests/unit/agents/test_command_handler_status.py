@@ -61,9 +61,7 @@ def _text_of(msg: Msg) -> str:
     return "\n".join(parts)
 
 
-# ---------------------------------------------------------------------------
 # small helpers
-# ---------------------------------------------------------------------------
 
 
 class TestSmallHelpers:
@@ -100,9 +98,7 @@ class TestSmallHelpers:
         assert msg.metadata == {"k": "v"}
 
 
-# ---------------------------------------------------------------------------
 # _process_auto_memory_status
-# ---------------------------------------------------------------------------
 
 
 def _task(
@@ -270,9 +266,7 @@ class TestProcessAutoMemoryStatus:
         assert "cancelled" in text
 
 
-# ---------------------------------------------------------------------------
 # _process_history
-# ---------------------------------------------------------------------------
 
 
 def _agent_config_stub(history_max_length: int = 100000):
@@ -376,9 +370,7 @@ class TestProcessHistory:
         assert "/compact_str" in _text_of(result)
 
 
-# ---------------------------------------------------------------------------
 # _get_current_system_prompt
-# ---------------------------------------------------------------------------
 
 
 class TestGetCurrentSystemPrompt:

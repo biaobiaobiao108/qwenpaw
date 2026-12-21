@@ -13,9 +13,7 @@ import asyncio
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # acp service helpers
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -59,9 +57,7 @@ def test_acp_kill_process_tree_noop() -> None:
     _kill_process_tree(999999999)
 
 
-# ------------------------------------------------------------------ #
 # credentials providers
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -110,9 +106,7 @@ def test_is_transient_oauth_status() -> None:
     assert _is_transient_oauth_status(_err(401)) is False
 
 
-# ------------------------------------------------------------------ #
 # driver types
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

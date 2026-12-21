@@ -18,9 +18,7 @@ from unittest.mock import AsyncMock, patch
 from qwenpaw.agents.memory.proactive import proactive_responder as pr
 
 
-# ---------------------------------------------------------------------------
 # _create_tasks_from_data
-# ---------------------------------------------------------------------------
 
 
 class TestCreateTasksFromData:
@@ -51,9 +49,7 @@ class TestCreateTasksFromData:
         assert pr._create_tasks_from_data([]) == []
 
 
-# ---------------------------------------------------------------------------
 # _extract_tasks_from_memory
-# ---------------------------------------------------------------------------
 
 
 def _reply_with_text(text):
@@ -117,9 +113,7 @@ class TestExtractTasksFromMemory:
         assert len(tasks) == 1
 
 
-# ---------------------------------------------------------------------------
 # _was_interrupted
-# ---------------------------------------------------------------------------
 
 
 class TestWasInterrupted:

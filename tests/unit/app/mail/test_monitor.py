@@ -51,7 +51,7 @@ def _available_mcp(monkeypatch):
     )
 
 
-# ── test doubles ─────────────────────────────────────────────────────
+# test doubles
 
 
 class EventRecorder:
@@ -270,7 +270,7 @@ def test_unavailable_mcp_does_not_consume_mail_or_execute_rules(
     assert workspace.queries == []
 
 
-# ── rule matching ─────────────────────────────────────────────────────
+# rule matching
 
 
 def test_rule_matches_from_case_insensitive():
@@ -338,7 +338,7 @@ def test_match_rules_preserves_order():
     assert matched == [rules[0], rules[2], rules[3]]
 
 
-# ── wake decision ─────────────────────────────────────────────────────
+# wake decision
 
 
 def test_should_wake_rules_only_never():
@@ -370,7 +370,7 @@ def test_should_wake_off_never():
     assert not should_wake_agent("off", [])
 
 
-# ── host routing ──────────────────────────────────────────────────────
+# host routing
 
 
 def test_resolve_imap_host_table():
@@ -661,7 +661,7 @@ def test_resolve_idle_timeout_by_provider():
     assert resolve_idle_timeout("qq.com", "") == 2 * 60
 
 
-# ── pipeline: deterministic actions ──────────────────────────────────
+# pipeline: deterministic actions
 
 
 async def test_pipeline_always_emits_new_email_event(tmp_path, recorder):
@@ -1010,7 +1010,7 @@ async def test_pipeline_notify_action_appends_extra_event(
     assert recorder.events[0]["payload"]["rule_action"] == "notify"
 
 
-# ── pipeline: mode branches ───────────────────────────────────────────
+# pipeline: mode branches
 
 
 async def test_rules_then_agent_wakes_when_no_rule_matches(
@@ -1122,7 +1122,7 @@ async def test_agent_all_always_wakes(tmp_path, recorder):
     assert recorder.types() == ["new_email", "auto_handled"]
 
 
-# ── new-mail detection & state persistence ───────────────────────────
+# new-mail detection & state persistence
 
 
 async def test_check_new_messages_baseline_first_run(tmp_path, recorder):
@@ -2268,7 +2268,7 @@ def test_empty_mailbox_repairs_stale_watermark(tmp_path):
     assert service._delivery_failures == {}
 
 
-# ── UIDVALIDITY reconciliation ───────────────────────────────────
+# UIDVALIDITY reconciliation
 
 
 def test_reconcile_keeps_baseline_when_uidvalidity_matches(tmp_path):
@@ -2346,7 +2346,7 @@ async def test_uidvalidity_reset_rebaselines_without_processing(
     }
 
 
-# ── IMAP response typ defence ────────────────────────────────────
+# IMAP response typ defence
 
 
 def test_search_uids_raises_on_bad_typ(tmp_path):
@@ -2389,7 +2389,7 @@ def test_fetch_envelope_requests_transport_sender(tmp_path):
     assert "X-QQ-MID" in fetch[2]
 
 
-# ── wake prompt ───────────────────────────────────────────────────────
+# wake prompt
 
 
 def test_build_wake_prompt_contains_envelope_fields():
@@ -2507,7 +2507,7 @@ def test_build_wake_prompt_preserves_dynamic_non_english_input():
     assert prompt.endswith(f"Additional rule instruction: {param}.")
 
 
-# ── folder name encoding ──────────────────────────────────────────────────
+# folder name encoding
 
 
 def test_encode_folder_ascii_passthrough():
@@ -2522,7 +2522,7 @@ def test_encode_folder_ampersand_escape():
     assert encode_folder("A&B") == '"A&-B"'
 
 
-# ── body preview extraction ────────────────────────────────────────────
+# body preview extraction
 
 
 def _message(raw: bytes):
@@ -2602,7 +2602,7 @@ def test_extract_body_preview_skips_attachments():
     assert extract_body_preview(_message(raw)) == "real body"
 
 
-# ── body preview in the pipeline ────────────────────────────────────
+# body preview in the pipeline
 
 
 async def test_new_email_event_includes_body_preview(tmp_path, recorder):
@@ -2634,7 +2634,7 @@ async def test_body_preview_empty_on_fetch_failure(tmp_path, recorder):
     assert recorder.events[0]["payload"]["body_preview"] == ""
 
 
-# ── auto_handled body + payload.trace ────────────────────────────────────
+# auto_handled body + payload.trace
 
 
 def _text_msg(role: str, text: str) -> dict:
@@ -2802,7 +2802,7 @@ def test_build_wake_trace_ignores_malformed_entries():
     ]
 
 
-# ── body extraction: thinking excluded + fallback chain ──────────────
+# body extraction: thinking excluded + fallback chain
 
 
 def _thinking_block(text: str) -> dict:
@@ -2928,7 +2928,7 @@ async def test_auto_handled_body_falls_back_hardcoded(
     )
 
 
-# ── trace: tool_result pairing by id ────────────────────────────
+# trace: tool_result pairing by id
 
 
 def test_build_wake_trace_pairs_out_of_order_results_by_id():

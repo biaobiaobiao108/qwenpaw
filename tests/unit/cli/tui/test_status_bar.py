@@ -89,7 +89,7 @@ def test_active_state_uses_spinner_glyph():
     assert "● thinking" not in bar.summary
 
 
-# --- context-usage bar -------------------------------------------------------
+# context-usage bar
 
 
 def test_ctx_bar_hidden_when_window_or_occupancy_unknown():

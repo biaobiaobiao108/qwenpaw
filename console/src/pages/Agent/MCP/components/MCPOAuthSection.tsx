@@ -334,9 +334,7 @@ export const MCPOAuthSection: React.FC<MCPOAuthSectionProps> = ({
   );
 };
 
-// ---------------------------------------------------------------------------
 // Sub-components
-// ---------------------------------------------------------------------------
 
 interface OAuthBadgeProps {
   icon: React.ReactNode;
@@ -380,9 +378,7 @@ export const OAuthToggleRow: React.FC<OAuthToggleRowProps> = ({
   );
 };
 
-// ---------------------------------------------------------------------------
 // Inline styles (keeps JSX concise, avoids extra CSS module entries)
-// ---------------------------------------------------------------------------
 
 const sectionStyle: React.CSSProperties = {
   background: "#f8f9fa",

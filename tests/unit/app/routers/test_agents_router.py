@@ -134,9 +134,7 @@ def fake_config():
     return config
 
 
-# ---------------------------------------------------------------------------
 # GET /agents
-# ---------------------------------------------------------------------------
 
 
 def test_list_agents_returns_all_profiles(client, fake_config):
@@ -238,9 +236,7 @@ def test_list_agents_preserves_unknown_backend(client, fake_config):
     assert bot["backend_capabilities"] == {}
 
 
-# ---------------------------------------------------------------------------
 # GET /agents/{id}
-# ---------------------------------------------------------------------------
 
 
 def test_get_agent_returns_config(client):
@@ -481,9 +477,7 @@ def test_get_agent_returns_404_for_app_base_exception(client):
     assert response.status_code == 404
 
 
-# ---------------------------------------------------------------------------
 # POST /agents
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -508,9 +502,7 @@ def test_create_agent_rejects_unavailable_backend(
     }
 
 
-# ---------------------------------------------------------------------------
 # POST /agents/{id}/memory/reindex
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("scope", ["embedding", "tag", "all"])
@@ -713,9 +705,7 @@ def test_undo_pending_embedding_reindex_rejects_unknown_agent(
     manager_mock.get_agent.assert_not_called()
 
 
-# ---------------------------------------------------------------------------
 # GET /agents/{id}/memory/status
-# ---------------------------------------------------------------------------
 
 
 def test_get_memory_runtime_status_does_not_run_a_reme_job(
@@ -962,9 +952,7 @@ def test_get_memory_status_does_not_mask_unexpected_runtime_error(
         client.get("/api/agents/bot/memory/status")
 
 
-# ---------------------------------------------------------------------------
 # GET /agents/{id}/memory/graph
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -1324,9 +1312,7 @@ def test_get_memory_graph_reports_unavailable_reme(
     assert response.status_code == 503
 
 
-# ---------------------------------------------------------------------------
 # PUT /agents/order
-# ---------------------------------------------------------------------------
 
 
 def test_reorder_agents_rejects_duplicate_ids(client, fake_config):
@@ -1444,9 +1430,7 @@ async def test_create_workspace_io_runs_off_event_loop(
     assert all(thread_id != event_loop_thread for thread_id in io_threads)
 
 
-# ---------------------------------------------------------------------------
 # Workspace directory policy (traversal guard, no location whitelist)
-# ---------------------------------------------------------------------------
 
 
 def _make_create_stubs(fake_config, monkeypatch):
@@ -1546,9 +1530,7 @@ def test_resolve_workspace_dir_anchors_relative_to_working_dir(
     assert resolved == (tmp_path / "my-agents" / "one").resolve()
 
 
-# ---------------------------------------------------------------------------
 # DELETE /agents/{id}
-# ---------------------------------------------------------------------------
 
 
 def test_delete_agent_refuses_default(client, fake_config):
@@ -1663,9 +1645,7 @@ def test_delete_rejects_agent_during_startup(
     manager_mock.stop_agent.assert_not_awaited()
 
 
-# ---------------------------------------------------------------------------
 # POST /agents/{id}/copy
-# ---------------------------------------------------------------------------
 
 
 def _seed_source_workspace(workspace: Path) -> None:
@@ -2135,9 +2115,7 @@ def test_copy_agent_optional_assets_match_request_flags(
     manager_mock.schedule_agent_startup.assert_called_once_with(agent_id)
 
 
-# ---------------------------------------------------------------------------
 # Skill copy skips installer-owned directories (review: Leirunlin, 2026-11-20)
-# ---------------------------------------------------------------------------
 
 
 def test_a_skill_copy_skips_the_installer_owned_directories(tmp_path: Path):

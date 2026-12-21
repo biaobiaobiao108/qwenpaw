@@ -42,7 +42,7 @@ CHAT_ENDPOINT = f"{QWENPAW_URL}/api/console/chat"
 MAX_RETRIES = 5
 TIMEOUT_SECONDS = 300
 
-# ---- change-map (per-file diff) configuration ----
+# change-map (per-file diff) configuration
 # The runner pre-computes a compact per-file diff ("change map") from an
 # internal blobless clone and embeds it in the prompt. The clone is an
 # implementation detail — it is NOT exposed to the model. Any failure
@@ -147,9 +147,7 @@ def fetch_base_branch(pr_number: int, repo: str) -> str:
         return ""
 
 
-# ----------------------------------------------------------------------
 # Change map: pre-computed per-file diff embedded in the prompt
-# ----------------------------------------------------------------------
 def _git(
     repo_dir: str,
     *args: str,

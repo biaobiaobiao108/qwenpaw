@@ -50,9 +50,7 @@ def builtin_registry(tmp_path):
     }
 
 
-# ---------------------------------------------------------------------------
 # _resolve_pool_builtin_language
-# ---------------------------------------------------------------------------
 
 
 class TestResolvePoolBuiltinLanguage:
@@ -148,9 +146,7 @@ class TestResolvePoolBuiltinLanguage:
         )
 
 
-# ---------------------------------------------------------------------------
 # _build_builtin_language_spec
-# ---------------------------------------------------------------------------
 
 
 class TestBuildBuiltinLanguageSpec:
@@ -208,9 +204,7 @@ class TestBuildBuiltinLanguageSpec:
         assert spec["status"] == "conflict"
 
 
-# ---------------------------------------------------------------------------
 # _build_builtin_import_candidate
-# ---------------------------------------------------------------------------
 
 
 class TestBuildBuiltinImportCandidate:
@@ -295,9 +289,7 @@ class TestBuildBuiltinImportCandidate:
         assert candidate["available_languages"] == []
 
 
-# ---------------------------------------------------------------------------
 # _select_builtin_variant
-# ---------------------------------------------------------------------------
 
 
 class TestSelectBuiltinVariant:
@@ -324,9 +316,7 @@ class TestSelectBuiltinVariant:
         assert variant.language == "en"
 
 
-# ---------------------------------------------------------------------------
 # _normalize_builtin_import_requests
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizeBuiltinImportRequests:
@@ -389,9 +379,7 @@ class TestNormalizeBuiltinImportRequests:
         assert unknown == ["<empty>"]
 
 
-# ---------------------------------------------------------------------------
 # _collect_builtin_import_conflicts
-# ---------------------------------------------------------------------------
 
 
 class TestCollectBuiltinImportConflicts:
@@ -463,9 +451,7 @@ class TestCollectBuiltinImportConflicts:
         assert conflicts == []
 
 
-# ---------------------------------------------------------------------------
 # _canonical_builtin_skill_name / _parse_builtin_skill_identity
-# ---------------------------------------------------------------------------
 
 
 class TestCanonicalNames:
@@ -495,9 +481,7 @@ class TestCanonicalNames:
         assert reg._canonical_builtin_skill_name("browser-en") == "browser"
 
 
-# ---------------------------------------------------------------------------
 # _normalize_builtin_skill_language
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizeBuiltinSkillLanguage:

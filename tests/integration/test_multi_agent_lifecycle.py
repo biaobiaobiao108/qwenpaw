@@ -24,9 +24,7 @@ from tests.integration.helpers import (
 _AGENT_HTTP_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # creation — positive flow
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -195,9 +193,7 @@ def test_create_agent_workspace_initialized(app_server) -> None:
         delete_agent_quietly(app_server, agent_id)
 
 
-# ------------------------------------------------------------------ #
 # update — positive flow
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -315,9 +311,7 @@ def test_update_default_agent_allowed(app_server) -> None:
         )
 
 
-# ------------------------------------------------------------------ #
 # ordering — positive flow
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -459,9 +453,7 @@ def test_multi_agent_reorder_and_delete_order_adjusts(
         delete_agent_quietly(app_server, c_id)
 
 
-# ------------------------------------------------------------------ #
 # enable / disable — positive flow
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -618,9 +610,7 @@ def test_toggle_shows_in_agent_list(app_server) -> None:
         delete_agent_quietly(app_server, agent_id)
 
 
-# ------------------------------------------------------------------ #
 # workspace isolation — positive flow
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -776,9 +766,7 @@ def test_agent_workspace_files_isolated(app_server) -> None:
         delete_agent_quietly(app_server, b_id)
 
 
-# ------------------------------------------------------------------ #
 # deletion — positive flow
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -825,9 +813,7 @@ def test_delete_agent_workspace_dir_preserved(app_server) -> None:
         delete_agent_quietly(app_server, agent_id)
 
 
-# ------------------------------------------------------------------ #
 # error boundaries
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

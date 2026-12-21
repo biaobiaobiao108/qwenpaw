@@ -100,9 +100,7 @@ def _resolve_effective_approval_level(
         return None
 
 
-# ---------------------------------------------------------------------------
 # PolicyGuardedTool
-# ---------------------------------------------------------------------------
 
 
 class PolicyGuardedTool:
@@ -297,11 +295,11 @@ async def _policy_tool_check_permissions(
     self._qp_raw_params = input_data or {}
     self._qp_execution_level = None
 
-    # ── Effective approval_level check (session > agent) ──
+    # Effective approval_level check (session > agent)
     request_ctx = getattr(self, "_qp_request_context", None) or {}
     effective_level = _resolve_effective_approval_level(request_ctx)
 
-    # ── Mail F1 exploration mode: force STRICT for every tool ──
+    # Mail F1 exploration mode: force STRICT for every tool
     # F1 is a session-level flag registered by the
     # activate_f1_exploration_mode tool (a module-level registry is used
     # because per-tool asyncio tasks isolate ContextVar writes). While
@@ -659,9 +657,7 @@ async def _policy_tool_call(
         )
 
 
-# ---------------------------------------------------------------------------
 # ASK path: reuse ApprovalService
-# ---------------------------------------------------------------------------
 
 
 _DECISION_FAILURE_TITLES = {

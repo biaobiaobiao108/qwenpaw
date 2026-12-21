@@ -24,9 +24,7 @@ def _guardian_with_all_checks_enabled() -> ShellEvasionGuardian:
     return guardian
 
 
-# ---------------------------------------------------------------------------
 # _QuoteState / _extract_outside_single_quotes
-# ---------------------------------------------------------------------------
 
 
 class TestQuoteState:
@@ -80,9 +78,7 @@ class TestExtractOutsideSingleQuotes:
         assert seg._extract_outside_single_quotes("ls -la") == "ls -la"
 
 
-# ---------------------------------------------------------------------------
 # _check_command_substitution
-# ---------------------------------------------------------------------------
 
 
 class TestCheckCommandSubstitution:
@@ -122,9 +118,7 @@ class TestCheckCommandSubstitution:
         assert seg._check_command_substitution("ls", "ls") is None
 
 
-# ---------------------------------------------------------------------------
 # _check_obfuscated_flags
-# ---------------------------------------------------------------------------
 
 
 class TestCheckObfuscatedFlags:
@@ -148,9 +142,7 @@ class TestCheckObfuscatedFlags:
         assert seg._check_obfuscated_flags("echo 'hello world'") is None
 
 
-# ---------------------------------------------------------------------------
 # _check_backslash_escaped_whitespace
-# ---------------------------------------------------------------------------
 
 
 class TestCheckBackslashWhitespace:
@@ -170,9 +162,7 @@ class TestCheckBackslashWhitespace:
         assert seg._check_backslash_escaped_whitespace("ls -la") is None
 
 
-# ---------------------------------------------------------------------------
 # _check_backslash_escaped_operators
-# ---------------------------------------------------------------------------
 
 
 class TestCheckBackslashOperators:
@@ -196,9 +186,7 @@ class TestCheckBackslashOperators:
         assert seg._check_backslash_escaped_operators("ls -la") is None
 
 
-# ---------------------------------------------------------------------------
 # _check_newlines
-# ---------------------------------------------------------------------------
 
 
 class TestCheckNewlines:
@@ -228,9 +216,7 @@ class TestLooksLikeHeredoc:
         assert seg._looks_like_heredoc("ls -la") is False
 
 
-# ---------------------------------------------------------------------------
 # guardian entry point
-# ---------------------------------------------------------------------------
 
 
 class TestShellEvasionGuardian:

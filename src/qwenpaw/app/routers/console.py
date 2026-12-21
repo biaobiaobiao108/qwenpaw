@@ -56,7 +56,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/console", tags=["console"])
 
 
-# ── Background task store ──
+# Background task store
 
 
 _MAX_TASK_TITLE_CHARS = 200
@@ -1335,7 +1335,6 @@ async def post_mark_inbox_read(payload: MarkInboxReadRequest):
     return {"updated": updated}
 
 
-
 @router.delete("/inbox/events/{event_id}")
 async def delete_inbox_event(event_id: str):
     from ..inbox_store import delete_event
@@ -1362,7 +1361,7 @@ async def get_inbox_trace(run_id: str):
     return trace
 
 
-# ── Background chat task endpoints ──
+# Background chat task endpoints
 
 
 def _parse_sse_payload(line: str) -> Optional[Dict[str, Any]]:

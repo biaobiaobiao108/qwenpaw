@@ -87,7 +87,7 @@ async def test_no_sandbox_refusal_is_denied(tmp_path):
     assert chunk.state == ToolResultState.DENIED
 
 
-# -- a failed or silent recall must never read as "history is empty" --------
+# a failed or silent recall must never read as "history is empty"
 
 
 def _text(chunk) -> str:

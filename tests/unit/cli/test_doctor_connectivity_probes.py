@@ -16,9 +16,7 @@ from unittest.mock import MagicMock
 from qwenpaw.cli import doctor_connectivity as dc
 
 
-# ---------------------------------------------------------------------------
 # _tcp_check
-# ---------------------------------------------------------------------------
 
 
 class TestTcpCheck:
@@ -42,9 +40,7 @@ class TestTcpCheck:
         assert result == "Connection refused"
 
 
-# ---------------------------------------------------------------------------
 # _http_get_ok
-# ---------------------------------------------------------------------------
 
 
 class TestHttpGetOk:
@@ -83,9 +79,7 @@ class TestHttpGetOk:
         assert "down" in result
 
 
-# ---------------------------------------------------------------------------
 # per-channel probes
-# ---------------------------------------------------------------------------
 
 
 class TestProbeMqtt:

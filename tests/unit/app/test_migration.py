@@ -43,9 +43,7 @@ def _ref(agent_id: str, workspace_dir: str):
     return AgentProfileRef(id=agent_id, workspace_dir=workspace_dir)
 
 
-# ---------------------------------------------------------------------------
 # _migrate_workspace_item
-# ---------------------------------------------------------------------------
 
 
 class TestMigrateWorkspaceItem:
@@ -146,9 +144,7 @@ class TestMigrateWorkspaceItemsFromSource:
         assert migrated == []
 
 
-# ---------------------------------------------------------------------------
 # migrate_legacy_workspace_to_default_agent
-# ---------------------------------------------------------------------------
 
 
 class TestMigrateLegacyWorkspace:
@@ -224,9 +220,7 @@ class TestMigrateLegacyWorkspace:
         assert "default" in new_cfg.agents.profiles
 
 
-# ---------------------------------------------------------------------------
 # migrate_legacy_skills_to_skill_pool
-# ---------------------------------------------------------------------------
 
 
 class TestMigrateLegacySkills:
@@ -286,9 +280,7 @@ class TestMigrateLegacySkills:
         assert migration._do_migrate_legacy_skills() is False
 
 
-# ---------------------------------------------------------------------------
 # ensure_default_agent_exists
-# ---------------------------------------------------------------------------
 
 
 class TestEnsureDefaultAgent:
@@ -337,9 +329,7 @@ class TestEnsureDefaultAgent:
         assert (working_dir / "workspaces" / "default").is_dir()
 
 
-# ---------------------------------------------------------------------------
 # ensure_qa_agent_exists
-# ---------------------------------------------------------------------------
 
 
 class TestEnsureQaAgent:

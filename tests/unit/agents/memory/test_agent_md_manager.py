@@ -9,9 +9,7 @@ import pytest
 # agent_md_manager.py has no third-party deps — no sys.modules mocks needed
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -22,9 +20,7 @@ def manager(tmp_path):
     return AgentMdManager(working_dir=tmp_path)
 
 
-# ---------------------------------------------------------------------------
 # TestAgentMdManagerInit
-# ---------------------------------------------------------------------------
 
 
 class TestAgentMdManagerInit:
@@ -66,9 +62,7 @@ class TestAgentMdManagerInit:
         assert isinstance(mgr.working_dir, Path)
 
 
-# ---------------------------------------------------------------------------
 # TestAgentMdManagerListWorkingMds
-# ---------------------------------------------------------------------------
 
 
 class TestAgentMdManagerListWorkingMds:
@@ -118,9 +112,7 @@ class TestAgentMdManagerListWorkingMds:
         assert len(result) == 3
 
 
-# ---------------------------------------------------------------------------
 # TestAgentMdManagerReadWorkingMd
-# ---------------------------------------------------------------------------
 
 
 class TestAgentMdManagerReadWorkingMd:
@@ -178,9 +170,7 @@ class TestAgentMdManagerReadWorkingMd:
         assert result == "patched"
 
 
-# ---------------------------------------------------------------------------
 # TestAgentMdManagerWriteWorkingMd
-# ---------------------------------------------------------------------------
 
 
 class TestAgentMdManagerWriteWorkingMd:
@@ -206,9 +196,7 @@ class TestAgentMdManagerWriteWorkingMd:
         assert (tmp_path / "over.md").read_text(encoding="utf-8") == "new"
 
 
-# ---------------------------------------------------------------------------
 # TestAgentMdManagerListMemoryMds
-# ---------------------------------------------------------------------------
 
 
 class TestAgentMdManagerListMemoryMds:
@@ -306,9 +294,7 @@ class TestAgentMdManagerListMemoryMds:
             assert k in keys
 
 
-# ---------------------------------------------------------------------------
 # TestAgentMdManagerReadMemoryMd
-# ---------------------------------------------------------------------------
 
 
 class TestAgentMdManagerReadMemoryMd:
@@ -365,9 +351,7 @@ class TestAgentMdManagerReadMemoryMd:
         assert result == "trimmed"
 
 
-# ---------------------------------------------------------------------------
 # TestAgentMdManagerWriteMemoryMd
-# ---------------------------------------------------------------------------
 
 
 class TestAgentMdManagerWriteMemoryMd:

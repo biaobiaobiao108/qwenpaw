@@ -129,9 +129,7 @@ def _dir_stats(root: Path) -> tuple[int, int]:
     return count, size
 
 
-# ---------------------------------------------------------------------------
 # Agent File Management Endpoints
-# ---------------------------------------------------------------------------
 
 
 @router.get(
@@ -208,9 +206,7 @@ async def write_working_file(
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-# ---------------------------------------------------------------------------
 # Coding Mode – full file-tree + file watcher (SSE)
-# ---------------------------------------------------------------------------
 
 _SKIP_NAMES: frozenset[str] = frozenset(
     {

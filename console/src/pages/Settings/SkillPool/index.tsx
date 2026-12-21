@@ -171,7 +171,7 @@ function SkillPoolPage() {
           }
         />
 
-        {/* ---- Scrollable Content ---- */}
+        {/* Scrollable Content */}
         <div className={styles.content}>
           {/* Toolbar */}
           {!pool.loading && pool.skills.length > 0 && (

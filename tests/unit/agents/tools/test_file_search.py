@@ -19,9 +19,7 @@ from qwenpaw.agents.tools.file_search import (
     _walk_and_grep,
 )
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -50,9 +48,7 @@ class FakeCancelAfter(FakeCancel):
         return self._checks > self.after
 
 
-# ---------------------------------------------------------------------------
 # _compile_search_pattern tests
-# ---------------------------------------------------------------------------
 
 
 def test_compile_search_pattern_literal():
@@ -92,9 +88,7 @@ def test_compile_search_pattern_regex_mode():
     assert regex.search("bar")
 
 
-# ---------------------------------------------------------------------------
 # _is_text_file tests
-# ---------------------------------------------------------------------------
 
 
 def test_is_text_file_known_binary(temp_dir):
@@ -107,9 +101,7 @@ def test_is_text_file_python_source(temp_dir):
     assert _is_text_file(temp_dir / "test.py") is True
 
 
-# ---------------------------------------------------------------------------
 # _walk_and_grep tests
-# ---------------------------------------------------------------------------
 
 
 def test_walk_and_grep_single_file_match(temp_dir):

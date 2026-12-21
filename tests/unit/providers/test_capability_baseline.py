@@ -15,9 +15,7 @@ from qwenpaw.providers.capability_baseline import (
     compare_probe_result,
 )
 
-# ---------------------------------------------------------------------------
 # ExpectedCapabilityRegistry
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture()
@@ -86,9 +84,7 @@ def test_registry_get_all_for_provider_filters() -> None:
     assert all(c.provider_id == "synth_prov" for c in caps)
 
 
-# ---------------------------------------------------------------------------
 # compare_probe_result
-# ---------------------------------------------------------------------------
 
 
 def test_compare_no_discrepancy() -> None:
@@ -343,9 +339,7 @@ def test_registry_reload_replaces_snapshot_atomically(tmp_path: Path) -> None:
     assert capability.expected_image is True
 
 
-# ---------------------------------------------------------------------------
 # Provider image-size limits
-# ---------------------------------------------------------------------------
 
 
 def test_max_image_side_reads_exact_and_provider_default() -> None:

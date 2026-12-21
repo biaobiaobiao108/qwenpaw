@@ -40,9 +40,7 @@ def _meta(**overrides) -> SimpleNamespace:
     return SimpleNamespace(scope=SimpleNamespace(**scope))
 
 
-# ---------------------------------------------------------------------------
 # add_agent_workspaces
-# ---------------------------------------------------------------------------
 
 
 class TestAddAgentWorkspaces:
@@ -128,9 +126,7 @@ class TestAddAgentWorkspaces:
         assert f"{PREFIX_WORKSPACES}a1/locked.bin" not in names
 
 
-# ---------------------------------------------------------------------------
 # add_global_config
-# ---------------------------------------------------------------------------
 
 
 class TestAddGlobalConfig:
@@ -151,9 +147,7 @@ class TestAddGlobalConfig:
             assert zf.namelist() == []
 
 
-# ---------------------------------------------------------------------------
 # add_secrets
-# ---------------------------------------------------------------------------
 
 
 class TestAddSecrets:
@@ -190,9 +184,7 @@ class TestAddSecrets:
             assert ch.add_secrets(zf, stop_event=stop) is False
 
 
-# ---------------------------------------------------------------------------
 # add_skill_pool
-# ---------------------------------------------------------------------------
 
 
 class TestAddSkillPool:
@@ -309,9 +301,7 @@ class TestAddSkillPool:
             assert ch.add_skill_pool(zf, stop_event=stop) is False
 
 
-# ---------------------------------------------------------------------------
 # add_files_to_zip
-# ---------------------------------------------------------------------------
 
 
 class TestAddFilesToZip:

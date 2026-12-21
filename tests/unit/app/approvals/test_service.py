@@ -38,9 +38,7 @@ from qwenpaw.security.tool_guard.models import (
     ToolGuardResult,
 )
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 
 
 def _make_pending(
@@ -110,9 +108,7 @@ def _seed_pending(
     return pending
 
 
-# ---------------------------------------------------------------------------
 # create_pending
-# ---------------------------------------------------------------------------
 
 
 async def test_create_pending_stores_record_and_severity_from_result():
@@ -158,9 +154,7 @@ async def test_create_pending_console_channel_skips_channel_notify():
     assert pending.extra.get("_channel_instance") is None
 
 
-# ---------------------------------------------------------------------------
 # create_pending_summary
-# ---------------------------------------------------------------------------
 
 
 async def test_create_pending_summary_propagates_summary_fields():
@@ -216,9 +210,7 @@ async def test_create_pending_summary_extra_overrides_payload_keys():
     assert pending.extra["display"] == {"tool_name": "Bash"}
 
 
-# ---------------------------------------------------------------------------
 # resolve_request
-# ---------------------------------------------------------------------------
 
 
 async def test_resolve_request_unknown_id_returns_none():
@@ -358,9 +350,7 @@ async def test_resolve_request_already_resolved_future_is_safe():
     assert resolved.future.result() is ApprovalDecision.APPROVED
 
 
-# ---------------------------------------------------------------------------
 # lookup helpers (FIFO, scope isolation)
-# ---------------------------------------------------------------------------
 
 
 async def test_get_pending_by_session_returns_oldest_first():
@@ -505,9 +495,7 @@ async def test_non_spawn_notification_keeps_pending_session():
     assert channel.calls[0]["session_id"] == "child-session"
 
 
-# ---------------------------------------------------------------------------
 # wait_for_approval
-# ---------------------------------------------------------------------------
 
 
 async def test_wait_for_approval_unknown_id_raises_value_error():
@@ -541,9 +529,7 @@ async def test_wait_for_approval_timeout_resolves_as_timeout():
     assert await svc.get_request("req-t") is None
 
 
-# ---------------------------------------------------------------------------
 # cancellation
-# ---------------------------------------------------------------------------
 
 
 async def test_cancel_stale_pending_for_tool_call_matches_only_same_id():
@@ -615,9 +601,7 @@ async def test_cancel_all_pending_by_root_session_denies_and_clears():
     assert p3.status == "pending"
 
 
-# ---------------------------------------------------------------------------
 # GC
-# ---------------------------------------------------------------------------
 
 
 def test_gc_evicts_overflow_oldest_first():
@@ -641,9 +625,7 @@ def test_gc_evicts_overflow_oldest_first():
     assert f"r{_GC_MAX_PENDING + 4}" in svc._pending
 
 
-# ---------------------------------------------------------------------------
 # Singleton
-# ---------------------------------------------------------------------------
 
 
 def test_get_approval_service_returns_singleton(monkeypatch):

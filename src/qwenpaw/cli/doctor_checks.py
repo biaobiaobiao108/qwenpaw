@@ -467,7 +467,6 @@ _LARGE_PROMPT_BYTES = 350 * 1024
 # Disabled: long-lived lock carrier files (e.g. .skill.json.lock) often stay
 # on disk with old mtime while locks are still meaningful — too many false
 # positives.
-# _STALE_LOCK_SECS = 86400
 _TOOL_RESULT_MANY = 400
 _DIALOG_MANY = 200
 
@@ -637,24 +636,7 @@ def workspace_hygiene_notes(cfg: Config) -> list[str]:
                     f"{agent_id}: {label}/ has {n} entries — cleanup or "
                     "archival may improve performance.",
                 )
-        # Stale *.lock scan disabled — see _STALE_LOCK_SECS comment above.
-        # stale = 0
-        # for lock_path in wd.rglob("*.lock"):
-        #     if not lock_path.is_file():
-        #         continue
-        #     try:
-        #         if now - lock_path.stat().st_mtime > _STALE_LOCK_SECS:
-        #             stale += 1
-        #     except OSError:
-        #         continue
-        #     if stale >= 8:
-        #         break
-        # if stale > 0:
-        #     notes.append(
-        #         f"{agent_id}: {stale}+ stale *.lock file(s) under workspace "
-        #         "(older than 24h) — possible crashed process; "
-        #         "safe to inspect.",
-        #     )
+        # Stale *.lock scan disabled: see _LARGE_PROMPT_BYTES note above.
 
     if MEMORY_DIR.is_dir():
         try:
@@ -669,7 +651,7 @@ def workspace_hygiene_notes(cfg: Config) -> list[str]:
     return notes
 
 
-# --- QwenPaw checks (agent.json, channels, MCP, skills, providers) ---
+# QwenPaw checks (agent.json, channels, MCP, skills, providers)
 
 
 def _read_workspace_agent_json(ref: AgentProfileRef) -> dict[str, Any] | None:

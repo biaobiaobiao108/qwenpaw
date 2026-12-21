@@ -213,7 +213,7 @@ class MCPBuiltinHandler(DriverHandler):
         super().sync_runtime_metadata(card)
         self._cache = None
 
-    # -- lifecycle ------------------------------------------------------
+    # lifecycle
     async def _setup(self) -> None:
         endpoint = self._card.endpoint
         transport = str(endpoint.get("transport") or "stdio")
@@ -299,7 +299,7 @@ class MCPBuiltinHandler(DriverHandler):
                 driver_error_diagnostic(exc),
             )
 
-    # -- capabilities ---------------------------------------------------
+    # capabilities
     async def _discover(self) -> list[DriverCapability]:
         if self._cache and time.monotonic() - self._cache[0] <= _CAPABILITY_CACHE_TTL_SECONDS:
             return self._cache[1]

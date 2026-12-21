@@ -27,9 +27,7 @@ def telemetry_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("QWENPAW_TELEMETRY_DISABLED", raising=False)
 
 
-# ---------------------------------------------------------------------------
 # _safe_get
-# ---------------------------------------------------------------------------
 
 
 def test_safe_get_success() -> None:
@@ -47,9 +45,7 @@ def test_safe_get_custom_default() -> None:
     assert _safe_get(lambda: (_ for _ in ()).throw(ValueError), "N/A") == "N/A"
 
 
-# ---------------------------------------------------------------------------
 # has_telemetry_been_collected
-# ---------------------------------------------------------------------------
 
 
 def test_has_collected_no_marker(tmp_path: Path) -> None:
@@ -118,9 +114,7 @@ def test_has_collected_corrupt_marker(tmp_path: Path) -> None:
     assert has_telemetry_been_collected(tmp_path) is False
 
 
-# ---------------------------------------------------------------------------
 # is_telemetry_opted_out
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.usefixtures("telemetry_enabled")
@@ -149,9 +143,7 @@ def test_opted_out_corrupt(tmp_path: Path) -> None:
     assert is_telemetry_opted_out(tmp_path) is False
 
 
-# ---------------------------------------------------------------------------
 # mark_telemetry_collected
-# ---------------------------------------------------------------------------
 
 
 def test_mark_collected_creates_marker(
@@ -246,9 +238,7 @@ def test_mark_collected_opt_out_flag(
     assert data["opted_out"] is True
 
 
-# ---------------------------------------------------------------------------
 # _detect_gpu
-# ---------------------------------------------------------------------------
 
 
 def test_detect_gpu_nvidia_found(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -279,9 +269,7 @@ def test_detect_gpu_no_gpu_found(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _detect_gpu() is False
 
 
-# ---------------------------------------------------------------------------
 # collect_and_upload_telemetry
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.usefixtures("telemetry_enabled")

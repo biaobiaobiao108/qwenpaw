@@ -99,7 +99,7 @@ export function MailAccessControlDrawer({
     }
   };
 
-  // --- Pending section state ---
+  // Pending section state
   const [pending, setPending] = useState<MailPendingEntry[]>([]);
   const [pendingLoading, setPendingLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -107,7 +107,7 @@ export function MailAccessControlDrawer({
   const [selectedPendingKeys, setSelectedPendingKeys] = useState<string[]>([]);
   const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
 
-  // --- List section state ---
+  // List section state
   const [allACLs, setAllACLs] = useState<Record<string, MailACLData>>({});
   const [listLoading, setListLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"whitelist" | "blacklist">(
@@ -124,7 +124,7 @@ export function MailAccessControlDrawer({
   const [newRemark, setNewRemark] = useState("");
   const [mailAgents, setMailAgents] = useState<string[]>([]);
 
-  // --- Fetch pending ---
+  // Fetch pending
   const fetchPending = useCallback(async () => {
     setPendingLoading(true);
     try {
@@ -137,7 +137,7 @@ export function MailAccessControlDrawer({
     }
   }, []);
 
-  // --- Fetch lists ---
+  // Fetch lists
   const fetchLists = useCallback(async () => {
     setListLoading(true);
     try {
@@ -150,7 +150,7 @@ export function MailAccessControlDrawer({
     }
   }, []);
 
-  // --- Fetch mail-enabled agents ---
+  // Fetch mail-enabled agents
   const fetchMailAgents = useCallback(async () => {
     try {
       const data = await mailAccessControlApi.getMailAgents();
@@ -170,7 +170,7 @@ export function MailAccessControlDrawer({
     }
   }, [open, fetchPending, fetchLists, fetchMailAgents]);
 
-  // --- Pending helpers ---
+  // Pending helpers
   const availableAgents = useMemo(() => mailAgents, [mailAgents]);
 
   const filteredPending = useMemo(() => {
@@ -252,7 +252,7 @@ export function MailAccessControlDrawer({
     }
   };
 
-  // --- List helpers ---
+  // List helpers
   const listData: MailACLUserEntry[] = useMemo(() => {
     if (!selectedAgent) {
       // No agent selected: merge all agents' data, each entry keeps its own agent_id
@@ -339,7 +339,7 @@ export function MailAccessControlDrawer({
     }
   };
 
-  // --- Pending columns ---
+  // Pending columns
   const pendingColumns = [
     {
       title: "Agent",
@@ -469,7 +469,7 @@ export function MailAccessControlDrawer({
     },
   ];
 
-  // --- List columns ---
+  // List columns
   const listColumns = [
     {
       title: "Agent",
@@ -552,7 +552,7 @@ export function MailAccessControlDrawer({
       {mcpRecovery.map((agentId) => (
         <MCPFeatureStatus key={agentId} agentId={agentId} active={open} />
       ))}
-      {/* === Pending section === */}
+      {/* Pending section */}
       <div
         style={{
           display: "flex",
@@ -637,7 +637,7 @@ export function MailAccessControlDrawer({
 
       <Divider />
 
-      {/* === List section === */}
+      {/* List section */}
       <div
         style={{
           display: "flex",
@@ -729,7 +729,7 @@ export function MailAccessControlDrawer({
         pagination={{ pageSize: 10, showSizeChanger: false }}
       />
 
-      {/* === Add Modal === */}
+      {/* Add Modal */}
       <Modal
         title={t("inbox.addSender")}
         open={addModalOpen}

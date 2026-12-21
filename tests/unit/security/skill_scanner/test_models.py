@@ -21,9 +21,7 @@ from qwenpaw.security.skill_scanner.models import (
 )
 
 
-# ---------------------------------------------------------------------------
 # Severity enum
-# ---------------------------------------------------------------------------
 
 
 class TestSeverity:
@@ -45,9 +43,7 @@ class TestSeverity:
         assert Severity.HIGH.value == "HIGH"
 
 
-# ---------------------------------------------------------------------------
 # ThreatCategory enum
-# ---------------------------------------------------------------------------
 
 
 class TestThreatCategory:
@@ -82,9 +78,7 @@ class TestThreatCategory:
         assert ThreatCategory.HARDCODED_SECRETS.value == "hardcoded_secrets"
 
 
-# ---------------------------------------------------------------------------
 # SkillFile
-# ---------------------------------------------------------------------------
 
 
 class TestSkillFile:
@@ -195,9 +189,7 @@ class TestSkillFile:
         assert sf.file_type == "markdown"
 
 
-# ---------------------------------------------------------------------------
 # Finding
-# ---------------------------------------------------------------------------
 
 
 class TestFinding:
@@ -259,9 +251,7 @@ class TestFinding:
         assert d["metadata"] == {"key": "val"}
 
 
-# ---------------------------------------------------------------------------
 # ScanResult
-# ---------------------------------------------------------------------------
 
 
 class TestScanResult:

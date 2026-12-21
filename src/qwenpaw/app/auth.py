@@ -91,9 +91,7 @@ _PUBLIC_PREFIXES: tuple[str, ...] = (
 )
 
 
-# ---------------------------------------------------------------------------
 # Helpers (reuse SECRET_DIR patterns from envs/store.py)
-# ---------------------------------------------------------------------------
 
 
 def _chmod_best_effort(path, mode: int) -> None:
@@ -108,9 +106,7 @@ def _prepare_secret_parent(path) -> None:
     _chmod_best_effort(path.parent, 0o700)
 
 
-# ---------------------------------------------------------------------------
 # Password hashing (salted SHA-256, no external deps)
-# ---------------------------------------------------------------------------
 
 
 def _hash_password(
@@ -130,9 +126,7 @@ def verify_password(password: str, stored_hash: str, salt: str) -> bool:
     return hmac.compare_digest(h, stored_hash)
 
 
-# ---------------------------------------------------------------------------
 # Token generation / verification (HMAC-SHA256, no PyJWT needed)
-# ---------------------------------------------------------------------------
 
 
 def _get_jwt_secret() -> str:
@@ -221,9 +215,7 @@ def verify_token(token: str) -> Optional[str]:
         return None
 
 
-# ---------------------------------------------------------------------------
 # Auth data persistence (auth.json in SECRET_DIR)
-# ---------------------------------------------------------------------------
 
 
 def _load_auth_data() -> dict:
@@ -276,9 +268,7 @@ def _save_auth_data(data: dict) -> None:
     _chmod_best_effort(AUTH_FILE, 0o600)
 
 
-# ---------------------------------------------------------------------------
 # Token revocation (blacklist management)
-# ---------------------------------------------------------------------------
 
 
 def _is_token_revoked(jti: str) -> bool:
@@ -391,9 +381,7 @@ def owns_default_console_chat(username: str) -> bool:
     return bool(user and user.get("username") == username)
 
 
-# ---------------------------------------------------------------------------
 # Registration (single-user)
-# ---------------------------------------------------------------------------
 
 
 def registered_username() -> Optional[str]:
@@ -544,9 +532,7 @@ def update_credentials(
     return create_token(user["username"], expiry_seconds)
 
 
-# ---------------------------------------------------------------------------
 # Authentication
-# ---------------------------------------------------------------------------
 
 
 def authenticate(
@@ -642,9 +628,7 @@ def revoke_all_tokens() -> bool:
         return False
 
 
-# ---------------------------------------------------------------------------
 # FastAPI middleware — client IP resolution with trusted proxy verification
-# ---------------------------------------------------------------------------
 
 _LOOPBACK = frozenset({"127.0.0.1", "::1"})
 _BRACKETED = re.compile(r"^\[([^\]]+)\](?::\d+)?$")

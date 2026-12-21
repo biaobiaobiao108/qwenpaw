@@ -53,9 +53,7 @@ _DEFAULT_RULE_FILES: list[str] = [
 ]
 
 
-# ---------------------------------------------------------------------------
 # Workspace detection helpers for rm command enhancement
-# ---------------------------------------------------------------------------
 
 # Pre-compiled regex patterns for better performance
 _RE_COMMENT = re.compile(r"^\s*#")
@@ -378,9 +376,7 @@ def _check_rm_targets_outside_workspace(
     return len(outside_paths) > 0, outside_paths
 
 
-# ---------------------------------------------------------------------------
 # GuardRule – one YAML rule entry
-# ---------------------------------------------------------------------------
 
 
 class GuardRule:
@@ -448,7 +444,6 @@ class GuardRule:
                     exc,
                 )
 
-    # ------------------------------------------------------------------
 
     def applies_to_tool(self, tool_name: str) -> bool:
         """Return *True* if this rule should fire for *tool_name*."""
@@ -484,9 +479,7 @@ class GuardRule:
         return None, None
 
 
-# ---------------------------------------------------------------------------
 # Rule loading
-# ---------------------------------------------------------------------------
 
 
 def load_rules_from_yaml(yaml_path: Path) -> list[GuardRule]:
@@ -570,9 +563,7 @@ def load_rules_from_directory(
     return rules
 
 
-# ---------------------------------------------------------------------------
 # Config-based custom rules
-# ---------------------------------------------------------------------------
 
 
 def _load_config_rules() -> tuple[list[GuardRule], set[str]]:
@@ -680,9 +671,7 @@ def _shared_safety_findings(
     return findings
 
 
-# ---------------------------------------------------------------------------
 # SharedSafetyToolGuardian – always-on catastrophic / power checks
-# ---------------------------------------------------------------------------
 
 
 class SharedSafetyToolGuardian(BaseToolGuardian):
@@ -711,9 +700,7 @@ class SharedSafetyToolGuardian(BaseToolGuardian):
         )
 
 
-# ---------------------------------------------------------------------------
 # RuleBasedToolGuardian
-# ---------------------------------------------------------------------------
 
 
 class RuleBasedToolGuardian(BaseToolGuardian):
@@ -761,9 +748,7 @@ class RuleBasedToolGuardian(BaseToolGuardian):
     def rule_count(self) -> int:
         return len(self._rules)
 
-    # ------------------------------------------------------------------
     # Core interface
-    # ------------------------------------------------------------------
 
     def guard(
         self,

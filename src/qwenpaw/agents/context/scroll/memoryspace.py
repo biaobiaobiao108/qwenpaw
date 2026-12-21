@@ -471,7 +471,7 @@ class MemorySpace:
             rows.append({k: row[k] for k in row.keys()})
         return rows
 
-    # -- intent-named recall over the read-only history -----------------------
+    # intent-named recall over the read-only history
 
     def expand(self, lo: int, hi: int) -> list[dict]:
         """Full durable turns in the seq span ``[lo, hi]``, oldest first.

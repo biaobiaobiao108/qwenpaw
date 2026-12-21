@@ -14,7 +14,7 @@ import pytest
 from qwenpaw.runtime import builder as builder_mod
 
 
-# ── _resolve_react_iterations ─────────────────────────────────────────
+# _resolve_react_iterations
 
 
 class TestResolveReactIterations:
@@ -89,7 +89,7 @@ class TestResolveReactIterations:
         assert builder_mod._resolve_react_iterations(25, ctx) == 25
 
 
-# ── _descriptor_for ───────────────────────────────────────────────────
+# _descriptor_for
 
 
 class TestDescriptorFor:
@@ -137,7 +137,7 @@ class TestDescriptorFor:
         assert builder_mod._descriptor_for(tool) is None
 
 
-# ── _bound_skill_loader_dirs ─────────────────────────────────────────
+# _bound_skill_loader_dirs
 
 
 def _tool_with_metadata(metadata):

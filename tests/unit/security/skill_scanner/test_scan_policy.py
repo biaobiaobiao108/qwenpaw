@@ -29,9 +29,7 @@ from qwenpaw.security.skill_scanner.scan_policy import (
 )
 
 
-# ---------------------------------------------------------------------------
 # _safe_compile
-# ---------------------------------------------------------------------------
 
 
 class TestSafeCompile:
@@ -69,9 +67,7 @@ class TestSafeCompile:
         assert result.search("HELLO")
 
 
-# ---------------------------------------------------------------------------
 # Data class defaults
-# ---------------------------------------------------------------------------
 
 
 class TestHiddenFilePolicy:
@@ -146,9 +142,7 @@ class TestSeverityOverride:
         assert o.reason == ""
 
 
-# ---------------------------------------------------------------------------
 # ScanPolicy construction and helpers
-# ---------------------------------------------------------------------------
 
 
 class TestScanPolicyConstruction:
@@ -234,9 +228,7 @@ class TestScanPolicyIsDocPath:
         assert p.is_doc_path("src/app.py") is False
 
 
-# ---------------------------------------------------------------------------
 # _from_dict / _to_dict roundtrip
-# ---------------------------------------------------------------------------
 
 
 class TestScanPolicyFromDict:
@@ -328,9 +320,7 @@ class TestScanPolicyToDict:
         assert "R99" in result["disabled_rules"]
 
 
-# ---------------------------------------------------------------------------
 # _deep_merge
-# ---------------------------------------------------------------------------
 
 
 class TestDeepMerge:
@@ -363,9 +353,7 @@ class TestDeepMerge:
         assert base == {"a": {"x": 1}}
 
 
-# ---------------------------------------------------------------------------
 # YAML I/O
-# ---------------------------------------------------------------------------
 
 
 class TestScanPolicyYamlIO:

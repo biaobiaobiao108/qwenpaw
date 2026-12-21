@@ -21,9 +21,7 @@ from qwenpaw.agents.context.visual_compression.rendering import (
 )
 
 
-# ---------------------------------------------------------------------------
 # minify / tab expansion / glyph escaping
-# ---------------------------------------------------------------------------
 
 
 class TestMinifyForRender:
@@ -94,9 +92,7 @@ class TestCharCells:
         assert cells in (1, 2)
 
 
-# ---------------------------------------------------------------------------
 # line wrapping
-# ---------------------------------------------------------------------------
 
 
 class TestWrapLine:
@@ -115,9 +111,7 @@ class TestWrapLine:
         assert out == ["abc", "def", "g"]
 
 
-# ---------------------------------------------------------------------------
 # visual lines / profiles
-# ---------------------------------------------------------------------------
 
 
 class TestVisualLines:
@@ -192,9 +186,7 @@ class TestRenderRowsPerPage:
         assert narrow >= wide
 
 
-# ---------------------------------------------------------------------------
 # page splitting
-# ---------------------------------------------------------------------------
 
 
 class TestSplitVisualPages:
@@ -231,9 +223,7 @@ class TestSplitVisualPages:
         assert pages[1] == ["y"]
 
 
-# ---------------------------------------------------------------------------
 # reflow / public API
-# ---------------------------------------------------------------------------
 
 
 class TestReflowForRender:

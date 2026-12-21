@@ -25,9 +25,7 @@ from helpers import (
 _HTTP_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # B. Concurrency
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -206,9 +204,7 @@ def test_concurrent_inbox_list_does_not_crash(app_server) -> None:
         ), f"inbox list crashed: {resp.status_code} {resp.text[:200]}"
 
 
-# ------------------------------------------------------------------ #
 # C. File size limits
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -255,9 +251,7 @@ def test_skill_upload_rejects_oversized_zip(app_server) -> None:
     }, f"expected 400/413, got {resp.status_code}: {resp.text[:200]}"
 
 
-# ------------------------------------------------------------------ #
 # D. Unicode / shell metachar / long string
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -422,9 +416,7 @@ def test_long_agent_name_handled(app_server) -> None:
         delete_agent_quietly(app_server, agent_id)
 
 
-# ------------------------------------------------------------------ #
 # E. Service resilience (config corruption)
-# ------------------------------------------------------------------ #
 
 
 def _config_path(app_server):

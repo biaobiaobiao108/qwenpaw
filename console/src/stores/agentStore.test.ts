@@ -26,9 +26,7 @@ describe("agentStore", () => {
     });
   });
 
-  // ---------------------------------------------------------------------------
   // Initial state
-  // ---------------------------------------------------------------------------
 
   it('initial selectedAgent is "default"', () => {
     expect(useAgentStore.getState().selectedAgent).toBe("default");
@@ -38,18 +36,14 @@ describe("agentStore", () => {
     expect(useAgentStore.getState().agents).toEqual([]);
   });
 
-  // ---------------------------------------------------------------------------
   // setSelectedAgent
-  // ---------------------------------------------------------------------------
 
   it("setSelectedAgent updates selectedAgent", () => {
     useAgentStore.getState().setSelectedAgent("agent-123");
     expect(useAgentStore.getState().selectedAgent).toBe("agent-123");
   });
 
-  // ---------------------------------------------------------------------------
   // setAgents
-  // ---------------------------------------------------------------------------
 
   it("setAgents replaces the entire agents list", () => {
     const agents = [mockAgent("1"), mockAgent("2")];
@@ -104,9 +98,7 @@ describe("agentStore", () => {
     expect(useAgentStore.getState().agents).toEqual([mockAgent("1")]);
   });
 
-  // ---------------------------------------------------------------------------
   // addAgent
-  // ---------------------------------------------------------------------------
 
   it("addAgent appends to the end of the list", () => {
     useAgentStore.getState().setAgents([mockAgent("1")]);
@@ -120,9 +112,7 @@ describe("agentStore", () => {
     expect(useAgentStore.getState().agents).toHaveLength(1);
   });
 
-  // ---------------------------------------------------------------------------
   // removeAgent
-  // ---------------------------------------------------------------------------
 
   it("removeAgent removes the agent with matching id", () => {
     useAgentStore
@@ -139,9 +129,7 @@ describe("agentStore", () => {
     expect(useAgentStore.getState().agents).toHaveLength(1);
   });
 
-  // ---------------------------------------------------------------------------
   // updateAgent
-  // ---------------------------------------------------------------------------
 
   it("updateAgent modifies fields of the matching agent", () => {
     useAgentStore.getState().setAgents([mockAgent("1"), mockAgent("2")]);
@@ -165,9 +153,7 @@ describe("agentStore", () => {
     expect(useAgentStore.getState().agents).toHaveLength(1);
   });
 
-  // ---------------------------------------------------------------------------
   // lastChatIdByAgent
-  // ---------------------------------------------------------------------------
 
   it("setLastChatId stores chat id per agent", () => {
     useAgentStore.getState().setLastChatId("agent-1", "chat-1");

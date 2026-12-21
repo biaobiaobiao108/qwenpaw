@@ -33,7 +33,7 @@ class WorkspaceBootstrapFactory:
     ) -> dict[str, Any]:
         kwargs: dict[str, Any] = {}
 
-        # --- Required components (warn on failure) -----------------------
+        # Required components (warn on failure)
 
         try:
             from ...agents.tools import discover_builtin_tool_funcs
@@ -118,7 +118,7 @@ class WorkspaceBootstrapFactory:
                 exc_info=True,
             )
 
-        # --- Optional components (silent skip) ---------------------------
+        # Optional components (silent skip)
 
         try:
             from ...hooks.observability.langfuse_hook import (
@@ -152,7 +152,7 @@ class WorkspaceBootstrapFactory:
         except Exception:
             logger.debug("Modes not available", exc_info=True)
 
-        # --- Extra command specs (caller-supplied) -----------------------
+        # Extra command specs (caller-supplied)
 
         if extra_command_specs:
             kwargs.setdefault("builtin_command_specs", []).extend(

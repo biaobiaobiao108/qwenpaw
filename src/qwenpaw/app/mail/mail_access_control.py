@@ -289,7 +289,7 @@ class MailAccessControlStore:  # pylint: disable=too-many-public-methods
         self._domain_blacklist: Dict[str, Set[str]] = {}
         self._load()
 
-    # ── Persistence ─────────────────────────────────────────────────────
+    # Persistence
 
     def _load(self) -> None:
         if not self._path.exists():
@@ -376,7 +376,7 @@ class MailAccessControlStore:  # pylint: disable=too-many-public-methods
         self._domain_whitelist = dw
         self._domain_blacklist = db
 
-    # ── Query ───────────────────────────────────────────────────────────
+    # Query
 
     def check_sender(self, agent_id: str, sender_email: str) -> str:
         # pylint: disable=too-many-return-statements
@@ -435,7 +435,7 @@ class MailAccessControlStore:  # pylint: disable=too-many-public-methods
             self._reload_if_stale()
             return {k: v.to_dict() for k, v in self._data.items()}
 
-    # ── Whitelist ───────────────────────────────────────────────────────
+    # Whitelist
 
     def add_to_whitelist(
         self,
@@ -498,7 +498,7 @@ class MailAccessControlStore:  # pylint: disable=too-many-public-methods
             self._save()
         return len(normalized)
 
-    # ── Blacklist ───────────────────────────────────────────────────────
+    # Blacklist
 
     def add_to_blacklist(
         self,
@@ -566,7 +566,7 @@ class MailAccessControlStore:  # pylint: disable=too-many-public-methods
             self._save()
         return len(normalized)
 
-    # ── Pending ─────────────────────────────────────────────────────────
+    # Pending
 
     def add_pending(
         self,
@@ -892,7 +892,7 @@ class MailAccessControlStore:  # pylint: disable=too-many-public-methods
                 return True
             return False
 
-    # ── Validation helpers ──────────────────────────────────────────────
+    # Validation helpers
 
     @staticmethod
     def _validate_wildcard(address: str) -> None:

@@ -29,7 +29,7 @@ export function useToolGuard() {
   const [sandboxEffective, setSandboxEffective] = useState(true);
   const [sandboxReason, setSandboxReason] = useState<string | null>(null);
 
-  // ── Deny Paths Protection state ──────────────────────────────
+  // Deny Paths Protection state
   const [denyPathsActive, setDenyPathsActive] = useState(false);
   const [denyPathsLoading, setDenyPathsLoading] = useState(false);
   const [denyPathsProtectedPaths, setDenyPathsProtectedPaths] = useState<

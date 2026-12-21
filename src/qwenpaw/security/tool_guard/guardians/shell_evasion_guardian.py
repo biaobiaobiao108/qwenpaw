@@ -23,7 +23,7 @@ from . import BaseToolGuardian
 
 logger = logging.getLogger(__name__)
 
-# ── Command substitution patterns ────────────────────────────────────
+# Command substitution patterns
 # Checked against content outside single quotes.
 _COMMAND_SUBSTITUTION_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"<\("), "process substitution <()"),
@@ -53,9 +53,7 @@ _ANSI_C_QUOTE_RE = re.compile(r"\$'[^']*'")
 _LOCALE_QUOTE_RE = re.compile(r'\$"[^"]*"')
 _EMPTY_SPECIAL_QUOTE_DASH_RE = re.compile(r"\$['\"]{2}\s*-")
 _EMPTY_QUOTE_DASH_RE = re.compile(r"(?:^|\s)(?:''|\"\")+\s*-")
-# =====================================================================
 # Quote-state tracker
-# =====================================================================
 
 
 class _QuoteState:
@@ -106,9 +104,7 @@ def _extract_outside_single_quotes(command: str) -> str:
     return "".join(parts)
 
 
-# =====================================================================
 # Individual check functions
-# =====================================================================
 # Each returns a GuardFinding or None.
 
 
@@ -453,9 +449,7 @@ def _check_quoted_newline(command: str) -> GuardFinding | None:
     return None
 
 
-# =====================================================================
 # Finding factory
-# =====================================================================
 
 
 def _finding(
@@ -496,9 +490,7 @@ def _finding(
     )
 
 
-# =====================================================================
 # Guardian class
-# =====================================================================
 
 # All checks, executed in order, collecting all matched findings.
 _ShellCheckFn = Callable[..., GuardFinding | None]

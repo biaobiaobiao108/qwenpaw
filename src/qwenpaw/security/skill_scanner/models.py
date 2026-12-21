@@ -11,9 +11,7 @@ from pathlib import Path
 from typing import Any
 
 
-# ---------------------------------------------------------------------------
 # Enums
-# ---------------------------------------------------------------------------
 
 
 class Severity(str, Enum):
@@ -53,9 +51,7 @@ class ThreatCategory(str, Enum):
     SUPPLY_CHAIN_ATTACK = "supply_chain_attack"
 
 
-# ---------------------------------------------------------------------------
 # Skill file model (lightweight – no dependency on frontmatter)
-# ---------------------------------------------------------------------------
 
 _FILE_TYPE_MAP: dict[str, str] = {
     ".md": "markdown",
@@ -99,9 +95,7 @@ class SkillFile:
         parts = Path(self.relative_path).parts
         return any(part.startswith(".") and part != "." for part in parts)
 
-    # ------------------------------------------------------------------
     # Factory helpers
-    # ------------------------------------------------------------------
 
     @classmethod
     def from_path(cls, path: Path, base_dir: Path) -> "SkillFile":
@@ -121,9 +115,7 @@ class SkillFile:
         )
 
 
-# ---------------------------------------------------------------------------
 # Finding
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -160,9 +152,7 @@ class Finding:
         }
 
 
-# ---------------------------------------------------------------------------
 # Scan result
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -179,9 +169,7 @@ class ScanResult:
         default_factory=lambda: datetime.now(timezone.utc),
     )
 
-    # ------------------------------------------------------------------
     # Convenience properties
-    # ------------------------------------------------------------------
 
     @property
     def is_safe(self) -> bool:

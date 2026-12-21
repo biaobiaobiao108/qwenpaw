@@ -21,9 +21,7 @@ def _msg_stat(role: str, total_tokens: int = 0):
     return SimpleNamespace(role=role, total_tokens=total_tokens)
 
 
-# ---------------------------------------------------------------------------
 # snapshot_context_usage_for_state
-# ---------------------------------------------------------------------------
 
 
 class TestSnapshotContextUsage:
@@ -149,9 +147,7 @@ class TestSnapshotContextUsage:
         assert result is None
 
 
-# ---------------------------------------------------------------------------
 # resolve_turn_usage
-# ---------------------------------------------------------------------------
 
 
 class TestResolveTurnUsage:
@@ -328,9 +324,7 @@ class TestResolveTurnUsage:
         assert got_turn["total_tokens"] == 170
 
 
-# ---------------------------------------------------------------------------
 # persist_turn_usage
-# ---------------------------------------------------------------------------
 
 
 class TestPersistTurnUsage:
@@ -436,9 +430,7 @@ class TestPersistTurnUsage:
         session.update_session_state.assert_not_awaited()
 
 
-# ---------------------------------------------------------------------------
 # _load_agent_state
-# ---------------------------------------------------------------------------
 
 
 class TestLoadAgentState:

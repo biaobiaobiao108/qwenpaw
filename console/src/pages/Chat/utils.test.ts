@@ -19,9 +19,7 @@ vi.mock("@/api/modules/chat", () => ({
   },
 }));
 
-// ---------------------------------------------------------------------------
 // extractCopyableText
-// ---------------------------------------------------------------------------
 describe("extractCopyableText", () => {
   it("extracts string content from assistant role", () => {
     const response: CopyableResponse = {
@@ -166,9 +164,7 @@ describe("extractTranscriptTurnId", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // extractUserMessageText
-// ---------------------------------------------------------------------------
 describe("extractUserMessageText", () => {
   it("returns string content directly", () => {
     expect(extractUserMessageText({ content: "你好" })).toBe("你好");
@@ -258,9 +254,7 @@ describe("getSenderTextareaFromTarget", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // buildModelError
-// ---------------------------------------------------------------------------
 describe("buildModelError", () => {
   it("returns 400 status code", () => {
     const response = buildModelError();
@@ -280,9 +274,7 @@ describe("buildModelError", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // toStoredName
-// ---------------------------------------------------------------------------
 describe("toStoredName", () => {
   test.each([
     [
@@ -315,9 +307,7 @@ describe("toStoredName", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // normalizeContentUrls
-// ---------------------------------------------------------------------------
 describe("normalizeContentUrls", () => {
   it("converts image_url for image type", () => {
     const part = {
@@ -358,9 +348,7 @@ describe("normalizeContentUrls", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // toDisplayUrl
-// ---------------------------------------------------------------------------
 describe("toDisplayUrl", () => {
   it("returns http URL as-is", () => {
     expect(toDisplayUrl("http://cdn.com/img.png")).toBe(

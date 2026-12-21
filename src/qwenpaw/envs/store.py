@@ -100,9 +100,7 @@ def get_envs_json_path() -> Path:
     return _ENVS_JSON
 
 
-# ------------------------------------------------------------------
 # os.environ helpers
-# ------------------------------------------------------------------
 
 
 def force_desktop_base_path_root() -> None:
@@ -181,9 +179,7 @@ def _sync_environ(
     _apply_to_environ(live, overwrite=True)
 
 
-# ------------------------------------------------------------------
 # JSON persistence
-# ------------------------------------------------------------------
 
 
 def _resolve_envs_path(path: Optional[Path]) -> tuple[Path, bool]:

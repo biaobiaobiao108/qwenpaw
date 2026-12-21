@@ -33,9 +33,7 @@ from .provider_update_fields import PluginUpdateKind
 class ProviderManagerHost:
     """Attributes and helpers the manager guarantees to its mixins."""
 
-    # ------------------------------------------------------------------
     # State owned by ProviderManager.__init__
-    # ------------------------------------------------------------------
     builtin_providers: Dict[str, Provider]
     custom_providers: Dict[str, Provider]
     plugin_providers: Dict[str, Dict]
@@ -52,9 +50,7 @@ class ProviderManagerHost:
     _provider_storage_paths: dict[tuple[str, str], Path]
     _capability_registry: ExpectedCapabilityRegistry
 
-    # ------------------------------------------------------------------
     # Helpers implemented by ProviderManager
-    # ------------------------------------------------------------------
     def get_provider(self, provider_id: str) -> Provider | None:
         raise NotImplementedError
 
@@ -89,9 +85,7 @@ class ProviderManagerHost:
     def _apply_default_annotations(self, *, refresh: bool = False) -> None:
         raise NotImplementedError
 
-    # ------------------------------------------------------------------
     # Helpers implemented by ProviderManagerPersistenceMixin
-    # ------------------------------------------------------------------
     async def _commit_provider_snapshot(
         self,
         provider_id: str,

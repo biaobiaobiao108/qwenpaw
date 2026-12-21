@@ -49,9 +49,7 @@ from qwenpaw.security.skill_scanner.models import (
 )
 
 
-# ---------------------------------------------------------------------------
 # compute_skill_content_hash
-# ---------------------------------------------------------------------------
 
 
 class TestComputeSkillContentHash:
@@ -103,9 +101,7 @@ class TestComputeSkillContentHash:
         assert len(h) == 64
 
 
-# ---------------------------------------------------------------------------
 # is_skill_whitelisted
-# ---------------------------------------------------------------------------
 
 
 class TestIsSkillWhitelisted:
@@ -191,9 +187,7 @@ class TestIsSkillWhitelisted:
             assert result is False
 
 
-# ---------------------------------------------------------------------------
 # BlockedSkillRecord
-# ---------------------------------------------------------------------------
 
 
 class TestBlockedSkillRecord:
@@ -280,9 +274,7 @@ class TestBlockedSkillRecord:
         assert r2.action == r.action
 
 
-# ---------------------------------------------------------------------------
 # _finding_to_dict
-# ---------------------------------------------------------------------------
 
 
 class TestFindingToDict:
@@ -308,9 +300,7 @@ class TestFindingToDict:
         assert d["rule_id"] == "R1"
 
 
-# ---------------------------------------------------------------------------
 # Blocked history persistence
-# ---------------------------------------------------------------------------
 
 
 class TestBlockedHistoryPersistence:
@@ -430,9 +420,7 @@ class TestBlockedHistoryPersistence:
             assert len(history) == 3
 
 
-# ---------------------------------------------------------------------------
 # _load_scanner_config, _get_scan_mode, _scan_timeout
-# ---------------------------------------------------------------------------
 
 
 class TestLoadScannerConfig:
@@ -536,9 +524,7 @@ class TestScanTimeout:
             assert result == 30.0
 
 
-# ---------------------------------------------------------------------------
 # Cache helpers
-# ---------------------------------------------------------------------------
 
 
 class TestCacheHelpers:
@@ -592,9 +578,7 @@ class TestCacheHelpers:
         assert cached is None
 
 
-# ---------------------------------------------------------------------------
 # SkillScanError
-# ---------------------------------------------------------------------------
 
 
 class TestSkillScanError:
@@ -646,9 +630,7 @@ class TestSkillScanError:
         assert "3 more" in str(error)
 
 
-# ---------------------------------------------------------------------------
 # scan_skill_directory
-# ---------------------------------------------------------------------------
 
 
 class TestScanSkillDirectory:
@@ -843,9 +825,7 @@ class TestScanSkillDirectory:
             assert result.skill_name == tmp_path.name
 
 
-# ---------------------------------------------------------------------------
 # _get_blocked_history_path
-# ---------------------------------------------------------------------------
 
 
 class TestGetBlockedHistoryPath:

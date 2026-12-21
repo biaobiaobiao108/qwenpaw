@@ -14,9 +14,7 @@ from helpers import default_http_timeout, scoped
 _TOOL_HTTP_TIMEOUT = default_http_timeout(15.0)
 
 
-# ------------------------------------------------------------------ #
 # C1: tool list includes get_current_time
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -54,9 +52,7 @@ def test_tool_list_includes_get_current_time(app_server) -> None:
     assert tool.get("enabled") is True
 
 
-# ------------------------------------------------------------------ #
 # C2: tool toggle disable / enable
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -114,9 +110,7 @@ def test_tool_toggle_disable_enable(app_server) -> None:
         )
 
 
-# ------------------------------------------------------------------ #
 # C3: agent-scoped tool list matches global
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -157,9 +151,7 @@ def test_tool_list_agent_scoped_matches_global(
     assert scoped_names == header_names
 
 
-# ------------------------------------------------------------------ #
 # C4: tool config get returns dict
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

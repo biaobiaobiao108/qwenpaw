@@ -89,9 +89,7 @@ def packaged_root(tmp_path, monkeypatch):
     reg._builtin_cache.clear()
 
 
-# ---------------------------------------------------------------------------
 # packaged builtin discovery
-# ---------------------------------------------------------------------------
 
 
 class TestPackagedBuiltinDiscovery:
@@ -194,9 +192,7 @@ class TestPackagedBuiltinDiscovery:
         assert reg.list_builtin_import_candidates() == []
 
 
-# ---------------------------------------------------------------------------
 # pool builtin sync status
-# ---------------------------------------------------------------------------
 
 
 class TestPoolBuiltinSyncStatus:
@@ -383,9 +379,7 @@ class TestPoolBuiltinSyncStatus:
         assert bool(notice[f"updated"]) == (expected != f"synced")
 
 
-# ---------------------------------------------------------------------------
 # builtin update notice
-# ---------------------------------------------------------------------------
 
 
 class TestPoolBuiltinUpdateNotice:
@@ -500,9 +494,7 @@ class TestPoolBuiltinUpdateNotice:
         assert len(second) == 64
 
 
-# ---------------------------------------------------------------------------
 # update_single_builtin
-# ---------------------------------------------------------------------------
 
 
 class TestUpdateSingleBuiltin:
@@ -680,9 +672,7 @@ class TestUpdateSingleBuiltin:
             reg.update_single_builtin("alpha")
 
 
-# ---------------------------------------------------------------------------
 # auto_update_builtin_skills
-# ---------------------------------------------------------------------------
 
 
 class TestAutoUpdateBuiltinSkills:
@@ -899,9 +889,7 @@ class TestAutoUpdateBuiltinSkills:
         }
 
 
-# ---------------------------------------------------------------------------
 # import_builtin_skills
-# ---------------------------------------------------------------------------
 
 
 class TestImportBuiltinSkills:

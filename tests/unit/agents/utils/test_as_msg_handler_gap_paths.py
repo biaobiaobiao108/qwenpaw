@@ -32,9 +32,7 @@ def _msg(content):
     )
 
 
-# ---------------------------------------------------------------------------
 # stat_message with string content
-# ---------------------------------------------------------------------------
 
 
 class TestStatMessageString:
@@ -51,9 +49,7 @@ class TestStatMessageString:
         assert stat.metadata == {"k": "v"}
 
 
-# ---------------------------------------------------------------------------
 # stat_message block dispatch
-# ---------------------------------------------------------------------------
 
 
 class TestStatMessageBlocks:
@@ -191,9 +187,7 @@ class TestStatMessageBlocks:
             await handler.stat_message(_msg(["not-a-block"]))
 
 
-# ---------------------------------------------------------------------------
 # _format_tool_result_output
-# ---------------------------------------------------------------------------
 
 
 class TestFormatToolResultOutput:
@@ -250,9 +244,7 @@ class TestFormatToolResultOutput:
         assert tokens == 0
 
 
-# ---------------------------------------------------------------------------
 # _tokens_from_source / _count_text_with_data_urls
-# ---------------------------------------------------------------------------
 
 
 class TestTokenEstimates:

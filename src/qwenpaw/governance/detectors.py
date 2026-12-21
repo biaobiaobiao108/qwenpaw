@@ -26,9 +26,7 @@ from ..utils.shell_normalization import normalize_posix_line_continuations
 logger = logging.getLogger(__name__)
 
 
-# ---------------------------------------------------------------------------
 # Data model (lightweight finding for governance layer)
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -51,9 +49,7 @@ class GuardFinding:
     metadata: dict[str, Any] = field(default_factory=dict)
 
 
-# ---------------------------------------------------------------------------
 # Main entry point
-# ---------------------------------------------------------------------------
 
 
 def run_deep_scan(
@@ -129,9 +125,7 @@ def run_deep_scan(
     return findings
 
 
-# ---------------------------------------------------------------------------
 # Detector 1: Sensitive path detection
-# ---------------------------------------------------------------------------
 
 
 def _normalize_path(raw_path: str) -> str:
@@ -313,9 +307,7 @@ def detect_sensitive_paths(
     return findings
 
 
-# ---------------------------------------------------------------------------
 # Detector 2: Pattern-based dangerous command detection
-# ---------------------------------------------------------------------------
 
 # Compiled rule cache. Keyed on the rule's pattern *contents*: only
 # patterns/exclude_patterns affect the compiled regex, so the cache is
@@ -479,9 +471,7 @@ def detect_dangerous_patterns(  # noqa: E501  pylint: disable=too-many-locals,to
     return findings
 
 
-# ---------------------------------------------------------------------------
 # Detector 3: Shell evasion/obfuscation detection
-# ---------------------------------------------------------------------------
 
 # Pre-compiled patterns for command substitution detection
 _CMD_SUB_PATTERNS: list[tuple[re.Pattern[str], str]] = [

@@ -23,9 +23,7 @@ from pydantic import (
 )
 from ._control_state import ControlCommandState
 
-# ---------------------------------------------------------------------------
 # Enums.
-# ---------------------------------------------------------------------------
 
 
 class Role(str, Enum):
@@ -66,11 +64,9 @@ class ContentType(str, Enum):
     REFUSAL = "refusal"
 
 
-# ---------------------------------------------------------------------------
 # Content blocks.
 # Each variant carries its modality-specific fields plus the streaming
 # bookkeeping (``delta`` / ``index``) the runtime emitted.
-# ---------------------------------------------------------------------------
 
 
 class _ContentBase(BaseModel):
@@ -139,9 +135,7 @@ Content = Union[
 ]
 
 
-# ---------------------------------------------------------------------------
 # Function / tool call payloads (embedded inside ``DataContent.data``).
-# ---------------------------------------------------------------------------
 
 
 class FunctionCall(BaseModel):
@@ -158,14 +152,12 @@ class FunctionCallOutput(BaseModel):
     output: Optional[str] = None
 
 
-# ---------------------------------------------------------------------------
 # Message envelope.
 # qwenpaw's runner constructs an empty ``Message`` then calls
 # ``add_content(new_content=...)`` repeatedly and ``completed()`` once the
 # stream ends.  The original carried streaming bookkeeping (status,
 # in-progress flag); we keep the same shape so callers that serialize the
 # whole envelope still see familiar fields.
-# ---------------------------------------------------------------------------
 
 
 _CONTENT_TYPE_REGISTRY: Dict[str, type] = {
@@ -236,12 +228,10 @@ class Message(BaseModel):
         return self
 
 
-# ---------------------------------------------------------------------------
 # Top-level event / request / response envelopes.
 # These are constructed by qwenpaw rather than parsed from external input
 # in the console mainline; the shapes below cover the constructor kwargs
 # observed in src/.
-# ---------------------------------------------------------------------------
 
 
 class Event(BaseModel):

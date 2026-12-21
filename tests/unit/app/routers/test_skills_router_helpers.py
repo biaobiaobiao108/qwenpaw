@@ -65,9 +65,7 @@ def skill_env(tmp_path, monkeypatch):
     return tmp_path, workspace_dir
 
 
-# ---------------------------------------------------------------------------
 # _workspace_dir_for_agent
-# ---------------------------------------------------------------------------
 
 
 class TestWorkspaceDirForAgent:
@@ -89,9 +87,7 @@ class TestWorkspaceDirForAgent:
         assert excinfo.value.status_code == 404
 
 
-# ---------------------------------------------------------------------------
 # snapshot / restore round-trip
-# ---------------------------------------------------------------------------
 
 
 class TestSnapshotRestore:
@@ -187,9 +183,7 @@ class TestSnapshotRestore:
         assert "ghost" not in _read_manifest(workspace_dir)["skills"]
 
 
-# ---------------------------------------------------------------------------
 # hub install task lifecycle helpers
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture(autouse=True)
@@ -321,9 +315,7 @@ class TestHubTaskFinishRuntime:
         await skills_module._hub_task_finish_runtime("missing")
 
 
-# ---------------------------------------------------------------------------
 # zip upload validation
-# ---------------------------------------------------------------------------
 
 
 class _FakeUpload:
@@ -356,9 +348,7 @@ class TestReadValidatedZipUpload:
         assert excinfo.value.status_code == 400
 
 
-# ---------------------------------------------------------------------------
 # spec builders
-# ---------------------------------------------------------------------------
 
 
 class TestBuildWorkspaceSkillSpecs:

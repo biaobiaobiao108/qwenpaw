@@ -33,9 +33,7 @@ STOCK_SCHEMA = {
 }
 
 
-# ---------------------------------------------------------------------------
 # Pure coercion helpers (ported from the former provider-level tests)
-# ---------------------------------------------------------------------------
 
 
 def test_coerce_tool_input_number_to_string() -> None:
@@ -93,9 +91,7 @@ def test_coerce_string_fields_unknown_property_untouched() -> None:
     assert out["assetInfo"] == "1.5"
 
 
-# ---------------------------------------------------------------------------
 # Nested structures: walk value and schema in lockstep
-# ---------------------------------------------------------------------------
 
 
 def test_nested_object_string_field_coerced() -> None:
@@ -174,9 +170,7 @@ def test_nested_numeric_fields_untouched() -> None:
     assert isinstance(parsed["ratios"][0], float)
 
 
-# ---------------------------------------------------------------------------
 # Union shapes: type lists and anyOf (Optional[str])
-# ---------------------------------------------------------------------------
 
 
 def test_type_list_declaring_string_coerces() -> None:
@@ -221,9 +215,7 @@ def test_anyof_string_number_leaves_valid_number() -> None:
     assert _coerce_tool_input(raw, schema) == raw
 
 
-# ---------------------------------------------------------------------------
 # Lossless float literals
-# ---------------------------------------------------------------------------
 
 
 def test_float_literal_lossless() -> None:

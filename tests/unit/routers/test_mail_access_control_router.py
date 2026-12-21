@@ -149,7 +149,7 @@ def _entries(*addresses, agent_id: str = AGENT) -> MailACLActionBody:
     )
 
 
-# ── Pending approve / deny / dismiss ────────────────────────────────
+# Pending approve / deny / dismiss
 
 
 def test_approve_moves_pending_to_whitelist(store):
@@ -300,7 +300,7 @@ def test_dismiss_removes_pending_without_listing(store):
     assert acl["blacklist"] == {}
 
 
-# ── Whitelist / blacklist add & remove ──────────────────────────────
+# Whitelist / blacklist add & remove
 
 
 def test_whitelist_add_and_remove(store):
@@ -361,7 +361,7 @@ def test_blacklist_add_and_remove(store):
     assert "*@bad.com" not in store.get_acl(AGENT)["blacklist"]
 
 
-# ── Address validation (400) ────────────────────────────────────────
+# Address validation (400)
 
 
 def test_whitelist_add_rejects_malformed_address(store):
@@ -402,7 +402,7 @@ def test_batch_validated_before_any_write(store):
     assert store.get_acl(AGENT)["whitelist"] == {}
 
 
-# ── Remark endpoints (404) ──────────────────────────────────────────
+# Remark endpoints (404)
 
 
 def test_update_remark_unknown_agent_404(store):

@@ -95,9 +95,7 @@ def _legacy_provenance_job(job_id: str = "legacy-imported") -> CronJobSpec:
     )
 
 
-# ---------------------------------------------------------------------------
 # start / stop lifecycle
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -197,9 +195,7 @@ async def test_start_loads_existing_jobs(repo: InMemoryJobRepository):
     await mgr.stop()
 
 
-# ---------------------------------------------------------------------------
 # start() tolerance — single bad job must not crash the entire start()
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -236,9 +232,7 @@ async def test_start_tolerates_individual_job_with_invalid_schedule(
     await mgr.stop()
 
 
-# ---------------------------------------------------------------------------
 # create_or_replace_job / list_jobs / get_job
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -269,9 +263,7 @@ async def test_create_or_replace_job_registers_with_scheduler(
     await manager.stop()
 
 
-# ---------------------------------------------------------------------------
 # pause_job / resume_job
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -503,9 +495,7 @@ async def test_paused_job_remains_paused_after_restart(
         await restarted.stop()
 
 
-# ---------------------------------------------------------------------------
 # delete_job
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -533,9 +523,7 @@ async def test_delete_job_returns_false_for_missing(manager: CronManager):
     await manager.stop()
 
 
-# ---------------------------------------------------------------------------
 # get_history / get_state
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -586,9 +574,7 @@ async def test_execute_once_records_last_run_in_job_timezone(
     assert history[0].run_at == state.last_run_at
 
 
-# ---------------------------------------------------------------------------
 # delete_job cleans up in-memory state
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -608,9 +594,7 @@ async def test_delete_job_clears_in_memory_state(manager: CronManager):
     await manager.stop()
 
 
-# ---------------------------------------------------------------------------
 # concurrent create_or_replace_job serialized by _lock
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -630,9 +614,7 @@ async def test_concurrent_create_or_replace_jobs_all_land(
     await manager.stop()
 
 
-# ---------------------------------------------------------------------------
 # run_job — raises for unknown job, fires task for known job
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio

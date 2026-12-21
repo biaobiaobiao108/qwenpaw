@@ -214,7 +214,7 @@ class WelcomeMessage(Static):
         amount = position - start
         return _mix_hex(stops[start], stops[(start + 1) % len(stops)], amount)
 
-    # -- startup hop animation ----------------------------------------------
+    # startup hop animation
     #
     # Each glyph is a little kitten: it drops in from above and bounces to its
     # resting row, with staggered start times so the wordmark scrambles itself

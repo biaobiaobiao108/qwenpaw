@@ -25,7 +25,7 @@ import { screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { renderWithProviders } from "@/test/common_setup";
 import dayjs from "dayjs";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 const mockUseCronJobs = vi.hoisted(() => vi.fn());
 const mockApi = vi.hoisted(() => ({
@@ -151,7 +151,7 @@ vi.mock("@agentscope-ai/design", async () => {
 
 import CronJobsPage from "./index";
 
-// ---- Fixtures --------------------------------------------------------------
+// Fixtures
 
 const recurringJob = {
   id: "job-1",
@@ -244,7 +244,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// ---- Tests -----------------------------------------------------------------
+// Tests
 
 describe("CronJobsPage", () => {
   it("renders the list view with an empty table", async () => {
@@ -437,9 +437,7 @@ describe("CronJobsPage", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Column handlers: edit / delete / toggle / execute-now
-// ---------------------------------------------------------------------------
 describe("CronJobsPage column handlers", () => {
   async function renderPage(overrides: Record<string, unknown> = {}) {
     mockHookReturn(overrides);
@@ -573,9 +571,7 @@ describe("CronJobsPage column handlers", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Drawer submit: schedule building, task-type handling, create vs update
-// ---------------------------------------------------------------------------
 describe("CronJobsPage drawer submit", () => {
   async function renderPage(overrides: Record<string, unknown> = {}) {
     mockHookReturn(overrides);
@@ -1005,9 +1001,7 @@ describe("CronJobsPage drawer submit", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // Template flow + create defaults
-// ---------------------------------------------------------------------------
 describe("CronJobsPage template flow", () => {
   it("create prefills defaults with the user timezone and opens the drawer", async () => {
     mockApi.getUserTimezone.mockResolvedValue({ timezone: "Asia/Shanghai" });
@@ -1082,9 +1076,7 @@ describe("CronJobsPage template flow", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // formatSchedule via mobile cards + dispatch target loading edge cases
-// ---------------------------------------------------------------------------
 describe("CronJobsPage mobile schedule formatting", () => {
   beforeEach(() => {
     setMatchMedia(true);

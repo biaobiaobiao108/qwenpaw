@@ -112,7 +112,7 @@ class CheckpointService:
             # Some slot-only integrations cannot be weak-referenced.
             self._workspace_fallback = value
 
-    # -- config -----------------------------------------------------------
+    # config
 
     @property
     def auto_enabled(self) -> bool:
@@ -254,7 +254,7 @@ class CheckpointService:
             maximum=600.0,
         )
 
-    # -- snapshot ---------------------------------------------------------
+    # snapshot
 
     async def snapshot(
         self,
@@ -656,7 +656,7 @@ class CheckpointService:
 
         return TranscriptCatalog(self.workspace_dir), True
 
-    # -- reset ------------------------------------------------------------
+    # reset
 
     async def reset(self) -> None:
         """Delete and recreate this workspace's checkpoint state."""
@@ -672,7 +672,7 @@ class CheckpointService:
         self.repository.reset()
         self.policy.reload(force=True)
 
-    # -- timeline ---------------------------------------------------------
+    # timeline
 
     async def timeline(
         self,
@@ -972,7 +972,7 @@ class CheckpointService:
                 return int(maybe_ts)
         return fallback_ms
 
-    # -- restore (conversation) ------------------------------------------
+    # restore (conversation)
 
     async def restore(
         self,
@@ -992,7 +992,7 @@ class CheckpointService:
             dry_run=dry_run,
         )
 
-    # -- restore with memory -----------------------------------------------
+    # restore with memory
 
     async def restore_with_memory(
         self,
@@ -1012,7 +1012,7 @@ class CheckpointService:
             dry_run=dry_run,
         )
 
-    # -- restore with files ------------------------------------------------
+    # restore with files
 
     async def restore_with_files(
         self,
@@ -1083,7 +1083,7 @@ class CheckpointService:
             f"Unknown restore target for this session: {target}",
         )
 
-    # -- gc ---------------------------------------------------------------
+    # gc
 
     async def gc(
         self,

@@ -31,7 +31,7 @@ FEISHU_WS_BACKOFF_FACTOR = 2
 # SDK pings every ~120s, so 240s ≈ 2 missed cycles.
 FEISHU_WS_RECV_TIMEOUT = 240
 
-# ---- CardKit streaming card constants ----
+# CardKit streaming card constants
 
 # Minimum interval (seconds) between streaming update API calls.
 # CardKit allows 10 QPS per card entity; we use a conservative interval.

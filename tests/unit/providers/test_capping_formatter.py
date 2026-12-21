@@ -65,9 +65,7 @@ def _base64_source(size: int, media_type: str):
     return Base64Source(data="A" * encoded_size, media_type=media_type)
 
 
-# ---------------------------------------------------------------------------
 # inline_media_size
-# ---------------------------------------------------------------------------
 
 
 def test_url_source_size_is_left_to_async_preparation(tmp_path) -> None:
@@ -169,9 +167,7 @@ def test_data_url_image_at_the_per_file_cap_is_kept() -> None:
     )
 
 
-# ---------------------------------------------------------------------------
 # CappingFormatterMixin._maybe_cap
-# ---------------------------------------------------------------------------
 
 
 def test_maybe_cap_returns_none_within_limit() -> None:
@@ -211,9 +207,7 @@ def test_maybe_cap_remote_url_not_capped() -> None:
     assert _CappingDashScopeFormatter()._maybe_cap(source, "video") is None
 
 
-# ---------------------------------------------------------------------------
 # Default field on every capping formatter
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("cls", _ALL_CAPPING_FORMATTERS)
@@ -222,10 +216,8 @@ def test_default_max_bytes(cls) -> None:
     assert cls(max_bytes=1024).max_bytes == 1024
 
 
-# ---------------------------------------------------------------------------
 # Per-formatter: oversized -> provider-shaped text placeholder;
 #                within-limit / remote -> passthrough to base formatter.
-# ---------------------------------------------------------------------------
 
 
 def test_openai_oversized_image_capped() -> None:
@@ -347,9 +339,7 @@ def test_dashscope_remote_video_passthrough_unchanged() -> None:
     }
 
 
-# -----------------------------------------------------------------
 # Bare local path support (after _fixup_media_list normalization)
-# -----------------------------------------------------------------
 
 
 def _source_with_bare_path(path, media_type: str):
@@ -388,9 +378,7 @@ def test_non_http_remote_scheme_passthrough() -> None:
         assert inline_media_size(source) is None
 
 
-# ---------------------------------------------------------------------------
 # Cumulative per-request media budget
-# ---------------------------------------------------------------------------
 
 # A source sized so base64 rounding stays comfortably under the per-file cap
 # used below, so only the cumulative budget can fire.
@@ -1843,9 +1831,7 @@ class TestLocalPdfAttachmentsSpendTheBudget:
         )
 
 
-# ---------------------------------------------------------------------------
 # Unprepared file sources must not reach the base formatter's sync I/O
-# ---------------------------------------------------------------------------
 
 
 def _forbid_pdf_read(monkeypatch, path: str) -> None:
@@ -2045,7 +2031,6 @@ async def test_unprepared_remote_pdf_is_not_downloaded_during_format(
     )
 
 
-# ---------------------------------------------------------------------------
 # Unprepared remote audio
 #
 # The OpenAI chat formatter downloads a remote audio URL with a
@@ -2053,7 +2038,6 @@ async def test_unprepared_remote_pdf_is_not_downloaded_during_format(
 # Completions API has no URL form for audio, so the bytes have to be
 # inlined as base64.  An audio source that bypassed the asynchronous
 # preparation must therefore be refused, exactly like an unprepared PDF.
-# ---------------------------------------------------------------------------
 
 _REMOTE_AUDIO_URL = "https://cdn.example.com/clip.mp3"
 

@@ -382,11 +382,9 @@ function ComposerResponsiveItem({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Background queue sender — keeps sending after ChatPage unmounts.
 // Supports multiple concurrent sessions: each session has its own controller.
 // The controller registry lives in backgroundQueueRegistry (unit-tested).
-// ---------------------------------------------------------------------------
 
 /**
  * Convert a queue item's attachments array into the content-item format
@@ -770,7 +768,6 @@ function startAllBackgroundQueues(excludeSessionId?: string) {
   }
 }
 
-// ---------------------------------------------------------------------------
 
 interface SessionInfo {
   session_id?: string;
@@ -838,9 +835,7 @@ function renderSuggestionLabel(command: string, description?: string) {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Constants
-// ---------------------------------------------------------------------------
 
 const DEFAULT_USER_ID = "default";
 const DEFAULT_CHANNEL = "console";
@@ -904,9 +899,7 @@ function sanitizeHeadlinePayload(
   stripScrollHeadlineTextBlocks(node);
 }
 
-// ---------------------------------------------------------------------------
 // Custom hooks
-// ---------------------------------------------------------------------------
 
 /** Handle IME composition events to prevent premature Enter key submission. */
 function useIMEComposition(isChatActive: () => boolean) {
@@ -2716,7 +2709,7 @@ export default function ChatPage() {
     );
   }, [isChatActivePage, linkedDraft, location, navigate, selectedAgent]);
 
-  // ── Message Queue ───────────────────────────────────────────────────────
+  // Message Queue
 
   // Stop background sender for THIS session when ChatPage mounts (foreground
   // takes over); start background senders for all OTHER sessions with pending
@@ -3056,7 +3049,7 @@ export default function ChatPage() {
       queueKey,
     ],
   );
-  // ── End Message Queue ───────────────────────────────────────────────────
+  // End Message Queue
 
   const onFileCardClick = useCallback(
     (fileInfo: { name?: string; size?: number; url?: string }) => {

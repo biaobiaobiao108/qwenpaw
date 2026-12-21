@@ -32,7 +32,7 @@ def test_generate_short_agent_id_alphanumeric():
     assert agent_id.isalnum()
 
 
-# --- sanitize_agent_id ---
+# sanitize_agent_id
 
 
 def test_sanitize_strips_whitespace():
@@ -48,7 +48,7 @@ def test_sanitize_empty_string():
     assert sanitize_agent_id("   ") == ""
 
 
-# --- validate_agent_id ---
+# validate_agent_id
 
 
 @pytest.mark.parametrize(

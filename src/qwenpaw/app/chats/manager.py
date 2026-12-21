@@ -116,7 +116,7 @@ class ChatManager:  # pylint: disable=too-many-public-methods
         """Update the browser lifecycle callback when a service is reused."""
         self._on_session_closed = callback
 
-    # ----- Read Operations -----
+    # Read Operations
 
     async def can_start_run(self, chat_id: str) -> bool:
         """Validate a resolved chat again at run registration time."""
@@ -758,7 +758,7 @@ class ChatManager:  # pylint: disable=too-many-public-methods
             path = self._shell_target_path(*identity)
             await run_sync_io(path.unlink, missing_ok=True)
 
-    # ----- Archive Operations -----
+    # Archive Operations
 
     async def archive_chat(
         self,
@@ -922,7 +922,7 @@ class ChatManager:  # pylint: disable=too-many-public-methods
         )
         return result
 
-    # ----- Misc Operations -----
+    # Misc Operations
 
     async def count_chats(
         self,

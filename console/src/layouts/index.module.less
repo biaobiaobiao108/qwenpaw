@@ -1,4 +1,4 @@
-// ─── MainLayout ───────────────────────────────────────────────────────────────
+// MainLayout
 /* Fix #8796: full-screen mobile containers (PWA standalone, home-screen
  * shortcuts, edge-to-edge WebViews) extend the layout viewport under the
  * status bar via viewport-fit=cover. The bottom edge already reserves
@@ -53,7 +53,7 @@
   }
 }
 
-// ─── Header ───────────────────────────────────────────────────────────────────
+// Header
 .header {
   height: 56px;
   padding: 0 28px;
@@ -109,7 +109,7 @@
   }
 }
 
-// ─── Sidebar ─────────────────────────────────────────────────────────────────
+// Sidebar
 .sider {
   background: var(--app-shell-bg) !important;
   border-right-color: var(--app-border-subtle) !important;
@@ -510,7 +510,7 @@
   cursor: pointer;
 }
 
-// ─── Hub administration ───────────────────────────────────────────────────────
+// Hub administration
 .authActions {
   flex-shrink: 0;
   padding: 12px 16px;
@@ -572,7 +572,7 @@
   }
 }
 
-// ─── Inbox wobble animation (new pending approvals) ──────────────────────────
+// Inbox wobble animation (new pending approvals)
 @keyframes inboxWobble {
   0%,
   100% {
@@ -843,7 +843,7 @@
   background: var(--app-accent-soft);
 }
 
-// ─── Expanded sidebar: flat nav + session list ────────────────────────────────
+// Expanded sidebar: flat nav + session list
 
 .expandedAgentPanel {
   flex-shrink: 0;
@@ -1205,7 +1205,7 @@
   }
 }
 
-// ─── Update Modal ─────────────────────────────────────────────────────────────
+// Update Modal
 .updateModal {
   :global(.qwenpaw-modal-content) {
     padding: 0 !important;
@@ -1299,7 +1299,7 @@
   }
 }
 
-// ─── Code block inside update modal ──────────────────────────────────────────
+// Code block inside update modal
 .codeBlock {
   position: relative;
   background: #f5f5f5;
@@ -1323,7 +1323,7 @@
   font-size: 13px;
 }
 
-// ─── CopyButton ───────────────────────────────────────────────────────────────
+// CopyButton
 .copyBtn {
   position: absolute;
   top: 8px;
@@ -1349,7 +1349,7 @@
   color: #999;
 }
 
-/* ─── Dark mode overrides ─────────────────────────────────────────────────── */
+/* Dark mode overrides */
 :global(.dark-mode) {
   .header {
     background: var(--app-shell-bg) !important;
@@ -1482,7 +1482,7 @@
   }
 }
 
-// ─── Expanded sidebar dark overrides ──────────────────────────────────────────
+// Expanded sidebar dark overrides
 
 .siderExpanded {
   :global(.dark-mode) & {

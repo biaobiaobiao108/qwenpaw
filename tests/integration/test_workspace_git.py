@@ -40,9 +40,7 @@ _HTTP_TIMEOUT = default_http_timeout(15.0)
 _GIT = "/api/workspace/git"
 
 
-# ================================================================== #
 # helpers
-# ================================================================== #
 
 
 def _workspace_dir(app_server) -> Path:
@@ -82,9 +80,7 @@ def _paths_in_status(status: dict) -> set[str]:
     return {c["path"] for c in status.get("changes", [])}
 
 
-# ================================================================== #
 # A — status / auto-init (happy path, P0)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -126,9 +122,7 @@ def test_status_shows_untracked_file(app_server) -> None:
     assert entry["staged"] is False, entry
 
 
-# ================================================================== #
 # B — stage / unstage / commit roundtrip (happy path, P0/P1)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -240,9 +234,7 @@ def test_stage_commit_roundtrip(app_server) -> None:
     assert name not in _paths_in_status(_status(app_server))
 
 
-# ================================================================== #
 # C — diff (happy path, P1)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -302,9 +294,7 @@ def test_diff_staged_shows_content(app_server) -> None:
     assert marker.strip() in resp.json()["diff"], resp.json()
 
 
-# ================================================================== #
 # D — log / commit-diff (happy path, P1)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -356,9 +346,7 @@ def test_commit_diff_by_hash(app_server) -> None:
     assert name in body["diff"], body
 
 
-# ================================================================== #
 # E — branches / checkout (happy path, P1)
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -419,9 +407,7 @@ def test_checkout_creates_new_branch(app_server) -> None:
     assert current == [branch], branches
 
 
-# ================================================================== #
 # F — error branches (400) — contract supplements
-# ================================================================== #
 
 
 @pytest.mark.integration
@@ -498,9 +484,7 @@ def test_commit_diff_bad_hash_returns_400(app_server) -> None:
     assert resp.status_code == 400, app_server.logs_tail()
 
 
-# ================================================================== #
 # F — discard / revert (scoped to this test's own files)
-# ================================================================== #
 
 
 @pytest.mark.integration

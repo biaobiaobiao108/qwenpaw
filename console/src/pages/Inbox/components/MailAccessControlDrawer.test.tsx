@@ -10,7 +10,7 @@ import { screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 import { renderWithProviders } from "@/test/common_setup";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 const mocks = vi.hoisted(() => ({
   getMailPendingAll: vi.fn(),
@@ -258,7 +258,7 @@ vi.mock("antd", async () => {
 
 import { MailAccessControlDrawer } from "./MailAccessControlDrawer";
 
-// ---- Fixtures --------------------------------------------------------------
+// Fixtures
 
 const pendingEntry = {
   agent_id: "agent-a",
@@ -305,7 +305,7 @@ function renderDrawer(open = true) {
   return { onClose };
 }
 
-// ---- Tests -----------------------------------------------------------------
+// Tests
 
 describe("MailAccessControlDrawer", () => {
   it("renders nothing when closed", () => {

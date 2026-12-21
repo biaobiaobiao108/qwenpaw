@@ -60,9 +60,7 @@ class ApprovalIdentityMismatchError(PermissionError):
     """Raised when a caller crosses an approval's identity boundary."""
 
 
-# ------------------------------------------------------------------
 # Data model
-# ------------------------------------------------------------------
 
 
 @dataclass
@@ -107,9 +105,7 @@ def _is_spawn_child_approval(pending: PendingApproval) -> bool:
     )
 
 
-# ------------------------------------------------------------------
 # Service
-# ------------------------------------------------------------------
 
 
 class ApprovalService:
@@ -174,9 +170,7 @@ class ApprovalService:
                 exc_info=True,
             )
 
-    # ------------------------------------------------------------------
     # Core approval lifecycle
-    # ------------------------------------------------------------------
 
     async def create_pending(
         self,
@@ -671,9 +665,7 @@ class ApprovalService:
             )
         return cancelled
 
-    # ------------------------------------------------------------------
     # Garbage collection
-    # ------------------------------------------------------------------
 
     def _gc_pending_locked(self) -> None:
         """Evict stale pending records whose futures were never resolved.
@@ -708,9 +700,7 @@ class ApprovalService:
             pending.resolved_at = now
 
 
-# ------------------------------------------------------------------
 # Singleton
-# ------------------------------------------------------------------
 
 _approval_service: ApprovalService | None = None
 

@@ -37,9 +37,7 @@ def _isolate_inbox(app_server) -> Iterator[None]:
     clean_inbox(app_server.working_dir)
 
 
-# --------------------------------------------------------------------------- #
 # cases
-# --------------------------------------------------------------------------- #
 
 
 @pytest.mark.integration

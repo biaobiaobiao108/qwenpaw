@@ -23,7 +23,7 @@ class BaseChatRepository(ABC):
         """Persist all chat specs to storage (should be atomic if possible)."""
         raise NotImplementedError
 
-    # ---- Convenience operations ----
+    # Convenience operations
 
     async def list_chats(self) -> list[ChatSpec]:
         """List all chat specifications."""

@@ -221,9 +221,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// ---------------------------------------------------------------------------
 // 1. the top-level gate
-// ---------------------------------------------------------------------------
 
 describe("the oauthEnabled gate", () => {
   it("renders nothing at all when OAuth is switched off", () => {
@@ -258,9 +256,7 @@ describe("the oauthEnabled gate", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 2. the badge matrix
-// ---------------------------------------------------------------------------
 
 describe("the status badge matrix", () => {
   it("shows the not-authorized fallback with the grey ShieldX when there is no status", () => {
@@ -417,9 +413,7 @@ describe("isNewClient suppressing the derived states", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 3. the authorize button's derived props
-// ---------------------------------------------------------------------------
 
 describe("the authorize button", () => {
   it("is a primary call to action and reads authorize when nothing is authorized", () => {
@@ -493,9 +487,7 @@ describe("the authorize button", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 4. the start flow
-// ---------------------------------------------------------------------------
 
 describe("starting the OAuth flow", () => {
   it("posts all five parameters straight through from props and opens the returned auth_url", async () => {
@@ -717,9 +709,7 @@ describe("the missing client key guard", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 5. failure handling
-// ---------------------------------------------------------------------------
 
 describe("a rejected start", () => {
   it("surfaces the rejection's own message and shows the red error badge", async () => {
@@ -821,9 +811,7 @@ describe("a rejected start", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 6. polling
-// ---------------------------------------------------------------------------
 
 describe("the waiting poll", () => {
   beforeEach(() => {
@@ -1054,9 +1042,7 @@ describe("the waiting poll", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 7. revoke
-// ---------------------------------------------------------------------------
 
 describe("the revoke button's render condition", () => {
   it("does not revoke when the confirmation is cancelled", async () => {
@@ -1292,9 +1278,7 @@ describe("revoking", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 8. the advanced block
-// ---------------------------------------------------------------------------
 
 describe("the advanced disclosure", () => {
   it("starts collapsed with the show label and no inputs", () => {
@@ -1504,9 +1488,7 @@ describe("the advanced disclosure", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 9. OAuthToggleRow
-// ---------------------------------------------------------------------------
 
 describe("OAuthToggleRow", () => {
   function switchOf(container: HTMLElement): HTMLElement {

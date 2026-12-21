@@ -26,9 +26,7 @@ from qwenpaw.security.tool_guard.guardians.rule_guardian import (
 from qwenpaw.security.tool_guard.models import GuardFinding
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -65,9 +63,7 @@ def rule_guardian():
         return RuleBasedToolGuardian()
 
 
-# ---------------------------------------------------------------------------
 # Contract: guard() returns list[GuardFinding]
-# ---------------------------------------------------------------------------
 
 
 class TestGuardReturnsList:
@@ -112,9 +108,7 @@ class TestGuardReturnsList:
             assert isinstance(item, GuardFinding)
 
 
-# ---------------------------------------------------------------------------
 # Contract: unknown tool names don't crash
-# ---------------------------------------------------------------------------
 
 
 class TestUnknownToolNoCrash:
@@ -147,9 +141,7 @@ class TestUnknownToolNoCrash:
         assert isinstance(result, list)
 
 
-# ---------------------------------------------------------------------------
 # Contract: empty params are handled gracefully
-# ---------------------------------------------------------------------------
 
 
 class TestEmptyParamsNoCrash:
@@ -179,9 +171,7 @@ class TestEmptyParamsNoCrash:
         assert isinstance(result, list)
 
 
-# ---------------------------------------------------------------------------
 # Contract: Finding fields are populated
-# ---------------------------------------------------------------------------
 
 
 class TestFindingFieldsPopulated:
@@ -252,9 +242,7 @@ class TestFindingFieldsPopulated:
                 assert f.guardian == "rule_based_tool_guardian"
 
 
-# ---------------------------------------------------------------------------
 # Contract: BaseToolGuardian interface
-# ---------------------------------------------------------------------------
 
 
 class TestBaseToolGuardianInterface:

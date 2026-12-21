@@ -13,9 +13,7 @@ from __future__ import annotations
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # atlas loading
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -45,9 +43,7 @@ def test_dense_gray_atlas_unknown_profile_raises() -> None:
         _load_dense_gray_atlas("nonexistent-effort")
 
 
-# ------------------------------------------------------------------ #
 # character width measurement
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -64,9 +60,7 @@ def test_char_cells_ascii() -> None:
     assert _char_cells("") == 0
 
 
-# ------------------------------------------------------------------ #
 # missing-glyph escaping
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -93,9 +87,7 @@ def test_escape_missing_glyphs_formats_codepoint() -> None:
     assert "[U+1F9FF]" in result
 
 
-# ------------------------------------------------------------------ #
 # tab expansion
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -122,9 +114,7 @@ def test_expand_tabs_visible_glyph() -> None:
     assert "\t" not in result
 
 
-# ------------------------------------------------------------------ #
 # text minification
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -151,9 +141,7 @@ def test_minify_collapses_blank_runs() -> None:
     assert _minify_for_render("a\n\n\nb") == "a\n\n\nb"
 
 
-# ------------------------------------------------------------------ #
 # column measurement
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -185,9 +173,7 @@ def test_measure_content_columns_capped_by_preset() -> None:
     assert result < 100000
 
 
-# ------------------------------------------------------------------ #
 # reflow and preparation
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -216,9 +202,7 @@ def test_prepare_render_text_matches_reflow() -> None:
     assert prepare_render_text(text) == reflow_for_render(text)
 
 
-# ------------------------------------------------------------------ #
 # page geometry
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -274,9 +258,7 @@ def test_split_visual_pages_empty() -> None:
     assert _split_visual_pages([], max_lines=10, max_chars=100) == [[]]
 
 
-# ------------------------------------------------------------------ #
 # page counting
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -303,9 +285,7 @@ def test_page_count_grows_with_text() -> None:
     assert page_count_for_text(long_text) > short
 
 
-# ------------------------------------------------------------------ #
 # PNG rendering
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

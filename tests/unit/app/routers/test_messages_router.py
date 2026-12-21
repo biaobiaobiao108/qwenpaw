@@ -43,9 +43,7 @@ _DEFAULT_PAYLOAD = {
 }
 
 
-# ---------------------------------------------------------------------------
 # Happy path
-# ---------------------------------------------------------------------------
 
 
 def test_send_message_success_uses_default_agent_id(
@@ -89,9 +87,7 @@ def test_send_message_passes_x_agent_id_into_meta(
     assert meta == {"_api_send": True, "agent_id": "my_bot"}
 
 
-# ---------------------------------------------------------------------------
 # Error paths
-# ---------------------------------------------------------------------------
 
 
 def test_send_message_returns_404_when_agent_missing(client, manager_mock):
@@ -170,9 +166,7 @@ def test_send_message_returns_500_when_send_text_raises_unexpected(
     assert "Failed to send message" in response.json()["detail"]
 
 
-# ---------------------------------------------------------------------------
 # Validation: pydantic catches missing fields with 422 (FastAPI default).
-# ---------------------------------------------------------------------------
 
 
 def test_send_message_validation_error_on_missing_field(client):

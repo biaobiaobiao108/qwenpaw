@@ -29,9 +29,7 @@ pytest.importorskip(
 
 from qwenpaw.observability import langfuse as lf
 
-# ---------------------------------------------------------------------------
 # Shared fakes
-# ---------------------------------------------------------------------------
 
 
 class FakeObservation:
@@ -92,9 +90,7 @@ def reset_langfuse_context(monkeypatch):
     lf.clear_current_trace()
 
 
-# ---------------------------------------------------------------------------
 # Helper: build a minimal HookContext
-# ---------------------------------------------------------------------------
 
 
 def _make_hook_context(**overrides) -> Any:
@@ -121,9 +117,7 @@ def _make_hook_context(**overrides) -> Any:
     return HookContext(**defaults)
 
 
-# ===========================================================================
 # Tests: LangfuseTraceHook
-# ===========================================================================
 
 
 class TestLangfuseTraceHook:
@@ -211,9 +205,7 @@ class TestLangfuseTraceHook:
         assert re.fullmatch(r"[0-9a-f]{32}", trace.trace_id)
 
 
-# ===========================================================================
 # Tests: LangfuseTraceCleanupHook
-# ===========================================================================
 
 
 class TestLangfuseTraceCleanupHook:
@@ -285,9 +277,7 @@ class TestLangfuseTraceCleanupHook:
         assert obs["as_type"] == "span"
 
 
-# ===========================================================================
 # Tests: OpenAIChatModelCompat.__call__ Langfuse injection
-# ===========================================================================
 
 
 class TestOpenAIChatModelCompatLangfuseInjection:

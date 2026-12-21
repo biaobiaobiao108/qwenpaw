@@ -22,9 +22,7 @@ import pytest
 from qwenpaw.agents.skill_system import hub
 from qwenpaw.exceptions import SkillsError
 
-# ---------------------------------------------------------------------------
 # Env-driven config readers
-# ---------------------------------------------------------------------------
 
 
 class TestEnvConfigReaders:
@@ -82,9 +80,7 @@ class TestEnvConfigReaders:
         assert hub._compute_backoff_seconds(9) == 4.0
 
 
-# ---------------------------------------------------------------------------
 # URL builders / joining
-# ---------------------------------------------------------------------------
 
 
 class TestUrlBuilders:
@@ -114,9 +110,7 @@ class TestUrlBuilders:
         assert hub._join_url(base, path) == expected
 
 
-# ---------------------------------------------------------------------------
 # Cancellation hooks
-# ---------------------------------------------------------------------------
 
 
 class TestCancellation:
@@ -149,9 +143,7 @@ class TestCancellation:
             hub._cancel_checker_ctx.reset(token)
 
 
-# ---------------------------------------------------------------------------
 # Search result normalisation
-# ---------------------------------------------------------------------------
 
 
 class TestNormSearchItems:
@@ -174,9 +166,7 @@ class TestNormSearchItems:
         assert hub._norm_search_items({"weird": 1}) == []
 
 
-# ---------------------------------------------------------------------------
 # Bundle tree helpers
-# ---------------------------------------------------------------------------
 
 
 class TestSafePathParts:
@@ -284,9 +274,7 @@ class TestExtractVersionHint:
         assert hub._extract_version_hint({"latestVersion": "x"}, "") == ""
 
 
-# ---------------------------------------------------------------------------
 # Bundle normalisation
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizeBundle:
@@ -376,9 +364,7 @@ class TestNormalizeBundle:
             hub._normalize_bundle({"content": "---\nname: [unclosed\n---\n"})
 
 
-# ---------------------------------------------------------------------------
 # Name helpers
-# ---------------------------------------------------------------------------
 
 
 class TestNameHelpers:
@@ -432,9 +418,7 @@ class TestIsHttpUrl:
         assert hub._is_http_url(text) is expected
 
 
-# ---------------------------------------------------------------------------
 # Binary / error payload helpers
-# ---------------------------------------------------------------------------
 
 
 class TestProbablyTextBlob:
@@ -511,9 +495,7 @@ class TestFormatHttpErrorBody:
         assert hub._format_http_error_body(error) == str(error)
 
 
-# ---------------------------------------------------------------------------
 # Hub URL spec extractors
-# ---------------------------------------------------------------------------
 
 
 class TestExtractClawhubSlug:
@@ -775,9 +757,7 @@ class TestRepoPathHelpers:
         assert hub._relative_from_root("/x", "") == "x"
 
 
-# ---------------------------------------------------------------------------
 # LobeHub zip → bundle conversion
-# ---------------------------------------------------------------------------
 
 
 def _make_zip(entries: dict[str, str]) -> bytes:
@@ -865,9 +845,7 @@ class TestLobehubZipToBundle:
             hub._lobehub_zip_to_bundle("id", b"\x00\x01\x02binary")
 
 
-# ---------------------------------------------------------------------------
 # GitHub response cache (pure state helpers)
-# ---------------------------------------------------------------------------
 
 
 class TestGithubCacheHelpers:

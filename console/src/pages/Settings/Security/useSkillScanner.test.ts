@@ -6,11 +6,9 @@ import type {
   BlockedSkillRecord,
 } from "../../../api/modules/security";
 
-// ---------------------------------------------------------------------------
 // Skill scanner warning display — regression for A#80732993
 // (Skill scanner alert logic: blocked vs warned states, allowlist management,
 //  and history clearing. Only logic branches are tested, not CSS overflow.)
-// ---------------------------------------------------------------------------
 
 const {
   mockGetSkillScanner,

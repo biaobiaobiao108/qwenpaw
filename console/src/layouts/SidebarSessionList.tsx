@@ -108,7 +108,7 @@ interface ListSection {
   collapsed: boolean;
 }
 
-// ── Component ─────────────────────────────────────────────────────────────
+// Component
 
 /** Data passed to each virtual row */
 interface VirtualRowData {

@@ -49,9 +49,7 @@ def _all_subclasses(cls: type) -> set[type]:
     return direct | nested
 
 
-# ---------------------------------------------------------------------------
 # Discoverable subclasses
-# ---------------------------------------------------------------------------
 
 
 def _concrete_handlers() -> list[type[BaseControlCommandHandler]]:
@@ -127,9 +125,7 @@ def test_handler_handle_is_async_and_takes_context(handler_cls):
         )
 
 
-# ---------------------------------------------------------------------------
 # Registry expectations
-# ---------------------------------------------------------------------------
 
 
 def test_registry_contains_all_six_default_commands():
@@ -156,9 +152,7 @@ def test_is_control_command_rejects_empty_and_non_command_input():
     assert control_commands.is_control_command(bogus_input) is False
 
 
-# ---------------------------------------------------------------------------
 # register_command guard rails
-# ---------------------------------------------------------------------------
 
 
 def test_register_command_rejects_empty_command_name():

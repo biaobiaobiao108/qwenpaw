@@ -61,9 +61,7 @@ Body text.
 """
 
 
-# ---------------------------------------------------------------------------
 # normalize_skill_dir_name / safe_skill_dir / _safe_child_path
-# ---------------------------------------------------------------------------
 
 
 class TestNameAndPathSafety:
@@ -114,9 +112,7 @@ class TestNameAndPathSafety:
         assert result == (tmp_path / "a" / "b.txt").resolve()
 
 
-# ---------------------------------------------------------------------------
 # get_workspace_skills_dir (legacy rename)
-# ---------------------------------------------------------------------------
 
 
 class TestWorkspaceSkillsDir:
@@ -136,9 +132,7 @@ class TestWorkspaceSkillsDir:
         assert get_workspace_skills_dir(tmp_path) == tmp_path / "skills"
 
 
-# ---------------------------------------------------------------------------
 # read_skill_frontmatter_from_dir (bounded reader + fallbacks)
-# ---------------------------------------------------------------------------
 
 
 class TestReadSkillFrontmatter:
@@ -184,9 +178,7 @@ class TestReadSkillFrontmatter:
         assert post.get("name")
 
 
-# ---------------------------------------------------------------------------
 # mtime / hash helpers
-# ---------------------------------------------------------------------------
 
 
 class TestMtimeAndHash:
@@ -211,9 +203,7 @@ class TestMtimeAndHash:
         assert compute_skill_md_hash(tmp_path / "ghost") == ""
 
 
-# ---------------------------------------------------------------------------
 # extract_version / emoji / requirements extraction
-# ---------------------------------------------------------------------------
 
 
 class TestMetadataExtraction:
@@ -313,9 +303,7 @@ class TestMetadataExtraction:
         assert errors == []
 
 
-# ---------------------------------------------------------------------------
 # pool automation read / write / copy
-# ---------------------------------------------------------------------------
 
 
 class TestPoolAutomation:
@@ -413,9 +401,7 @@ class TestPoolAutomation:
         assert target["automation"]["auto_sync"]["synced_hash"] == "hh"
 
 
-# ---------------------------------------------------------------------------
 # normalize_pool_manifest_payload / classify_pool_skill_source
-# ---------------------------------------------------------------------------
 
 
 class TestPoolManifestNormalize:
@@ -500,9 +486,7 @@ class TestPoolManifestNormalize:
         assert source == "customized"
 
 
-# ---------------------------------------------------------------------------
 # JSON I/O helpers
-# ---------------------------------------------------------------------------
 
 
 class TestJsonIo:
@@ -531,9 +515,7 @@ class TestJsonIo:
         assert payload["skills"] == {}
 
 
-# ---------------------------------------------------------------------------
 # conflict naming
-# ---------------------------------------------------------------------------
 
 
 class TestConflictNaming:
@@ -562,9 +544,7 @@ class TestConflictNaming:
         assert suggestion.startswith("dup-")
 
 
-# ---------------------------------------------------------------------------
 # directory tree / create files from tree
-# ---------------------------------------------------------------------------
 
 
 class TestDirectoryTreeRoundTrip:
@@ -620,9 +600,7 @@ class TestDirectoryTreeRoundTrip:
         assert outside.read_bytes() == b"original"
 
 
-# ---------------------------------------------------------------------------
 # validate / render / import
-# ---------------------------------------------------------------------------
 
 
 class TestValidateRenderImport:
@@ -681,9 +659,7 @@ class TestValidateRenderImport:
         assert import_skill_dir(src, target_root, "demo") is False
 
 
-# ---------------------------------------------------------------------------
 # zip extraction
-# ---------------------------------------------------------------------------
 
 
 def _build_zip(files: dict[str, str]) -> bytes:
@@ -738,9 +714,7 @@ class TestExtractZipSkills:
             store.extract_zip_skills(data)
 
 
-# ---------------------------------------------------------------------------
 # cleanup_orphan_skill_stages
-# ---------------------------------------------------------------------------
 
 
 def test_cleanup_orphan_skill_stages_removes_only_stage_dirs(
@@ -810,9 +784,7 @@ def test_cleanup_orphan_skill_stages_checks_newest_entry_mtime(
     assert stale.is_dir()
 
 
-# ---------------------------------------------------------------------------
 # staged_skill_dir / import_skill_dir path sanitization
-# ---------------------------------------------------------------------------
 
 
 class TestStagedSkillDirPathSanitization:

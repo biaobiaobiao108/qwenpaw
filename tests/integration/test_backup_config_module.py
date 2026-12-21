@@ -13,9 +13,7 @@ from pathlib import Path
 import pytest
 
 
-# ------------------------------------------------------------------ #
 # backup restore helpers
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration
@@ -54,9 +52,7 @@ def test_assert_restore_targets_available(tmp_path) -> None:
     _assert_restore_targets_available([tmp_path])
 
 
-# ------------------------------------------------------------------ #
 # config agent id helpers
-# ------------------------------------------------------------------ #
 
 
 @pytest.mark.integration

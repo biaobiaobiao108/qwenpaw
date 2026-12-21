@@ -46,7 +46,7 @@ class BaseJobRepository(ABC):
         """Delete history files that no longer belong to existing jobs."""
         raise NotImplementedError
 
-    # ---- Optional but commonly needed convenience ops ----
+    # Optional but commonly needed convenience ops
 
     async def list_jobs(self) -> list[CronJobSpec]:
         jf = await self.load()

@@ -36,9 +36,7 @@ def _upload(filename: str, payload: bytes) -> Any:
     return SimpleNamespace(filename=filename, file=io.BytesIO(payload))
 
 
-# ---------------------------------------------------------------------------
 # _dir_stats
-# ---------------------------------------------------------------------------
 
 
 class TestDirStats:
@@ -60,9 +58,7 @@ class TestDirStats:
         assert workspace_router._dir_stats(tmp_path) == (0, 0)
 
 
-# ---------------------------------------------------------------------------
 # _reserve_path / _reserve_upload_targets / _cleanup_upload_reservations
-# ---------------------------------------------------------------------------
 
 
 class TestReservePath:
@@ -204,9 +200,7 @@ class TestCleanupUploadReservations:
         workspace_router._cleanup_upload_reservations(set())
 
 
-# ---------------------------------------------------------------------------
 # _write_reserved_upload
-# ---------------------------------------------------------------------------
 
 
 class _FailingUpload:
@@ -261,9 +255,7 @@ class TestWriteReservedUpload:
         assert target.stat().st_size == 0
 
 
-# ---------------------------------------------------------------------------
 # _prepare_upload_targets
-# ---------------------------------------------------------------------------
 
 
 class TestPrepareUploadTargets:
@@ -329,9 +321,7 @@ class TestPrepareUploadTargets:
         assert exc_info.value.status_code == 400
 
 
-# ---------------------------------------------------------------------------
 # _resolve_extra_project_root / _resolve_files_root
-# ---------------------------------------------------------------------------
 
 
 def _resolved(dirs: tuple) -> ResolvedProjectDirs:

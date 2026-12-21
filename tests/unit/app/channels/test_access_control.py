@@ -19,9 +19,7 @@ from qwenpaw.app.channels.access_control import (
     UserInfo,
 )
 
-# ---------------------------------------------------------------------------
 # UserInfo
-# ---------------------------------------------------------------------------
 
 
 class TestUserInfo:
@@ -54,9 +52,7 @@ class TestUserInfo:
         assert u.remark == ""
 
 
-# ---------------------------------------------------------------------------
 # PendingEntry
-# ---------------------------------------------------------------------------
 
 
 class TestPendingEntry:
@@ -84,9 +80,7 @@ class TestPendingEntry:
         assert p.username == ""
 
 
-# ---------------------------------------------------------------------------
 # ChannelACL serialization / parsing
-# ---------------------------------------------------------------------------
 
 
 class TestChannelACL:
@@ -129,9 +123,7 @@ class TestChannelACL:
         assert acl.whitelist == {}
 
 
-# ---------------------------------------------------------------------------
 # AccessControlStore — persistence + allow/deny + isolation
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture

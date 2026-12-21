@@ -41,9 +41,7 @@ def _manifest(skills: dict):
     return {"skills": skills}
 
 
-# ---------------------------------------------------------------------------
 # _install_selected_skills
-# ---------------------------------------------------------------------------
 
 
 class TestInstallSelectedSkills:
@@ -104,9 +102,7 @@ class TestInstallSelectedSkills:
         assert "network down" in failures[0]
 
 
-# ---------------------------------------------------------------------------
 # _apply_skill_state_changes
-# ---------------------------------------------------------------------------
 
 
 class TestApplySkillStateChanges:
@@ -171,9 +167,7 @@ class TestApplySkillStateChanges:
         assert calls == ["a", "m", "z"]
 
 
-# ---------------------------------------------------------------------------
 # _set_skills_enabled
-# ---------------------------------------------------------------------------
 
 
 class TestSetSkillsEnabled:
@@ -254,9 +248,7 @@ class TestSetSkillsEnabled:
         assert disabled_calls == ["known"]
 
 
-# ---------------------------------------------------------------------------
 # info_cmd
-# ---------------------------------------------------------------------------
 
 
 class TestInfoCmd:
@@ -363,9 +355,7 @@ class TestInfoCmd:
         assert "not found for agent" in result.output
 
 
-# ---------------------------------------------------------------------------
 # list_cmd
-# ---------------------------------------------------------------------------
 
 
 class TestListCmd:
@@ -497,9 +487,7 @@ class TestListCmd:
         assert "No skills match the current filters." in result.output
 
 
-# ---------------------------------------------------------------------------
 # uninstall_cmd
-# ---------------------------------------------------------------------------
 
 
 class TestUninstallCmd:

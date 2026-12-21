@@ -155,9 +155,7 @@ async def test_completed_close_does_not_run_cancel_save(monkeypatch) -> None:
     assert session.save_count == 0
 
 
-# ---------------------------------------------------------------------------
 # _normalize
-# ---------------------------------------------------------------------------
 
 
 class TestNormalize:
@@ -186,9 +184,7 @@ class TestNormalize:
         assert result.session_id == "fixed"
 
 
-# ---------------------------------------------------------------------------
 # _build_context agent-id priority
-# ---------------------------------------------------------------------------
 
 
 class TestBuildContext:
@@ -221,9 +217,7 @@ class TestBuildContext:
         assert ctx.root_agent_id == "ws-agent"
 
 
-# ---------------------------------------------------------------------------
 # _close_dangling_tool_calls
-# ---------------------------------------------------------------------------
 
 
 class TestCloseDanglingToolCalls:
@@ -353,9 +347,7 @@ class TestCloseDanglingToolCalls:
         assert closed == 2
 
 
-# ---------------------------------------------------------------------------
 # _inject_partial_response
-# ---------------------------------------------------------------------------
 
 
 class TestInjectPartialResponse:

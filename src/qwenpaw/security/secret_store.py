@@ -83,9 +83,7 @@ def _keyring_account() -> str:
     return f"{_KEYRING_ACCOUNT}:{digest}"
 
 
-# ---------------------------------------------------------------------------
 # Master-key management
-# ---------------------------------------------------------------------------
 
 _cached_master_key: Optional[bytes] = None
 _master_key_lock = threading.Lock()
@@ -347,9 +345,7 @@ def _get_master_key() -> bytes:
         return _cached_master_key
 
 
-# ---------------------------------------------------------------------------
 # Fernet encrypt / decrypt
-# ---------------------------------------------------------------------------
 
 
 _cached_fernet: Optional[object] = None
@@ -448,9 +444,7 @@ def reload_master_key_from_disk() -> None:
         )
 
 
-# ---------------------------------------------------------------------------
 # High-level helpers for dict-based secret fields
-# ---------------------------------------------------------------------------
 
 # Fields that should be encrypted when persisting provider JSON.
 PROVIDER_SECRET_FIELDS: frozenset[str] = frozenset({"api_key"})
@@ -492,13 +486,11 @@ def decrypt_dict_fields(
     return result
 
 
-# ---------------------------------------------------------------------------
 # Console-facing secret masking helpers.
 #
 # Pure string manipulation with no protocol-specific dependency; consumers
 # outside MCP (e.g. builtin tool config endpoints) import directly from here
 # instead of an MCP adapter module.
-# ---------------------------------------------------------------------------
 
 
 def mask_secret_value(value: str) -> str:

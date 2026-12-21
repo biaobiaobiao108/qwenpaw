@@ -30,9 +30,7 @@ from helpers import default_http_timeout
 _CRON_HTTP_TIMEOUT = default_http_timeout(15.0)
 
 
-# --------------------------------------------------------------------------- #
 # helpers
-# --------------------------------------------------------------------------- #
 
 
 def _minimal_text_cron_spec(*, name: str, user_id: str | None = None) -> dict:
@@ -111,9 +109,7 @@ def _seed_history_records(
     )
 
 
-# --------------------------------------------------------------------------- #
 # cases
-# --------------------------------------------------------------------------- #
 
 
 @pytest.mark.integration

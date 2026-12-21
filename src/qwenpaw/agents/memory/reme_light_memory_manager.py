@@ -1053,7 +1053,7 @@ class ReMeLightMemoryManager(BaseMemoryManager, MemoryActionProvider):
         )
         return _tool_chunk(text, ok=response.success)
 
-    # ── reranker helpers ──────────────────────────────────────────────
+    # reranker helpers
 
     async def _rerank_and_cap_response(
         self,

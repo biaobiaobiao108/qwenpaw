@@ -15,9 +15,7 @@ from ...utils.io_utils import run_sync_io
 
 logger = logging.getLogger(__name__)
 
-# ------------------------------------------------------------------
 # Provider helpers
-# ------------------------------------------------------------------
 
 
 def _url_for_provider(provider) -> Optional[Tuple[str, str]]:
@@ -49,9 +47,7 @@ def _get_manager():
         return None
 
 
-# ------------------------------------------------------------------
 # Public helpers for API / Console UI
-# ------------------------------------------------------------------
 
 
 def list_transcription_providers() -> List[dict]:
@@ -199,9 +195,7 @@ async def _transcribe_whisper_api(file_path: str) -> Optional[str]:
         return None
 
 
-# ------------------------------------------------------------------
 # Public entry point
-# ------------------------------------------------------------------
 
 
 async def transcribe_audio(file_path: str) -> Optional[str]:

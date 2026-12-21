@@ -73,9 +73,7 @@ class _Formatter:
         self.supported_input_media_types = supported
 
 
-# ---------------------------------------------------------------------------
 # _media_source_key
-# ---------------------------------------------------------------------------
 def test_media_source_key_base64_has_nothing_to_compare() -> None:
     block = {"source": {"type": "base64", "data": "QUJD"}}
     assert mf._media_source_key(block) is None
@@ -111,9 +109,7 @@ def test_media_source_key_keeps_relative_url_verbatim() -> None:
     assert mf._media_source_key(block) == "relative/path.png"
 
 
-# ---------------------------------------------------------------------------
 # _fix_image_mime_types
-# ---------------------------------------------------------------------------
 def test_mime_fix_repairs_chat_completions_dict_shape() -> None:
     msgs = [
         {
@@ -189,9 +185,7 @@ def test_mime_fix_is_a_noop_on_empty_input() -> None:
     assert msgs == []
 
 
-# ---------------------------------------------------------------------------
 # _is_block_dropped_by_formatter
-# ---------------------------------------------------------------------------
 @pytest.mark.parametrize("btype", ["text", "tool_use", "tool_call"])
 def test_survivor_block_types_are_never_dropped(btype: str) -> None:
     fmt = _Formatter(["image/*"])
@@ -300,9 +294,7 @@ def test_dict_shaped_data_block_is_dropped() -> None:
     )
 
 
-# ---------------------------------------------------------------------------
 # _stabilize_promoted_tool_result_media_identifiers
-# ---------------------------------------------------------------------------
 def _label(name: str, kind: str = "image/png") -> TextBlock:
     return TextBlock(type="text", text=f"- {name} ({kind})")
 
@@ -484,9 +476,7 @@ def test_stabilize_leaves_text_untouched_when_no_bracketed_form() -> None:
     assert "qwenpaw-media-" in out[0].text
 
 
-# ---------------------------------------------------------------------------
 # _fixup_media_list — dict media blocks (1.x shape)
-# ---------------------------------------------------------------------------
 def test_fixup_strips_file_scheme_from_existing_local_media(
     tmp_path,
 ) -> None:
@@ -576,9 +566,7 @@ def test_fixup_leaves_unrelated_blocks_alone() -> None:
     assert items[1]["thinking"] == "hmm"
 
 
-# ---------------------------------------------------------------------------
 # _fixup_media_list — data blocks (2.0 shape)
-# ---------------------------------------------------------------------------
 def test_fixup_replaces_deleted_data_block_with_placeholder(tmp_path) -> None:
     items: list = [_data_block("image/png", "file://" + _gone(tmp_path))]
     mf._fixup_media_list(items)
@@ -632,9 +620,7 @@ def test_fixup_leaves_data_blocks_without_a_local_file_url(block) -> None:
     assert items[0] is block
 
 
-# ---------------------------------------------------------------------------
 # _fixup_media_list — file blocks
-# ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "path",
     [
@@ -760,9 +746,7 @@ def test_fixup_object_file_block_without_source(tmp_path) -> None:
     assert items[0].text == "File 'file'"
 
 
-# ---------------------------------------------------------------------------
 # _fixup_media_list — tool_result recursion and whole-list behaviour
-# ---------------------------------------------------------------------------
 def test_fixup_recurses_into_dict_tool_result_output(tmp_path) -> None:
     gone = _gone(tmp_path)
     items: list = [

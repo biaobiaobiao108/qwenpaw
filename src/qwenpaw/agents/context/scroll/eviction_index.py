@@ -153,7 +153,7 @@ class EvictionIndex:
     def is_empty(self) -> bool:
         return not any(self._tiers)
 
-    # -- the two moves -------------------------------------------------------
+    # the two moves
 
     def add_eviction(
         self,
@@ -207,7 +207,7 @@ class EvictionIndex:
         self._tiers[k + 1].append(_collapse(older))
         self._carry(k + 1)
 
-    # -- serialization (checkpoint) ------------------------------------------
+    # serialization (checkpoint)
 
     def to_dict(self) -> dict:
         """Plain-data snapshot of the index, for agent checkpoints."""
@@ -254,7 +254,7 @@ class EvictionIndex:
             )
         return idx
 
-    # -- rendering -----------------------------------------------------------
+    # rendering
 
     def render(
         self,

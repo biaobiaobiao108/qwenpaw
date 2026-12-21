@@ -10,14 +10,13 @@ PROTOCOL_VERSION = 2
 # Chrome Native Messaging hard limits. These are protocol facts, not tunables:
 # a message from the extension to the host may be up to 64 MiB, while a message
 # from the host to the extension may not exceed 1 MiB - Chrome kills the host
-# process when it does. Mirrored by the plugin-side nm_host snapshot.
+# process when it does. Mirrored by the nm_host snapshot.
 NM_MAX_INBOUND_BYTES = 64 * 1024 * 1024
 NM_MAX_OUTBOUND_BYTES = 1024 * 1024
 
-# Native Messaging host install contract. Producer: the plugin installer
-# (plugins/bundle/chrome/extension_setup.py, native_host_launcher_path).
-# Consumer: the core probe (control_link/chrome/observe.py). Windows ships a
-# batch launcher because the host is a Python script.
+# Native Messaging host install contract. The installer places the launcher
+# at ``~/.qwenpaw/bin/``; the core probe in ``observe.py`` resolves that same
+# path. Windows ships a .bat launcher because the host is a Python script.
 NM_HOST_BASENAME = "qwenpaw-nm-host"
 NM_HOST_WIN_SUFFIX = ".bat"
 

@@ -33,9 +33,7 @@ def fresh_config_cache(monkeypatch):
     monkeypatch.setattr(cu, "_config_mtime", None)
 
 
-# ---------------------------------------------------------------------------
 # _normalize_working_dir_bound_paths
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizeWorkingDirBoundPaths:
@@ -63,9 +61,7 @@ class TestNormalizeWorkingDirBoundPaths:
         assert cu._normalize_working_dir_bound_paths(data) == data
 
 
-# ---------------------------------------------------------------------------
 # _exec_executable_token
-# ---------------------------------------------------------------------------
 
 
 class TestExecExecutableToken:
@@ -92,9 +88,7 @@ class TestExecExecutableToken:
         assert cu._exec_executable_token('"unbalanced') == '"unbalanced'
 
 
-# ---------------------------------------------------------------------------
 # _linux_desktop_to_kind_and_path
-# ---------------------------------------------------------------------------
 
 
 class TestLinuxDesktopToKindAndPath:
@@ -123,9 +117,7 @@ class TestLinuxDesktopToKindAndPath:
         assert cu._linux_desktop_to_kind_and_path(exe) == expected
 
 
-# ---------------------------------------------------------------------------
 # get_system_default_browser
-# ---------------------------------------------------------------------------
 
 
 class TestGetSystemDefaultBrowser:
@@ -209,9 +201,7 @@ class TestGetLinuxDefaultBrowser:
         assert kind in (None, "chromium")
 
 
-# ---------------------------------------------------------------------------
 # _remove_nested_key / _remove_bad_field
-# ---------------------------------------------------------------------------
 
 
 class TestRemoveNestedKey:
@@ -255,9 +245,7 @@ class TestRemoveBadField:
         assert cu._remove_bad_field(data, ["z"]) is False
 
 
-# ---------------------------------------------------------------------------
 # _read_config_data
-# ---------------------------------------------------------------------------
 
 
 class TestReadConfigData:
@@ -298,9 +286,7 @@ class TestReadConfigData:
         assert cu._read_config_data(p) is None
 
 
-# ---------------------------------------------------------------------------
 # load_config / save_config caching
-# ---------------------------------------------------------------------------
 
 
 class TestLoadSaveConfig:
@@ -359,9 +345,7 @@ class TestLoadSaveConfig:
         assert cfg.__class__.__name__ == "Config"
 
 
-# ---------------------------------------------------------------------------
 # strict_validate_config_file
-# ---------------------------------------------------------------------------
 
 
 class TestStrictValidateConfigFile:
@@ -401,9 +385,7 @@ class TestStrictValidateConfigFile:
         assert ok is True
 
 
-# ---------------------------------------------------------------------------
 # get_config_path / get_heartbeat_query_path
-# ---------------------------------------------------------------------------
 
 
 class TestPathHelpers:
@@ -415,9 +397,7 @@ class TestPathHelpers:
         assert path.parent == working_dir
 
 
-# ---------------------------------------------------------------------------
 # get_available_channels
-# ---------------------------------------------------------------------------
 
 
 class TestGetAvailableChannels:
@@ -477,9 +457,7 @@ class TestGetAvailableChannels:
         assert cu.get_available_channels() == ("console",)
 
 
-# ---------------------------------------------------------------------------
 # is_running_in_container
-# ---------------------------------------------------------------------------
 
 
 class TestIsRunningInContainer:
@@ -527,9 +505,7 @@ class TestIsRunningInContainer:
         assert cu.is_running_in_container() is False
 
 
-# ---------------------------------------------------------------------------
 # get_agent_dirs
-# ---------------------------------------------------------------------------
 
 
 class TestGetAgentDirs:

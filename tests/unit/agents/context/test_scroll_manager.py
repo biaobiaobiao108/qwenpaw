@@ -50,7 +50,7 @@ from qwenpaw.utils.tool_call_extra import (
     persist_tool_call_extras,
 )
 
-# -- fixtures ---------------------------------------------------------------
+# fixtures
 
 
 def user(text: str) -> Msg:
@@ -307,7 +307,7 @@ def _persist_signature(msg: Msg, tool_id: str) -> None:
     )
 
 
-# -- write-through dedup -----------------------------------------------------
+# write-through dedup
 
 
 def test_persist_new_writes_each_turn_once(store: HistoryStore):
@@ -441,7 +441,7 @@ def test_auto_memory_search_blocks_stripped_from_mixed_message(
     assert rows[0]["content"] == "real reply"
 
 
-# -- resume: a restored window is not re-appended ---------------------------
+# resume: a restored window is not re-appended
 
 
 def test_checkpoint_round_trip_prevents_reappend(store: HistoryStore):
@@ -525,7 +525,7 @@ def test_load_state_tolerates_garbage(store: HistoryStore):
     assert mgr._persisted_ids == set()
 
 
-# -- tool-result preview persistence ----------------------------------------
+# tool-result preview persistence
 
 
 def test_tool_result_preview_is_persisted_once(store: HistoryStore):
@@ -553,7 +553,7 @@ def test_tool_result_preview_is_persisted_once(store: HistoryStore):
     assert "call-1" in mgr._persisted_tcids
 
 
-# -- compress: eviction + the boundary double-presence fix ------------------
+# compress: eviction + the boundary double-presence fix
 
 
 async def test_compress_evicts_middle_into_index(store: HistoryStore):
@@ -2289,7 +2289,7 @@ async def test_pressure_does_not_compact_index_before_tier_cap(
     assert agent.state.context[-1].id == ctx[-1].id
 
 
-# -- un-headlined evicted spans ---------------------------------------------
+# un-headlined evicted spans
 
 
 async def test_unheadlined_span_keeps_recallable_no_milestone(
@@ -2321,7 +2321,7 @@ def test_seq_by_tcid_round_trips_through_checkpoint(store: HistoryStore):
     assert mgr2._seq_by_tcid == mgr._seq_by_tcid
 
 
-# -- degraded durability: no eviction on write failure ----------------------
+# degraded durability: no eviction on write failure
 
 
 async def test_compress_does_not_evict_when_persist_fails(
@@ -2398,7 +2398,7 @@ def test_on_save_resets_recall_guard_for_next_real_user_turn(
     assert guard.is_blocked("expand", payload) is False
 
 
-# -- optional dialog offload (offload_dialog opt-in) ------------------------
+# optional dialog offload (offload_dialog opt-in)
 
 
 class _RecordingOffloader:
@@ -2453,7 +2453,7 @@ async def test_offload_failure_does_not_abort_eviction(store):
     assert "memory" in [m.name for m in agent.state.context]
 
 
-# -- retention ---------------------------------------------------------------
+# retention
 
 
 def test_purge_old_zero_keeps_everything(store: HistoryStore):

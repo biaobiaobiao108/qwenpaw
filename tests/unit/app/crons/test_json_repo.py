@@ -21,9 +21,7 @@ def repo(tmp_path: Path) -> JsonJobRepository:
     return JsonJobRepository(tmp_path / "jobs.json")
 
 
-# ---------------------------------------------------------------------------
 # load / save round-trip
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -60,9 +58,7 @@ async def test_load_accepts_legacy_long_dispatch_ids(repo: JsonJobRepository):
     assert len(loaded.jobs[0].dispatch.target.session_id) == 257
 
 
-# ---------------------------------------------------------------------------
 # append_history / get_history / delete_history
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -93,9 +89,7 @@ async def test_delete_history_removes_file(repo: JsonJobRepository):
     assert await repo.get_history("j1") == []
 
 
-# ---------------------------------------------------------------------------
 # prune_orphan_history
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio
@@ -111,9 +105,7 @@ async def test_prune_orphan_history_removes_unknown_jobs(
     assert await repo.get_history("orphan") == []
 
 
-# ---------------------------------------------------------------------------
 # migrate_legacy_weixin_jobs_file
-# ---------------------------------------------------------------------------
 
 
 def test_migrate_weixin_session_ids(tmp_path: Path):
@@ -165,9 +157,7 @@ def test_migrate_noop_when_file_missing(tmp_path: Path):
     migrate_legacy_weixin_jobs_file(tmp_path / "nonexistent.json")
 
 
-# ---------------------------------------------------------------------------
 # migrate_final_mode_to_stream
-# ---------------------------------------------------------------------------
 
 
 def test_migrate_final_mode_rewrites_to_stream(tmp_path: Path):

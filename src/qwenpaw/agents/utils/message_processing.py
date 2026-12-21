@@ -537,7 +537,7 @@ async def process_file_and_media_blocks_in_message(msg) -> None:
         downloaded_files: list[tuple[int, str, object]] = []
 
         for i, block in enumerate(message.content):
-            # === 2.0 Pydantic DataBlock fast-path ===
+            # 2.0 Pydantic DataBlock fast-path
             # Console uploads land as ``DataBlock(URLSource(url=file:///..))``
             # already pointing at ``media_dir``.  Preserve the Pydantic block
             # type; local audio is handled in-place for transcription/native
@@ -559,7 +559,7 @@ async def process_file_and_media_blocks_in_message(msg) -> None:
                 # type homogeneity that 2.0 expects).
                 continue
 
-            # === 1.x legacy dict path ===
+            # 1.x legacy dict path
             block_dict = _coerce_block_to_dict(block)
             if block_dict is None:
                 continue

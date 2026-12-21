@@ -85,9 +85,7 @@ _FLAT_POOL_AUTOMATION_KEYS = (
 _PAWPORT_MARKER = ".qwenpaw-pawport.json"
 
 
-# ---------------------------------------------------------------------------
 # Path getters
-# ---------------------------------------------------------------------------
 
 
 def get_skill_pool_dir() -> Path:
@@ -196,9 +194,7 @@ def is_primary_pool_skill_dir(skill_dir: Path) -> bool:
         return False
 
 
-# ---------------------------------------------------------------------------
 # Frontmatter + directory introspection
-# ---------------------------------------------------------------------------
 
 
 def read_frontmatter_safe_from_path(
@@ -384,9 +380,7 @@ def extract_version(post: Any) -> str:
     return ""
 
 
-# ---------------------------------------------------------------------------
 # Skill directory copy
-# ---------------------------------------------------------------------------
 
 
 _IGNORED_SKILL_ARTIFACTS = {
@@ -590,9 +584,7 @@ def install_staged_skill_dir(staged_dir: Path, target_dir: Path) -> None:
         _reclaim_retired_tree(retired_dir)
 
 
-# ---------------------------------------------------------------------------
 # Cross-process JSON locking + atomic I/O
-# ---------------------------------------------------------------------------
 
 
 def _lock_path_for(json_path: Path) -> Path:
@@ -672,9 +664,7 @@ def mutate_json(
         return result
 
 
-# ---------------------------------------------------------------------------
 # Manifest defaults + entry normalization
-# ---------------------------------------------------------------------------
 
 
 def default_workspace_manifest() -> dict[str, Any]:
@@ -933,9 +923,7 @@ def classify_pool_skill_source(
     return "customized", False
 
 
-# ---------------------------------------------------------------------------
 # Zip handling + path-safety helpers
-# ---------------------------------------------------------------------------
 
 
 def is_ignored_skill_entry(name: str) -> bool:
@@ -1050,9 +1038,7 @@ def _create_files_from_tree(base_dir: Path, tree: dict[str, Any]) -> None:
             )
 
 
-# ---------------------------------------------------------------------------
 # Skill metadata building
-# ---------------------------------------------------------------------------
 
 
 def _resolve_skill_name(skill_dir: Path) -> str:
@@ -1207,9 +1193,7 @@ def read_skill_content_and_metadata_from_dir(
         return None
 
 
-# ---------------------------------------------------------------------------
 # Conflict-name suggestion
-# ---------------------------------------------------------------------------
 
 
 _TIMESTAMP_SUFFIX_RE = re.compile(r"(-\d{14})+$")
@@ -1290,9 +1274,7 @@ def build_import_conflict(
     }
 
 
-# ---------------------------------------------------------------------------
 # Manifest readers
-# ---------------------------------------------------------------------------
 
 
 def _read_json_snapshot_cached(
@@ -1330,9 +1312,7 @@ def read_skill_pool_manifest() -> dict[str, Any]:
     return payload
 
 
-# ---------------------------------------------------------------------------
 # Skill content reading, validation, and import
-# ---------------------------------------------------------------------------
 
 
 def _extract_emoji_from_metadata(metadata: Any) -> str:

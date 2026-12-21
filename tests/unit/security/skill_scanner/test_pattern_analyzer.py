@@ -30,9 +30,7 @@ from qwenpaw.security.skill_scanner.scan_policy import (
 )
 
 
-# ---------------------------------------------------------------------------
 # Fixtures
-# ---------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -88,9 +86,7 @@ def full_rule(full_rule_data):
     return SecurityRule(full_rule_data)
 
 
-# ---------------------------------------------------------------------------
 # SecurityRule
-# ---------------------------------------------------------------------------
 
 
 class TestSecurityRuleInit:
@@ -205,9 +201,7 @@ class TestSecurityRuleScanContent:
         assert matches[0]["line_number"] == 3
 
 
-# ---------------------------------------------------------------------------
 # RuleLoader
-# ---------------------------------------------------------------------------
 
 
 class TestRuleLoader:
@@ -267,9 +261,7 @@ class TestRuleLoader:
         assert ci_rules[0].id == "TEST_001"
 
 
-# ---------------------------------------------------------------------------
 # PatternAnalyzer
-# ---------------------------------------------------------------------------
 
 
 class TestPatternAnalyzer:

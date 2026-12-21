@@ -645,7 +645,7 @@ def _resolve_update_spec(
     if task_type is not None:
         payload["task_type"] = task_type
 
-    # --- schedule ---
+    # schedule
     sch = payload.setdefault("schedule", {})
     if schedule_type is not None:
         # CLI exposes "scheduled"; the API model stores it as "once".
@@ -667,7 +667,7 @@ def _resolve_update_spec(
     if repeat_count is not None:
         sch["repeat_count"] = repeat_count
 
-    # --- dispatch ---
+    # dispatch
     dsp = payload.setdefault("dispatch", {})
     if channel is not None:
         dsp["channel"] = channel
@@ -681,7 +681,7 @@ def _resolve_update_spec(
     if target_session is not None:
         target["session_id"] = target_session
 
-    # --- runtime ---
+    # runtime
     run = payload.setdefault("runtime", {})
     if share_session is not None:
         run["share_session"] = share_session
@@ -690,7 +690,7 @@ def _resolve_update_spec(
     if tool_safety is not None:
         run["tool_safety"] = tool_safety
 
-    # --- text / request ---
+    # text / request
     if text is not None:
         if payload.get("task_type") == "agent":
             req = payload.setdefault("request", {})

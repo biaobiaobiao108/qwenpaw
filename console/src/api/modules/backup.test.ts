@@ -16,10 +16,8 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
-// ---------------------------------------------------------------------------
 // Module stubs — keep them minimal; only provide what the code-under-test
 // actually needs so we don't over-couple to irrelevant internals.
-// ---------------------------------------------------------------------------
 vi.mock("../request", () => ({
   request: vi.fn(),
 }));
@@ -49,9 +47,7 @@ import {
   DownloadCancelledError,
 } from "../../utils/downloadFileFromUrl";
 
-// ---------------------------------------------------------------------------
 // Helpers
-// ---------------------------------------------------------------------------
 
 interface MockResponseOptions {
   ok?: boolean;
@@ -89,9 +85,7 @@ function makeSseResponse(chunks: string[]): Response {
   return mockResponse({ ok: true, status: 200, body: stream });
 }
 
-// ---------------------------------------------------------------------------
 // Tests
-// ---------------------------------------------------------------------------
 
 describe("backupApi", () => {
   beforeEach(() => {
@@ -104,16 +98,13 @@ describe("backupApi", () => {
     vi.restoreAllMocks();
   });
 
-  // =========================================================================
   // createBackupStream — SSE parsing + event-driven progress
-  // =========================================================================
   // This is the most complex function: it manually reads an SSE stream,
   // parses `data:` lines, calls onEvent for each, and returns the `meta`
   // from the "done" event.  Several branches need guarding:
   //   - normal happy path (events → done event → return meta)
   //   - error event → throws with the event's message
   //   - stream ends without a done event → throws
-  // =========================================================================
 
   describe("createBackupStream", () => {
     it("calls onEvent for each SSE event and returns the done-event meta", async () => {
@@ -253,13 +244,10 @@ describe("backupApi", () => {
     });
   });
 
-  // =========================================================================
   // importBackup — conflict handling (HTTP 409)
-  // =========================================================================
   // This is the one error path in the module that has **structured data**
   // attached to the thrown error.  If the 409 branch breaks, the UI cannot
   // present the conflict-resolution dialog, so this is a high-value guard.
-  // =========================================================================
 
   describe("importBackup", () => {
     it("on HTTP 409, throws Error('backup_conflict') with .conflict carrying the server body", async () => {
@@ -312,9 +300,7 @@ describe("backupApi", () => {
     });
   });
 
-  // =========================================================================
   // resolveImportConflict — error path
-  // =========================================================================
   // Only the error branch needs guarding; the happy path is a thin fetch+json.
 
   describe("resolveImportConflict", () => {
@@ -331,14 +317,11 @@ describe("backupApi", () => {
     });
   });
 
-  // =========================================================================
   // exportBackup — cancel-suppression logic
-  // =========================================================================
   // exportBackup delegates to downloadFileFromUrl, but crucially it **swallows**
   // DownloadCancelledError so the caller sees a clean void return when the user
   // cancels the save dialog.  This is a behavioural contract, not a transport
   // detail — if it regresses, the UI will show a spurious error on cancel.
-  // =========================================================================
 
   describe("exportBackup", () => {
     it("returns undefined (does not rethrow) when download is cancelled", async () => {
@@ -362,15 +345,12 @@ describe("backupApi", () => {
     });
   });
 
-  // =========================================================================
   // restoreBackup — extended timeout contract (regression for A#84705305)
-  // =========================================================================
   // Restore rewrites workspaces/config synchronously and can legitimately
   // outlive the default 30s API timeout (large archives / slow disks). The
   // original defect: restoreBackup did NOT pass an extended timeout, so the
   // request aborted at 30s with no useful error. This asserts the request
   // configuration contract, not transport internals.
-  // =========================================================================
   describe("restoreBackup (A#84705305)", () => {
     it("exposes a restore timeout well above the default 30s", () => {
       expect(RESTORE_BACKUP_TIMEOUT_MS).toBeGreaterThan(30_000);

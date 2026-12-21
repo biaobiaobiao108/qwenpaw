@@ -109,9 +109,7 @@ class ResourceGovernor:
         self._sandbox_available: bool = False
         self._sandbox_capability: Optional[SandboxCapability] = None
 
-    # ------------------------------------------------------------------
     # Lifecycle (kept but not expanded, overlaps with runtime)
-    # ------------------------------------------------------------------
 
     @property
     def sandbox_available(self) -> bool:
@@ -213,9 +211,7 @@ class ResourceGovernor:
         not when an individual request-scoped governor stops.
         """
 
-    # ------------------------------------------------------------------
     # Core interface 1: Policy evaluation
-    # ------------------------------------------------------------------
 
     def assert_policy(self, tc_spec: ToolCallSpec) -> GovernanceDecision:
         """Evaluate policy for a tool call.
@@ -296,9 +292,7 @@ class ResourceGovernor:
         )
         return decision
 
-    # ------------------------------------------------------------------
     # Core interface 2: Audit logging
-    # ------------------------------------------------------------------
 
     def audit(
         self,
@@ -321,9 +315,7 @@ class ResourceGovernor:
             decision,
         )
 
-    # ------------------------------------------------------------------
     # Core interface 3: Compile sandbox config
-    # ------------------------------------------------------------------
 
     def execution_sandbox_config(
         self,
@@ -362,7 +354,7 @@ class ResourceGovernor:
         """
         ws = str(self.workspace_dir)
 
-        # ── Compile mounts from user_rules ──
+        # Compile mounts from user_rules
         # path → writable mapping: same path uses the most permissive access
         mount_map: dict[str, bool] = {}
 
@@ -467,9 +459,7 @@ class ResourceGovernor:
         # separate MountSpecs and the write never wins.
         return os.path.normpath(p)
 
-    # ------------------------------------------------------------------
     # Core interface 4: Dynamic rule addition
-    # ------------------------------------------------------------------
 
     def add_rule(self, rule: GovernanceRule) -> None:
         """Dynamically append a rule to the policy after user approval.
@@ -562,9 +552,7 @@ class ResourceGovernor:
         source = self._policy.evaluate_source(tc_spec)
         return source == "builtin_rules"
 
-    # ------------------------------------------------------------------
     # Property access
-    # ------------------------------------------------------------------
 
     @property
     def policy(self) -> GovernancePolicy:

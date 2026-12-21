@@ -24,9 +24,7 @@ CASE_INSENSITIVE = NameRules(
 )
 
 
-# ---------------------------------------------------------------------------
 # same_dir_normalized
-# ---------------------------------------------------------------------------
 
 
 class TestSameDirNormalized:
@@ -57,9 +55,7 @@ class TestSameDirNormalized:
         )
 
 
-# ---------------------------------------------------------------------------
 # is_within_normalized
-# ---------------------------------------------------------------------------
 
 
 class TestIsWithinNormalized:
@@ -118,9 +114,7 @@ class TestIsWithinNormalized:
         )
 
 
-# ---------------------------------------------------------------------------
 # coerce_project_dir_entry
-# ---------------------------------------------------------------------------
 
 
 class TestCoerceProjectDirEntry:
@@ -171,9 +165,7 @@ class TestCoerceProjectDirEntry:
         assert result[1] is None
 
 
-# ---------------------------------------------------------------------------
 # normalize_dir_entry_list
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizeDirEntryList:
@@ -220,9 +212,7 @@ class TestNormalizeDirEntryList:
         assert entries[0].path == (tmp_path / "d0").resolve()
 
 
-# ---------------------------------------------------------------------------
 # normalize_project_dir_list
-# ---------------------------------------------------------------------------
 
 
 class TestNormalizeProjectDirList:
@@ -233,9 +223,7 @@ class TestNormalizeProjectDirList:
         assert result == [(tmp_path.resolve(), "main")]
 
 
-# ---------------------------------------------------------------------------
 # nested_root_pairs
-# ---------------------------------------------------------------------------
 
 
 class TestNestedRootPairs:

@@ -40,9 +40,7 @@ import {
 import { ProviderIcon } from "./components/ProviderIconComponent";
 import styles from "./index.module.less";
 
-/* ------------------------------------------------------------------ */
-/* Main Page                                                           */
-/* ------------------------------------------------------------------ */
+/* Main Page */
 
 function ModelsPage() {
   const isSettingsEntry = useMatch("/settings/*") !== null;
@@ -334,12 +332,12 @@ function ModelsPage() {
         <LoadingState message={error} error onRetry={fetchAll} />
       ) : (
         <>
-          {/* ---- LLM Section (top) ---- */}
+          {/* LLM Section (top) */}
           <PageHeader
             className={isSettingsEntry ? styles.pageHeader : undefined}
             current={t("models.llmTitle")}
           />
-          {/* ---- Scrollable Content ---- */}
+          {/* Scrollable Content */}
           <div className={styles.content}>
             {warning && (
               <Alert
@@ -358,7 +356,7 @@ function ModelsPage() {
               providers={providers}
               onSaved={refreshProvidersSilently}
             />
-            {/* ---- Providers Section ---- */}
+            {/* Providers Section */}
             <div className={styles.providersBlock}>
               <div className={styles.sectionHeaderRow}>
                 <PageHeader
@@ -366,7 +364,7 @@ function ModelsPage() {
                   className={styles.providersPageHeader}
                 />
                 <div className={styles.headerRight}>
-                  {/* ---- Search ---- */}
+                  {/* Search */}
                   <div className={styles.searchRow}>
                     <Input
                       placeholder={t("models.searchPlaceholder")}
@@ -399,7 +397,7 @@ function ModelsPage() {
                 </div>
               </div>
 
-              {/* ---- Tab Navigation ---- */}
+              {/* Tab Navigation */}
               <div className={styles.tabsNav} role="tablist">
                 <button
                   type="button"
@@ -441,7 +439,7 @@ function ModelsPage() {
                 </button>
               </div>
 
-              {/* ---- Tab Content ---- */}
+              {/* Tab Content */}
               {hasSearchQuery && !activeTabHasSearchResults ? (
                 <div className={styles.searchEmpty} role="status">
                   <SearchX size={18} strokeWidth={1.6} aria-hidden="true" />

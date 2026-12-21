@@ -19,17 +19,13 @@ describe("uploadLimitStore", () => {
     vi.clearAllMocks();
   });
 
-  // ---------------------------------------------------------------------------
   // Initial state
-  // ---------------------------------------------------------------------------
 
   it("initial uploadMaxSizeMb is null", () => {
     expect(useUploadLimitStore.getState().uploadMaxSizeMb).toBeNull();
   });
 
-  // ---------------------------------------------------------------------------
   // fetch() success cases
-  // ---------------------------------------------------------------------------
 
   it("fetch() sets uploadMaxSizeMb to the returned value (100)", async () => {
     mockGetUploadLimit.mockResolvedValueOnce({ upload_max_size_mb: 100 });
@@ -43,9 +39,7 @@ describe("uploadLimitStore", () => {
     expect(useUploadLimitStore.getState().uploadMaxSizeMb).toBeNull();
   });
 
-  // ---------------------------------------------------------------------------
   // fetch() failure
-  // ---------------------------------------------------------------------------
 
   it("fetch() swallows errors and uploadMaxSizeMb remains null", async () => {
     mockGetUploadLimit.mockRejectedValueOnce(new Error("Network error"));
@@ -53,9 +47,7 @@ describe("uploadLimitStore", () => {
     expect(useUploadLimitStore.getState().uploadMaxSizeMb).toBeNull();
   });
 
-  // ---------------------------------------------------------------------------
   // Multiple successive fetches
-  // ---------------------------------------------------------------------------
 
   it("uploadMaxSizeMb updates correctly across multiple successive fetches", async () => {
     mockGetUploadLimit.mockResolvedValueOnce({ upload_max_size_mb: 50 });

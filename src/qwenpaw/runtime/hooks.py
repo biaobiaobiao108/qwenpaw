@@ -40,9 +40,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-# ---------------------------------------------------------------------------
 # Action / Result
-# ---------------------------------------------------------------------------
 
 
 class HookAction(str, Enum):
@@ -67,9 +65,7 @@ class HookResult:
     payload: "Msg | None" = None
 
 
-# ---------------------------------------------------------------------------
 # Context
-# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -86,7 +82,7 @@ class HookContext:
       (e.g. context-manager handles to ``__exit__`` in ``FINALLY``).
     """
 
-    # ── Identity ──
+    # Identity
     request: "AgentRequest"
     session_id: str
     agent_id: str
@@ -94,21 +90,21 @@ class HookContext:
     root_agent_id: str
     workspace_dir: Path | None
 
-    # ── Containers (read by hooks; never mutated) ──
+    # Containers (read by hooks; never mutated)
     workspace: (Any)  # forward ref: app/workspace/workspace.py:Workspace
     app_services: Any  # forward ref: AppServiceManager
 
-    # ── Per-request mutable state, filled in across phases ──
+    # Per-request mutable state, filled in across phases
     input_msgs: list = field(default_factory=list)
     agent_config: Any | None = None
     session_state: dict | None = None
     agent: "Agent | None" = None
     error: BaseException | None = None
 
-    # ── Context injections (改动6B) ──
+    # Context injections (改动6B)
     context_injections: list = field(default_factory=list)
 
-    # ── Escape hatches ──
+    # Escape hatches
     mode_state: dict[str, Any] = field(default_factory=dict)
     extras: dict[str, Any] = field(default_factory=dict)
 
@@ -139,9 +135,7 @@ class HookContext:
         )
 
 
-# ---------------------------------------------------------------------------
 # Base hook
-# ---------------------------------------------------------------------------
 
 
 class HookBase:
@@ -163,9 +157,7 @@ class HookBase:
         return HookResult()
 
 
-# ---------------------------------------------------------------------------
 # Registry
-# ---------------------------------------------------------------------------
 
 
 def _topo_sort(

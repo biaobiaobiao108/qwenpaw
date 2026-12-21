@@ -554,13 +554,11 @@ describe("useAgentConfig", () => {
     expect(options.title).toBe("agentConfig.languageConfirmTitle");
   });
 
-  // -------------------------------------------------------------------------
   // #5137 — config lost when Collapse is not rendered
   // When a Collapse panel is collapsed (unrendered), form.getFieldsValue()
   // only returns currently registered fields. The deep-merge logic in
   // handleSave must preserve the original nested values from collapsed panels
   // so they are not lost on save.
-  // -------------------------------------------------------------------------
   it("handleSave preserves collapsed (unrendered) nested config via deep merge (#5137)", async () => {
     const originalConfig = makeConfig({
       reme_light_memory_config: {

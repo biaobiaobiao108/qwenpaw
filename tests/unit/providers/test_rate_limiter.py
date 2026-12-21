@@ -17,9 +17,7 @@ def _reset_global_limiters():
     _limiters.clear()
 
 
-# ---------------------------------------------------------------------------
 # LLMRateLimiter — basic acquire / release / stats
-# ---------------------------------------------------------------------------
 
 
 async def test_acquire_release_cycle() -> None:
@@ -52,9 +50,7 @@ async def test_acquire_increments_total() -> None:
     limiter.release()
 
 
-# ---------------------------------------------------------------------------
 # 429 cooldown — report_rate_limit / on_success
-# ---------------------------------------------------------------------------
 
 
 async def test_report_rate_limit_sets_pause() -> None:
@@ -103,9 +99,7 @@ async def test_on_success_keeps_fresh_pause() -> None:
     assert limiter._pause_until == original
 
 
-# ---------------------------------------------------------------------------
 # QPM sliding window
-# ---------------------------------------------------------------------------
 
 
 async def test_qpm_records_timestamps() -> None:
@@ -124,9 +118,7 @@ async def test_qpm_zero_disables_window() -> None:
     assert len(limiter._request_times) == 0
 
 
-# ---------------------------------------------------------------------------
 # get_rate_limiter singleton
-# ---------------------------------------------------------------------------
 
 
 async def test_get_rate_limiter_returns_same_instance() -> None:

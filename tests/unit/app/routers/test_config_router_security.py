@@ -62,9 +62,7 @@ def patch_get_agent(fake_agent_workspace):
         yield patched
 
 
-# ---------------------------------------------------------------------------
 # ACP config endpoints
-# ---------------------------------------------------------------------------
 
 
 class TestAcpConfig:
@@ -299,9 +297,7 @@ class TestAcpNodeRuntime:
         assert fake_cfg.acp.node_path == ""
 
 
-# ---------------------------------------------------------------------------
 # user timezone
-# ---------------------------------------------------------------------------
 
 
 class TestUserTimezone:
@@ -350,9 +346,7 @@ class TestUserTimezone:
         assert "Invalid IANA timezone" in response.json()["detail"]
 
 
-# ---------------------------------------------------------------------------
 # LLM routing
-# ---------------------------------------------------------------------------
 
 
 class TestAgentsLlmRouting:
@@ -385,9 +379,7 @@ class TestAgentsLlmRouting:
         assert calls == [fake_cfg]
 
 
-# ---------------------------------------------------------------------------
 # run heartbeat now
-# ---------------------------------------------------------------------------
 
 
 class TestRunHeartbeatNow:
@@ -404,9 +396,7 @@ class TestRunHeartbeatNow:
         trigger.assert_called_once_with()
 
 
-# ---------------------------------------------------------------------------
 # file guard
-# ---------------------------------------------------------------------------
 
 
 class TestFileGuard:
@@ -498,11 +488,9 @@ class TestFileGuard:
         assert file_guard.allow_preview_outside_workspace is True
 
 
-# ---------------------------------------------------------------------------
 # deny paths protection (force the non-Windows branch regardless of the
 # test host platform — the endpoint imports ``sys`` locally, so patching
 # the global sys.platform applies)
-# ---------------------------------------------------------------------------
 
 
 class TestDenyPathsProtection:
@@ -533,9 +521,7 @@ class TestDenyPathsProtection:
         assert "Windows" in body["message"]
 
 
-# ---------------------------------------------------------------------------
 # skill scanner whitelist
-# ---------------------------------------------------------------------------
 
 
 def _scanner_config_with_whitelist(entries):
@@ -634,9 +620,7 @@ class TestSkillScannerWhitelist:
         assert response.status_code == 404
 
 
-# ---------------------------------------------------------------------------
 # allow no auth hosts
-# ---------------------------------------------------------------------------
 
 
 class TestAllowNoAuthHosts:

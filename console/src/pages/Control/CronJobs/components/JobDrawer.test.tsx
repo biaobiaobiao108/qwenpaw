@@ -33,7 +33,7 @@ import type {
   CronDispatchTargetItem,
 } from "../../../../api/types";
 
-// ---- Hoisted mocks ---------------------------------------------------------
+// Hoisted mocks
 
 const capturedSelects = vi.hoisted(() => new Map<string, unknown[]>());
 
@@ -218,7 +218,7 @@ vi.mock("@/components/interaction/DurationWheel", () => ({
 
 import { JobDrawer } from "./JobDrawer";
 
-// ---- Fixtures --------------------------------------------------------------
+// Fixtures
 
 const TARGET_ITEMS: CronDispatchTargetItem[] = [
   { channel: "console", user_id: "u1", session_id: "s1" },
@@ -284,7 +284,7 @@ function renderDrawer(overrides: DrawerOverrides = {}) {
   return { view, getForm, onClose, onSubmit, onReloadTargets };
 }
 
-// ---- Tests -----------------------------------------------------------------
+// Tests
 
 describe("JobDrawer open lifecycle", () => {
   it("opens the requested task tab without submitting or changing its type", async () => {

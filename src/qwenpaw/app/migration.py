@@ -370,7 +370,7 @@ def _do_migrate_legacy_skills() -> bool:
             digest.update(path.read_bytes())
         return digest.hexdigest()
 
-    # --- Phase 0: Check if migration already completed ---
+    # Phase 0: Check if migration already completed
     # If skill pool manifest exists, migration has been done
     pool_manifest = get_pool_skill_manifest_path()
     if pool_manifest.exists():
@@ -423,7 +423,7 @@ def _do_migrate_legacy_skills() -> bool:
         copy_skill_dir(source_dir, target_dir)
         return True
 
-    # --- Phase 1: Initialize pool ---
+    # Phase 1: Initialize pool
     try:
         ensure_skill_pool_initialized()
     except Exception as e:
@@ -444,7 +444,7 @@ def _do_migrate_legacy_skills() -> bool:
     ).expanduser()
     default_workspace.mkdir(parents=True, exist_ok=True)
 
-    # --- Phase 1: Discover workspaces ---
+    # Phase 1: Discover workspaces
     workspace_dirs: list[Path] = []
     seen_workspaces: set[str] = set()
     for profile in config.agents.profiles.values():
@@ -466,7 +466,7 @@ def _do_migrate_legacy_skills() -> bool:
 
     _register_workspace(default_workspace, workspace_dirs, seen_workspaces)
 
-    # --- Phase 2: Build migration sources ---
+    # Phase 2: Build migration sources
     migration_sources: list[tuple[Path, Path, str]] = []
     seen_sources: set[tuple[str, str, str]] = set()
 
@@ -505,7 +505,7 @@ def _do_migrate_legacy_skills() -> bool:
     workspace_active_names: dict[Path, set[str]] = {}
     copied_workspace_skills = 0
 
-    # --- Phase 3: Copy legacy skills into workspace skills/ dir ---
+    # Phase 3: Copy legacy skills into workspace skills/ dir
     for source_root, target_workspace, source_kind in migration_sources:
         workspace_skills_dir = get_workspace_skills_dir(target_workspace)
         workspace_skills_dir.mkdir(parents=True, exist_ok=True)
@@ -583,7 +583,7 @@ def _do_migrate_legacy_skills() -> bool:
                 active_names.add(skill_name)  # Mark as enabled
             # else: already handled in customized loop
 
-    # --- Phase 4: Reconcile workspace manifests ---
+    # Phase 4: Reconcile workspace manifests
     for workspace_dir in workspace_dirs:
         # reconcile discovers on-disk skills and populates skill.json
         # with correct source, metadata, and signature.
