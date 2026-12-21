@@ -21,13 +21,11 @@ from qwenpaw.app.channels.isolated_proxy import (
     ChannelDeliveryError,
     IsolatedChannelProxy,
 )
-from qwenpaw.app.channels.process_supervisor import LaunchSpec
+from qwenpaw.app.channels.inprocess import LaunchSpec
 from qwenpaw.app.channels.unified_queue_manager import EnqueueResult
 from qwenpaw.channel_protocol.models import ResponseFinishParams, SendParams
 from qwenpaw.channel_protocol.response_lifecycle import ResponseResourceRef
 from qwenpaw.channel_protocol.shared import SharedChannelDescriptor
-from qwenpaw.plugins.architecture import PluginManifest
-from qwenpaw.plugins.channel_adapter import describe_channel
 from tests.channel_support.driver import ROOT, bind, module
 
 
@@ -876,27 +874,17 @@ async def test_native_events_follow_host_mention_policy(
         if mentioned and event == f"GROUP_MESSAGE_CREATE"
         else f"hello"
     )
-    source = ROOT / f"plugins" / f"channel" / f"qq"
-    description = describe_channel(
-        source,
-        PluginManifest.from_dict(
-            json.loads(
-                (source / f"plugin.json").read_text(encoding=f"utf-8"),
-            ),
-        ),
-    )
-    prepared = description.prepare_proxy_config(
+    from qwenpaw.app.channels.inprocess import create_builtin_proxy
+
+    async def _process(request):
+        yield request
+
+    host = create_builtin_proxy(
+        _process,
+        "qq",
         {f"enabled": True, f"require_mention": require_mention},
-    )
-    host = description.create_proxy(
-        None,
-        prepared.config,
-        python_executable=sys.executable,
-        support_root=ROOT / f"src",
         instance_id=identity[f"instance_id"],
         generation=identity[f"generation"],
-        qwenpaw_version=f"1.0.0",
-        prepared_config=prepared,
     )
     queued = []
 
@@ -1249,15 +1237,20 @@ async def test_host_falls_back_only_when_qq_rejects_opening(
     proxy_logger = IsolatedChannelProxy.__module__
     caplog.set_level(logging.INFO, logger=proxy_logger)
     driver._config["streaming_enabled"] = True
-    code_root = ROOT / "plugins" / "channel" / "qq"
+    from qwenpaw.app.channels.inprocess import (
+        builtin_code_root,
+        builtin_descriptor,
+    )
+
+    code_root = builtin_code_root("qq")
     descriptor_path = code_root / "channel.json"
-    descriptor = SharedChannelDescriptor.load(descriptor_path)
+    descriptor = builtin_descriptor("qq")
     proxy = IsolatedChannelProxy(
         None,
         descriptor=descriptor,
         launch_spec=LaunchSpec(
             python_executable=sys.executable,
-            support_root=ROOT,
+            support_root=ROOT / "src",
             code_root=code_root,
             descriptor_path=descriptor_path,
             source_revision="test",

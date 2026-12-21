@@ -21,11 +21,10 @@ import {
   useState,
 } from "react";
 import type { FormInstance } from "antd";
-import { getChannelLabel, isLoopbackHost, type ChannelKey } from "./constants";
+import { getChannelLabel, type ChannelKey } from "./constants";
 import { QrcodeAuthBlock } from "./QrcodeAuthBlock";
 import type { ChannelQrcodeCustody } from "./useChannelQrcode";
 import {
-  channelApi,
   type ChannelSchema,
   type ChannelAuthProvenance,
   type ChannelSaveJob,
@@ -33,83 +32,37 @@ import {
 import styles from "../index.module.less";
 import { useAgentStore } from "../../../../stores/agentStore";
 import { openExternalLink } from "../../../../utils/openExternalLink";
-import { pluginErrorMessage } from "@/utils/pluginError";
 import { useSettingsSearchSurface } from "@/pages/SettingsCenter/SettingsSearchRequest";
 import {
   captureChannelSaveJob,
   normalizeChannelSubmitValues,
 } from "./channelConfig";
-import {
-  resumePendingPluginInstalls,
-  runPluginInstall,
-} from "@/pages/Settings/PluginManager/dependencyUpgrade";
 
 const CHANNELS_WITH_ACCESS_CONTROL: ChannelKey[] = [
   "telegram",
-  "dingtalk",
   "discord",
   "feishu",
-  "wecom",
-  "mattermost",
-  "matrix",
   "wechat",
-  "imessage",
-  "onebot",
   "qq",
-  "mqtt",
-  "xiaoyi",
-  "yuanbao",
-  "slack",
 ];
 
 // Doc EN URLs per channel (anchors on https://qwenpaw.agentscope.io/docs/channels)
 const CHANNEL_DOC_EN_URLS: Partial<Record<ChannelKey, string>> = {
-  dingtalk:
-    "https://qwenpaw.agentscope.io/docs/channels/?lang=en#DingTalk-recommended",
   feishu: "https://qwenpaw.agentscope.io/docs/channels/?lang=en#Feishu-Lark",
-  imessage:
-    "https://qwenpaw.agentscope.io/docs/channels/?lang=en#iMessage-macOS-only",
   discord: "https://qwenpaw.agentscope.io/docs/channels/?lang=en#Discord",
   qq: "https://qwenpaw.agentscope.io/docs/channels/?lang=en#QQ",
   telegram: "https://qwenpaw.agentscope.io/docs/channels/?lang=en#Telegram",
-  mqtt: "https://qwenpaw.agentscope.io/docs/channels/?lang=en#MQTT",
-  mattermost: "https://qwenpaw.agentscope.io/docs/channels/?lang=en#Mattermost",
-  matrix: "https://qwenpaw.agentscope.io/docs/channels/?lang=en#Matrix",
-  sip: "https://qwenpaw.agentscope.io/docs/channels/?lang=en#SIP",
-  wecom:
-    "https://qwenpaw.agentscope.io/docs/channels/?lang=en#WeCom-WeChat-Work",
   wechat:
     "https://qwenpaw.agentscope.io/docs/channels/?lang=en#WeChat-Personal-iLink",
-  xiaoyi:
-    "https://developer.huawei.com/consumer/cn/doc/service/openclaw-0000002518410344",
-  yuanbao: "https://qwenpaw.agentscope.io/docs/channels/?lang=en#Yuanbao",
-  onebot:
-    "https://qwenpaw.agentscope.io/docs/channels/?lang=en#OneBot-v11-NapCat--QQ-full-protocol",
-  slack: "https://qwenpaw.agentscope.io/docs/channels/?lang=en#Slack",
 };
 
 // Doc ZH URLs per channel (anchors on https://qwenpaw.agentscope.io/docs/channels)
 const CHANNEL_DOC_ZH_URLS: Partial<Record<ChannelKey, string>> = {
-  dingtalk: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#钉钉推荐",
   feishu: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#飞书",
-  imessage:
-    "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#iMessage仅-macOS",
   discord: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#Discord",
   qq: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#QQ",
   telegram: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#Telegram",
-  mqtt: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#MQTT",
-  mattermost: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#Mattermost",
-  matrix: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#Matrix",
-  sip: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#SIP",
-  wecom: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#企业微信",
   wechat: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#微信个人iLink",
-  xiaoyi:
-    "https://developer.huawei.com/consumer/cn/doc/service/openclaw-0000002518410344",
-  yuanbao:
-    "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#腾讯元宝Yuanbao",
-  onebot:
-    "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#OneBot-v11NapCat--QQ-完整协议",
-  slack: "https://qwenpaw.agentscope.io/docs/channels/?lang=zh#Slack",
 };
 
 const TWILIO_CONSOLE_URL = "https://console.twilio.com";
@@ -193,12 +146,9 @@ export function ChannelDrawer({
   onClose,
   onSubmit,
   onSubmitSnapshot,
-  onRuntimeChange,
 }: ChannelDrawerProps) {
   const { t, i18n } = useTranslation();
   const searchRequest = useSettingsSearchSurface("channels", open);
-  const [repairing, setRepairing] = useState(false);
-  const [updating, setUpdating] = useState(false);
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
   useEffect(() => {
     if (open)
@@ -260,45 +210,15 @@ export function ChannelDrawer({
   };
   const label = activeKey ? getChannelLabel(activeKey, t) : activeLabel;
   const { message } = useAppMessage();
-  useEffect(
-    () =>
-      resumePendingPluginInstalls(
-        t,
-        () => onRuntimeChange?.(),
-        (error) => message.error(error.message),
-      ),
-    [agentId, message, onRuntimeChange, t],
-  );
   const formInitialValues: Record<string, unknown> = {
     ...(activeKey !== "console" ? { no_text_debounce: true } : {}),
     ...(activeKey === "feishu" ? { ignore_mention_all: false } : {}),
-    ...(activeKey === "sip" ? { sip_mode: "dev", sip_transport: "UDP" } : {}),
-    ...(activeKey === "mqtt" ? { transport: "tcp", qos: "2" } : {}),
     ...initialValues,
   };
-  const matrixAuthMethod = Form.useWatch("auth_method", form);
-  const isMatrixPasswordAuth = matrixAuthMethod === "password";
   const feishuDomain = (Form.useWatch("domain", form) as string) || "feishu";
   const showToolCalls = Form.useWatch("show_tool_calls", form) ?? true;
   const showToolResults = Form.useWatch("show_tool_results", form) ?? true;
   const streamingEnabled = Form.useWatch("streaming_enabled", form) ?? false;
-  const onebotMediaBase64 = Form.useWatch("media_base64", form) ?? false;
-  const onebotWsHost = (Form.useWatch("ws_host", form) as string) ?? "";
-  // The backend falls back to loopback when ws_host is blank, and rejects
-  // every connection on a network-reachable host until a token is set.
-  const onebotTokenRequired = !isLoopbackHost(
-    onebotWsHost.trim() || "127.0.0.1",
-  );
-
-  // Parent calls form.setFieldsValue() before the Form mounts, which wins over
-  // initialValues. Re-apply auth_method after open so the dropdown is correct.
-  useEffect(() => {
-    if (!open || activeKey !== "matrix") return;
-    const pw = initialValues?.password;
-    if (typeof pw === "string" && pw.trim().length > 0) {
-      form.setFieldsValue({ auth_method: "password" });
-    }
-  }, [open, activeKey, initialValues, form]);
 
   // ── Access control fields (shared across multiple channels) ──────────────
 
@@ -338,143 +258,6 @@ export function ChannelDrawer({
 
   const renderKnownChannelFields = (key: ChannelKey) => {
     switch (key) {
-      case "matrix":
-        return (
-          <>
-            <Form.Item
-              name="homeserver"
-              label={t("channels.fieldHomeserverURL")}
-              rules={[{ required: true }]}
-            >
-              <Input placeholder="https://matrix.org" />
-            </Form.Item>
-            <Form.Item
-              name="user_id"
-              label={t("channels.userId")}
-              tooltip={t("channels.matrixUserHelp")}
-              rules={[
-                {
-                  required: true,
-                  message: t("channels.requiredField", {
-                    field: t("channels.userId"),
-                  }),
-                },
-              ]}
-            >
-              <Input placeholder="@bot:matrix.org" />
-            </Form.Item>
-            <Form.Item
-              name="auth_method"
-              label={t("channels.fieldAuthMethod")}
-              initialValue="token"
-            >
-              <Select
-                options={[
-                  { value: "token", label: t("channels.fieldAccessToken") },
-                  { value: "password", label: t("channels.fieldPassword") },
-                ]}
-              />
-            </Form.Item>
-            <Form.Item
-              name="access_token"
-              label={t("channels.fieldAccessToken")}
-              rules={[
-                {
-                  required: !isMatrixPasswordAuth,
-                  message: t("channels.requiredField", {
-                    field: t("channels.fieldAccessToken"),
-                  }),
-                },
-              ]}
-              hidden={isMatrixPasswordAuth}
-            >
-              <Input.Password placeholder="syt_..." />
-            </Form.Item>
-            <Form.Item
-              name="password"
-              label={t("channels.fieldPassword")}
-              rules={[
-                {
-                  required: isMatrixPasswordAuth,
-                  message: t("channels.requiredField", {
-                    field: t("channels.fieldPassword"),
-                  }),
-                },
-              ]}
-              hidden={!isMatrixPasswordAuth}
-            >
-              <Input.Password placeholder={t("channels.fieldPassword")} />
-            </Form.Item>
-            <Form.Item
-              name="encryption"
-              label={t("channels.fieldEnableEndtoEndEncryption")}
-              tooltip={t("channels.matrixEncryptionHelp")}
-              valuePropName="checked"
-              hidden={!isMatrixPasswordAuth}
-            >
-              <Switch />
-            </Form.Item>
-            <Form.Item
-              name="device_name"
-              label={t("channels.fieldDeviceName")}
-              tooltip={t("channels.matrixDeviceHelp")}
-            >
-              <Input placeholder="qwenpaw-worker" />
-            </Form.Item>
-            <Form.Item
-              name="dm_disabled"
-              label={t("channels.dmDisabled")}
-              valuePropName="checked"
-              tooltip={t("channels.dmDisabledTooltip")}
-            >
-              <Switch />
-            </Form.Item>
-            <Form.Item
-              name="group_disabled"
-              label={t("channels.groupDisabled")}
-              valuePropName="checked"
-              tooltip={t("channels.groupDisabledTooltip")}
-            >
-              <Switch />
-            </Form.Item>
-            <Form.Item
-              name="share_session_in_group"
-              label={t("channels.shareSessionInGroup")}
-              valuePropName="checked"
-              tooltip={t("channels.shareSessionInGroupTooltip")}
-            >
-              <Switch />
-            </Form.Item>
-          </>
-        );
-
-      case "imessage":
-        return (
-          <>
-            <Form.Item
-              name="db_path"
-              label={t("channels.fieldDBPath")}
-              rules={[
-                { required: true, message: t("channels.pleaseInputDbPath") },
-              ]}
-            >
-              <Input placeholder="~/Library/Messages/chat.db" />
-            </Form.Item>
-            <Form.Item
-              name="poll_sec"
-              label={t("channels.fieldPollIntervalsec")}
-              rules={[
-                {
-                  required: true,
-                  message: t("channels.pleaseInputPollInterval"),
-                },
-              ]}
-            >
-              <InputNumber min={0.1} step={0.1} style={{ width: "100%" }} />
-            </Form.Item>
-          </>
-        );
-
       case "discord":
         return (
           <>
@@ -505,190 +288,6 @@ export function ChannelDrawer({
             <Form.Item name="media_dir" label={t("channels.wechatMediaDir")}>
               <Input placeholder={defaultMediaDir} />
             </Form.Item>
-          </>
-        );
-
-      case "dingtalk":
-        return (
-          <>
-            <ConfigProvider prefixCls="ant">
-              <Alert
-                type="info"
-                showIcon
-                message={t("channels.dingtalkSetupGuide")}
-                style={{ marginBottom: 16 }}
-              />
-            </ConfigProvider>
-            <QrcodeAuthBlock
-              {...qrcodeAuthProps}
-              agentId={agentId}
-              label={t("channels.dingtalkScanAuth")}
-              buttonText={t("channels.dingtalkGetQrcode")}
-              imageAlt="DingTalk QR Code"
-              hintText={t("channels.dingtalkScanHint")}
-              channel="dingtalk"
-              successStatus="success"
-              successCredentialKey="client_id"
-              pollInterval={5000}
-              onSuccess={(credentials, provenance, custody) => {
-                acceptCredentials(
-                  {
-                    client_id: credentials.client_id,
-                    client_secret: credentials.client_secret,
-                  },
-                  provenance,
-                  custody,
-                );
-                message.success(t("channels.dingtalkAuthSuccess"));
-              }}
-              onError={(type) => {
-                if (type === "expired") {
-                  message.warning(t("channels.dingtalkQrcodeExpired"));
-                } else {
-                  message.error(t("channels.dingtalkQrcodeFailed"));
-                }
-              }}
-            />
-            <Collapse
-              {...disclosureProps}
-              ghost
-              items={[
-                {
-                  key: "credentials",
-                  label: t("channels.manualCredentials", "Manual credentials"),
-                  forceRender: true,
-                  children: (
-                    <div className={styles.presentationGrid}>
-                      {" "}
-                      <Form.Item
-                        name="client_id"
-                        label={t("channels.fieldClientID")}
-                        rules={[{ required: true }]}
-                      >
-                        <Input placeholder="dingxxxxx" />
-                      </Form.Item>
-                      <Form.Item
-                        name="client_secret"
-                        label={t("channels.fieldClientSecret")}
-                        rules={[{ required: true }]}
-                      >
-                        <Input.Password />
-                      </Form.Item>
-                    </div>
-                  ),
-                },
-                {
-                  key: "delivery",
-                  label: t("channels.deliverySettings", "Delivery options"),
-                  forceRender: true,
-                  children: (
-                    <div className={styles.presentationGrid}>
-                      {" "}
-                      <Form.Item
-                        name="message_type"
-                        label={t("channels.fieldMessageType")}
-                        tooltip={t("channels.messageTypeHelp")}
-                      >
-                        <Select
-                          options={[
-                            { label: "markdown", value: "markdown" },
-                            { label: "card", value: "card" },
-                          ]}
-                        />
-                      </Form.Item>
-                      <Form.Item
-                        name="cron_message_type"
-                        label={t("channels.fieldCronMessageType")}
-                        tooltip={t("channels.scheduledMessageTypeHelp")}
-                      >
-                        <Select
-                          options={[
-                            { label: "markdown", value: "markdown" },
-                            { label: "card", value: "card" },
-                          ]}
-                        />
-                      </Form.Item>
-                      <Form.Item
-                        noStyle
-                        shouldUpdate={(prev, cur) =>
-                          prev.message_type !== cur.message_type ||
-                          prev.cron_message_type !== cur.cron_message_type
-                        }
-                      >
-                        {({ getFieldValue }) => {
-                          const needsCard =
-                            getFieldValue("message_type") === "card" ||
-                            getFieldValue("cron_message_type") === "card";
-                          if (!needsCard) return null;
-                          return (
-                            <>
-                              <Form.Item
-                                name="card_template_id"
-                                label={t("channels.fieldCardTemplateID")}
-                                rules={[
-                                  {
-                                    required: true,
-                                    message:
-                                      "Please input card template id when message_type=card",
-                                  },
-                                ]}
-                              >
-                                <Input placeholder="dt_card_template_xxx" />
-                              </Form.Item>
-                              <Form.Item
-                                name="card_template_key"
-                                label={t("channels.fieldCardTemplateKey")}
-                                tooltip={t("channels.cardVariableHelp")}
-                              >
-                                <Input placeholder="content" />
-                              </Form.Item>
-                              <Form.Item
-                                name="card_auto_layout"
-                                label={t("channels.cardAutoLayout")}
-                                tooltip={t("channels.cardAutoLayoutTooltip")}
-                                valuePropName="checked"
-                              >
-                                <Switch />
-                              </Form.Item>
-                            </>
-                          );
-                        }}
-                      </Form.Item>
-                      <Form.Item
-                        name="robot_code"
-                        label={t("channels.fieldRobotCode")}
-                        tooltip={t("channels.robotCodeHelp")}
-                      >
-                        <Input placeholder="robot code (default client_id)" />
-                      </Form.Item>
-                      <Form.Item
-                        name="endpoint"
-                        label={t("channels.dingtalkEndpoint")}
-                        tooltip={t("channels.dingtalkEndpointTooltip")}
-                      >
-                        <Input placeholder="https://api.dingtalk.com" />
-                      </Form.Item>
-                      <Form.Item
-                        name="at_sender_on_reply"
-                        label={t("channels.atSenderOnReply")}
-                        tooltip={t("channels.atSenderOnReplyTooltip")}
-                        valuePropName="checked"
-                      >
-                        <Switch />
-                      </Form.Item>
-                      <Form.Item
-                        name="share_session_in_group"
-                        label={t("channels.shareSessionInGroup")}
-                        valuePropName="checked"
-                        tooltip={t("channels.shareSessionInGroupTooltip")}
-                      >
-                        <Switch />
-                      </Form.Item>
-                    </div>
-                  ),
-                },
-              ]}
-            />
           </>
         );
 
@@ -889,528 +488,6 @@ export function ChannelDrawer({
           </>
         );
 
-      case "slack":
-        return (
-          <>
-            <Form.Item
-              name="bot_token"
-              label={t("channels.wechatBotToken")}
-              rules={[{ required: true }]}
-              tooltip={t("channels.slackBotTokenTooltip")}
-            >
-              <Input.Password placeholder="xoxb-..." />
-            </Form.Item>
-            <Form.Item
-              name="app_token"
-              label={t("channels.slackAppToken")}
-              rules={[{ required: true }]}
-              tooltip={t("channels.slackAppTokenTooltip")}
-            >
-              <Input.Password placeholder="xapp-..." />
-            </Form.Item>
-            <Form.Item
-              name="proxy"
-              label={t("channels.fieldHTTPProxy")}
-              tooltip={t("channels.slackProxyTooltip")}
-            >
-              <Input placeholder="http://127.0.0.1:18118" />
-            </Form.Item>
-          </>
-        );
-
-      case "mqtt":
-        return (
-          <>
-            <Form.Item
-              name="host"
-              label={t("channels.fieldMQTTHost")}
-              rules={[{ required: true }]}
-            >
-              <Input placeholder="127.0.0.1" />
-            </Form.Item>
-            <Form.Item
-              name="port"
-              label={t("channels.fieldMQTTPort")}
-              rules={[
-                { required: true },
-                {
-                  type: "number",
-                  min: 1,
-                  max: 65535,
-                  message: t("channels.portRange"),
-                },
-              ]}
-            >
-              <InputNumber
-                min={1}
-                max={65535}
-                style={{ width: "100%" }}
-                placeholder="1883"
-              />
-            </Form.Item>
-            <Form.Item
-              name="transport"
-              label={t("channels.sipTransport")}
-              rules={[{ required: true }]}
-            >
-              <Select>
-                <Select.Option value="tcp">MQTT (tcp)</Select.Option>
-                <Select.Option value="websockets">
-                  WS (websockets)
-                </Select.Option>
-              </Select>
-            </Form.Item>
-            <Form.Item
-              name="clean_session"
-              label={t("channels.fieldCleanSession")}
-              valuePropName="checked"
-            >
-              <Switch defaultChecked />
-            </Form.Item>
-            <Form.Item
-              name="qos"
-              label={t("channels.fieldQoS")}
-              rules={[{ required: true }]}
-            >
-              <Select>
-                <Select.Option value="0">At Most Once (0)</Select.Option>
-                <Select.Option value="1">At Least Once (1)</Select.Option>
-                <Select.Option value="2">Exactly Once (2)</Select.Option>
-              </Select>
-            </Form.Item>
-            <Form.Item name="username" label={t("channels.fieldMQTTUsername")}>
-              <Input placeholder="Leave blank to disable / not use" />
-            </Form.Item>
-            <Form.Item name="password" label={t("channels.fieldMQTTPassword")}>
-              <Input.Password placeholder="Leave blank to disable / not use" />
-            </Form.Item>
-            <Form.Item
-              name="subscribe_topic"
-              label={t("channels.fieldSubscribeTopic")}
-              rules={[{ required: true }]}
-            >
-              <Input placeholder="server/+/up" />
-            </Form.Item>
-            <Form.Item
-              name="publish_topic"
-              label={t("channels.fieldPublishTopic")}
-              rules={[{ required: true }]}
-            >
-              <Input placeholder="client/{client_id}/down" />
-            </Form.Item>
-            <Form.Item
-              name="tls_enabled"
-              label={t("channels.fieldTLSEnabled")}
-              valuePropName="checked"
-            >
-              <Switch />
-            </Form.Item>
-            <Form.Item
-              name="tls_ca_certs"
-              label={t("channels.fieldTLSCACerts")}
-            >
-              <Input placeholder="Path to CA certificates file" />
-            </Form.Item>
-            <Form.Item
-              name="tls_certfile"
-              label={t("channels.fieldTLSCertfile")}
-            >
-              <Input placeholder="Path to client certificate file" />
-            </Form.Item>
-            <Form.Item name="tls_keyfile" label={t("channels.fieldTLSKeyfile")}>
-              <Input placeholder="Path to client private key file" />
-            </Form.Item>
-          </>
-        );
-
-      case "mattermost":
-        return (
-          <>
-            <Form.Item
-              name="url"
-              label={t("channels.fieldMattermostURL")}
-              rules={[{ required: true }]}
-            >
-              <Input placeholder="https://mattermost.example.com" />
-            </Form.Item>
-            <Form.Item
-              name="bot_token"
-              label={t("channels.wechatBotToken")}
-              rules={[{ required: true }]}
-            >
-              <Input.Password placeholder="Mattermost bot token" />
-            </Form.Item>
-            <Form.Item name="media_dir" label={t("channels.wechatMediaDir")}>
-              <Input placeholder={defaultMediaDir} />
-            </Form.Item>
-            <Form.Item
-              name="show_typing"
-              label={t("channels.fieldShowTyping")}
-              valuePropName="checked"
-            >
-              <Switch />
-            </Form.Item>
-            <Form.Item
-              name="thread_follow_without_mention"
-              label={t("channels.fieldThreadFollowWithoutMention")}
-              valuePropName="checked"
-            >
-              <Switch />
-            </Form.Item>
-          </>
-        );
-
-      case "voice":
-        return (
-          <>
-            <ConfigProvider prefixCls="ant">
-              <Alert
-                type="info"
-                showIcon
-                message={t("channels.voiceSetupGuide")}
-                style={{ marginBottom: 16 }}
-              />
-            </ConfigProvider>
-            <Form.Item
-              name="twilio_account_sid"
-              label={t("channels.twilioAccountSid")}
-              rules={[{ required: true }]}
-            >
-              <Input placeholder="ACxxxxxxxx" />
-            </Form.Item>
-            <Form.Item
-              name="twilio_auth_token"
-              label={t("channels.twilioAuthToken")}
-              rules={[{ required: true }]}
-            >
-              <Input.Password />
-            </Form.Item>
-            <Form.Item name="phone_number" label={t("channels.phoneNumber")}>
-              <Input placeholder="+15551234567" />
-            </Form.Item>
-            <Form.Item
-              name="phone_number_sid"
-              label={t("channels.phoneNumberSid")}
-              tooltip={t("channels.phoneNumberSidHelp")}
-            >
-              <Input placeholder="PNxxxxxxxx" />
-            </Form.Item>
-            <Form.Item name="tts_provider" label={t("channels.ttsProvider")}>
-              <Input placeholder="google" />
-            </Form.Item>
-            <Form.Item name="tts_voice" label={t("channels.ttsVoice")}>
-              <Input placeholder="en-US-Journey-D" />
-            </Form.Item>
-            <Form.Item name="stt_provider" label={t("channels.sttProvider")}>
-              <Input placeholder="deepgram" />
-            </Form.Item>
-            <Form.Item name="language" label={t("channels.language")}>
-              <Input placeholder="en-US" />
-            </Form.Item>
-            <Form.Item
-              name="welcome_greeting"
-              label={t("channels.welcomeGreeting")}
-            >
-              <Input.TextArea rows={2} />
-            </Form.Item>
-          </>
-        );
-
-      case "sip":
-        return (
-          <>
-            <ConfigProvider prefixCls="ant">
-              <Alert
-                type="info"
-                showIcon
-                message={t("channels.sipSetupGuide")}
-                style={{ marginBottom: 16 }}
-              />
-            </ConfigProvider>
-            <Form.Item
-              name="sip_mode"
-              label={t("channels.sipMode")}
-              tooltip={t("channels.sipModeTooltip")}
-            >
-              <Select
-                options={[
-                  { value: "dev", label: t("channels.developmentMode") },
-                  { value: "livekit", label: t("channels.productionMode") },
-                ]}
-              />
-            </Form.Item>
-            <Form.Item
-              shouldUpdate={(
-                prev: Record<string, unknown>,
-                cur: Record<string, unknown>,
-              ) => prev.sip_mode !== cur.sip_mode}
-              noStyle
-            >
-              {({
-                getFieldValue,
-              }: {
-                getFieldValue: (name: string) => unknown;
-              }) => (
-                <Form.Item name="sip_server" label={t("channels.sipServer")}>
-                  <Input
-                    placeholder={
-                      getFieldValue("sip_mode") === "livekit"
-                        ? t("channels.sipServerPlaceholderLivekit")
-                        : t("channels.sipServerPlaceholder")
-                    }
-                  />
-                </Form.Item>
-              )}
-            </Form.Item>
-            <Form.Item name="sip_username" label={t("channels.sipUsername")}>
-              <Input placeholder="1001" />
-            </Form.Item>
-            <Form.Item name="sip_password" label={t("channels.sipPassword")}>
-              <Input.Password />
-            </Form.Item>
-            <Form.Item
-              name="sip_port"
-              label={t("channels.sipPort")}
-              rules={[
-                {
-                  type: "number",
-                  min: 1,
-                  max: 65535,
-                },
-              ]}
-            >
-              <InputNumber
-                min={1}
-                max={65535}
-                style={{ width: "100%" }}
-                placeholder="5061"
-              />
-            </Form.Item>
-            <Form.Item name="sip_transport" label={t("channels.sipTransport")}>
-              <Select
-                options={[
-                  { value: "UDP", label: "UDP" },
-                  { value: "TCP", label: "TCP" },
-                  { value: "TLS", label: "TLS" },
-                ]}
-              />
-            </Form.Item>
-            <Form.Item
-              name="dashscope_api_key"
-              label={t("channels.sipDashscopeApiKey")}
-              tooltip={t("channels.sipDashscopeApiKeyTooltip")}
-            >
-              <Input.Password placeholder="sk-..." />
-            </Form.Item>
-            <Form.Item name="tts_provider" label={t("channels.ttsProvider")}>
-              <Input placeholder="aliyun" />
-            </Form.Item>
-            <Form.Item name="tts_voice" label={t("channels.ttsVoice")}>
-              <Input placeholder="longxiaochun" />
-            </Form.Item>
-            <Form.Item name="stt_provider" label={t("channels.sttProvider")}>
-              <Input placeholder="aliyun" />
-            </Form.Item>
-            <Form.Item name="language" label={t("channels.language")}>
-              <Input placeholder="zh-CN" />
-            </Form.Item>
-            <Form.Item
-              name="welcome_greeting"
-              label={t("channels.welcomeGreeting")}
-            >
-              <Input.TextArea rows={2} />
-            </Form.Item>
-            <Form.Item
-              noStyle
-              shouldUpdate={(prev, cur) => prev.sip_mode !== cur.sip_mode}
-            >
-              {({ getFieldValue }) => {
-                if (getFieldValue("sip_mode") !== "livekit") return null;
-                return (
-                  <>
-                    <Form.Item
-                      name="livekit_url"
-                      label={t("channels.livekitUrl")}
-                      rules={[{ required: true }]}
-                    >
-                      <Input placeholder="ws://localhost:7880" />
-                    </Form.Item>
-                    <Form.Item
-                      name="livekit_api_key"
-                      label={t("channels.livekitApiKey")}
-                      rules={[{ required: true }]}
-                    >
-                      <Input />
-                    </Form.Item>
-                    <Form.Item
-                      name="livekit_api_secret"
-                      label={t("channels.livekitApiSecret")}
-                      rules={[{ required: true }]}
-                    >
-                      <Input.Password />
-                    </Form.Item>
-                    <Form.Item
-                      name="livekit_sip_trunk_id"
-                      label={t("channels.livekitSipTrunkId")}
-                    >
-                      <Input placeholder="ST_xxxx" />
-                    </Form.Item>
-                    <Form.Item
-                      name="livekit_room_name"
-                      label={t("channels.livekitRoomName")}
-                      tooltip={t("channels.livekitRoomNameTooltip")}
-                    >
-                      <Input placeholder="sip-inbound" />
-                    </Form.Item>
-                  </>
-                );
-              }}
-            </Form.Item>
-          </>
-        );
-
-      case "wecom":
-        return (
-          <>
-            <ConfigProvider prefixCls="ant">
-              <Alert
-                type="warning"
-                showIcon
-                message={t("channels.wecomSetupGuide")}
-                style={{ marginBottom: 16 }}
-              />
-            </ConfigProvider>
-            <QrcodeAuthBlock
-              {...qrcodeAuthProps}
-              agentId={agentId}
-              label={t("channels.wecomScanAuth")}
-              buttonText={t("channels.loginWeCom")}
-              imageAlt="WeCom QR Code"
-              hintText={t("channels.wecomAuthHint")}
-              channel="wecom"
-              successStatus="success"
-              successCredentialKey="bot_id"
-              pollInterval={3000}
-              onSuccess={(credentials, provenance, custody) => {
-                acceptCredentials(
-                  {
-                    bot_id: credentials.bot_id,
-                    secret: credentials.secret,
-                  },
-                  provenance,
-                  custody,
-                );
-                message.success(t("channels.wecomAuthSuccess"));
-              }}
-              onError={() => {
-                message.error(t("channels.wecomQrcodeFailed"));
-              }}
-            />
-            <Form.Item
-              name="bot_id"
-              label={t("channels.fieldBotID")}
-              rules={[
-                {
-                  required: true,
-                  message: t("channels.requiredField", {
-                    field: t("channels.fieldBotID"),
-                  }),
-                },
-              ]}
-            >
-              <Input placeholder="Bot ID from WeCom backend" />
-            </Form.Item>
-            <Form.Item
-              name="secret"
-              label={t("channels.fieldSecret")}
-              rules={[
-                {
-                  required: true,
-                  message: t("channels.requiredField", {
-                    field: t("channels.fieldSecret"),
-                  }),
-                },
-              ]}
-            >
-              <Input.Password placeholder="Secret from WeCom backend" />
-            </Form.Item>
-            <Form.Item name="media_dir" label={t("channels.wechatMediaDir")}>
-              <Input placeholder={defaultMediaDir} />
-            </Form.Item>
-            <Form.Item
-              name="welcome_text"
-              label={t("channels.welcomeText")}
-              tooltip={t("channels.welcomeTextTooltip")}
-            >
-              <Input placeholder={t("channels.welcomeTextPlaceholder")} />
-            </Form.Item>
-            <Form.Item
-              name="share_session_in_group"
-              label={t("channels.shareSessionInGroup")}
-              valuePropName="checked"
-              tooltip={t("channels.shareSessionInGroupTooltip")}
-            >
-              <Switch />
-            </Form.Item>
-          </>
-        );
-
-      case "xiaoyi":
-        return (
-          <>
-            <ConfigProvider prefixCls="ant">
-              <Alert
-                type="info"
-                showIcon
-                message={t("channels.xiaoyiSetupGuide")}
-                style={{ marginBottom: 16 }}
-              />
-            </ConfigProvider>
-            <Form.Item
-              name="ak"
-              label={t("channels.fieldAccessKeyAK")}
-              rules={[
-                {
-                  required: true,
-                  message: t("channels.requiredField", {
-                    field: t("channels.fieldAccessKeyAK"),
-                  }),
-                },
-              ]}
-            >
-              <Input placeholder="Access Key from Huawei Developer Platform" />
-            </Form.Item>
-            <Form.Item
-              name="sk"
-              label={t("channels.fieldSecretKeySK")}
-              rules={[
-                {
-                  required: true,
-                  message: t("channels.requiredField", {
-                    field: t("channels.fieldSecretKeySK"),
-                  }),
-                },
-              ]}
-            >
-              <Input.Password placeholder="Secret Key from Huawei Developer Platform" />
-            </Form.Item>
-            <Form.Item
-              name="agent_id"
-              label={t("channels.fieldAgentID")}
-              rules={[
-                {
-                  required: true,
-                  message: t("channels.requiredField", {
-                    field: t("channels.fieldAgentID"),
-                  }),
-                },
-              ]}
-            >
-              <Input placeholder="Agent ID from XiaoYi platform" />
-            </Form.Item>
-          </>
-        );
-
       case "wechat":
         return (
           <>
@@ -1536,180 +613,6 @@ export function ChannelDrawer({
                   </Form.Item>
                 ) : null
               }
-            </Form.Item>
-          </>
-        );
-
-      case "yuanbao":
-        return (
-          <>
-            <Form.Item
-              name="app_id"
-              label={t("channels.fieldAppID")}
-              rules={[
-                {
-                  required: true,
-                  message: t("channels.requiredField", {
-                    field: t("channels.fieldAppID"),
-                  }),
-                },
-              ]}
-            >
-              <Input placeholder="App ID from Yuanbao platform" />
-            </Form.Item>
-            <Form.Item
-              name="app_secret"
-              label={t("channels.fieldAppSecret")}
-              rules={[
-                {
-                  required: true,
-                  message: t("channels.requiredField", {
-                    field: t("channels.fieldAppSecret"),
-                  }),
-                },
-              ]}
-            >
-              <Input.Password placeholder="App Secret from Yuanbao platform" />
-            </Form.Item>
-            <Form.Item
-              name="api_domain"
-              label={t("channels.fieldAPIDomain")}
-              tooltip={t("channels.apiDomainHelp")}
-            >
-              <Input placeholder="bot.yuanbao.tencent.com" />
-            </Form.Item>
-            <Form.Item name="media_dir" label={t("channels.wechatMediaDir")}>
-              <Input placeholder={defaultMediaDir} />
-            </Form.Item>
-            <Form.Item
-              name="accept_bot_messages"
-              label={t("channels.acceptBotMessages")}
-              valuePropName="checked"
-              tooltip={t("channels.acceptBotMessagesTooltip")}
-            >
-              <Switch />
-            </Form.Item>
-          </>
-        );
-
-      case "onebot":
-        return (
-          <>
-            <Form.Item
-              name="ws_host"
-              label={t("channels.fieldWebSocketHost")}
-              tooltip={t("channels.onebotWsHostTooltip")}
-            >
-              <Input placeholder="127.0.0.1" />
-            </Form.Item>
-            <Form.Item
-              name="ws_port"
-              label={t("channels.fieldWebSocketPort")}
-              rules={[
-                { required: true },
-                {
-                  type: "number",
-                  min: 1,
-                  max: 65535,
-                  message: t("channels.portRange"),
-                },
-              ]}
-            >
-              <InputNumber
-                min={1}
-                max={65535}
-                style={{ width: "100%" }}
-                placeholder="6199"
-              />
-            </Form.Item>
-            <Form.Item
-              name="access_token"
-              label={t("channels.fieldAccessToken")}
-              tooltip={t("channels.onebotAccessTokenTooltip")}
-              rules={
-                onebotTokenRequired
-                  ? [
-                      {
-                        required: true,
-                        whitespace: true,
-                        message: t("channels.onebotAccessTokenRequired"),
-                      },
-                    ]
-                  : []
-              }
-            >
-              <Input.Password placeholder="Access token for authentication" />
-            </Form.Item>
-            <Form.Item
-              name="media_dir"
-              label={t("channels.onebotMediaDir")}
-              tooltip={t("channels.onebotMediaDirTooltip")}
-            >
-              <Input placeholder={defaultMediaDir} />
-            </Form.Item>
-            <Form.Item
-              name="media_download_max_mb"
-              label={t("channels.onebotMediaDownloadMaxMb")}
-              tooltip={t("channels.onebotMediaDownloadMaxMbTooltip")}
-              rules={[
-                {
-                  required: true,
-                  message: t("channels.onebotMediaDownloadMaxMbRequired"),
-                },
-                {
-                  type: "number",
-                  min: 1,
-                  message: t("channels.onebotMediaDownloadMaxMbMin"),
-                },
-              ]}
-            >
-              <InputNumber
-                min={1}
-                precision={0}
-                style={{ width: "100%" }}
-                addonAfter="MB"
-              />
-            </Form.Item>
-            <Form.Item
-              name="media_base64"
-              label={t("channels.onebotMediaBase64")}
-              valuePropName="checked"
-              tooltip={t("channels.onebotMediaBase64Tooltip")}
-            >
-              <Switch />
-            </Form.Item>
-            {onebotMediaBase64 && (
-              <Form.Item
-                name="media_base64_max_mb"
-                label={t("channels.onebotMediaBase64MaxMb")}
-                tooltip={t("channels.onebotMediaBase64MaxMbTooltip")}
-                rules={[
-                  {
-                    required: true,
-                    message: t("channels.onebotMediaBase64MaxMbRequired"),
-                  },
-                  {
-                    type: "number",
-                    min: 1,
-                    message: t("channels.onebotMediaBase64MaxMbMin"),
-                  },
-                ]}
-              >
-                <InputNumber
-                  min={1}
-                  precision={0}
-                  style={{ width: "100%" }}
-                  addonAfter="MB"
-                />
-              </Form.Item>
-            )}
-            <Form.Item
-              name="share_session_in_group"
-              label={t("channels.shareSessionInGroup")}
-              valuePropName="checked"
-              tooltip={t("channels.shareSessionInGroupTooltip")}
-            >
-              <Switch />
             </Form.Item>
           </>
         );
@@ -2059,15 +962,7 @@ export function ChannelDrawer({
       if (!current()) return undefined;
     }
     const snapshot = { ...initialValues, ...structuredClone(readValues()) };
-    const { auth_method, ...rest } = snapshot;
-    const body =
-      activeKey !== "matrix"
-        ? snapshot
-        : auth_method === "password"
-        ? { ...rest, access_token: "" }
-        : auth_method === "token"
-        ? { ...rest, password: "", encryption: false }
-        : rest;
+    const body = snapshot;
     const job = captureChannelSaveJob({
       agentId,
       channel: activeKey,
@@ -2185,40 +1080,6 @@ export function ChannelDrawer({
       footer={null}
       key={activeKey} // Force remount when switching channels
     >
-      {channelSchema?.update && (
-        <Alert
-          type="info"
-          showIcon
-          message={t("channels.update.available", {
-            version: channelSchema.update.version,
-          })}
-          action={
-            <Button
-              loading={updating}
-              disabled={repairing}
-              onClick={async () => {
-                setUpdating(true);
-                try {
-                  const result = await runPluginInstall(
-                    () => channelApi.updateChannelPlugin(channelSchema.update!),
-                    t,
-                  );
-                  if (result === null) return;
-                  await onRuntimeChange?.();
-                } catch (error) {
-                  message.error(
-                    error instanceof Error ? error.message : String(error),
-                  );
-                } finally {
-                  setUpdating(false);
-                }
-              }}
-            >
-              {t("channels.update.action")}
-            </Button>
-          }
-        />
-      )}
       {channelSchema?.availability && (
         <Alert
           type="info"
@@ -2227,48 +1088,7 @@ export function ChannelDrawer({
             `channels.runtime.${channelSchema.availability}`,
             channelSchema.availability.replace(/_/g, " "),
           )}
-          description={
-            channelSchema.diagnostic &&
-            pluginErrorMessage(
-              channelSchema.diagnostic,
-              t("pluginManager.installFailed"),
-              t,
-            )
-          }
-          action={
-            channelSchema.repair && (
-              <Button
-                loading={repairing}
-                disabled={updating}
-                onClick={async () => {
-                  setRepairing(true);
-                  try {
-                    const result = await runPluginInstall(
-                      () => channelApi.repairChannel(channelSchema.repair!),
-                      t,
-                    );
-                    if (result === null) return;
-                    await onRuntimeChange?.();
-                  } catch (error) {
-                    message.error(
-                      pluginErrorMessage(
-                        error,
-                        t("pluginManager.installFailed"),
-                        t,
-                      ),
-                    );
-                  } finally {
-                    setRepairing(false);
-                  }
-                }}
-              >
-                {t(
-                  `channels.runtime.${channelSchema.repair.action}`,
-                  channelSchema.repair.action,
-                )}
-              </Button>
-            )
-          }
+          description={channelSchema.diagnostic || undefined}
         />
       )}
       {activeKey && (
@@ -2379,24 +1199,17 @@ export function ChannelDrawer({
                         </Form.Item>
                       )}
                     </>
-                    {(activeKey === "wecom" ||
-                      activeKey === "telegram" ||
-                      activeKey === "dingtalk" ||
+                    {(activeKey === "telegram" ||
                       activeKey === "feishu" ||
                       activeKey === "qq" ||
-                      activeKey === "discord" ||
-                      activeKey === "slack" ||
-                      activeKey === "matrix" ||
-                      activeKey === "xiaoyi") && (
+                      activeKey === "discord") && (
                       <>
                         <Form.Item
                           name="streaming_enabled"
                           label={t("channels.streamingEnabled")}
                           valuePropName="checked"
                           tooltip={
-                            activeKey === "dingtalk"
-                              ? t("channels.streamingEnabledDingtalkHint")
-                              : activeKey === "feishu"
+                            activeKey === "feishu"
                               ? t("channels.streamingEnabledFeishuHint")
                               : activeKey === "qq"
                               ? t("channels.streamingEnabledQQHint")

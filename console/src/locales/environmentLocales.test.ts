@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import en from "./en.json";
-import id from "./id.json";
-import ja from "./ja.json";
-import ptBR from "./pt-BR.json";
-import ru from "./ru.json";
-import vi from "./vi.json";
 import zh from "./zh.json";
 
-const locales = { en, id, ja, "pt-BR": ptBR, ru, vi, zh };
+const locales = { en, zh };
 
 const requiredPaths = [
   "liveSettings",

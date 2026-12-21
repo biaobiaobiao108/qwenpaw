@@ -44,13 +44,10 @@ import qwenpaw.cli.channels_cmd as cc
 from qwenpaw.config.config import (
     Config,
     ConsoleConfig,
-    DingTalkConfig,
     DiscordConfig,
     FeishuConfig,
-    IMessageChannelConfig,
     QQConfig,
     TelegramConfig,
-    VoiceChannelConfig,
     WeChatConfig,
 )
 
@@ -163,51 +160,6 @@ def io(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-class TestConfigureIMessage:
-    def test_declining_disables_and_asks_nothing_more(self, io):
-        rec = io(confirms=[False])
-        cfg = IMessageChannelConfig(enabled=True, bot_prefix="@old")
-
-        out = cc.configure_imessage(cfg)
-
-        assert out is cfg
-        assert out.enabled is False
-        assert out.bot_prefix == "@old"  # untouched on the decline path
-        rec.assert_fully_consumed()
-
-    def test_full_wizard_writes_every_field(self, io, tmp_path):
-        db = tmp_path / "chat.db"
-        db.write_text("stub", encoding="utf-8")
-        rec = io(confirms=[True], texts=["@bot", 2.5], paths=[str(db)])
-        cfg = IMessageChannelConfig()
-
-        out = cc.configure_imessage(cfg)
-
-        assert out.enabled is True
-        assert out.bot_prefix == "@bot"
-        assert out.db_path == str(db)
-        assert out.poll_sec == 2.5
-        rec.assert_fully_consumed()
-        # prompt_path (not click.prompt) owns the filesystem question
-        assert rec.paths and "iMessage database path" in rec.paths[0][0]
-        assert "iMessage" in rec.joined_echoes()
-
-    def test_existing_db_path_is_offered_as_default(self, io):
-        rec = io(confirms=[True], texts=["@b", 9.0], paths=["/kept"])
-
-        cc.configure_imessage(
-            IMessageChannelConfig(db_path="/elsewhere/chat.db"),
-        )
-
-        assert rec.paths[0][1] == "/elsewhere/chat.db"
-        rec.assert_fully_consumed()
-
-
-# ---------------------------------------------------------------------------
-# Discord
-# ---------------------------------------------------------------------------
-
-
 class TestConfigureDiscord:
     def test_declining_disables(self, io):
         rec = io(confirms=[False])
@@ -270,30 +222,6 @@ class TestConfigureDiscord:
 # ---------------------------------------------------------------------------
 # DingTalk / Feishu / QQ / Console
 # ---------------------------------------------------------------------------
-
-
-class TestConfigureDingTalk:
-    def test_declining_disables(self, io):
-        rec = io(confirms=[False])
-
-        out = cc.configure_dingtalk(DingTalkConfig(enabled=True))
-
-        assert out.enabled is False
-        rec.assert_fully_consumed()
-
-    def test_credentials_and_streaming_are_written(self, io):
-        rec = io(
-            confirms=[True, True],
-            texts=["@bot", "client-id", "client-secret"],
-        )
-
-        out = cc.configure_dingtalk(DingTalkConfig())
-
-        assert out.client_id == "client-id"
-        assert out.client_secret == "client-secret"
-        assert out.streaming_enabled is True
-        rec.assert_fully_consumed()
-        rec.assert_secrets_hidden()
 
 
 class TestConfigureFeishu:
@@ -532,90 +460,6 @@ class TestConfigureTelegram:
 
 # ---------------------------------------------------------------------------
 # Twilio voice
-# ---------------------------------------------------------------------------
-
-
-class TestConfigureVoice:
-    def test_declining_disables(self, io):
-        rec = io(confirms=[False])
-
-        out = cc.configure_voice(VoiceChannelConfig(enabled=True))
-
-        assert out.enabled is False
-        rec.assert_fully_consumed()
-
-    def test_tts_section_can_be_skipped(self, io):
-        """Skipping must leave the provider defaults untouched."""
-        rec = io(
-            confirms=[True, False],
-            texts=["sid", "auth-token", "+15551234567", "PN123", "Hello"],
-        )
-        cfg = VoiceChannelConfig()
-        before = (cfg.tts_provider, cfg.tts_voice, cfg.stt_provider)
-
-        out = cc.configure_voice(cfg)
-
-        assert (out.tts_provider, out.tts_voice, out.stt_provider) == before
-        assert out.twilio_account_sid == "sid"
-        assert out.twilio_auth_token == "auth-token"
-        assert out.phone_number == "+15551234567"
-        assert out.phone_number_sid == "PN123"
-        assert out.welcome_greeting == "Hello"
-        rec.assert_fully_consumed()
-        rec.assert_secrets_hidden()
-
-    def test_tts_section_overrides_every_setting(self, io):
-        rec = io(
-            confirms=[True, True],
-            texts=[
-                "sid",
-                "auth",
-                "",
-                "",
-                "azure",
-                "zh-CN-Xiaoxiao",
-                "whisper",
-                "zh-CN",
-                "Hi there",
-            ],
-        )
-
-        out = cc.configure_voice(VoiceChannelConfig())
-
-        assert out.tts_provider == "azure"
-        assert out.tts_voice == "zh-CN-Xiaoxiao"
-        assert out.stt_provider == "whisper"
-        assert out.language == "zh-CN"
-        assert out.welcome_greeting == "Hi there"
-        # blank phone fields stay blank: provisioning happens later via API
-        assert out.phone_number == ""
-        assert out.phone_number_sid == ""
-        rec.assert_fully_consumed()
-
-    def test_existing_voice_values_are_the_defaults(self, io):
-        rec = io(
-            confirms=[True, True],
-            texts=["sid", "auth", "+1", "PN", "p", "v", "s", "en", "g"],
-        )
-
-        cc.configure_voice(
-            VoiceChannelConfig(
-                twilio_account_sid="sid",
-                tts_voice="v",
-                language="en",
-                welcome_greeting="g",
-            ),
-        )
-
-        by_text = dict(rec.prompts)
-        assert by_text["TTS voice"].get("default") == "v"
-        assert by_text["Language"].get("default") == "en"
-        assert by_text["Welcome greeting"].get("default") == "g"
-        rec.assert_fully_consumed()
-
-
-# ---------------------------------------------------------------------------
-# _plugin_configure
 # ---------------------------------------------------------------------------
 
 

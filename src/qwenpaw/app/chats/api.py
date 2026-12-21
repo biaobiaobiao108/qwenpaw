@@ -20,13 +20,8 @@ from fastapi import (
 )
 from pydantic import BaseModel, ConfigDict, Field
 
-from ...plugins.registry import PluginRegistry
 from ..task_tracker import RunUnavailableError
 from .session import DatabaseSession, LegacyConversationSnapshot
-from .provider_migration import (
-    recover_codex_boundaries,
-    recover_qoder_boundaries,
-)
 from .manager import ChatManager, MAX_BATCH_SIZE
 from .models import (
     session_storage_identity,
@@ -1123,7 +1118,7 @@ class ChatSteerRequest(BaseModel):
 
 def _history_steer_scope(workspace, chat: ChatSpec) -> str | None:
     """Bind receipt reads to this chat, including copied fork history."""
-    if workspace.config.backend != "qwenpaw" or chat.channel != "console":
+    if chat.channel != "console":
         return None
     identity = session_storage_identity(
         chat.session_id,
@@ -1238,7 +1233,7 @@ async def post_chat_steer(
 
 async def _history_steer(messages, chat, mgr, workspace):
     """Return page-owned receipts and current conversation sync state."""
-    if workspace.config.backend != "qwenpaw" or chat.channel != "console":
+    if chat.channel != "console":
         return None
     try:
         status = await get_chat_steer(chat.id, None, mgr, workspace)
@@ -1328,22 +1323,6 @@ async def _history_fork_capabilities(
         and position.get("turn_id")
     )
     capabilities = {}
-    if turn_ids and workspace.config.backend != "qwenpaw":
-        cache = {} if native_capabilities is None else native_capabilities
-        if "available" not in cache:
-            cache["available"] = set()
-            if not _is_app_owned_chat(chat):
-                try:
-                    cache["available"], _ = await _native_fork_turns(
-                        chat,
-                        workspace,
-                    )
-                except Exception:
-                    logger.warning(
-                        "History native fork capability unavailable",
-                        exc_info=True,
-                    )
-        return {turn: turn in cache["available"] for turn in turn_ids}
     for turn_id in turn_ids:
         try:
             result = await get_fork_capability(
@@ -1374,8 +1353,7 @@ async def get_fork_capability(
     chat = await mgr.get_chat(chat_id)
     if chat is None or _is_app_owned_chat(chat):
         raise HTTPException(404, "Chat not found")
-    backend = workspace.config.backend
-    if backend == "qwenpaw":
+    if True:
         try:
             available = await run_sync_io(
                 workspace.transcript_store.can_fork_turn,
@@ -1390,68 +1368,6 @@ async def get_fork_capability(
             "can_fork": available,
             "reason": None if available else "Incomplete turn boundary",
         }
-    available, reason = await _native_fork_turns(chat, workspace)
-    return {
-        "can_fork": turn_id in available,
-        "reason": None if turn_id in available else reason,
-    }
-
-
-async def _native_fork_turns(chat, workspace):
-    """Recover native boundaries once for one capability snapshot."""
-    backend = workspace.config.backend
-    descriptor = PluginRegistry().backend_registry.describe(backend)
-    if descriptor is None or descriptor.status != "available":
-        return set(), "Backend is unavailable"
-    mode = descriptor.capabilities.fork_mode
-    if mode == "none":
-        return set(), "Backend cannot fork"
-    if backend == "qoder":
-        try:
-            await run_sync_io(
-                recover_qoder_boundaries,
-                workspace.transcript_store,
-                dict(
-                    session_id=chat.session_id,
-                    user_id=chat.user_id,
-                    channel=chat.channel,
-                ),
-            )
-        except (OSError, ValueError, ImportError):
-            logger.warning("Cannot recover Qoder boundaries", exc_info=True)
-    if backend == "codex":
-        try:
-            await recover_codex_boundaries(
-                workspace.transcript_store,
-                dict(
-                    session_id=chat.session_id,
-                    user_id=chat.user_id,
-                    channel=chat.channel,
-                ),
-                backend_runtime=workspace.backend_runtime,
-            )
-        except (OSError, ValueError, RuntimeError):
-            logger.warning("Cannot recover Codex boundaries", exc_info=True)
-    state = await run_sync_io(
-        workspace.transcript_store.read_provider_state,
-        session_id=chat.session_id,
-        user_id=chat.user_id,
-        channel=chat.channel,
-    )
-    available = {
-        turn_id
-        for turn_id, anchor in state["boundaries"].items()
-        if anchor["provider"] == backend
-    }
-    if mode == "latest":
-        available.intersection_update(
-            {
-                next(reversed(state["boundaries"]), None),
-            },
-        )
-    return available, "This turn has no completed native fork boundary"
-
-
 @router.post("/{chat_id}/fork", response_model=ChatSpec)
 async def fork_chat_at_turn(
     chat_id: str,
@@ -1460,12 +1376,7 @@ async def fork_chat_at_turn(
     workspace=Depends(get_workspace),
 ) -> ChatSpec:
     """Serialize native fork ownership through registration and recovery."""
-    if workspace.config.backend == "qwenpaw":
-        return await _fork_chat_at_turn(chat_id, payload, mgr, workspace)
-    async with workspace.task_tracker.native_fork_lock:
-        return await run_async_to_completion(
-            _fork_chat_at_turn(chat_id, payload, mgr, workspace),
-        )
+    return await _fork_chat_at_turn(chat_id, payload, mgr, workspace)
 
 
 async def _fork_chat_at_turn(chat_id, payload, mgr, workspace) -> ChatSpec:
@@ -1488,39 +1399,6 @@ async def _fork_chat_at_turn(chat_id, payload, mgr, workspace) -> ChatSpec:
 
     backend = workspace.config.backend
     boundary = None
-    if backend != "qwenpaw":
-        pending = await run_sync_io(
-            store.pending_fork_for,
-            parent.id,
-            payload.turn_id,
-        )
-        if pending is not None:
-            await _recover_pending_forks(workspace, pending["child_chat_id"])
-            still_pending = await run_sync_io(
-                store.pending_fork_for,
-                parent.id,
-                payload.turn_id,
-            )
-            if still_pending is not None:
-                raise HTTPException(409, "Fork registration is still pending")
-            recovered = await mgr.get_chat(pending["child_chat_id"])
-            if recovered is not None:
-                return recovered
-        capability = await get_fork_capability(
-            chat_id,
-            payload.turn_id,
-            mgr,
-            workspace,
-        )
-        if not capability["can_fork"]:
-            raise HTTPException(409, capability["reason"])
-        state = await run_sync_io(
-            store.read_provider_state,
-            session_id=parent.session_id,
-            user_id=parent.user_id,
-            channel=parent.channel,
-        )
-        boundary = state["boundaries"][payload.turn_id]
 
     child = ChatSpec(
         name=parent.name,
@@ -1540,7 +1418,6 @@ async def _fork_chat_at_turn(chat_id, payload, mgr, workspace) -> ChatSpec:
 
     async def complete_fork() -> ChatSpec:
         """Finish every durable fork side effect before cancellation."""
-        external_id = None
         copied = False
         try:
             try:
@@ -1563,99 +1440,16 @@ async def _fork_chat_at_turn(chat_id, payload, mgr, workspace) -> ChatSpec:
                 raise HTTPException(409, str(exc)) from exc
             copied = True
             forked = child.model_copy(update={"fork_turn_seq": turn_seq})
-            if boundary is not None:
-                await run_sync_io(
-                    store.begin_pending_fork,
-                    forked,
-                    backend,
-                )
-                await run_sync_io(
-                    store.mark_pending_fork_calling,
-                    forked.id,
-                )
-                settings = dict(workspace.config.backend_settings)
-                try:
-                    external_id = await workspace.backend_runtime.call(
-                        backend,
-                        "fork_session",
-                        settings,
-                        session_id=parent.session_id,
-                        user_id=parent.user_id,
-                        channel=parent.channel,
-                        boundary=boundary,
-                    )
-                except BaseException:
-                    await run_sync_io(store.finish_pending_fork, forked.id)
-                    raise
-                try:
-                    await run_sync_io(
-                        store.mark_pending_fork_bound,
-                        forked.id,
-                        external_id,
-                    )
-                except BaseException:
-                    try:
-                        await run_sync_io(
-                            store.record_provider_fact,
-                            session_id=forked.session_id,
-                            user_id=forked.user_id,
-                            channel=forked.channel,
-                            kind="session_bound",
-                            data={
-                                "provider": backend,
-                                "external_session_id": external_id,
-                            },
-                        )
-                    except Exception:
-                        logger.error(
-                            "Native fork binding fallback failed",
-                            exc_info=True,
-                        )
-                    raise
-                await run_sync_io(
-                    store.record_provider_fact,
-                    session_id=forked.session_id,
-                    user_id=forked.user_id,
-                    channel=forked.channel,
-                    kind="session_bound",
-                    data={
-                        "provider": backend,
-                        "external_session_id": external_id,
-                    },
-                )
             created = await mgr.create_chat(forked)
-            if boundary is not None:
-                try:
-                    await run_sync_io(store.finish_pending_fork, forked.id)
-                except Exception:
-                    logger.error(
-                        "Registered native fork %s left a pending owner",
-                        forked.id,
-                        exc_info=True,
-                    )
             return created
         except BaseException as exc:
-            if external_id:
-                logger.error(
-                    "Native %s fork %s could not be registered for chat %s; "
-                    "the provider branch is retained for recovery",
-                    backend,
-                    external_id,
-                    child.id,
-                    exc_info=True,
-                )
-            if copied and not external_id:
+            if copied:
                 await run_sync_io(
                     store.delete_session,
                     child.session_id,
                     child.user_id,
                     child.channel,
                 )
-            if boundary is not None and isinstance(exc, Exception):
-                raise HTTPException(
-                    409,
-                    f"Native fork failed: {exc}",
-                ) from exc
             raise
 
     async def can_start_fork() -> bool:
@@ -2432,27 +2226,6 @@ async def get_chat(
         chat_spec.channel,
     )
     context = ((state.get("agent") or {}).get("state") or {}).get("context")
-    if not context and backend != "qwenpaw":
-        try:
-            await workspace.backend_runtime.hydrate_session(
-                backend,
-                session_id=chat_spec.session_id,
-                user_id=chat_spec.user_id,
-                channel=chat_spec.channel,
-                settings=dict(config.backend_settings),
-            )
-            state = await session.get_session_state_dict(
-                chat_spec.session_id,
-                chat_spec.user_id,
-                chat_spec.channel,
-            )
-        except Exception:
-            logger.debug(
-                "Third-party session recovery failed for %s",
-                chat_spec.session_id,
-                exc_info=True,
-            )
-
     if not state:
         return ChatHistory(
             messages=[],

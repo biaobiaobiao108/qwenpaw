@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
+import hashlib
 import math
 import secrets
 from urllib.parse import parse_qsl, quote, urlsplit
@@ -18,13 +19,7 @@ from yarl import URL
 
 from ...channel_protocol.models import HostForwardingBinding
 
-DEFAULT_ROUTES = {
-    ("voice", "voice"): (
-        ("POST", "/voice/incoming"),
-        ("WEBSOCKET", "/voice/ws"),
-        ("POST", "/voice/status-callback"),
-    ),
-}
+DEFAULT_ROUTES = {}
 _INTERNAL = {b"x-qwenpaw-ingress-token", b"x-qwenpaw-ingress-original-url"}
 _HOP = {
     b"connection",
@@ -241,14 +236,12 @@ class ChannelIngressService:
         owner = (proxy.endpoint_service.plugin_id, proxy.channel)
         if owner in self._sdk_route_owners:
             self._clear_sdk_routes(owner)
-        schema = (
-            proxy._registration.description_record.descriptor.config_schema
-        )
+        descriptor = getattr(proxy, "descriptor", None)
+        schema = getattr(descriptor, "config_schema", {}) or {}
         declared = schema.get("x-qwenpaw-ingress-routes", ())
         if declared:
-            from ...plugins._channel_ingress import ingress_path
-
-            prefix = ingress_path(*owner)
+            namespace = hashlib.sha256(owner[0].encode("utf-8")).hexdigest()
+            prefix = "/channel-callbacks/" + namespace + "/" + owner[1]
             self.routes[owner] = tuple(
                 (route["method"], prefix + route["path"]) for route in declared
             )

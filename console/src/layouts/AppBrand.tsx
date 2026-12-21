@@ -1,4 +1,4 @@
-import { Badge, message, Popover, Spin, Tooltip } from "antd";
+import { Badge, Popover, Spin, Tooltip } from "antd";
 import {
   CircleCheck as CheckCircleOutlined,
   Check as CheckOutlined,
@@ -10,7 +10,6 @@ import {
 import { Button, Modal } from "@agentscope-ai/design";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -18,10 +17,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import api from "../api";
 import { ExternalMarkdownLink } from "../components/Markdown/externalLinkComponents";
-import { useDesktopUpdate } from "../contexts/DesktopUpdateContext";
 import { useTheme } from "../contexts/ThemeContext";
-import { Slot } from "../plugins/registry/Slot";
-import { isDesktopApp } from "../tauri/backendRuntime";
 import { openExternalLink } from "../utils/openExternalLink";
 import { getConsoleAssetUrl } from "../utils/runtimeBasePath";
 import {
@@ -73,8 +69,21 @@ export default function AppBrand({
 }: AppBrandProps) {
   const { t, i18n } = useTranslation();
   const { isDark } = useTheme();
-  const desktop = useDesktopUpdate();
-  const onDesktop = isDesktopApp();
+  const desktop = {
+    hasUpdate: false,
+    version: "",
+    isBackground: false,
+    phase: "idle" as string,
+    total: null as number | null,
+    downloaded: 0,
+    error: null as { message?: string } | null,
+    body: "",
+    supportsLaterInstall: false,
+    installDownloaded: async () => {},
+    startBackgroundDownload: async () => {},
+    startInstall: async () => {},
+  };
+  const onDesktop = false;
   const [loadedVersion, setLoadedVersion] = useState("");
   const version = versionProp ?? loadedVersion;
   const [latestVersion, setLatestVersion] = useState("");
@@ -167,11 +176,7 @@ export default function AppBrand({
   const handleOpenUpdateModal = () => {
     setUpdateMarkdown("");
     setUpdateModalOpen(true);
-    const language = i18n.language?.startsWith("zh")
-      ? "zh"
-      : i18n.language?.startsWith("ru")
-      ? "ru"
-      : "en";
+    const language = i18n.language?.startsWith("zh") ? "zh" : "en";
 
     if (onDesktop) {
       setUpdateMarkdown(
@@ -193,9 +198,7 @@ export default function AppBrand({
         const enPattern = /###\s*How to update QwenPaw[\s\S]*?(?=\n###|$)/;
         const match = text.match(faqLanguage === "zh" ? zhPattern : enPattern);
         setUpdateMarkdown(
-          match && language !== "ru"
-            ? match[0].trim()
-            : UPDATE_MD[language] ?? UPDATE_MD.en,
+          match ? match[0].trim() : UPDATE_MD[language] ?? UPDATE_MD.en,
         );
       })
       .catch(() => {
@@ -213,13 +216,6 @@ export default function AppBrand({
     if (logoClicksRef.current.length < 8) return;
 
     logoClicksRef.current = [];
-    void invoke("open_devtools")
-      .then(() => message.success("DevTools opened"))
-      .catch((error: unknown) => {
-        const detail = error instanceof Error ? error.message : String(error);
-        console.error("Failed to open DevTools:", detail);
-        message.error(`DevTools error: ${detail}`);
-      });
   };
 
   const versionContent = (
@@ -295,15 +291,13 @@ export default function AppBrand({
     <>
       <div className={styles.appBrand} hidden={hidden}>
         <span className={styles.appBrandLogo} onClick={handleLogoClick}>
-          <Slot name="header.logo" kind="replace">
-            <img
-              src={getConsoleAssetUrl(
-                isDark ? "logo-dark.svg" : "logo-light.svg",
-              )}
-              alt="QwenPaw"
-              className={styles.logoImg}
-            />
-          </Slot>
+          <img
+            src={getConsoleAssetUrl(
+              isDark ? "logo-dark.svg" : "logo-light.svg",
+            )}
+            alt="QwenPaw"
+            className={styles.logoImg}
+          />
         </span>
         <span className={styles.logoDivider} />
         {versionContent}

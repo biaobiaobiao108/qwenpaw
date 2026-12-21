@@ -4,7 +4,6 @@ import { Form, Select } from "antd";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import OsAppHost from "@/os/OsAppHost";
 import { renderWithProviders } from "@/test/common_setup";
 import { ExecutionModelSelect } from "@/pages/Control/CronJobs/components/ExecutionModelSelect";
 import { SettingsDrawer } from "./SettingsDrawer";
@@ -43,7 +42,7 @@ function DrawerHarness() {
   });
 
   return (
-    <OsAppHost>
+    <>
       <SettingsDrawer
         open={open}
         onClose={() => setOpen(false)}
@@ -77,7 +76,7 @@ function DrawerHarness() {
           {JSON.stringify({ ...values, modelSlot })}
         </output>
       </SettingsDrawer>
-    </OsAppHost>
+    </>
   );
 }
 
@@ -96,13 +95,11 @@ async function selectProviderAndModel(desktop: boolean) {
   const providerOptionTarget = providerOption.closest<HTMLElement>(
     ".ant-select-item-option",
   );
-  const overlayRoot = document.querySelector(".os-window-overlay-root");
   const popup = providerOption.closest("[class*='select-dropdown']");
-  expect(overlayRoot).not.toBeNull();
   expect(popup).not.toBeNull();
   expect(providerOptionTarget).not.toBeNull();
-  expect(overlayRoot!.contains(popup)).toBe(desktop);
   if (desktop) {
+    // Desktop modal mounts popups on document.body, outside the dialog.
     expect(providerOption.closest('[role="dialog"]')).toBeNull();
   } else {
     expect(popup!.parentElement).toHaveAttribute("data-vaul-drawer");

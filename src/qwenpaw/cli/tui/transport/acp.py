@@ -36,7 +36,7 @@ from acp.schema import (
     RequestPermissionResponse,
 )
 
-from ....agents.acp.meta import (
+from ....config.config import (
     ACP_APPROVAL_EXPIRES_AT_META_KEY,
     ACP_PROJECT_DIR_META_KEY,
     ACP_EPHEMERAL_META_KEY,

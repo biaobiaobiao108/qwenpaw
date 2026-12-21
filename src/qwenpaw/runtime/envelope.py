@@ -983,23 +983,16 @@ class Envelope:
         """
         from ..schemas import ContentType, RunStatus, TextContent
 
-        from ..plugins._replies import _SDKReply
-
-        if isinstance(cmd_msg, _SDKReply):
-            contents, metadata, identity = cmd_msg.runtime_content()
-            self._completed_message.sdk_message = identity
-            self._completed_message.name = identity["name"]
-        else:
-            cmd_text = cmd_msg.get_text_content() or ""
-            contents = [
-                TextContent(
-                    type=ContentType.TEXT,
-                    text=cmd_text,
-                    delta=False,
-                    index=0,
-                ),
-            ]
-            metadata = getattr(cmd_msg, "metadata", None) or {}
+        cmd_text = cmd_msg.get_text_content() or ""
+        contents = [
+            TextContent(
+                type=ContentType.TEXT,
+                text=cmd_text,
+                delta=False,
+                index=0,
+            ),
+        ]
+        metadata = getattr(cmd_msg, "metadata", None) or {}
 
         if not self._message_started:
             yield self._tag_seq(self._completed_message)

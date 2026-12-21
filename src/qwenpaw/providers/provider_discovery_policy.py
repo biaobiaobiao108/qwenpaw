@@ -47,71 +47,13 @@ _CATALOG_PLAN = ProviderDiscoveryPolicy(
 )
 
 BUILTIN_DISCOVERY_POLICIES: dict[str, ProviderDiscoveryPolicy] = {
-    "typesafe": ProviderDiscoveryPolicy("provider_specific"),
-    "ollama": ProviderDiscoveryPolicy(
-        "provider_specific",
-        sync_mode="startup",
-        requires_auth=False,
-    ),
-    "lmstudio": ProviderDiscoveryPolicy(
-        "provider_specific",
-        sync_mode="startup",
-        requires_auth=False,
-    ),
-    "openrouter": ProviderDiscoveryPolicy(
-        "provider_specific",
-        sync_mode="startup",
-        requires_auth=False,
-    ),
-    "modelscope": ProviderDiscoveryPolicy("provider_specific"),
-    "dashscope": ProviderDiscoveryPolicy("provider_specific"),
-    "aliyun-codingplan": _CATALOG_PLAN,
-    "aliyun-codingplan-intl": _CATALOG_PLAN,
-    "aliyun-tokenplan": _CATALOG_PLAN,
-    "aliyun-tokenplan-intl": _CATALOG_PLAN,
-    "opencode": _OPENAI_FREE,
-    "kilo": _OPENAI_FREE,
     "openai": _OPENAI_DYNAMIC,
-    f"agentscope-platform": _OPENAI_DYNAMIC,
     "openai-response": _OPENAI_DYNAMIC,
-    "openai-chatgpt": ProviderDiscoveryPolicy(
-        "provider_specific",
-        sync_mode="manual",
-        requires_auth=False,
-    ),
-    "azure-openai": ProviderDiscoveryPolicy(
-        "catalog_only",
-        sync_mode=f"manual",
-        reason="Azure deployment discovery requires Azure Resource Manager.",
-    ),
-    "anthropic": ProviderDiscoveryPolicy("anthropic_models"),
-    "gemini": ProviderDiscoveryPolicy(
-        "gemini_models",
-        sync_mode="startup",
-    ),
     "deepseek": _OPENAI_DYNAMIC,
-    "kimi-cn": _OPENAI_DYNAMIC,
-    "kimi-intl": _OPENAI_DYNAMIC,
-    "kimi-codingplan": _CATALOG_PLAN,
     "minimax-cn": _CATALOG_PLAN,
     "minimax": _CATALOG_PLAN,
-    "zhipu-cn": _OPENAI_DYNAMIC,
-    "zhipu-cn-codingplan": _CATALOG_PLAN,
-    "zhipu-intl": _OPENAI_DYNAMIC,
-    "zhipu-intl-codingplan": _CATALOG_PLAN,
-    "siliconflow-cn": ProviderDiscoveryPolicy(
-        "openai_models",
-        sync_mode="startup",
-    ),
-    "siliconflow-intl": ProviderDiscoveryPolicy(
-        "openai_models",
-        sync_mode="startup",
-    ),
-    "volcengine-cn": _OPENAI_DYNAMIC,
-    "volcengine-cn-codingplan": _CATALOG_PLAN,
-    "volcengine-cn-agentplan": _CATALOG_PLAN,
-    "mimo-tokenplan": _CATALOG_PLAN,
-    "mimo": _OPENAI_DYNAMIC,
+    "siliconflow-cn": ProviderDiscoveryPolicy("openai_models"),
+    "siliconflow-intl": ProviderDiscoveryPolicy("openai_models"),
 }
 
 CUSTOM_DISCOVERY_POLICIES: dict[str, ProviderDiscoveryPolicy] = {

@@ -8,7 +8,6 @@ import time
 
 import click
 
-from .plugin_cli import ExtensibleGroup
 
 from ..utils.stdio import ensure_standard_streams
 from ..utils.runtime_api import read_runtime_api
@@ -59,7 +58,7 @@ def log_init_timings() -> None:
         logger.debug("%.3fs %s", elapsed, label)
 
 
-class LazyGroup(ExtensibleGroup):
+class LazyGroup(click.Group):
     """Click group that supports lazy loading of subcommands."""
 
     def __init__(self, *args, lazy_subcommands=None, **kwargs):
@@ -92,13 +91,13 @@ class LazyGroup(ExtensibleGroup):
 
     def _list_builtin_commands(self, ctx):
         """Return all command names (both eager and lazy)."""
-        base = super()._list_builtin_commands(ctx)
+        base = super().list_commands(ctx)
         return sorted(set(base) | set(self.lazy_subcommands.keys()))
 
     def _get_builtin_command(self, ctx, cmd_name):
         """Get command, loading lazily if needed."""
         # Try eager commands first
-        cmd = super()._get_builtin_command(ctx, cmd_name)
+        cmd = super().get_command(ctx, cmd_name)
         if cmd is not None:
             return cmd
 
@@ -119,6 +118,12 @@ class LazyGroup(ExtensibleGroup):
 
         return None
 
+    def get_command(self, ctx, cmd_name):
+        return self._get_builtin_command(ctx, cmd_name)
+
+    def list_commands(self, ctx):
+        return self._list_builtin_commands(ctx)
+
 
 def _looks_like_project_path(value: str) -> bool:
     """Return True for path-like CLI tokens intended for ``qwenpaw`` TUI."""
@@ -136,9 +141,7 @@ def _looks_like_project_path(value: str) -> bool:
     invoke_without_command=True,
     context_settings={"help_option_names": ["-h", "--help"]},
     lazy_subcommands={
-        "acp": ("qwenpaw.cli.acp_cmd", "acp_cmd", ".acp_cmd"),
         "app": ("qwenpaw.cli.app_cmd", "app_cmd", ".app_cmd"),
-        "hub": ("qwenpaw.cli.hub_cmd", "hub_cmd", ".hub_cmd"),
         "channels": (
             "qwenpaw.cli.channels_cmd",
             "channels_group",
@@ -173,7 +176,6 @@ def _looks_like_project_path(value: str) -> bool:
             "uninstall_cmd",
             ".uninstall_cmd",
         ),
-        "desktop": ("qwenpaw.cli.desktop_cmd", "desktop_cmd", ".desktop_cmd"),
         "update": ("qwenpaw.cli.update_cmd", "update_cmd", ".update_cmd"),
         "shutdown": (
             "qwenpaw.cli.shutdown_cmd",
@@ -183,17 +185,7 @@ def _looks_like_project_path(value: str) -> bool:
         "auth": ("qwenpaw.cli.auth_cmd", "auth_group", ".auth_cmd"),
         "agents": ("qwenpaw.cli.agents_cmd", "agents_group", ".agents_cmd"),
         "agent": ("qwenpaw.cli.agents_cmd", "agents_group", ".agents_cmd"),
-        "plugins": (
-            "qwenpaw.cli.plugin_commands",
-            "plugin",
-            ".plugin_commands",
-        ),
-        "plugin": (
-            "qwenpaw.cli.plugin_commands",
-            "plugin",
-            ".plugin_commands",
-        ),
-        "task": ("qwenpaw.cli.task_cmd", "task_cmd", ".task_cmd"),
+                        "task": ("qwenpaw.cli.task_cmd", "task_cmd", ".task_cmd"),
         "doctor": ("qwenpaw.cli.doctor_cmd", "doctor_cmd", ".doctor_cmd"),
         "auto": ("qwenpaw.cli.auto", "auto_group", ".auto"),
     },

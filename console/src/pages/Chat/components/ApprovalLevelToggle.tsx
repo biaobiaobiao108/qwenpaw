@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Dropdown, Tooltip } from "antd";
+import { Dropdown, Tooltip, Drawer } from "antd";
 import type { MenuProps } from "antd";
 import {
   AlertTriangle,
@@ -23,7 +23,6 @@ import {
   type ToolExecutionLevel,
 } from "../../../utils/approval";
 import { useIsMobile } from "../../../hooks/useIsMobile";
-import { OsDrawer } from "../../../os/OsOverlay";
 import drawerStyles from "./ApprovalToggle.module.less";
 
 const LEVEL_META: Record<
@@ -199,7 +198,7 @@ const ApprovalLevelToggle: React.FC<ApprovalLevelToggleProps> = ({
     return (
       <>
         {trigger}
-        <OsDrawer
+        <Drawer
           aria-label={t("agentConfig.toolExecutionLevelTitle")}
           open={open}
           placement="bottom"
@@ -278,7 +277,7 @@ const ApprovalLevelToggle: React.FC<ApprovalLevelToggleProps> = ({
               })}
             </div>
           </div>
-        </OsDrawer>
+        </Drawer>
       </>
     );
   }

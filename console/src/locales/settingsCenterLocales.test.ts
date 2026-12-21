@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import en from "./en.json";
-import id from "./id.json";
-import ja from "./ja.json";
-import ptBR from "./pt-BR.json";
-import ru from "./ru.json";
-import vi from "./vi.json";
 import zh from "./zh.json";
 
-const localeEntries = { en, id, ja, "pt-BR": ptBR, ru, vi, zh };
+const localeEntries = { en, zh };
 
 function getKeyPaths(value: object, prefix = ""): string[] {
   return Object.entries(value).flatMap(([key, child]) => {

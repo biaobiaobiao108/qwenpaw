@@ -1,5 +1,5 @@
 import type { FlatMenuEntry } from "./adapter";
-import type { MenuItem } from "../../plugins/registry/types";
+import type { MenuItem } from "./types";
 import { isFixedSidebarItemId } from "../../constants/sidebarItems";
 
 export interface SidebarEntryGroups {

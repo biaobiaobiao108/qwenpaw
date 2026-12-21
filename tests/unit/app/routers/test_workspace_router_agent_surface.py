@@ -905,14 +905,13 @@ async def test_get_transcription_model_reads_global_config(
     }
 
 
-async def test_get_local_whisper_status_delegates_to_probe() -> None:
-    probe = {"ffmpeg": True, "whisper": False}
-    with patch(
-        "qwenpaw.plugins.local_whisper.get_runtime_status",
-        new_callable=AsyncMock,
-        return_value=probe,
-    ):
-        assert await ws.get_local_whisper_status() == probe
+async def test_get_local_whisper_status_unavailable() -> None:
+    assert await ws.get_local_whisper_status() == {
+        "available": False,
+        "installed": False,
+        "status": "unavailable",
+        "error": "Local Whisper is not available in this deployment",
+    }
 
 
 async def test_get_transcription_providers_reports_selection() -> None:

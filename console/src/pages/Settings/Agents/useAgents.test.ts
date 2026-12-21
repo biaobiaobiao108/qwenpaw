@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   deleteAgent: vi.fn(),
   toggleAgentEnabled: vi.fn(),
   setAgentPinned: vi.fn(),
-  purgeAgentSpace: vi.fn(),
   setAgents: vi.fn(),
   refreshAgents: vi.fn(),
   messageSuccess: vi.fn(),
@@ -23,10 +22,6 @@ vi.mock("@/api/modules/agents", () => ({
     toggleAgentEnabled: mocks.toggleAgentEnabled,
     setAgentPinned: mocks.setAgentPinned,
   },
-}));
-
-vi.mock("@/os/osCleanup", () => ({
-  purgeAgentSpace: mocks.purgeAgentSpace,
 }));
 
 vi.mock("../../../hooks/useAppMessage", () => ({
@@ -196,8 +191,6 @@ describe("useAgents", () => {
     });
 
     expect(mocks.deleteAgent).toHaveBeenCalledWith("a1");
-    // Cleanup only runs after a confirmed deletion.
-    expect(mocks.purgeAgentSpace).toHaveBeenCalledWith("a1");
     expect(mocks.messageSuccess).toHaveBeenCalledWith("agent.deleteSuccess");
     expect(mocks.refreshAgents).toHaveBeenCalledTimes(1);
     // Silent reload: no toast, no error surfaced.
@@ -216,7 +209,6 @@ describe("useAgents", () => {
       );
     });
 
-    expect(mocks.purgeAgentSpace).not.toHaveBeenCalled();
     expect(mocks.messageError).toHaveBeenCalledWith("still running");
     expect(mocks.messageSuccess).not.toHaveBeenCalled();
   });

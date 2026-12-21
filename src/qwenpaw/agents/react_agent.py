@@ -2708,14 +2708,10 @@ class QwenPawAgent(Agent):
         from ..app.agent_context import (
             get_current_agent_id,
         )
-        from ..plugins.registry import PluginRegistry
-
         agent_id = (self._request_context or {}).get(
             "agent_id",
         ) or get_current_agent_id()
-        handlers = PluginRegistry.get_stop_handlers(
-            agent_id=agent_id,
-        )
+        handlers: list = []
         logger.debug(
             "stop_handlers: agent=%s count=%d",
             agent_id,

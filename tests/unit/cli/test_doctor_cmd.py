@@ -1076,7 +1076,7 @@ class TestRunDoctorChecks:
         capsys,
         status,
     ):
-        from qwenpaw.plugins.doctor import DoctorResult
+        from qwenpaw.cli.doctor_registry import DoctorResult
 
         with _OkPatch(
             monkeypatch,

@@ -205,19 +205,10 @@ class ChannelRuntime:
         )
 
     def prepare_component(self, component_class, packet):
-        if not any(
-            base.__module__ == "qwenpaw.plugins.channel_workers"
-            and base.__name__ == "ChannelDriver"
-            for base in getattr(component_class, "__mro__", ())
-        ):
-            return component_class
-        from qwenpaw.plugins._channel_worker import prepare_driver
-
-        return prepare_driver(
-            component_class,
-            packet,
-            capabilities=self._capabilities,
-        )
+        # Builtin drivers subclass SharedResponseDriver directly; there is
+        # no SDK ChannelDriver adapter left to prepare.
+        del packet
+        return component_class
 
     async def state(self, context, state):
         await context.set_platform_state(state)

@@ -195,7 +195,7 @@ class Runtime:
                 )
                 await record_agent_activity()
                 from ..providers.model_selection import runtime_model_context
-                from ..plugins._identity import from_runtime, request_identity
+                from .turn_context import request_identity
 
                 exhausted = object()
                 async with aclosing(executor.run(ctx.input_msgs)) as events:
@@ -205,9 +205,7 @@ class Runtime:
                         with runtime_model_context(
                             getattr(ctx.agent, "model", None),
                         ):
-                            identity_token = request_identity.set(
-                                from_runtime(ctx),
-                            )
+                            identity_token = request_identity.set(ctx)
                             try:
                                 ev = await anext(events, exhausted)
                             finally:

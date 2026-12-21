@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import api from "../../../api";
-import {
-  notifyPluginChange,
-  subscribeToPluginChanges,
-} from "../../../utils/pluginChangeEvents";
 import { useAppMessage } from "../../../hooks/useAppMessage";
 import { useAgentStore } from "../../../stores/agentStore";
-import { reviewDependencyUpgrade } from "../PluginManager/dependencyUpgrade";
-import { pluginErrorMessage } from "@/utils/pluginError";
 import type { LocalWhisperStatus } from "../../../api/modules/agent";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -28,7 +22,6 @@ export function useVoiceTranscription() {
   const { message } = useAppMessage();
   const { selectedAgent } = useAgentStore();
   const requestGenerationRef = useRef(0);
-  const installingRef = useRef(false);
   const loadedAgentRef = useRef<string | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -125,7 +118,7 @@ export function useVoiceTranscription() {
               status && {
                 ...status,
                 available: false,
-                state: "failed",
+                status: "failed",
                 error: t("voiceTranscription.loadFailed"),
               },
           );
@@ -136,71 +129,14 @@ export function useVoiceTranscription() {
       if (!cancelled) timer = setTimeout(() => void poll(), 2000);
     };
     const onChange = () => void refresh();
-    const unsubscribe = subscribeToPluginChanges(onChange);
     window.addEventListener("focus", onChange);
     timer = setTimeout(() => void poll(), 2000);
     return () => {
       cancelled = true;
       clearTimeout(timer);
-      unsubscribe();
       window.removeEventListener("focus", onChange);
     };
   }, [audioMode, providerType, loading, error, selectedAgent, t]);
-
-  const installLocalWhisper = useCallback(async () => {
-    const operation = localWhisperStatus?.dependency_upgrade;
-    if (
-      installingRef.current ||
-      (localWhisperStatus?.state === "installing" && !operation)
-    )
-      return;
-    installingRef.current = true;
-    const generation = requestGenerationRef.current;
-    setLocalWhisperStatus(
-      (status) => status && { ...status, state: "installing", error: "" },
-    );
-    try {
-      if (operation) await reviewDependencyUpgrade(operation, t);
-      const status = operation
-        ? await api.getLocalWhisperStatus()
-        : await api.installLocalWhisper();
-      notifyPluginChange();
-      if (generation === requestGenerationRef.current)
-        setLocalWhisperStatus(status);
-    } catch (err) {
-      if (generation === requestGenerationRef.current) {
-        setLocalWhisperStatus(
-          (status) =>
-            status && {
-              ...status,
-              state: "failed",
-              error: pluginErrorMessage(
-                err,
-                t("pluginManager.installFailed"),
-                t,
-              ),
-            },
-        );
-      }
-    } finally {
-      installingRef.current = false;
-    }
-  }, [localWhisperStatus?.state, localWhisperStatus?.dependency_upgrade, t]);
-
-  const enableLocalWhisper = useCallback(async () => {
-    const generation = requestGenerationRef.current;
-    try {
-      await api.enableLocalWhisper();
-      notifyPluginChange();
-      const status = await api.getLocalWhisperStatus();
-      if (generation === requestGenerationRef.current)
-        setLocalWhisperStatus(status);
-    } catch (err) {
-      message.error(
-        pluginErrorMessage(err, t("pluginManager.enableFailed"), t),
-      );
-    }
-  }, [message, t]);
 
   const handleSave = useCallback(
     async (automatic = false) => {
@@ -275,8 +211,6 @@ export function useVoiceTranscription() {
     transcriptionModel,
     setTranscriptionModel,
     localWhisperStatus,
-    installLocalWhisper,
-    enableLocalWhisper,
     availableProviders,
     showProviderSection,
     isLocalWhisper,

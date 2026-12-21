@@ -30,9 +30,7 @@ from ...config.config import (
     load_agent_config,
     update_agent_config_async,
 )
-from ...hub.model_service.runtime_policy import require_model_route
-from ...plugins.activity import PluginBusyError
-from ...plugins.errors import SDKError
+from ...sdk_errors import PluginBusyError, SDKError
 from ...providers.thinking import ThinkingControl
 from ...providers.model_pool import (
     ModelPoolPage,
@@ -53,17 +51,9 @@ from ...config.config import ActiveModelsInfo
 from ...providers.provider_manager import ProviderManager
 from ...providers.model_metadata import list_model_templates
 from ...providers.model_resolution import resolve_model_info
-from ...providers.hub_managed import (
-    PROVIDER_ID,
-    directory,
-    hub_mode,
-    managed_provider,
-    managed_slot,
-)
 from ...providers.model_selection import resolve_disabled_provider_fallback
 from ...utils.io_utils import run_sync_io
 from ...utils.logging import sanitize_log_value
-from ...providers.openrouter_provider import OpenRouterProvider
 from ...config.config import ModelSlotConfig, ModelType
 
 from .model_validation import validate_model_slot as _validate_model_slot
@@ -76,8 +66,6 @@ ChatModelName = Literal[
     "OpenAIChatModel",
     "OpenAIResponseModel",
     "AnthropicChatModel",
-    "GeminiChatModel",
-    "DashScopeChatModel",
 ]
 
 # effective: agent-specific if set, otherwise global
@@ -96,24 +84,12 @@ ModelAvailabilityStatus = Literal[
 ]
 
 
-@router.get("/hub-status")
-async def hub_model_status():
-    """Probe the runtime's model-only connection for its provisioner."""
-    catalog = await run_sync_io(directory)
-    return {"connected": True, "revision": catalog["revision"]}
-
-
 async def get_provider_manager(request: Request) -> ProviderManager:
     """Get the provider manager from app state.
 
     Args:
         request: FastAPI request object
     """
-    if hub_mode() and request.path_params.get("provider_id") == PROVIDER_ID:
-        require_model_route(
-            get_route_path(request.scope).removeprefix("/api/"),
-            request.method,
-        )
     return request.app.state.provider_manager
 
 
@@ -139,31 +115,6 @@ def _active_models_info(
         active_llm=active_llm,
         default_models=manager.default_models,
         effective_max_input_length=effective_max_input_length,
-    )
-
-
-def _hub_active_models_info_sync(
-    manager: ProviderManager,
-    selected: ModelSlotConfig,
-) -> ActiveModelsInfo:
-    """Validate a Hub-managed slot against the catalog in one sync call."""
-    catalog = directory()
-    if selected.model not in {model[f"id"] for model in catalog[f"models"]}:
-        return _active_models_info(manager, None)
-    slot = ModelSlotConfig(provider_id=PROVIDER_ID, model=selected.model)
-    provider = managed_provider(catalog)
-    return _active_models_info(manager, slot, provider=provider)
-
-
-async def _hub_active_models_info(
-    manager: ProviderManager,
-    selected: ModelSlotConfig,
-) -> ActiveModelsInfo:
-    """Validate a Hub-managed slot against the catalog in a single hop."""
-    return await run_sync_io(
-        _hub_active_models_info_sync,
-        manager,
-        selected,
     )
 
 
@@ -1008,12 +959,7 @@ async def configure_model(
 async def _slot_active_models_info(
     manager: ProviderManager,
     slot: ModelSlotConfig | None,
-    *,
-    is_hub: bool,
 ) -> ActiveModelsInfo:
-    """Resolve active-model info for either a Hub-managed or personal slot."""
-    if is_hub and slot is not None and slot.provider_id == PROVIDER_ID:
-        return await _hub_active_models_info(manager, slot)
     return await run_sync_io(_active_models_info, manager, slot)
 
 
@@ -1021,21 +967,12 @@ async def _effective_agent_models_info(
     manager: ProviderManager,
     agent_id: str,
     agent_model: ModelSlotConfig,
-    *,
-    is_hub: bool,
 ) -> ActiveModelsInfo:
     """Resolve an agent's effective model, falling back when disabled."""
-    if is_hub and agent_model.provider_id == PROVIDER_ID:
-        return await _hub_active_models_info(manager, agent_model)
-
     def _resolve_slot():
         provider = manager.get_provider(agent_model.provider_id)
         if provider is not None and not provider.enabled:
-            fallback_slot, _ = resolve_disabled_provider_fallback(
-                manager,
-                is_hub=is_hub,
-                hub_provider_id=PROVIDER_ID,
-            )
+            fallback_slot, _ = resolve_disabled_provider_fallback(manager)
             return fallback_slot, True
         return agent_model, False
 
@@ -1046,49 +983,20 @@ async def _effective_agent_models_info(
             sanitize_log_value(agent_id),
             agent_model,
         )
-    return await _slot_active_models_info(
-        manager,
-        effective_slot,
-        is_hub=is_hub,
-    )
+    return await _slot_active_models_info(manager, effective_slot)
 
 
 async def _resolve_global_model_slot(
     manager: ProviderManager,
-    *,
-    is_hub: bool,
 ) -> ModelSlotConfig | None:
-    """Resolve the global default chat slot without extra Hub catalog calls."""
-    if (
-        is_hub
-        and manager.active_model is not None
-        and manager.active_model.provider_id == PROVIDER_ID
-    ):
-        return manager.active_model
     return await run_sync_io(manager.get_active_model)
 
 
 async def _resolve_effective_agent_model(
     request: Request,
     agent_id: Optional[str],
-    *,
-    is_hub: bool,
 ) -> tuple[str | None, ModelSlotConfig | None]:
-    """Load the target agent ID and configured model for effective scope.
-
-    In Hub mode agent lookup errors (e.g. 404/403) propagate instead of
-    silently falling back to the global default model.
-    """
     target_agent_id = agent_id
-    if is_hub:
-        if target_agent_id is None:
-            workspace = await get_agent_for_request(request)
-            target_agent_id = workspace.agent_id
-        return target_agent_id, await _load_agent_model(
-            request,
-            target_agent_id,
-        )
-
     try:
         if target_agent_id is None:
             workspace = await get_agent_for_request(request)
@@ -1129,14 +1037,9 @@ async def get_active_models(
     - global: ProviderManager global model only
     - agent: a specific agent's configured model only
     """
-    is_hub = hub_mode()
-    if scope == f"global":
-        global_slot = await _resolve_global_model_slot(manager, is_hub=is_hub)
-        return await _slot_active_models_info(
-            manager,
-            global_slot,
-            is_hub=is_hub,
-        )
+    if scope == "global":
+        global_slot = await _resolve_global_model_slot(manager)
+        return await _slot_active_models_info(manager, global_slot)
 
     if scope == f"agent":
         if not agent_id:
@@ -1153,23 +1056,17 @@ async def get_active_models(
     target_agent_id, agent_model = await _resolve_effective_agent_model(
         request,
         agent_id,
-        is_hub=is_hub,
     )
     if agent_model and target_agent_id is not None:
         return await _effective_agent_models_info(
             manager,
             target_agent_id,
             agent_model,
-            is_hub=is_hub,
         )
 
-    global_model = await _resolve_global_model_slot(manager, is_hub=is_hub)
+    global_model = await _resolve_global_model_slot(manager)
     logger.info(f"Returning global model: %s", global_model)
-    return await _slot_active_models_info(
-        manager,
-        global_model,
-        is_hub=is_hub,
-    )
+    return await _slot_active_models_info(manager, global_model)
 
 
 @router.put(
@@ -1193,12 +1090,6 @@ async def set_active_model(
         if body.provider_id is not None
         else None
     )
-    if slot and hub_mode() and slot.provider_id == PROVIDER_ID:
-        await run_sync_io(
-            managed_slot,
-            slot,
-            explicit=True,
-        )
     if body.scope == "global":
         try:
             await manager.set_default_model(body.model_type, slot)
@@ -1281,239 +1172,3 @@ async def set_active_model(
         manager,
         slot,
     )
-
-
-# =============================================================================
-# OpenRouter-specific endpoints for model discovery with filtering
-# =============================================================================
-
-
-class FilterModelsRequest(BaseModel):
-    """Request model for filtering OpenRouter models."""
-
-    providers: List[str] = Field(
-        default_factory=list,
-        description="Filter by provider/series (e.g., ['openai', 'google'])",
-    )
-    input_modalities: List[str] = Field(
-        default_factory=list,
-        description="Required input modalities (e.g., ['image'])",
-    )
-    output_modalities: List[str] = Field(
-        default_factory=list,
-        description="Required output modalities (e.g., ['text'])",
-    )
-    max_prompt_price: Optional[float] = Field(
-        default=None,
-        description="Maximum prompt price per 1M tokens (e.g., 0.000001)",
-    )
-    is_free: Optional[bool] = Field(
-        default=None,
-        description="Whether to return only free models",
-    )
-
-
-class SeriesResponse(BaseModel):
-    """Response model for available series/providers."""
-
-    series: List[str] = Field(
-        default_factory=list,
-        description="Provider series (e.g., ['openai', 'google'])",
-    )
-
-
-class DiscoverExtendedResponse(BaseModel):
-    """Response model for extended model discovery."""
-
-    success: bool = Field(..., description="Whether discovery succeeded")
-    models: List[dict] = Field(
-        default_factory=list,
-        description="Discovered models with extended metadata",
-    )
-    providers: List[str] = Field(
-        default_factory=list,
-        description="Available provider series",
-    )
-    total_count: int = Field(
-        default=0,
-        description="Total number of models discovered",
-    )
-
-
-class FilterModelsResponse(BaseModel):
-    """Response model for filtered models."""
-
-    success: bool = Field(..., description="Whether filtering succeeded")
-    models: List[dict] = Field(
-        default_factory=list,
-        description="Filtered models with extended metadata",
-    )
-    total_count: int = Field(
-        default=0,
-        description="Total number of models matching filters",
-    )
-
-
-@router.get(
-    "/openrouter/series",
-    response_model=SeriesResponse,
-    summary="Get available OpenRouter provider series",
-)
-async def get_openrouter_series(
-    manager: ProviderManager = Depends(get_provider_manager),
-) -> SeriesResponse:
-    """Get list of available provider/series from OpenRouter."""
-    provider = manager.get_provider("openrouter")
-    if provider is None:
-        raise HTTPException(
-            status_code=404,
-            detail="OpenRouter provider not found",
-        )
-
-    if not isinstance(provider, OpenRouterProvider):
-        raise HTTPException(
-            status_code=400,
-            detail="Provider is not an OpenRouter provider",
-        )
-
-    try:
-        series = await provider.get_available_providers()
-        return SeriesResponse(series=series)
-    except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to fetch series: {str(exc)}",
-        ) from exc
-
-
-@router.post(
-    "/openrouter/discover-extended",
-    response_model=DiscoverExtendedResponse,
-    summary="Discover OpenRouter models with extended metadata",
-)
-async def discover_openrouter_extended(
-    manager: ProviderManager = Depends(get_provider_manager),
-    body: Optional[DiscoverModelsRequest] = Body(default=None),
-) -> DiscoverExtendedResponse:
-    """Discover available models from OpenRouter with full metadata."""
-    provider = manager.get_provider("openrouter")
-    if provider is None:
-        raise HTTPException(
-            status_code=404,
-            detail="OpenRouter provider not found",
-        )
-
-    if not isinstance(provider, OpenRouterProvider):
-        raise HTTPException(
-            status_code=400,
-            detail="Provider is not an OpenRouter provider",
-        )
-
-    if body and body.api_key:
-        await manager.update_provider_async(
-            "openrouter",
-            {"api_key": body.api_key},
-        )
-
-    try:
-        models = await provider.fetch_extended_models()
-        providers = await provider.get_available_providers()
-
-        models_dict = [
-            {
-                "id": m.id,
-                "name": m.name,
-                "supports_multimodal": m.supports_multimodal,
-                "supports_image": m.supports_image,
-                "supports_video": m.supports_video,
-                "probe_source": m.probe_source,
-                "is_free": m.is_free,
-                "provider": m.provider,
-                "input_modalities": m.input_modalities,
-                "output_modalities": m.output_modalities,
-                "pricing": m.pricing,
-            }
-            for m in models
-        ]
-
-        return DiscoverExtendedResponse(
-            success=True,
-            models=models_dict,
-            providers=providers,
-            total_count=len(models_dict),
-        )
-    except Exception:
-        return DiscoverExtendedResponse(
-            success=False,
-            models=[],
-            providers=[],
-            total_count=0,
-        )
-
-
-@router.post(
-    "/openrouter/models/filter",
-    response_model=FilterModelsResponse,
-    summary="Filter OpenRouter models by criteria",
-)
-async def filter_openrouter_models(
-    manager: ProviderManager = Depends(get_provider_manager),
-    body: FilterModelsRequest = Body(...),
-) -> FilterModelsResponse:
-    """Filter OpenRouter models by provider, modalities, and price."""
-    provider = manager.get_provider("openrouter")
-    if provider is None:
-        raise HTTPException(
-            status_code=404,
-            detail="OpenRouter provider not found",
-        )
-
-    if not isinstance(provider, OpenRouterProvider):
-        raise HTTPException(
-            status_code=400,
-            detail="Provider is not an OpenRouter provider",
-        )
-
-    try:
-        models = await provider.fetch_extended_models()
-
-        filtered_models = provider.filter_models(
-            models=models,
-            providers=body.providers if body.providers else None,
-            input_modalities=(
-                body.input_modalities if body.input_modalities else None
-            ),
-            output_modalities=(
-                body.output_modalities if body.output_modalities else None
-            ),
-            max_prompt_price=body.max_prompt_price,
-            is_free=body.is_free,
-        )
-
-        models_dict = [
-            {
-                "id": m.id,
-                "name": m.name,
-                "supports_multimodal": m.supports_multimodal,
-                "supports_image": m.supports_image,
-                "supports_video": m.supports_video,
-                "probe_source": m.probe_source,
-                "is_free": m.is_free,
-                "provider": m.provider,
-                "input_modalities": m.input_modalities,
-                "output_modalities": m.output_modalities,
-                "pricing": m.pricing,
-            }
-            for m in filtered_models
-        ]
-
-        return FilterModelsResponse(
-            success=True,
-            models=models_dict,
-            total_count=len(models_dict),
-        )
-    except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to filter models: {str(exc)}",
-        ) from exc

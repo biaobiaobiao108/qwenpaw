@@ -142,8 +142,6 @@ const getChannelType = (sourceType: string): PushMessage["channelType"] => {
       return "wechat";
     case "skill_autoupdate":
       return "skill";
-    case "community":
-      return "community";
     default:
       return "email";
   }
@@ -163,8 +161,6 @@ const getChannelName = (event: InboxEvent, t: TFunction): string => {
         : t("skillPool.autoSync");
     case "mail":
       return "Mail";
-    case "community":
-      return t("communityFeedback.community");
     default:
       return "System";
   }
@@ -175,17 +171,10 @@ export const mapEventToPushMessage = (
   resolveAgentName: (agentId: string) => string,
   t: TFunction,
 ): PushMessage => {
-  const isCommunity = event.source_type === "community";
-  const communitySender =
-    isCommunity &&
-    event.payload?.sender &&
-    typeof event.payload.sender === "object"
-      ? (event.payload.sender as Record<string, unknown>)
-      : {};
   const isSkillAutomation = event.source_type === "skill_autoupdate";
   const isBuiltinUpdate = isSkillAutomation && isBuiltinAutoUpdateEvent(event);
   let title = event.title;
-  let content = isCommunity ? event.body : stripExecutionTimeText(event.body);
+  let content = stripExecutionTimeText(event.body);
   if (event.source_type === "heartbeat") {
     content = getHeartbeatSummary(event.status, t);
   } else if (isBuiltinUpdate) {
@@ -203,25 +192,11 @@ export const mapEventToPushMessage = (
     title,
     content,
     sender: {
-      userId: isCommunity
-        ? typeof communitySender.id === "string"
-          ? communitySender.id
-          : ""
-        : event.agent_id || "default",
-      username: isCommunity
-        ? typeof communitySender.name === "string" &&
-          communitySender.name.trim()
-          ? communitySender.name
-          : t("communityInbox.unknownSender")
-        : isSkillAutomation
+      userId: event.agent_id || "default",
+      username: isSkillAutomation
         ? t("inbox.skillPoolSender")
         : resolveAgentName(event.agent_id || DEFAULT_AGENT_ID),
-      avatarUrl:
-        isCommunity &&
-        typeof communitySender.avatar_url === "string" &&
-        /^https:\/\//.test(communitySender.avatar_url)
-          ? communitySender.avatar_url
-          : undefined,
+      avatarUrl: undefined,
     },
     createdAt: new Date((event.created_at || Date.now() / 1000) * 1000),
     read: Boolean(event.read),
@@ -239,7 +214,7 @@ export const mapEventToPushMessage = (
         typeof event.payload?.trigger === "string"
           ? (event.payload.trigger as string)
           : undefined,
-      agentId: isCommunity ? undefined : event.agent_id,
+      agentId: event.agent_id,
       payload:
         event.payload && typeof event.payload === "object"
           ? event.payload
@@ -308,7 +283,7 @@ export const useInboxData = ({
 
   const requestRef = useRef<AbortController | null>(null);
   const readingIds = useRef(new Set<string>());
-  const effectiveAgentId = sourceType === "community" ? undefined : agentId;
+  const effectiveAgentId = agentId;
   const queryKey = JSON.stringify([
     sourceType,
     effectiveAgentId,
@@ -369,11 +344,7 @@ export const useInboxData = ({
                 res?.unread_count ?? nextItems.filter((m) => !m.read).length,
             },
           }));
-          setPushMessagesError(
-            res?.source_errors?.community
-              ? new Error(res.source_errors.community)
-              : null,
-          );
+          setPushMessagesError(null);
         } catch (error) {
           if (!isLatestRequest()) return;
           console.error("Failed to fetch push inbox data", error);
@@ -542,7 +513,7 @@ export const useInboxData = ({
     }
     if (deletedIds.length !== ids.length)
       setPushMessagesError(
-        new Error(tRef.current("communityInbox.deleteFailed")),
+        new Error(tRef.current("inbox.deleteFailed")),
       );
     if (deletedIds.length) notifyInboxChanged({ deletedIds });
     return deletedIds;

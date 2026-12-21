@@ -48,7 +48,7 @@ from qwenpaw.config.config import (
     AgentProfileConfig,
     AgentProfileRef,
     ChannelConfig,
-    DingTalkConfig,
+    TelegramConfig,
     HeartbeatConfig,
     MCPConfig,
     ModelSlotConfig,
@@ -288,91 +288,6 @@ async def test_get_agent_loads_config_off_event_loop(monkeypatch):
     assert result is cfg
     assert len(calls) == 1
     assert calls[0][1] == ("bot",)
-
-
-def test_update_backend_settings_from_chat(client, installed_router_harnesses):
-    cfg = AgentProfileConfig(
-        id="bot",
-        name="Bot",
-        workspace_dir="/tmp/ws/bot",
-        backend="codex",
-        backend_settings={"unrelated": True},
-    )
-
-    calls = []
-    with patch(
-        "qwenpaw.app.routers.agents.mutate_agent_config",
-        side_effect=_agent_transaction(cfg, calls),
-    ):
-        response = client.patch(
-            "/api/agents/bot/backend-settings",
-            json={
-                "model": "gpt-test-codex",
-                "reasoning_effort": "high",
-            },
-        )
-
-    assert response.status_code == 200
-    assert response.json()["backend_settings"] == {
-        "unrelated": True,
-        "model": "gpt-test-codex",
-        "reasoning_effort": "high",
-    }
-    assert len(calls) == 1
-
-
-def test_backend_settings_patch_preserves_absent_fields(
-    client,
-    installed_router_harnesses,
-):
-    """A field missing from the PATCH body must not be cleared."""
-    cfg = AgentProfileConfig(
-        id="bot",
-        name="Bot",
-        workspace_dir="/tmp/ws/bot",
-        backend="codex",
-        backend_settings={"model": "gpt-old", "reasoning_effort": "high"},
-    )
-
-    with patch(
-        "qwenpaw.app.routers.agents.mutate_agent_config",
-        side_effect=_agent_transaction(cfg),
-    ):
-        response = client.patch(
-            "/api/agents/bot/backend-settings",
-            json={"model": "gpt-new"},
-        )
-
-    assert response.status_code == 200
-    assert response.json()["backend_settings"] == {
-        "model": "gpt-new",
-        "reasoning_effort": "high",
-    }
-
-
-def test_backend_settings_patch_explicit_null_clears_field(
-    client,
-    installed_router_harnesses,
-):
-    cfg = AgentProfileConfig(
-        id="bot",
-        name="Bot",
-        workspace_dir="/tmp/ws/bot",
-        backend="codex",
-        backend_settings={"model": "gpt-old", "reasoning_effort": "high"},
-    )
-
-    with patch(
-        "qwenpaw.app.routers.agents.mutate_agent_config",
-        side_effect=_agent_transaction(cfg),
-    ):
-        response = client.patch(
-            "/api/agents/bot/backend-settings",
-            json={"reasoning_effort": None},
-        )
-
-    assert response.status_code == 200
-    assert response.json()["backend_settings"] == {"model": "gpt-old"}
 
 
 async def test_backend_settings_read_and_write_off_event_loop(monkeypatch):
@@ -1809,10 +1724,9 @@ def test_copy_agent_defaults_reset_channels_and_schedules_startup(
         workspace_dir=str(source_ws),
         language="en",
         channels=ChannelConfig(
-            dingtalk=DingTalkConfig(
+            telegram=TelegramConfig(
                 enabled=True,
-                client_id="cid",
-                client_secret="secret",
+                bot_token="secret",
             ),
         ),
         mcp=MCPConfig(migration_version=3),
@@ -1891,8 +1805,8 @@ def test_copy_agent_defaults_reset_channels_and_schedules_startup(
     assert saved["config"].active_model is not None
     assert saved["config"].active_model.provider_id == "openai"
     assert saved["config"].active_model.model == "gpt-test"
-    assert saved["config"].channels.dingtalk.enabled is False
-    assert saved["config"].channels.dingtalk.client_secret == ""
+    assert saved["config"].channels.telegram.enabled is False
+    assert saved["config"].channels.telegram.bot_token == ""
     assert saved["config"].workspace_dir == body["workspace_dir"]
 
     new_ws = Path(body["workspace_dir"])

@@ -12,11 +12,10 @@
  * Naming convention mirrors builtinMenu: `core.<key>`.
  */
 import { Suspense } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import i18next from "../../i18n";
 import { lazyImportWithRetry } from "../../utils/lazyWithRetry";
 import ChatPage from "../../pages/Chat/ChatRouteGate";
-import { routeRegistry } from "../../plugins/registry/store";
 import type {
   Route,
   RouteDomain,
@@ -24,7 +23,7 @@ import type {
   RouteMeta,
   RouteNavigation,
   RouteScope,
-} from "../../plugins/registry/types";
+} from "./types";
 
 // Lazy pages
 const ChannelsPage = lazyImportWithRetry("../../pages/Control/Channels");
@@ -38,7 +37,6 @@ const SkillPoolPage = lazyImportWithRetry("../../pages/Settings/SkillPool");
 const ToolsPage = lazyImportWithRetry("../../pages/Agent/Tools");
 const CheckpointsPage = lazyImportWithRetry("../../pages/Agent/Checkpoints");
 const MCPPage = lazyImportWithRetry("../../pages/Agent/MCP");
-const ACPPage = lazyImportWithRetry("../../pages/Agent/ACP");
 const ModelsPage = lazyImportWithRetry("../../pages/Settings/Models");
 const EnvironmentsPage = lazyImportWithRetry(
   "../../pages/Settings/Environments",
@@ -46,7 +44,6 @@ const EnvironmentsPage = lazyImportWithRetry(
 const OffloadPolicyPage = lazyImportWithRetry(
   "../../pages/Settings/OffloadPolicy",
 );
-const CommunityPage = lazyImportWithRetry("../../pages/Settings/Community");
 const SecurityPage = lazyImportWithRetry("../../pages/Settings/Security");
 const TokenUsagePage = lazyImportWithRetry("../../pages/Settings/TokenUsage");
 const AgentStatsPage = lazyImportWithRetry("../../pages/Settings/AgentStats");
@@ -56,10 +53,7 @@ const VoiceTranscriptionPage = lazyImportWithRetry(
 const AgentsPage = lazyImportWithRetry("../../pages/Settings/Agents");
 const DebugPage = lazyImportWithRetry("../../pages/Settings/Debug");
 const BackupsPage = lazyImportWithRetry("../../pages/Settings/Backups");
-const AppCenterPage = lazyImportWithRetry("../../pages/AppCenter");
-const MarketplacePage = lazyImportWithRetry("../../pages/Market");
 const FilesPage = lazyImportWithRetry("../../pages/Files");
-const ImportPage = lazyImportWithRetry("../../pages/Import");
 const SettingsCenterPage = lazyImportWithRetry("../../pages/SettingsCenter");
 
 /**
@@ -67,22 +61,6 @@ const SettingsCenterPage = lazyImportWithRetry("../../pages/SettingsCenter");
  */
 function DefaultRedirect() {
   return <Navigate to="/chat" replace />;
-}
-
-/** Synonym for /acp. Kept for plugins / external links that reference uppercase. */
-function ACPRedirect() {
-  const location = useLocation();
-
-  return (
-    <Navigate
-      to={{
-        pathname: "/acp",
-        search: location.search,
-        hash: location.hash,
-      }}
-      replace
-    />
-  );
 }
 
 function routeMeta(
@@ -211,26 +189,6 @@ export const BUILTIN_ROUTES: Route[] = [
     meta: routeMeta("nav.mcp", "MCP", "workspace", "agent"),
   },
   {
-    id: "core.acp",
-    path: "/acp",
-    caseSensitive: true,
-    component: ACPPage,
-    meta: routeMeta("nav.acp", "ACP", "workspace", "agent"),
-  },
-  {
-    id: "core.acp-alias",
-    path: "/ACP",
-    component: ACPRedirect,
-    meta: routeMeta(
-      "nav.acp",
-      "ACP",
-      "workspace",
-      "agent",
-      "standard",
-      "search-only",
-    ),
-  },
-  {
     id: "core.checkpoints",
     path: "/checkpoints",
     component: CheckpointsPage,
@@ -327,19 +285,6 @@ export const BUILTIN_ROUTES: Route[] = [
     meta: routeMeta("nav.agentStats", "Agent Statistics", "workspace", "agent"),
   },
   {
-    id: "core.community",
-    path: "/community-settings",
-    component: CommunityPage,
-    meta: routeMeta(
-      "community.title",
-      "Community",
-      "settings",
-      "global",
-      "standard",
-      "settings",
-    ),
-  },
-  {
     id: "core.voice-transcription",
     path: "/voice-transcription",
     component: VoiceTranscriptionPage,
@@ -378,36 +323,8 @@ export const BUILTIN_ROUTES: Route[] = [
       "settings",
     ),
   },
-  {
-    id: "core.marketplace",
-    path: "/market",
-    component: MarketplacePage,
-    meta: routeMeta("nav.marketplace", "Extension", "extensions", "global"),
-  },
-  {
-    id: "core.import",
-    path: "/imports",
-    component: ImportPage,
-    meta: routeMeta("nav.import", "Import", "extensions", "global"),
-  },
-  // Deep-link / refresh target: `/apps/<id>` also lands on the App Center,
-  // which opens the app inline (with the “← App Center” bar) from the URL.
-  {
-    id: "core.app-center.embed",
-    path: "/apps/:appId",
-    component: AppCenterPage,
-    meta: routeMeta(
-      "nav.apps",
-      "Apps",
-      "extensions",
-      "global",
-      "immersive",
-      "search-only",
-    ),
-  },
 ];
 
-routeRegistry.addBuiltin(BUILTIN_ROUTES);
 
 // Suspense imported above is used by lazyImportWithRetry consumers; ref keeps
 // TS from tree-shaking the import in older bundler configs.

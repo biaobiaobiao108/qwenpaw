@@ -92,13 +92,6 @@ function SkillsPage() {
   const [selectedProviderSkill, setSelectedProviderSkill] =
     useState<HarnessDiscoveredSkill | null>(null);
 
-  const openMarket = useCallback(() => {
-    // Keep the install destination when the shared market page is opened from
-    // the workspace skills view. The skill pool uses the same page but a
-    // different destination.
-    navigate("/market?tab=skills&target=workspace");
-  }, [navigate]);
-
   // Split skills into enabled and disabled groups
   const { enabledSkills, disabledSkills } = useMemo(() => {
     const enabled = visibleSkills.filter((skill) => skill.enabled);
@@ -193,7 +186,6 @@ function SkillsPage() {
             onUploadClick={handleUploadClick}
             onImportHub={() => setImportModalOpen(true)}
             onCreate={handleCreate}
-            onBrowseMarket={openMarket}
             onFileChange={handleFileChange}
           />
         }

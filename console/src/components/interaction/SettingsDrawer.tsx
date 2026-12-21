@@ -24,7 +24,6 @@ export function SettingsDrawer({
     <ConfigProvider
       getPopupContainer={(trigger) =>
         trigger?.closest<HTMLElement>("[data-vaul-drawer]") ??
-        trigger?.closest<HTMLElement>(".os-window-overlay-root") ??
         document.body
       }
     >

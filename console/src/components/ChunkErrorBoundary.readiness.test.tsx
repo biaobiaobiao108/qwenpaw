@@ -1,7 +1,6 @@
 import {
   act,
   cleanup,
-  fireEvent,
   render,
   screen,
 } from "@testing-library/react";
@@ -13,12 +12,8 @@ import {
   reloadAfterChunkError,
 } from "../utils/chunkRecovery";
 import { readChunkDiagnostic } from "../utils/chunkDiagnostics";
-import { hubApi } from "../api/modules/hub";
 
 vi.mock("../i18n", () => ({ default: { t: (key: string) => key } }));
-vi.mock("../api/modules/hub", () => ({
-  hubApi: { restartOwnRuntime: vi.fn() },
-}));
 vi.mock("../utils/chunkRecovery", async (original) => ({
   ...(await original<typeof import("../utils/chunkRecovery")>()),
   reloadAfterChunkError: vi.fn(() => true),
@@ -105,46 +100,6 @@ describe("page recovery waits for local readiness", () => {
     expect(reloadAfterChunkError).toHaveBeenCalledOnce();
     expect(screen.getByText("common.loading")).toBeVisible();
     expect(screen.queryByText("chunkError.title")).not.toBeInTheDocument();
-  });
-
-  it("invalidates an unfinished resource recheck when a runtime restart fails", async () => {
-    let finish!: (response: Response) => void;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(
-        () =>
-          new Promise<Response>((resolve) => {
-            finish = resolve;
-          }),
-      ),
-    );
-    vi.mocked(hubApi.restartOwnRuntime).mockRejectedValueOnce(
-      new Error("restart failed"),
-    );
-    await act(async () => {
-      render(
-        <ChunkErrorBoundary canRestartRuntime>
-          <FailedPage />
-        </ChunkErrorBoundary>,
-      );
-    });
-    const diagnostic = readChunkDiagnostic();
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole("button", { name: "account.runtimeRestart" }),
-      );
-    });
-    finish(new Response(null, { status: 404 }));
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(35_000);
-    });
-    expect(readChunkDiagnostic()).toEqual(diagnostic);
-    expect(screen.getByText("restart failed")).toBeVisible();
-    expect(
-      screen.queryByText("chunkError.serverReadiness.checking"),
-    ).not.toBeInTheDocument();
-    expect(reloadAfterChunkError).not.toHaveBeenCalled();
-    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it("keeps the allowance while refused connections recover, then reloads once", async () => {

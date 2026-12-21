@@ -32,13 +32,6 @@ import { LANGUAGE_LIST } from "@/constants/languageList";
 import { useTheme, type ThemeMode } from "@/contexts/ThemeContext";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { ThemeConfig } from "@/api/modules/theme";
-import { isTauriRuntime } from "@/tauri/backendRuntime";
-import {
-  clearRememberedCloseAction,
-  getRememberedCloseAction,
-  setRememberedCloseAction,
-  type CloseAction,
-} from "@/tauri/closeWindowPreference";
 import { applyLanguagePreference } from "@/utils/languagePreference";
 import { getOsRootHref } from "@/utils/navigationMode";
 import {
@@ -83,7 +76,6 @@ import NotificationSettings from "@/notifications/NotificationSettings";
 
 const styles = { ...baseStyles, ...polish };
 
-type CloseBehavior = "ask" | CloseAction;
 type ContentWidth = "standard" | "wide";
 
 const LANGUAGES = LANGUAGE_LIST.map(({ key, label }) => ({
@@ -163,19 +155,6 @@ export default function GeneralSettings() {
   )
     ? rawLanguage
     : rawLanguage.split("-")[0];
-  const [closeBehavior, setCloseBehavior] = useState<CloseBehavior>("ask");
-  useEffect(() => {
-    if (!isTauriRuntime()) return;
-    let disposed = false;
-    void getRememberedCloseAction()
-      .then((action) => {
-        if (!disposed) setCloseBehavior(action ?? "ask");
-      })
-      .catch(() => undefined);
-    return () => {
-      disposed = true;
-    };
-  }, []);
 
   useEffect(() => {
     setDraftTheme(previewTheme);
@@ -229,15 +208,6 @@ export default function GeneralSettings() {
     });
   };
 
-  const changeCloseBehavior = async (value: CloseBehavior) => {
-    try {
-      if (value === "ask") await clearRememberedCloseAction();
-      else await setRememberedCloseAction(value);
-      setCloseBehavior(value);
-    } catch (error) {
-      message.error(String(error));
-    }
-  };
 
   const changeContentWidth = (width: ContentWidth) => {
     const enabled = width === "wide";
@@ -738,50 +708,6 @@ export default function GeneralSettings() {
           </Cascade>
         </section>
 
-        {isTauriRuntime() && (
-          <section className={styles.settingsSection}>
-            <Cascade index={2}>
-              <h3 className={styles.sectionTitle}>
-                {t("settingsCenter.desktopApplication", "Desktop app")}
-              </h3>
-              <div className={styles.settingsCard}>
-                <div className={styles.settingRow} data-setting-block>
-                  <span className={styles.settingIcon}>
-                    <Monitor size={18} />
-                  </span>
-                  <span className={styles.settingCopy}>
-                    <strong>{t("desktop.closeWindow.preference")}</strong>
-                    <small>
-                      {t(
-                        "settingsCenter.closeBehaviorHint",
-                        "Choose what happens when the desktop window closes.",
-                      )}
-                    </small>
-                  </span>
-                  <Select<CloseBehavior>
-                    className={styles.settingControl}
-                    value={closeBehavior}
-                    onChange={changeCloseBehavior}
-                    options={[
-                      {
-                        value: "ask",
-                        label: t("desktop.closeWindow.askEveryTime"),
-                      },
-                      {
-                        value: "minimize-to-tray",
-                        label: t("desktop.closeWindow.keepRunning"),
-                      },
-                      {
-                        value: "stop-service",
-                        label: t("desktop.closeWindow.stopService"),
-                      },
-                    ]}
-                  />
-                </div>
-              </div>
-            </Cascade>
-          </section>
-        )}
       </div>
       {mobile ? (
         <BottomSheet

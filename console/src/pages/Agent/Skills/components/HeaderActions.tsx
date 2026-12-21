@@ -30,7 +30,6 @@ interface HeaderActionsProps {
   onUploadClick: () => void;
   onImportHub: () => void;
   onCreate: () => void;
-  onBrowseMarket: () => void;
   onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -53,7 +52,6 @@ export function HeaderActions({
   onUploadClick,
   onImportHub,
   onCreate,
-  onBrowseMarket,
   onFileChange,
 }: HeaderActionsProps) {
   const { t } = useTranslation();
@@ -156,7 +154,6 @@ export function HeaderActions({
               onFromPool={onOpenDownloadPool}
               onUploadZip={onUploadClick}
               onFromUrl={onImportHub}
-              onBrowseMarket={onBrowseMarket}
               uploading={uploading}
             />
           </div>

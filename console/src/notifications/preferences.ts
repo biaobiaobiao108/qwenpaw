@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import { isDesktopApp } from "../tauri/backendRuntime";
 
 const STORAGE_KEY = "qwenpaw.approvalNotifications.enabled";
 const CHANGE_EVENT = "qwenpaw:approval-notifications-change";
@@ -75,7 +74,6 @@ export type NotificationPermissionState =
   | "insecure";
 
 export function getNotificationPermission(): NotificationPermissionState {
-  if (isDesktopApp()) return "checking";
   if (typeof window.Notification !== "function") return "unsupported";
   if (!window.isSecureContext) return "insecure";
   return Notification.permission;

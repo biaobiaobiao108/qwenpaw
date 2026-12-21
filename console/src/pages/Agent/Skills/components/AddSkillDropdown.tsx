@@ -1,7 +1,6 @@
 import { Button, Dropdown } from "@agentscope-ai/design";
 import type { MenuProps } from "antd";
 import {
-  LayoutGrid as AppstoreOutlined,
   Download as DownloadOutlined,
   Import as ImportOutlined,
   Plus as PlusOutlined,
@@ -15,20 +14,18 @@ interface AddSkillDropdownProps {
   onFromPool?: () => void;
   onUploadZip: () => void;
   onFromUrl: () => void;
-  onBrowseMarket: () => void;
   uploading?: boolean;
 }
 
 /**
  * Single entry point for every way of adding a skill: create, pull from the
- * skill pool, upload a zip, import from a hub URL, or browse the market.
+ * skill pool, upload a zip, or import from a hub URL.
  */
 export function AddSkillDropdown({
   onCreate,
   onFromPool,
   onUploadZip,
   onFromUrl,
-  onBrowseMarket,
   uploading,
 }: AddSkillDropdownProps) {
   const { t } = useTranslation();
@@ -76,12 +73,6 @@ export function AddSkillDropdown({
       onClick: onFromUrl,
     },
     { type: "divider" },
-    {
-      key: "market",
-      label: t("market.browseMarket"),
-      icon: <AppstoreOutlined size="1em" />,
-      onClick: onBrowseMarket,
-    },
   ];
 
   return (

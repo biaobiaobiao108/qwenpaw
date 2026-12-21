@@ -474,7 +474,7 @@ async def test_cached_agent_lookup_refuses_unavailable_instance(unavailable):
 
 
 async def test_parallel_shutdown_retains_failed_current_and_retired():
-    from qwenpaw.plugins.lifecycle import QuiescenceError
+    from qwenpaw.app.multi_agent_manager import QuiescenceError
 
     mgr = MultiAgentManager()
     healthy = _ControlledStopWorkspace("healthy")

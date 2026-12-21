@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Static, scoped custody for explicit QR operations on installed channels."""
+"""Scoped custody for explicit QR operations on builtin channels."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from pathlib import Path
 from secrets import token_urlsafe
 from time import monotonic
 from typing import Any
-from uuid import uuid4
 
 from fastapi import HTTPException
 
@@ -24,13 +23,9 @@ from ...channel_protocol.management import (
 )
 from ...config.config import load_agent_config
 from ...config.utils import load_config
-from ...plugins.ownership import RuntimeKey, RuntimeLease, RuntimeStopReceipt
 from ...utils.io_utils import run_async_to_completion, run_sync_io
-from .management import (
-    ChannelManagementService,
-    ManagementError,
-    _source_matches,
-)
+from .inprocess import builtin_descriptor
+from .management import ChannelManagementService, ManagementError
 from .qrcode_auth_handler import PollResult, QRCodeResult
 from .wechat_auth_custody import release_wechat_auth, reserve_wechat_auth
 
@@ -104,32 +99,25 @@ async def resolve_channel_management_scope_async(request, channel_key):
 @dataclass
 class _Session:
     scope: ChannelManagementScope
-    lease: RuntimeLease
-    source_revision: str
     config: dict = field(repr=False)
-    expires: float
+    expires: float = 0.0
     options: dict = field(default_factory=dict, repr=False)
     status: str = "fetching"
     continuation: str = field(default="", repr=False)
     credentials: dict = field(default_factory=dict, repr=False)
     metadata: dict = field(default_factory=dict, repr=False)
     public_status: str = "confirmed"
-    claims: tuple[RuntimeLease, ...] = ()
+    claims: tuple[str, ...] = ()
     operation: asyncio.Task | None = None
     waiters: int = 0
-    validation: asyncio.Task | None = None
-    validation_waiters: int = 0
     commit: asyncio.Task | None = None
     timer: asyncio.TimerHandle | None = None
     cleanup: asyncio.Task | None = None
-    retained: RuntimeLease | None = None
     cleanup_error: ManagementError | None = None
 
 
 async def _settle(task):
-    """Keep cleanup ownership through repeated cancellation; observe its
-    result.
-    """
+    """Keep cleanup ownership through repeated cancellation."""
     cancelled = False
     while not task.done():
         try:
@@ -140,10 +128,8 @@ async def _settle(task):
 
 
 class ChannelQRCodeSessions:
-    def __init__(self, loader, management: ChannelManagementService):
-        self._loader = loader
+    def __init__(self, management: ChannelManagementService):
         self._management = management
-        self._owners = loader.registry.runtime_owners
         self._sessions: OrderedDict[str, _Session] = OrderedDict()
         self._closed = False
         self._revoking: Counter[tuple[str, str | None]] = Counter()
@@ -181,31 +167,17 @@ class ChannelQRCodeSessions:
         ):
             raise HTTPException(403, "Channel scope changed")
 
-    async def _source(self, scope, source=None):
-        if source is None:
-            row = self._loader.registry.get_channel_catalog_entry(
-                scope.channel_key,
-            )
-            if row is None:
-                raise ManagementError("PLUGIN_NOT_INSTALLED")
-            record = self._loader.get_loaded_plugin(row.plugin_id)
-            if record is None:
-                raise ManagementError("PLUGIN_NOT_INSTALLED")
-            snapshot = None
-        else:
-            row, record, snapshot = source
-        description, _ = await self._management._source(
-            row,
-            record,
-            scope.channel_key,
-            snapshot=snapshot,
-        )
+    def _descriptor(self, channel_key):
+        try:
+            descriptor = builtin_descriptor(channel_key)
+        except Exception:
+            raise ManagementError("PLUGIN_NOT_INSTALLED") from None
         if (
             MANAGEMENT_CAPABILITIES["qrcode.fetch"]
-            not in description.descriptor.capabilities
+            not in descriptor.capabilities
         ):
             raise ManagementError("MANAGEMENT_UNSUPPORTED")
-        return row, description
+        return descriptor
 
     def _check_session(self, session):
         if session.status == "expired":
@@ -213,65 +185,13 @@ class ChannelQRCodeSessions:
         if session.status in {"cancelled", "consumed", "failed"}:
             raise HTTPException(400, "QR session is no longer active")
         self._check_admission(session.scope)
-        if (
-            session.lease not in self._owners.leases()
-            or self._owners.resource(session.lease) is not session
-        ):
-            raise ManagementError("IDENTITY_MISMATCH")
         if monotonic() >= session.expires:
             self._invalidate(session, "expired")
             raise _SessionExpired()
 
-    async def _scan_session(self, session, source=None):
-        self._check_session(session)
-        row, description = await self._source(session.scope, source)
-        record = self._loader.get_loaded_plugin(row.plugin_id)
-        snapshot = self._management._source_snapshot(
-            row,
-            record,
-            session.scope.channel_key,
-        )
-        self._check_session(session)
-        if (
-            description.plugin_id != session.lease.plugin_id
-            or description.source_revision != session.source_revision
-            or description.code_root != session.lease.code_root
-        ):
-            raise ManagementError("SOURCE_REVISION_MISMATCH")
-        await self._admit(session.scope)
-        self._check_session(session)
-        current = self._management._source_snapshot(
-            row,
-            record,
-            session.scope.channel_key,
-        )
-        if not _source_matches(current, snapshot):
-            raise ManagementError("SOURCE_REVISION_MISMATCH")
-
-    async def _wait_validation(self, session):
-        task = session.validation
-        session.validation_waiters += 1
-        try:
-            return await asyncio.shield(task)
-        finally:
-            session.validation_waiters -= 1
-            if session.validation_waiters == 0:
-                if not task.done():
-                    task.cancel()
-                    try:
-                        await _settle(task)
-                    except asyncio.CancelledError:
-                        pass
-                if session.validation is task:
-                    session.validation = None
-
     async def _validate(self, session):
         self._check_session(session)
-        if session.validation is None:
-            session.validation = asyncio.create_task(
-                self._scan_session(session),
-            )
-        await self._wait_validation(session)
+        await self._admit(session.scope)
         self._check_session(session)
 
     def _lookup(self, scope, token):
@@ -327,71 +247,26 @@ class ChannelQRCodeSessions:
             session.cleanup.add_done_callback(observe)
         return session.cleanup
 
-    async def _stop(self, session):
-        """Exact adapter: cancel work, then attest only its actual stop
-        proof.
-        """
-        if session.status not in {"expired", "consumed", "failed"}:
-            self._invalidate(session, "cancelled")
-        retained = session.retained
+    async def _close(self, session):
         operation = session.operation
-        validation = session.validation
         commit = session.commit
-        tasks = tuple(
-            dict.fromkeys(
-                task for task in (validation, operation) if task is not None
-            ),
-        )
-        for task in tasks:
-            if not task.done():
-                task.cancel()
-        for task in (*tasks, *((commit,) if commit is not None else ())):
-            try:
-                await _settle(task)
-            except asyncio.CancelledError:
-                pass
-            except Exception as error:
-                if isinstance(error, ManagementError) and (
-                    error.reason_code == "MANAGEMENT_CLEANUP_FAILED"
-                ):
-                    session.cleanup_error = error
-        if session.retained is not None:
-            if retained is None:
-                # This stop attempt just failed. Recovery is a subsequent
-                # stop, never an implicit repeated platform operation or
-                # cleanup loop.
-                return session.cleanup_error.receipt
-            receipt = await self._owners.stop(retained)
-            if not receipt.stopped:
-                return receipt
-            session.retained = None
-        receipt = RuntimeStopReceipt(True, "QR_SESSION_STOPPED")
-        release_wechat_auth(self._loader.registry, session.claims, receipt)
+        if operation is not None and not operation.done():
+            operation.cancel()
+        if commit is not None and not commit.done():
+            commit.cancel()
+        for task in (operation, commit):
+            if task is not None:
+                try:
+                    await _settle(task)
+                except asyncio.CancelledError:
+                    pass
+                except Exception:
+                    pass
+        release_wechat_auth(session.claims)
         session.claims = ()
         session.config.clear()
         session.options.clear()
-        session.cleanup_error = None
-        session.validation = None
-        session.commit = None
-        # Waiters retain their own task reference and recheck session
-        # authority. Once cleanup is proved, the session must not retain
-        # its result secrets.
-        if session.operation is operation:
-            session.operation = None
-        return receipt
-
-    async def _close(self, session):
-        stop = asyncio.create_task(self._owners.stop(session.lease))
-        receipt, cancelled = await _settle(stop)
-        if not receipt.stopped:
-            raise ManagementError(
-                "MANAGEMENT_CLEANUP_FAILED",
-                needs_restart=True,
-                receipt=receipt,
-                lease=session.retained,
-            )
-        if cancelled:
-            raise asyncio.CancelledError
+        session.public_status = "confirmed"
 
     async def _execute(self, session, operation):
         remaining = session.expires - monotonic()
@@ -403,7 +278,6 @@ class ChannelQRCodeSessions:
         if operation == "qrcode.poll":
             parameters["continuation"] = session.continuation
         try:
-            # Unlike Service's RPC deadline this also includes startup/cleanup.
             async with asyncio.timeout(remaining):
                 result = await self._management.execute(
                     session.scope.workspace_id,
@@ -415,12 +289,6 @@ class ChannelQRCodeSessions:
                         remaining,
                     ),
                 )
-        except ManagementError as error:
-            if error.reason_code == "MANAGEMENT_CLEANUP_FAILED":
-                session.retained = error.lease
-                session.cleanup_error = error
-                self._invalidate(session, "failed")
-            raise
         except TimeoutError:
             self._invalidate(session, "expired")
             raise ManagementError(
@@ -428,10 +296,9 @@ class ChannelQRCodeSessions:
                 side_effect_possible=True,
             ) from None
         if (
-            result.plugin_id != session.lease.plugin_id
+            result.plugin_id != session.scope.channel_key
             or result.workspace_id != session.scope.workspace_id
             or result.channel_key != session.scope.channel_key
-            or result.source_revision != session.source_revision
         ):
             raise ManagementError("MANAGEMENT_INVALID_RESULT")
         if result.outcome != "ok":
@@ -455,20 +322,8 @@ class ChannelQRCodeSessions:
 
     async def fetch(self, scope, options: Mapping[str, str]) -> QRCodeResult:
         self._check_admission(scope)
-        row = self._loader.registry.get_channel_catalog_entry(
-            scope.channel_key,
-        )
-        if row is None:
-            raise ManagementError("PLUGIN_NOT_INSTALLED")
-        record = self._loader.get_loaded_plugin(row.plugin_id)
-        if record is None:
-            raise ManagementError("PLUGIN_NOT_INSTALLED")
-        description, _, _, _ = self._management._source_snapshot(
-            row,
-            record,
-            scope.channel_key,
-        )
-        fields = description.descriptor.config_schema.get("properties", {})
+        descriptor = self._descriptor(scope.channel_key)
+        fields = descriptor.config_schema.get("properties", {})
         allowed = (
             {"base_url"} if scope.channel_key == "wechat" else set(fields)
         )
@@ -486,79 +341,23 @@ class ChannelQRCodeSessions:
             if scope.channel_key == "wechat"
             else deepcopy(dict(scope.config))
         )
-        # Only this already-resolved and revalidated workspace snapshot is
-        # projected. Browser options and direct Service calls still reject
-        # execution/path fields rather than silently dropping them.
         config = {
             key: value for key, value in config.items() if key not in private
         }
-        async with self._loader.execution_source(row.plugin_id) as record:
-            self._check_admission(scope)
-            snapshot = self._management._source_snapshot(
-                row,
-                record,
-                scope.channel_key,
-            )
-            if snapshot[0] is not description:
-                raise ManagementError("SOURCE_REVISION_MISMATCH")
-            runtime_key = RuntimeKey(
-                "channel",
-                scope.channel_key,
-                str(scope.workspace_dir),
-            )
-            qr_key = RuntimeKey(
-                "qrcode_session",
-                scope.channel_key,
-                str(scope.workspace_dir),
-            )
-            if any(
-                lease.key in (runtime_key, qr_key)
-                for lease in self._owners.leases()
-            ):
-                raise ManagementError("ACCOUNT_IN_USE")
-            for digest, old in tuple(self._sessions.items()):
-                if old.lease not in self._owners.leases():
-                    if len(self._sessions) < _MAX_SESSIONS:
-                        break
-                    del self._sessions[digest]
-            if (
-                len(self._sessions) >= _MAX_SESSIONS
-                or sum(
-                    lease.key.kind == "qrcode_session"
-                    for lease in self._owners.leases()
-                )
-                >= _MAX_SESSIONS
-            ):
-                raise ManagementError("MANAGEMENT_BUSY")
-            lease = self._owners.reserve(
-                row.plugin_id,
-                qr_key,
-                description.code_root,
-                instance_id=str(uuid4()),
-                custody_only=True,
-            )
-            session = _Session(
-                deepcopy(scope),
-                lease,
-                description.source_revision,
-                config,
-                monotonic() + _SESSION_TTL,
-                options=dict(options),
-            )
-            self._owners.attach(
-                lease,
-                lambda: self._stop(session),
-                resource=session,
-            )
-            token = token_urlsafe(32)
-            self._sessions[sha256(token.encode()).hexdigest()] = session
-            self._arm_expiry(session)
+        await self._admit(scope)
+        self._check_admission(scope)
+        if len(self._sessions) >= _MAX_SESSIONS:
+            raise ManagementError("MANAGEMENT_BUSY")
+        session = _Session(
+            deepcopy(scope),
+            config,
+            monotonic() + _SESSION_TTL,
+            options=dict(options),
+        )
+        token = token_urlsafe(32)
+        self._sessions[sha256(token.encode()).hexdigest()] = session
+        self._arm_expiry(session)
         try:
-            session.validation = asyncio.create_task(
-                self._scan_session(session, (row, record, snapshot)),
-            )
-            await self._wait_validation(session)
-            self._check_session(session)
             session.operation = asyncio.create_task(
                 self._execute(session, "qrcode.fetch"),
             )
@@ -575,8 +374,7 @@ class ChannelQRCodeSessions:
             return QRCodeResult(result["scan_url"], token)
         except BaseException:
             self._invalidate(session, "failed")
-            if session.retained is None:
-                await self._close(session)
+            await self._close(session)
             raise
 
     async def poll(self, scope, token: str) -> PollResult:
@@ -638,36 +436,30 @@ class ChannelQRCodeSessions:
         if session.status in {"cancelled", "consumed", "failed"}:
             raise HTTPException(400, "QR session is no longer active")
         self._check_session(session)
-        if session.status == "confirmed":
-            return PollResult(
-                session.public_status,
-                deepcopy({**session.metadata, **session.credentials}),
-            )
         status = result["status"]
         if status in {"confirmed", "success"}:
-            credentials = deepcopy(result[f"credentials"])
+            credentials = deepcopy(result["credentials"])
             try:
                 if (
                     not any(credentials.values())
-                    or f"fail_reason" in credentials
+                    or "fail_reason" in credentials
                 ):
-                    raise ManagementError(f"MANAGEMENT_INVALID_RESULT")
-                if session.scope.channel_key == f"wechat":
-                    bot_token = credentials.get(f"bot_token")
+                    raise ManagementError("MANAGEMENT_INVALID_RESULT")
+                if session.scope.channel_key == "wechat":
+                    bot_token = credentials.get("bot_token")
                     if not bot_token:
-                        raise ManagementError(f"MANAGEMENT_INVALID_RESULT")
-                    base_url = credentials.setdefault(f"base_url", f"")
+                        raise ManagementError("MANAGEMENT_INVALID_RESULT")
+                    base_url = credentials.setdefault("base_url", "")
                     session.claims = reserve_wechat_auth(
-                        self._loader.registry,
-                        owner=session.lease,
+                        owner=session,
                         config={
-                            f"bot_token": bot_token,
-                            f"base_url": base_url
-                            or session.scope.config.get(f"base_url"),
+                            "bot_token": bot_token,
+                            "base_url": base_url
+                            or session.scope.config.get("base_url"),
                         },
                     )
             except Exception:
-                self._invalidate(session, f"failed")
+                self._invalidate(session, "failed")
                 await self._close(session)
                 raise
             session.credentials = credentials
@@ -676,7 +468,11 @@ class ChannelQRCodeSessions:
             session.status = "confirmed"
             session.expires = min(session.expires, monotonic() + _TERMINAL_TTL)
             self._arm_expiry(session)
-        elif status in {"expired", "fail"}:
+            return PollResult(
+                session.public_status,
+                deepcopy({**session.metadata, **session.credentials}),
+            )
+        if status in {"expired", "fail"}:
             reason = {
                 key: value
                 for key, value in result["credentials"].items()
@@ -688,14 +484,10 @@ class ChannelQRCodeSessions:
             )
             await self._close(session)
             return PollResult(status, reason)
-        return PollResult(
-            status,
-            (
-                deepcopy({**session.metadata, **session.credentials})
-                if session.status == "confirmed"
-                else {}
-            ),
-        )
+        session.status = "waiting"
+        if "metadata" in result:
+            session.metadata = deepcopy(result.get("metadata", {}))
+        return PollResult(status, deepcopy(session.metadata))
 
     async def cancel(self, scope, token: str) -> None:
         session = self._lookup(scope, token)
@@ -825,10 +617,10 @@ class ChannelQRCodeSessions:
                 if task.done() and session.commit is task:
                     session.commit = None
                 if session.status in {
-                    f"consumed",
-                    f"cancelled",
-                    f"expired",
-                    f"failed",
+                    "consumed",
+                    "cancelled",
+                    "expired",
+                    "failed",
                 }:
                     await self._close(session)
             on_saved()

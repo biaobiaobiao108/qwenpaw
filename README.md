@@ -38,8 +38,8 @@ Your personal AI assistant — deploy locally or in the cloud, extend with Skill
 | **Security built in**                   | Kernel-level Sandbox, Tool Guard, File Guard, Skill Scanner, and Access Policy. Dangerous commands are blocked before they run.                                                                   |
 | **Multi-agent & parallel**              | Spawn independent agents with their own memory and skills. Sub-agents at runtime. Agent Communication Protocol (ACP) for cross-system orchestration.                               |
 | **File workspace**                      | Unified file navigation, preview, editing, diffs, upload, and download across project and Agent files.                                                                            |
-| **Extensible**                          | Skills for scheduling, documents, browser, news, and more. Plugin architecture with a marketplace. MCP integration for external tools. Combine them into purpose-built workflows.  |
-| **Reachable anywhere**                  | DingTalk, Lark, WeChat, Discord, Telegram, iMessage, QQ — one instance, all channels. Console, TUI, and desktop app for direct access.                                            |
+| **Extensible**                          | Skills for scheduling, documents, browser, news, and more. MCP integration for external tools. Combine them into purpose-built workflows.  |
+| **Reachable anywhere**                  | Feishu, WeChat, Discord, Telegram, QQ — one instance, all channels. Console and TUI for direct access.                                            |
 | **Yours, not ours**                     | Deploy locally — data stays on your machine. No third-party hosting, no data upload.                                                                                               |
 
 <details>
@@ -51,8 +51,8 @@ Your personal AI assistant — deploy locally or in the cloud, extend with Skill
 - **Code & development**: Read, edit, review, and test code in your projects with the unified file workspace.
 - **Document processing**: Read, write, and convert PDF, Word, Excel, and PowerPoint files.
 - **Information gathering**: Search the web, follow subscriptions, summarize videos, and find what you need in your personal knowledge base.
-- **Multi-channel ops**: Push alerts, summaries, or AI-generated content to DingTalk, Lark, Discord, Telegram, and more — simultaneously or per channel.
-- **Custom workflows**: Combine built-in capabilities, plugins, and scheduled tasks into workflows tailored to your needs.
+- **Multi-channel ops**: Push alerts, summaries, or AI-generated content to Feishu, WeChat, Discord, Telegram, QQ — simultaneously or per channel.
+- **Custom workflows**: Combine built-in capabilities and scheduled tasks into workflows tailored to your needs.
 
 </details>
 
@@ -104,9 +104,7 @@ qwenpaw init --defaults
 qwenpaw app
 ```
 
-Then open the Console in your browser at **http://127.0.0.1:8088/** to configure your model. To chat in DingTalk, Lark, WeChat, etc., see the [Channel setup](https://qwenpaw.agentscope.io/docs/channels) documentation.
-
-Codex and Qoder backends are optional plugins installed separately in **Settings → Plugins**. The `full` extra excludes their SDKs; transitional `codex`/`qoder` extras only prepare dependencies. Existing users should follow the [prepared migration instructions](https://qwenpaw.agentscope.io/docs/plugins#optional-codex-and-qoder-backends) before restarting an upgraded host.
+Then open the Console in your browser at **http://127.0.0.1:8088/** to configure your model. To chat in Feishu, WeChat, QQ, etc., see the [Channel setup](https://qwenpaw.agentscope.io/docs/channels) documentation.
 
 ![QwenPaw Console chat home](https://img.alicdn.com/imgextra/i3/O1CN01RkVYIjIiWRJ5qXns_!!6000000000875-2-tps-2880-1800.png)
 
@@ -263,7 +261,7 @@ To run QwenPaw on Alibaba Cloud (ECS), use the one-click deployment: open the [Q
 
 ### Option 5: AgentScope Platform
 
-[AgentScope Platform](https://platform.agentscope.io/) provides one-click cloud QwenPaw deployment, plugin sharing, and a Skill marketplace. Free, 7/24 online.
+[AgentScope Platform](https://platform.agentscope.io/) provides one-click cloud QwenPaw deployment. Free, 7/24 online.
 
 ---
 
@@ -273,57 +271,12 @@ To run QwenPaw on Alibaba Cloud (ECS), use the one-click deployment: open the [Q
 
 ---
 
-### Option 7: Desktop Application (Beta)
-
-> **Beta Notice**: The desktop application is currently in Beta testing phase with the following known limitations:
-> - **Incomplete compatibility testing**: Not fully tested across all system versions and hardware configurations
-> - **Potential performance issues**: Startup time, memory usage, and other performance aspects may need further optimization
-> - **Features under development**: Some features may be unstable or missing
-
-If you're not comfortable with command-line tools, you can download and use QwenPaw's desktop application without manually configuring Python environments or running commands.
-
-#### Download
-
-Download the desktop app (Tauri build) from [the official download page](https://qwenpaw.agentscope.io/downloads):
-- **Windows**: `QwenPaw-Tauri-<version>-Windows-setup.exe`
-- **macOS**: `QwenPaw-Tauri-<version>-macOS.zip` (Apple Silicon recommended)
-
-#### Features
-
-- ✅ **Zero configuration**: Download and double-click to run, no need to install Python or configure environment variables
-- ✅ **Cross-platform**: Supports Windows 10+ and macOS 14+
-- ✅ **Visual interface**: Automatically opens the app window, no need to manually enter addresses
-- ⚠️ **Beta stage**: Features are continuously being improved, feedback welcome
-
-#### First Launch
-
-**Important**: The first launch may take 10-60 seconds (depending on your system configuration). The application needs to initialize the Python environment and load dependencies. Please wait patiently for the window to open automatically.
-
-#### macOS: Bypass System Security Restrictions
-
-When you download the QwenPaw macOS app from Releases, macOS may show: *"Apple cannot verify that 'QwenPaw' contains no malicious software"*. This happens because the app is not notarized. You can still open it as follows:
-
-- **Right-click to open (recommended)**
-  Right-click (or Control+click) the QwenPaw app → **Open** → in the dialog click **Open** again. This tells Gatekeeper you trust the app; after that you can double-click to launch as usual.
-
-- **Allow in System Settings**
-  If it is still blocked, go to **System Settings → Privacy & Security**, scroll to the message like *"QwenPaw was blocked because it is from an unidentified developer"*, and click **Open Anyway** or **Allow**.
-
-- **Remove quarantine attribute (not recommended for most users)**
-  In Terminal run:
-  `xattr -cr "/Applications/QwenPaw Desktop.app"`
-  (or use the path to the `.app` after unzipping). This clears the "downloaded from the internet" quarantine flag so the warning usually does not appear, but is less safe and controllable than using **Right-click → Open**.
-
-For detailed usage instructions, troubleshooting, and common issues, see the [Desktop Application Guide](https://qwenpaw.agentscope.io/docs/desktop).
-
----
-
 ### What's Next?
 
 After installation, configure your model in **Console → Settings → Models**, then explore:
 
 - [Add Skills](https://qwenpaw.agentscope.io/docs/skills) to extend capabilities (PDF, Office, browser, news, etc.)
-- [Set up Channels](https://qwenpaw.agentscope.io/docs/channels) for DingTalk, Lark, Discord, and more
+- [Set up Channels](https://qwenpaw.agentscope.io/docs/channels) for Feishu, WeChat, Discord, Telegram, QQ
 - [Configure Cron](https://qwenpaw.agentscope.io/docs/cron) for scheduled tasks and automation
 - See the full [Quick Start guide](https://qwenpaw.agentscope.io/docs/quickstart) for all options and verification steps
 

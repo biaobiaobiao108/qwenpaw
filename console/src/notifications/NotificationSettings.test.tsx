@@ -23,21 +23,6 @@ function ApprovalNotificationSettings() {
   );
 }
 
-const mocks = vi.hoisted(() => ({
-  desktop: false,
-  getPermission: vi.fn(),
-  requestNativePermission: vi.fn(),
-  openSettings: vi.fn(),
-}));
-
-vi.mock("../tauri/backendRuntime", () => ({
-  isDesktopApp: () => mocks.desktop,
-}));
-vi.mock("../tauri/consoleNotifications", () => ({
-  getDesktopNotificationPermission: mocks.getPermission,
-  requestDesktopNotificationPermission: mocks.requestNativePermission,
-  openSystemNotificationSettings: mocks.openSettings,
-}));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options?: { count?: number }) =>
@@ -65,10 +50,6 @@ const chooseSource = (source: string) => {
 describe("system notification settings", () => {
   beforeEach(() => {
     localStorage.clear();
-    mocks.desktop = false;
-    mocks.getPermission.mockReset().mockResolvedValue("native");
-    mocks.requestNativePermission.mockReset().mockResolvedValue("native");
-    mocks.openSettings.mockReset().mockResolvedValue(undefined);
     requestPermission.mockReset().mockResolvedValue("granted");
     TestNotification.permission = "default";
     vi.stubGlobal("Notification", TestNotification);
@@ -155,82 +136,11 @@ describe("system notification settings", () => {
     expect(requestPermission).not.toHaveBeenCalled();
   });
 
-  it("enables native notifications without asking browser permission", async () => {
-    mocks.desktop = true;
-    render(<ApprovalNotificationSettings />);
-    await waitFor(() => expect(toggle()).not.toBeDisabled());
-    fireEvent.click(toggle());
-    await waitFor(() => expect(toggle()).toBeChecked());
-    expect(mocks.requestNativePermission).toHaveBeenCalledOnce();
-    expect(notificationsEnabled()).toBe(true);
-    expect(requestPermission).not.toHaveBeenCalled();
-  });
 
-  it("requests real native authorization from the enable click", async () => {
-    mocks.desktop = true;
-    mocks.getPermission.mockResolvedValue("default");
-    mocks.requestNativePermission.mockResolvedValue("granted");
-    render(<ApprovalNotificationSettings />);
-    await waitFor(() => expect(toggle()).not.toBeDisabled());
-    expect(mocks.requestNativePermission).not.toHaveBeenCalled();
-    fireEvent.click(toggle());
-    await waitFor(() => expect(toggle()).toBeChecked());
-    expect(mocks.requestNativePermission).toHaveBeenCalledOnce();
-    expect(requestPermission).not.toHaveBeenCalled();
-  });
 
-  it("keeps native notifications off when system permission is denied", async () => {
-    mocks.desktop = true;
-    mocks.getPermission.mockResolvedValue("default");
-    mocks.requestNativePermission.mockResolvedValue("denied");
-    render(<ApprovalNotificationSettings />);
-    await waitFor(() => expect(toggle()).not.toBeDisabled());
-    fireEvent.click(toggle());
-    await screen.findByText("systemNotifications.systemBlocked");
-    expect(toggle()).not.toBeChecked();
-    expect(notificationsEnabled()).toBe(false);
-  });
 
-  it("does not treat a failed native permission query as consent", async () => {
-    mocks.desktop = true;
-    mocks.getPermission.mockRejectedValue(new Error("App bundle unavailable"));
-    render(<ApprovalNotificationSettings />);
-    await screen.findByText("approvalNotifications.permission.unavailable");
-    expect(toggle()).toBeDisabled();
-  });
 
-  it("keeps focus refreshes from replacing an active native consent request", async () => {
-    mocks.desktop = true;
-    mocks.getPermission.mockResolvedValue("default");
-    let resolvePermission!: (permission: string) => void;
-    mocks.requestNativePermission.mockReturnValue(
-      new Promise<string>((resolve) => {
-        resolvePermission = resolve;
-      }),
-    );
-    render(<ApprovalNotificationSettings />);
-    await waitFor(() => expect(toggle()).not.toBeDisabled());
-    fireEvent.click(toggle());
-    act(() => window.dispatchEvent(new Event("focus")));
-    expect(mocks.getPermission).toHaveBeenCalledOnce();
-    await act(async () => resolvePermission("granted"));
-    await waitFor(() => expect(toggle()).toBeChecked());
-    expect(toggle()).toBeChecked();
-  });
 
-  it("reports a rejected native permission request", async () => {
-    mocks.desktop = true;
-    mocks.getPermission.mockResolvedValue("default");
-    mocks.requestNativePermission.mockRejectedValue(
-      new Error("System rejected permission request"),
-    );
-    render(<ApprovalNotificationSettings />);
-    await waitFor(() => expect(toggle()).not.toBeDisabled());
-    fireEvent.click(toggle());
-    await screen.findByText("approvalNotifications.failed");
-    expect(toggle()).not.toBeChecked();
-    expect(notificationsEnabled()).toBe(false);
-  });
 
   it("refreshes permission after site settings change without adding normal-state hints", async () => {
     setNotificationsEnabled(true);
@@ -340,22 +250,6 @@ describe("system notification settings", () => {
     ).not.toBeDisabled();
   });
 
-  it("opens native system settings and refreshes permission on return", async () => {
-    mocks.desktop = true;
-    mocks.getPermission.mockResolvedValue("denied");
-    render(<ApprovalNotificationSettings />);
-    await screen.findByText("systemNotifications.systemBlocked");
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "systemNotifications.allowInSettings",
-      }),
-    );
-    expect(mocks.openSettings).toHaveBeenCalledOnce();
-    mocks.getPermission.mockResolvedValue("granted");
-    act(() => window.dispatchEvent(new Event("focus")));
-    await waitFor(() => expect(toggle()).not.toBeDisabled());
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-  });
 
   it("saves each background source immediately and keeps the multi-select open", () => {
     TestNotification.permission = "granted";
@@ -427,26 +321,6 @@ describe("system notification settings", () => {
     expect(requestPermission).not.toHaveBeenCalled();
   });
 
-  it("keeps the system settings entry in help when permission is granted", async () => {
-    mocks.desktop = true;
-    mocks.getPermission.mockResolvedValue("granted");
-    render(<ApprovalNotificationSettings />);
-    await waitFor(() => expect(toggle()).not.toBeDisabled());
-    expect(
-      screen.queryByRole("button", {
-        name: "systemNotifications.openSettings",
-      }),
-    ).not.toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "systemNotifications.help" }),
-    );
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: "systemNotifications.openSettings",
-      }),
-    );
-    expect(mocks.openSettings).toHaveBeenCalledOnce();
-  });
 
   it("can request missing permission without resetting saved category choices", async () => {
     updateNotificationPreferences({ enabled: true, mail: true });

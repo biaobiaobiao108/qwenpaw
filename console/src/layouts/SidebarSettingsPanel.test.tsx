@@ -108,7 +108,8 @@ describe("SidebarSettingsPanel", () => {
     const english = last(await screen.findAllByText("English"));
     const languages = within(english.closest(".ant-popover")!);
     expect(languages.getByText("简体中文")).toBeInTheDocument();
-    expect(languages.getByText("Português (Brasil)")).toBeInTheDocument();
+    expect(languages.getByText("English")).toBeInTheDocument();
+    expect(languages.queryByText("Português (Brasil)")).not.toBeInTheDocument();
   });
 
   it("opens cascading controls on hover", async () => {

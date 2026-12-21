@@ -31,8 +31,6 @@ import {
 import { PackageOpen, Bell, BellRing } from "lucide-react";
 import { MailAccessControlDrawer } from "./components/MailAccessControlDrawer";
 import { MailProcessingPauses } from "./components/MailProcessingPauses";
-import { CommunityRelatedResources } from "./components/CommunityRelatedResources";
-import { CommunityInboxState } from "./components/CommunityInboxState";
 import { useMailPendingCount } from "./hooks/useMailPendingCount";
 import { useTranslation } from "react-i18next";
 import {
@@ -41,7 +39,6 @@ import {
   PUSH_MESSAGE_SOURCES,
 } from "@/utils/inboxEvents";
 import { openExternalLink } from "@/utils/openExternalLink";
-import { getCommunityMessageDetail } from "./utils/community";
 import { PageHeader } from "@/components/PageHeader";
 import { TraceMarkdown } from "./components/TraceMarkdown";
 import { ApprovalCard as GlobalApprovalCard } from "../../components/ApprovalCard/ApprovalCard";
@@ -77,8 +74,7 @@ const SOURCE_TYPE_LABEL_KEYS: Record<string, string> = {
   heartbeat: "inbox.sourceTypeHeartbeat",
   memory: "inbox.sourceTypeMemory",
   mail: "inbox.sourceTypeMail",
-  skill_autoupdate: "communityInbox.skillAutomation",
-  community: "communityFeedback.community",
+  skill_autoupdate: "inbox.sourceTypeSkillAutoupdate",
 };
 
 const resolveInitialTab = (): TabKey => {
@@ -211,10 +207,7 @@ export default function InboxPage() {
     refreshPushMessages,
   } = useInboxData({
     sourceType: selectedSourceTypeFilter,
-    agentId:
-      selectedSourceTypeFilter === "community"
-        ? undefined
-        : selectedAgentFilter,
+    agentId: selectedAgentFilter,
     page: messagesPage,
     pageSize: PUSH_MESSAGES_PAGE_SIZE,
     unreadOnly,
@@ -227,8 +220,7 @@ export default function InboxPage() {
   const pushMessageAgentOptions = useMemo(() => {
     const ids = new Set(agents.map((agent) => agent.id));
     pushMessages.forEach((message) => {
-      if (message.metadata?.sourceType !== "community")
-        ids.add(message.metadata?.agentId || DEFAULT_AGENT_ID);
+      ids.add(message.metadata?.agentId || DEFAULT_AGENT_ID);
     });
     return [...ids]
       .sort((a, b) => a.localeCompare(b))
@@ -322,10 +314,6 @@ export default function InboxPage() {
     handleTraceScroll,
   } = useTraceViewer(markMessageAsRead);
 
-  const communityDetail = useMemo(
-    () => getCommunityMessageDetail(selectedMessage),
-    [selectedMessage],
-  );
   const openedNotification = useRef<string>();
   const requestedEvent = searchParams.get("event");
   useEffect(() => {
@@ -389,8 +377,7 @@ export default function InboxPage() {
         event as CustomEvent<{ tab?: TabKey; sourceType?: string }>
       ).detail;
       if (detail?.tab) setActiveTab(detail.tab);
-      const source =
-        detail?.sourceType === "community" ? "community" : undefined;
+      const source = undefined;
       setSelectedSourceTypeFilter(source);
       setSearchParams(
         (params) => {
@@ -450,7 +437,6 @@ export default function InboxPage() {
 
   const changeSourceFilter = (value: string | undefined) => {
     setSelectedSourceTypeFilter(value);
-    if (value === "community") setSelectedAgentFilter(undefined);
     setMessagesPage(1);
     setSelectedMessageIds([]);
     if (value) window.localStorage.setItem(INBOX_SOURCE_STORAGE_KEY, value);
@@ -520,17 +506,13 @@ export default function InboxPage() {
       message.success(t("inbox.batchDeleteSuccess", { count: deleted.size }));
     }
     if (deletedIds.length < selectedMessageIds.length) {
-      message.error(t("communityInbox.deleteFailed"));
+      message.error(t("inbox.deleteFailed"));
     }
   };
 
-  const pushMessagesEmptyDescription = (() => {
-    if (unreadOnly) return t("inbox.emptyUnread");
-    if (selectedSourceTypeFilter === "community") {
-      return t("communityInbox.empty");
-    }
-    return t("inbox.emptyPush");
-  })();
+  const pushMessagesEmptyDescription = unreadOnly
+    ? t("inbox.emptyUnread")
+    : t("inbox.emptyPush");
 
   const tabItems = [
     {
@@ -559,7 +541,6 @@ export default function InboxPage() {
                   setMessagesPage(1);
                   setSelectedMessageIds([]);
                 }}
-                disabled={selectedSourceTypeFilter === "community"}
                 aria-label={t("inbox.filterByAgent")}
                 allowClear
                 options={pushMessageAgentOptions}
@@ -638,11 +619,7 @@ export default function InboxPage() {
                     loading={markAllReading}
                     disabled={summary.pushMessages.unread <= 0}
                   >
-                    {t(
-                      selectedSourceTypeFilter === "community"
-                        ? "communityInbox.markAllRead"
-                        : "inbox.markAllRead",
-                    )}
+                    {t("inbox.markAllRead")}
                   </Button>
                 </>
               )}
@@ -652,13 +629,7 @@ export default function InboxPage() {
             <div className={styles.messagesError} role="alert">
               <TriangleAlert size={18} aria-hidden="true" />
               <span>
-                {t(
-                  pushMessagesError.message === "community_history_unavailable"
-                    ? "communityInbox.historyUnavailable"
-                    : selectedSourceTypeFilter === "community"
-                    ? "communityInbox.loadFailed"
-                    : "inbox.loadFailed",
-                )}
+                {t("inbox.loadFailed")}
               </span>
               <Button
                 icon={<RefreshCcw size={16} />}
@@ -707,7 +678,6 @@ export default function InboxPage() {
           ) : (
             <Empty description={pushMessagesEmptyDescription} />
           )}
-          {selectedSourceTypeFilter === "community" && <CommunityInboxState />}
         </div>
       ),
     },
@@ -857,9 +827,7 @@ export default function InboxPage() {
         title={
           <div className={styles.messageDetailTitle}>
             <span>
-              {communityDetail
-                ? selectedMessage?.title
-                : getDetailModalTitle(selectedMessage, t)}
+              {getDetailModalTitle(selectedMessage, t)}
             </span>
             {selectedMessage && (
               <ViewCronSessionButton
@@ -873,57 +841,6 @@ export default function InboxPage() {
       >
         {selectedMessage ? (
           <div className={styles.messageDetail}>
-            {communityDetail ? (
-              <>
-                <Descriptions
-                  size="small"
-                  column={2}
-                  bordered
-                  className={styles.messageDetailMeta}
-                >
-                  <Descriptions.Item label={t("inbox.filterBySourceType")}>
-                    {t("communityFeedback.community")}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={t("inbox.from")}>
-                    {selectedMessage.sender.username}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={t("communityInbox.eventType")}>
-                    {t(communityDetail.eventLabelKey)}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={t("communityInbox.occurredAt")}>
-                    {selectedMessage.createdAt.toLocaleString()}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={t("inbox.detailReceivedAt")}>
-                    {communityDetail.receivedAt.toLocaleString()}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={t("communityInbox.resource")}>
-                    <CommunityRelatedResources
-                      key={selectedMessage.id}
-                      detail={communityDetail}
-                    />
-                  </Descriptions.Item>
-                </Descriptions>
-                {renderMarkdownText(
-                  selectedMessage.content,
-                  styles.traceMarkdownBlock,
-                )}
-                {communityDetail.discussionUrl ? (
-                  <Button
-                    type="primary"
-                    onClick={() =>
-                      openExternalLink(communityDetail.discussionUrl!)
-                    }
-                  >
-                    {t("communityInbox.viewDiscussion")}
-                  </Button>
-                ) : (
-                  <Alert
-                    type="warning"
-                    message={t("communityInbox.discussionUnavailable")}
-                  />
-                )}
-              </>
-            ) : (
               <>
                 <Descriptions
                   size="small"
@@ -1269,7 +1186,6 @@ export default function InboxPage() {
                   </div>
                 )}
               </>
-            )}
           </div>
         ) : null}
       </Modal>

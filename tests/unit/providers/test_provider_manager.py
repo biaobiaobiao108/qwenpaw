@@ -16,8 +16,6 @@ import qwenpaw.providers.provider_manager as provider_manager_module
 import qwenpaw.providers.provider_persistence as provider_persistence_module
 from qwenpaw.config.config import ModelSlotConfig
 from qwenpaw.exceptions import ModelNotFoundException, ProviderError
-from qwenpaw.providers.anthropic_provider import AnthropicProvider
-from qwenpaw.providers.gemini_provider import GeminiProvider
 from qwenpaw.providers.capping_formatter import (
     _CappingAnthropicFormatter,
     _CappingGeminiFormatter,
@@ -25,11 +23,8 @@ from qwenpaw.providers.capping_formatter import (
 )
 from qwenpaw.providers.context_windows import DEFAULT_CONTEXT_WINDOW
 from qwenpaw.providers.openai_provider import (
-    OpenCodeProvider,
     OpenAIProvider,
 )
-from qwenpaw.providers.openai_response_provider import OpenAIResponseProvider
-from qwenpaw.providers.openrouter_provider import OpenRouterProvider
 from qwenpaw.providers.provider import (
     ModelConnectionResult,
     ModelInfo,
@@ -121,41 +116,18 @@ def isolated_secret_dir(monkeypatch, tmp_path):
     return secret_dir
 
 
-def test_builtin_zhipu_providers_registered(isolated_secret_dir) -> None:
+def test_builtin_openai_provider_registered(isolated_secret_dir) -> None:
     manager = ProviderManager()
 
-    expected_configs = {
-        "zhipu-cn": {
-            "base_url": "https://open.bigmodel.cn/api/paas/v4",
-            "support_connection_check": True,
-        },
-        "zhipu-cn-codingplan": {
-            "base_url": "https://open.bigmodel.cn/api/coding/paas/v4",
-            "support_connection_check": False,
-        },
-        "zhipu-intl": {
-            "base_url": "https://api.z.ai/api/paas/v4",
-            "support_connection_check": True,
-        },
-        "zhipu-intl-codingplan": {
-            "base_url": "https://api.z.ai/api/coding/paas/v4",
-            "support_connection_check": False,
-        },
-    }
+    provider = manager.get_provider("openai")
 
-    for provider_id, expected in expected_configs.items():
-        provider = manager.get_provider(provider_id)
-
-        assert provider is not None
-        assert isinstance(provider, OpenAIProvider)
-        assert provider.base_url == expected["base_url"]
-        assert provider.freeze_url is True
-        assert provider.support_connection_check == (
-            expected["support_connection_check"]
-        )
-        model_ids = [m.id for m in provider.models]
-        assert len(model_ids) > 0
-        assert len(model_ids) == len(set(model_ids))
+    assert provider is not None
+    assert isinstance(provider, OpenAIProvider)
+    assert provider.base_url == "https://api.openai.com/v1"
+    assert provider.freeze_url is True
+    model_ids = [m.id for m in provider.models]
+    assert len(model_ids) > 0
+    assert len(model_ids) == len(set(model_ids))
 
 
 def test_builtin_restore_preserves_catalog_free_flags() -> None:
@@ -177,9 +149,9 @@ def test_builtin_restore_preserves_catalog_free_flags() -> None:
 
 
 def test_builtin_restore_preserves_choices_until_live_refresh() -> None:
-    builtin = OpenCodeProvider(
-        id="opencode",
-        name="OpenCode",
+    builtin = OpenAIProvider(
+        id="custom-catalog",
+        name="Custom Catalog",
         models=[ModelInfo(id="mimo-v2.5-free", name="Mimo")],
     )
     stored = builtin.model_copy(deep=True)
@@ -1861,118 +1833,6 @@ def test_builtin_capability_probe_results_survive_storage_reload(
     assert model.availability_retryable is False
 
 
-async def test_openrouter_metadata_probe_restores_and_persists_capabilities(
-    isolated_secret_dir,
-    monkeypatch,
-) -> None:
-    manager = ProviderManager()
-    provider = manager.get_provider("openrouter")
-    assert isinstance(provider, OpenRouterProvider)
-
-    model_id = "x-ai/grok-4.5"
-    poisoned_model = ModelInfo(
-        id=model_id,
-        name="Grok 4.5",
-        supports_multimodal=False,
-        supports_image=False,
-        supports_video=False,
-        probe_source="probed",
-    )
-    monkeypatch.setattr(provider, "extra_models", [poisoned_model])
-
-    row = SimpleNamespace(
-        id=model_id,
-        name="Grok 4.5",
-        pricing=None,
-        architecture={
-            "input_modalities": ["text", "image", "file"],
-            "output_modalities": ["text"],
-        },
-    )
-
-    class FakeModels:
-        async def list(self, timeout=None):
-            _ = timeout
-            return SimpleNamespace(data=[row])
-
-    fake_client = SimpleNamespace(models=FakeModels())
-    monkeypatch.setattr(
-        OpenRouterProvider,
-        "_client",
-        lambda self, timeout=30: fake_client,
-    )
-
-    result = await manager.probe_model_multimodal("openrouter", model_id)
-    provider = manager.get_provider("openrouter")
-
-    assert result["supports_image"] is True
-    poisoned_model = manager.get_provider("openrouter").get_model_info(
-        model_id,
-    )
-    assert poisoned_model.supports_image is True
-    assert poisoned_model.supports_video is False
-    assert poisoned_model.supports_multimodal is True
-    assert poisoned_model.probe_source == "documentation"
-
-    saved_path = (
-        isolated_secret_dir / "providers" / "builtin" / "openrouter.json"
-    )
-    saved = json.loads(saved_path.read_text(encoding="utf-8"))
-    saved_model = next(
-        item for item in saved["extra_models"] if item["id"] == model_id
-    )
-    assert saved_model["supports_image"] is True
-    assert saved_model["supports_multimodal"] is True
-    assert saved_model["probe_source"] == "documentation"
-
-
-async def test_openrouter_inconclusive_probe_does_not_overwrite_capabilities(
-    isolated_secret_dir,
-    monkeypatch,
-) -> None:
-    manager = ProviderManager()
-    provider = manager.get_provider("openrouter")
-    assert isinstance(provider, OpenRouterProvider)
-
-    model_id = "x-ai/grok-4.5"
-    configured_model = ModelInfo(
-        id=model_id,
-        name="Grok 4.5",
-        supports_multimodal=True,
-        supports_image=True,
-        supports_video=False,
-        probe_source="documentation",
-    )
-    monkeypatch.setattr(provider, "extra_models", [configured_model])
-
-    class FakeModels:
-        async def list(self, timeout=None):
-            _ = timeout
-            return SimpleNamespace(data=[])
-
-    fake_client = SimpleNamespace(models=FakeModels())
-    monkeypatch.setattr(
-        OpenRouterProvider,
-        "_client",
-        lambda self, timeout=30: fake_client,
-    )
-    save_calls = []
-    monkeypatch.setattr(
-        manager,
-        "_save_provider",
-        lambda *args, **kwargs: save_calls.append((args, kwargs)),
-    )
-
-    with pytest.raises(ProviderError, match="was not found"):
-        await manager.probe_model_multimodal("openrouter", model_id)
-
-    assert configured_model.supports_multimodal is True
-    assert configured_model.supports_image is True
-    assert configured_model.supports_video is False
-    assert configured_model.probe_source == "documentation"
-    assert not save_calls
-
-
 def test_update_provider_for_unknown_returns_false(
     isolated_secret_dir,
 ) -> None:
@@ -2594,7 +2454,7 @@ async def test_discovery_preserves_explicit_context_override(
     monkeypatch,
 ) -> None:
     manager = ProviderManager()
-    provider = manager.get_provider("openrouter")
+    provider = manager.get_provider("openai")
     assert provider is not None
     provider.discovered_models = [
         ModelInfo(
@@ -2616,10 +2476,10 @@ async def test_discovery_preserves_explicit_context_override(
             ),
         ]
 
-    monkeypatch.setattr(OpenRouterProvider, "fetch_models", fetch_models)
+    monkeypatch.setattr(OpenAIProvider, "fetch_models", fetch_models)
 
-    result = await manager.discover_provider_models("openrouter")
-    provider = manager.get_provider("openrouter")
+    result = await manager.discover_provider_models("openai")
+    provider = manager.get_provider("openai")
 
     assert result.success is True
     model = provider.get_discovered_model_info("vendor/model")
@@ -2628,6 +2488,7 @@ async def test_discovery_preserves_explicit_context_override(
     assert model.max_input_length_configured is True
     assert model.max_input_length_auto_detected == 1_000_000
     assert provider.get_context_size("vendor/model") == 64_000
+
 
 
 async def test_discovery_applies_metadata_to_configured_model(
@@ -3360,100 +3221,6 @@ async def test_remote_catalog_sync_respects_removed_model(
     assert all(model.id != "ota-removed" for model in info.models)
 
 
-async def test_remote_capability_sync_updates_documentation_annotations(
-    isolated_secret_dir,
-    monkeypatch,
-    tmp_path,
-) -> None:
-    packaged = tmp_path / "packaged.json"
-    ota = tmp_path / "ota.json"
-    local = tmp_path / "local.json"
-    payload = {
-        "schema_version": 1,
-        "catalog_version": "packaged",
-        "capabilities": [],
-    }
-    packaged.write_text(json.dumps(payload), encoding="utf-8")
-    manager = ProviderManager()
-    manager._capability_registry = (
-        capability_baseline_module.ExpectedCapabilityRegistry(
-            packaged,
-            ota,
-            local,
-        )
-    )
-    provider = manager.get_provider("openai")
-    assert provider is not None
-    documented = provider.models[0]
-    documented.supports_image = False
-    documented.supports_video = False
-    documented.supports_multimodal = False
-    documented.probe_source = "documentation"
-    probed = provider.models[1]
-    probed.supports_image = False
-    probed.supports_video = False
-    probed.supports_multimodal = False
-    probed.probe_source = "probed"
-
-    updated = {
-        "schema_version": 1,
-        "catalog_version": "ota",
-        "capabilities": [
-            {
-                "provider_id": "openai",
-                "model_id": documented.id,
-                "expected_image": True,
-                "expected_video": False,
-            },
-            {
-                "provider_id": "openai",
-                "model_id": probed.id,
-                "expected_image": True,
-                "expected_video": True,
-            },
-        ],
-    }
-
-    monkeypatch.setattr(
-        provider_manager_module.EnvVarLoader,
-        "get_str",
-        lambda name: (
-            "https://example.invalid/capabilities.json"
-            if name == capability_baseline_module.CAPABILITY_URL_ENV
-            else ""
-        ),
-    )
-
-    def update_capability() -> None:
-        ota.write_text(json.dumps(updated), encoding="utf-8")
-
-    monkeypatch.setattr(
-        capability_baseline_module,
-        "update_capability_catalog",
-        update_capability,
-    )
-
-    await manager.sync_remote_catalogs()
-
-    assert documented.supports_image is True
-    assert documented.supports_video is False
-    assert documented.supports_multimodal is True
-    assert documented.probe_source == "documentation"
-    assert probed.supports_image is False
-    assert probed.supports_video is False
-    assert probed.supports_multimodal is False
-    assert probed.probe_source == "probed"
-
-
-@pytest.mark.parametrize(
-    ("chat_model", "provider_type"),
-    [
-        ("OpenAIChatModel", OpenAIProvider),
-        ("OpenAIResponseModel", OpenAIResponseProvider),
-        ("AnthropicChatModel", AnthropicProvider),
-        ("GeminiChatModel", GeminiProvider),
-    ],
-)
 def test_materialize_discovery_provider_uses_protocol_class(
     isolated_secret_dir,
     chat_model,
@@ -3468,36 +3235,6 @@ def test_materialize_discovery_provider_uses_protocol_class(
 
     assert isinstance(provider, provider_type)
     assert provider.chat_model == chat_model
-
-
-async def test_discovery_fetch_override_saves_to_canonical_provider(
-    isolated_secret_dir,
-    monkeypatch,
-) -> None:
-    manager = ProviderManager()
-    canonical = manager.get_provider("openai")
-    assert canonical is not None
-    fetch_provider = manager.materialize_discovery_provider(
-        "openai",
-        {"chat_model": "AnthropicChatModel"},
-    )
-
-    async def fetch_models(_self, timeout=5):
-        _ = timeout
-        return [ModelInfo(id="claude-test", name="Claude Test")]
-
-    monkeypatch.setattr(AnthropicProvider, "fetch_models", fetch_models)
-
-    result = await manager.discover_provider_models(
-        "openai",
-        provider_override=fetch_provider,
-    )
-    canonical = manager.get_provider("openai")
-
-    assert result.success is True
-    assert [model.id for model in canonical.discovered_models] == [
-        "claude-test",
-    ]
 
 
 async def test_discovery_failure_uses_override_without_probing(
@@ -3868,24 +3605,6 @@ def test_load_provider_missing_returns_none(isolated_secret_dir) -> None:
     assert loaded is None
 
 
-def test_provider_from_data_dispatch_to_anthropic(isolated_secret_dir) -> None:
-    manager = ProviderManager()
-
-    provider = manager._provider_from_data(
-        {
-            "id": "custom-anthropic",
-            "name": "Custom Anthropic",
-            "chat_model": "AnthropicChatModel",
-            "api_key": "sk-ant-x",
-            "is_custom": True,
-        },
-    )
-
-    assert isinstance(provider, AnthropicProvider)
-    assert provider.support_model_discovery is True
-    assert provider.discovery_strategy == "anthropic_models"
-
-
 def test_provider_from_data_fallback_to_openai(isolated_secret_dir) -> None:
     manager = ProviderManager()
 
@@ -3901,80 +3620,6 @@ def test_provider_from_data_fallback_to_openai(isolated_secret_dir) -> None:
     assert isinstance(provider, OpenAIProvider)
     assert provider.support_model_discovery is True
     assert provider.discovery_strategy == "openai_models"
-
-
-def test_custom_provider_protocol_update_replaces_runtime_class(
-    isolated_secret_dir,
-) -> None:
-    manager = ProviderManager()
-    provider = OpenAIProvider(
-        id="custom-protocol",
-        name="Custom Protocol",
-        is_custom=True,
-    )
-    manager.custom_providers[provider.id] = provider
-
-    assert manager.update_provider(
-        provider.id,
-        {"chat_model": "AnthropicChatModel"},
-    )
-    assert isinstance(manager.get_provider(provider.id), AnthropicProvider)
-
-
-def test_init_from_storage_migrates_with_different_provider(
-    isolated_secret_dir,
-) -> None:
-    builtin_path = isolated_secret_dir / "providers" / "builtin"
-    builtin_path.mkdir(parents=True, exist_ok=True)
-
-    legacy_minimax_provider = {
-        "id": "minimax",
-        "name": "MiniMax",
-        "base_url": "https://api.minimax.io/v1",
-        "api_key": "sk-legacy-minimax",
-        "chat_model": "OpenAIChatModel",
-        "models": [{"id": "MiniMax-M2.5", "name": "MiniMax M2.5"}],
-        "generate_kwargs": {"temperature": 1.0},
-    }
-    (builtin_path / "minimax.json").write_text(
-        json.dumps(legacy_minimax_provider, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-
-    manager = ProviderManager()
-
-    provider = manager.get_provider("minimax")
-
-    assert provider is not None
-    assert isinstance(provider, AnthropicProvider)
-    # url / name / chatmodel should be updated
-    assert provider.base_url == "https://api.minimax.io/anthropic"
-    assert provider.chat_model == "AnthropicChatModel"
-    assert provider.name == "MiniMax (International)"
-    # api key should be preserved
-    assert provider.api_key == "sk-legacy-minimax"
-
-    from agentscope.model import AnthropicChatModel
-
-    assert provider.get_chat_model_cls() == AnthropicChatModel
-
-    legacy_ollama_provider = {
-        "id": "ollama",
-        "name": "Ollama New",
-        "base_url": "http://legacy-ollama:11434",
-        "api_key": "sk-legacy-ollama",
-        "chat_model": "OpenAIChatModel",
-        "models": [],
-    }
-    (builtin_path / "ollama.json").write_text(
-        json.dumps(legacy_ollama_provider, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    manager = ProviderManager()
-    assert manager.get_provider("ollama") is not None
-    assert (
-        manager.get_provider("ollama").base_url == "http://legacy-ollama:11434"
-    )
 
 
 def test_provider_group_metadata(isolated_secret_dir) -> None:

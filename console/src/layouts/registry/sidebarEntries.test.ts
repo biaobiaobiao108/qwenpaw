@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { FlatMenuEntry } from "./adapter";
-import type { MenuItem } from "../../plugins/registry/types";
+import type { MenuItem } from "./types";
 import {
   filterSidebarMenuItems,
   orderSidebarEntries,

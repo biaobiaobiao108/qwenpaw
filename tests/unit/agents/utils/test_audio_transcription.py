@@ -22,16 +22,13 @@ from qwenpaw.agents.utils.audio_transcription import (
     _get_configured_provider_creds,
     _get_manager,
     _url_for_provider,
-    check_local_whisper_available,
     get_configured_transcription_provider_id,
     list_transcription_providers,
     transcribe_audio,
 )
-from qwenpaw.providers.ollama_provider import OllamaProvider
 from qwenpaw.providers.openai_provider import OpenAIProvider
 
 _MOD = "qwenpaw.agents.utils.audio_transcription"
-_LOCAL = "qwenpaw.plugins.local_whisper"
 
 
 # ---------------------------------------------------------------------------
@@ -90,7 +87,7 @@ class TestUrlForProvider:
         # provider_manager.PROVIDER_OLLAMA). OllamaProvider extends
         # OpenAIProvider, so it's matched by the OpenAIProvider isinstance
         # branch — exercising the realistic credential path.
-        provider = OllamaProvider(
+        provider = OpenAIProvider(
             id="ollama",
             name="Ollama",
             base_url="http://localhost:11434",
@@ -232,30 +229,6 @@ class TestGetConfiguredTranscriptionProviderId:
 # ---------------------------------------------------------------------------
 
 
-class TestCheckLocalWhisperAvailable:
-    """Tests for check_local_whisper_available."""
-
-    @patch(f"{_LOCAL}.shutil")
-    def test_neither_available(self, mock_shutil):
-        mock_shutil.which.return_value = None
-        with patch(
-            f"{_LOCAL}.is_requirement_satisfied",
-            return_value=False,
-        ):
-            result = check_local_whisper_available()
-            assert result["available"] is False
-            assert result["ffmpeg_installed"] is False
-
-    @patch(f"{_LOCAL}.shutil")
-    def test_ffmpeg_but_no_whisper(self, mock_shutil):
-        mock_shutil.which.return_value = "/usr/bin/ffmpeg"
-        with patch(
-            f"{_LOCAL}.is_requirement_satisfied",
-            return_value=False,
-        ):
-            result = check_local_whisper_available()
-            assert result["ffmpeg_installed"] is True
-            assert result["whisper_installed"] is False
 
 
 # ---------------------------------------------------------------------------
@@ -368,58 +341,6 @@ class TestTranscribeAudio:
 # ---------------------------------------------------------------------------
 
 
-class TestTranscribeLocalWhisper:
-    """Tests for _transcribe_local_whisper."""
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize("registered", [False, True])
-    async def test_unavailable_returns_none(self, registered):
-        from qwenpaw.plugins.transcription import TranscriptionResult
-
-        backend = MagicMock()
-        backend.transcribe = AsyncMock(
-            return_value=TranscriptionResult(error="unavailable"),
-        )
-        with patch(
-            "qwenpaw.plugins.registry.PluginRegistry.get_transcription_backend",
-            return_value=backend if registered else None,
-        ):
-            from qwenpaw.agents.utils.audio_transcription import (
-                _transcribe_local_whisper,
-            )
-
-            result = await _transcribe_local_whisper("/tmp/audio.wav")
-            assert result is None
-        if registered:
-            backend.transcribe.assert_awaited_once()
-        else:
-            backend.transcribe.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize(
-        "text,expected",
-        [("  hello  ", "hello"), ("   ", None)],
-    )
-    async def test_registered_backend_result(self, text, expected):
-        from qwenpaw.plugins.transcription import TranscriptionResult
-        from qwenpaw.agents.utils.audio_transcription import (
-            _transcribe_local_whisper,
-        )
-
-        backend = MagicMock()
-        backend.transcribe = AsyncMock(return_value=TranscriptionResult(text))
-        with patch(
-            "qwenpaw.plugins.registry.PluginRegistry."
-            "get_transcription_backend",
-            return_value=backend,
-        ):
-            assert (
-                await _transcribe_local_whisper("/tmp/audio.wav") == expected
-            )
-        assert (
-            backend.transcribe.call_args.kwargs["file_path"]
-            == "/tmp/audio.wav"
-        )
 
 
 # ---------------------------------------------------------------------------

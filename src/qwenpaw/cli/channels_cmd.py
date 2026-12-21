@@ -21,17 +21,12 @@ from ..config.config import (
     ConsoleConfig,
     DiscordConfig,
     TelegramConfig,
-    DingTalkConfig,
     FeishuConfig,
-    IMessageChannelConfig,
     QQConfig,
-    VoiceChannelConfig,
     WeChatConfig,
     load_agent_config,
     save_agent_config,
 )
-from ..config.utils import get_plugins_dir
-from ..plugins.loader import PluginLoader
 from .utils import prompt_confirm, prompt_path, prompt_select
 from ..utils.runtime_api import api_client as client
 from .http import print_json, resolve_api_endpoint
@@ -43,20 +38,14 @@ _SECRET_FIELDS = {
     "client_secret",
     "app_secret",
     "http_proxy_auth",
-    "twilio_auth_token",
 }
 
 _ALL_CHANNEL_NAMES = {
-    "imessage": "iMessage",
     "discord": "Discord",
     "telegram": "Telegram",
-    "dingtalk": "DingTalk",
     "feishu": "Feishu",
     "qq": "QQ",
     "console": "Console",
-    "voice": "Twilio",
-    "yuanbao": "Yuanbao",
-    "slack": "Slack",
 }
 # Public alias for tests and external use.
 CHANNEL_NAMES = _ALL_CHANNEL_NAMES
@@ -74,11 +63,6 @@ def _get_channel_names(catalog) -> dict[str, str]:
                 getattr(cls, "display_name", None)
                 or key.replace("_", " ").title()
             )
-    from ..plugins.registry import PluginRegistry
-
-    for key, row in PluginRegistry().get_channel_catalog().items():
-        if row.description_record is not None:
-            out[key] = row.label or key.replace("_", " ").title()
     for key, row in catalog.items():
         out.setdefault(key, row.get("label") or key.replace("_", " ").title())
     return out
@@ -95,45 +79,6 @@ def _mask(value: str) -> str:
 
 # ── per-channel interactive configurators ──────────────────────────
 
-
-def configure_imessage(
-    current_config: IMessageChannelConfig,
-) -> IMessageChannelConfig:
-    """Configure iMessage channel interactively."""
-    click.echo("\n=== Configure iMessage Channel ===")
-
-    enabled = prompt_confirm(
-        "Enable iMessage channel?",
-        default=current_config.enabled,
-    )
-
-    if not enabled:
-        current_config.enabled = False
-        return current_config
-
-    current_config.enabled = True
-
-    bot_prefix = click.prompt(
-        "Bot prefix (e.g., @bot)",
-        default=current_config.bot_prefix or "",
-        type=str,
-    )
-    current_config.bot_prefix = bot_prefix
-
-    db_path = prompt_path(
-        "iMessage database path",
-        default=current_config.db_path or "~/Library/Messages/chat.db",
-    )
-    current_config.db_path = db_path
-
-    poll_sec = click.prompt(
-        "Poll interval (seconds)",
-        default=current_config.poll_sec,
-        type=float,
-    )
-    current_config.poll_sec = poll_sec
-
-    return current_config
 
 
 def configure_discord(current_config: DiscordConfig) -> DiscordConfig:
@@ -206,51 +151,6 @@ def configure_discord(current_config: DiscordConfig) -> DiscordConfig:
 
     return current_config
 
-
-def configure_dingtalk(current_config: DingTalkConfig) -> DingTalkConfig:
-    """Configure DingTalk channel interactively."""
-    click.echo("\n=== Configure DingTalk Channel ===")
-
-    enabled = prompt_confirm(
-        "Enable DingTalk channel?",
-        default=current_config.enabled,
-    )
-
-    if not enabled:
-        current_config.enabled = False
-        return current_config
-
-    current_config.enabled = True
-
-    bot_prefix = click.prompt(
-        "Bot prefix (e.g., @bot)",
-        default=current_config.bot_prefix or "",
-        type=str,
-    )
-    current_config.bot_prefix = bot_prefix
-
-    client_id = click.prompt(
-        "DingTalk Client ID",
-        default=current_config.client_id or "",
-        type=str,
-    )
-    current_config.client_id = client_id
-
-    client_secret = click.prompt(
-        "DingTalk Client Secret",
-        default=current_config.client_secret or "",
-        hide_input=True,
-        type=str,
-    )
-    current_config.client_secret = client_secret
-
-    streaming_enabled = prompt_confirm(
-        "Enable streaming?",
-        default=current_config.streaming_enabled,
-    )
-    current_config.streaming_enabled = streaming_enabled
-
-    return current_config
 
 
 def configure_feishu(current_config: FeishuConfig) -> FeishuConfig:
@@ -500,104 +400,6 @@ def configure_telegram(current_config: TelegramConfig) -> TelegramConfig:
     return current_config
 
 
-def configure_voice(
-    current_config: VoiceChannelConfig,
-) -> VoiceChannelConfig:
-    """Configure Twilio voice channel interactively."""
-    click.echo("\n=== Configure Twilio Channel ===")
-
-    enabled = prompt_confirm(
-        "Enable Twilio channel?",
-        default=current_config.enabled,
-    )
-
-    if not enabled:
-        current_config.enabled = False
-        return current_config
-
-    current_config.enabled = True
-
-    # — Twilio credentials —
-
-    twilio_account_sid = click.prompt(
-        "Twilio Account SID",
-        default=current_config.twilio_account_sid or "",
-        type=str,
-    )
-    current_config.twilio_account_sid = twilio_account_sid
-
-    twilio_auth_token = click.prompt(
-        "Twilio Auth Token",
-        default=current_config.twilio_auth_token or "",
-        hide_input=True,
-        type=str,
-    )
-    current_config.twilio_auth_token = twilio_auth_token
-
-    # — Phone number (may be blank if provisioning later via API) —
-
-    phone_number = click.prompt(
-        "Phone number (e.g., +15551234567, blank to provision later)",
-        default=current_config.phone_number or "",
-        type=str,
-    )
-    current_config.phone_number = phone_number
-
-    phone_number_sid = click.prompt(
-        "Phone Number SID (e.g., PN..., blank to provision later)",
-        default=current_config.phone_number_sid or "",
-        type=str,
-    )
-    current_config.phone_number_sid = phone_number_sid
-
-    # — TTS / STT settings —
-
-    configure_tts = prompt_confirm(
-        "Configure TTS/STT settings? (default: Google TTS + Deepgram STT)",
-        default=False,
-    )
-
-    if configure_tts:
-        tts_provider = click.prompt(
-            "TTS provider",
-            default=current_config.tts_provider or "google",
-            type=str,
-        )
-        current_config.tts_provider = tts_provider
-
-        tts_voice = click.prompt(
-            "TTS voice",
-            default=current_config.tts_voice or "en-US-Journey-D",
-            type=str,
-        )
-        current_config.tts_voice = tts_voice
-
-        stt_provider = click.prompt(
-            "STT provider",
-            default=current_config.stt_provider or "deepgram",
-            type=str,
-        )
-        current_config.stt_provider = stt_provider
-
-        language = click.prompt(
-            "Language",
-            default=current_config.language or "en-US",
-            type=str,
-        )
-        current_config.language = language
-
-    # — Welcome greeting —
-
-    welcome_greeting = click.prompt(
-        "Welcome greeting",
-        default=current_config.welcome_greeting
-        or "Hi! This is QwenPaw. How can I help you?",
-        type=str,
-    )
-    current_config.welcome_greeting = welcome_greeting
-
-    return current_config
-
 
 def configure_console(current_config: ConsoleConfig) -> ConsoleConfig:
     """Configure Console channel interactively."""
@@ -628,42 +430,20 @@ def configure_console(current_config: ConsoleConfig) -> ConsoleConfig:
 
 # Full registry — filtered at runtime by get_channel_configurators().
 _ALL_CHANNEL_CONFIGURATORS = {
-    "imessage": ("iMessage", configure_imessage),
     "discord": ("Discord", configure_discord),
     "telegram": ("Telegram", configure_telegram),
-    "dingtalk": ("DingTalk", configure_dingtalk),
     "feishu": ("Feishu", configure_feishu),
     "wechat": ("WeChat (iLink Bot)", configure_wechat),
     "qq": ("QQ", configure_qq),
     "console": ("Console", configure_console),
-    "voice": ("Twilio", configure_voice),
 }
 
 _CLI_CHANNEL_PLUGINS_LOADED = False
 
 
 def _load_channel_plugins_for_cli() -> None:
-    """Load installed channel plugins before building the CLI menu."""
-    if click.get_current_context(silent=True) is not None:
-        from .plugin_resources import ensure_resources
-
-        ensure_resources("channels")
-        return
-    global _CLI_CHANNEL_PLUGINS_LOADED
-    if _CLI_CHANNEL_PLUGINS_LOADED:
-        return
-
-    config = load_config()
-    loader = PluginLoader([get_plugins_dir()])
-    loader.registry.set_plugin_http_app(FastAPI())
-    asyncio.run(
-        loader.load_all_plugins(
-            configs=config.plugins,
-            types=["channel"],
-            activate=False,
-        ),
-    )
-    _CLI_CHANNEL_PLUGINS_LOADED = True
+    """Builtin channels are in-process; nothing to load."""
+    return
 
 
 def _plugin_configure(
@@ -687,19 +467,13 @@ def _plugin_configure(
 
 
 def get_channel_configurators(catalog=None) -> dict:
-    """Return channel configurators (built-in + plugin get_configurator)."""
+    """Return channel configurators for builtin channels."""
     available = get_available_channels()
     registry = get_channel_registry()
-    from ..plugins.registry import PluginRegistry
-
-    descriptors = {
-        key: row
-        for key, row in PluginRegistry().get_channel_catalog().items()
-        if row.description_record is not None
-    }
+    descriptors = {}
     if catalog is None:
         catalog = get_configurable_channel_catalog()
-    available = tuple(dict.fromkeys((*available, *descriptors, *catalog)))
+    available = tuple(dict.fromkeys((*available, *catalog)))
     out = {
         k: v for k, v in _ALL_CHANNEL_CONFIGURATORS.items() if k in available
     }
@@ -861,7 +635,7 @@ class _ChannelsGroup(click.Group):
 @click.group("channels", cls=_ChannelsGroup)
 def channels_group() -> None:
     """Manage channel configuration
-    (iMessage/Discord/DingTalk/Feishu/QQ/Console)."""
+    (Discord/Feishu/QQ/Telegram/WeChat/Console)."""
 
 
 def _channel_config_fields(ch):
@@ -1013,8 +787,7 @@ def configure_cmd(agent_id: str) -> None:
     "--channel",
     required=True,
     help=(
-        "Target channel (e.g., console, dingtalk, feishu, discord, "
-        "imessage, qq)"
+        "Target channel (e.g., console, feishu, discord, qq, telegram, wechat)"
     ),
 )
 @click.option(
@@ -1050,7 +823,7 @@ def send_cmd(
     """Send a text message to a channel.
 
     This command allows an agent to proactively send messages to users
-    via configured channels (console, dingtalk, feishu, etc.).
+    via configured channels (console, feishu, discord, etc.).
 
     IMPORTANT: All 5 parameters are REQUIRED. You MUST query first to get
     valid target-user and target-session values.

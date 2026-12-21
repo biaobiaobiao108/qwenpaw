@@ -28,7 +28,7 @@ _SETTINGS_FILE = WORKING_DIR / "settings.json"
 # console/src/constants/languageList.tsx — the console renders every
 # entry there as a selectable option, so a language missing here is
 # silently rejected on PUT and the user's preference is lost.
-_VALID_LANGUAGES = {"en", "zh", "ja", "ru", "pt-BR", "id", "vi"}
+_VALID_LANGUAGES = {"en", "zh"}
 
 
 async def _load() -> dict:

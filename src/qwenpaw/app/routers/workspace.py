@@ -1388,10 +1388,7 @@ async def put_transcription_provider_type(
     """Set the transcription provider type."""
     raw = body.get("transcription_provider_type")
     provider_type = (str(raw) if raw is not None else "").strip().lower()
-    from ...plugins.registry import PluginRegistry
-
     valid = {"disabled", "whisper_api", "local_whisper"}
-    valid.update(PluginRegistry().get_transcription_backends())
     if provider_type not in valid:
         raise HTTPException(
             status_code=400,
@@ -1417,22 +1414,19 @@ async def put_transcription_provider_type(
     ),
 )
 async def get_local_whisper_status() -> dict:
-    """Read installation readiness and the last dependency import result."""
-    from ...plugins.local_whisper import get_runtime_status
-
-    return await get_runtime_status()
+    """Local Whisper was removed with the plugin system."""
+    return {
+        "available": False,
+        "installed": False,
+        "status": "unavailable",
+        "error": "Local Whisper is not available in this deployment",
+    }
 
 
 @router.post("/local-whisper-install", status_code=202)
 async def install_local_whisper() -> dict:
-    """Install the bundled SDK plugin through the standard plugin loader."""
-    from ...plugins.local_whisper import get_service, get_status
-
-    service = get_service()
-    if service is None:
-        raise HTTPException(503, "Backend is still starting; retry shortly")
-    service.request()
-    return await run_sync_io(get_status)
+    """Local Whisper was removed with the plugin system."""
+    raise HTTPException(503, "Local Whisper is not available in this deployment")
 
 
 @router.get(
@@ -1559,24 +1553,13 @@ async def post_transcribe_audio(
         )
 
     if provider_type == "local_whisper":
-        from ...plugins.local_whisper import get_status
-        from ...plugins.registry import PluginRegistry
-
-        status = await run_sync_io(get_status)
-        backend = PluginRegistry().get_transcription_backend(provider_type)
-        if not status["available"] or backend is None:
-            raise HTTPException(
-                status_code=503,
-                detail={
-                    "code": "TRANSCRIPTION_UNAVAILABLE",
-                    "message": status.get("error")
-                    or (
-                        "Local Whisper is preparing or unavailable. "
-                        "Check installation and ffmpeg in "
-                        "Voice Transcription settings."
-                    ),
-                },
-            )
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "TRANSCRIPTION_UNAVAILABLE",
+                "message": "Local Whisper is not available in this deployment",
+            },
+        )
 
     # Validate file type
     allowed_extensions = {

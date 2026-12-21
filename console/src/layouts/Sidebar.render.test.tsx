@@ -101,7 +101,7 @@ vi.mock("../stores/agentStore", () => ({
   }),
 }));
 
-vi.mock("../plugins/registry/hooks", () => ({
+vi.mock("../layouts/registry/hooks", () => ({
   useMenuItems: (location: string) =>
     mocks.menuItems.filter(
       (item) =>
@@ -109,12 +109,6 @@ vi.mock("../plugins/registry/hooks", () => ({
         location,
     ),
   useRoutes: () => mocks.routes,
-}));
-
-vi.mock("../plugins/registry/Slot", () => ({
-  Slot: ({ name }: { name: string }) => (
-    <input aria-label={`Plugin ${name}`} defaultValue="plugin state" />
-  ),
 }));
 
 vi.mock("../hooks/useInboxWobble", () => ({
@@ -158,14 +152,6 @@ vi.mock("../api/modules/auth", () => ({
     getStatus: () => Promise.resolve(mocks.authStatus),
     getCurrentUser: () => Promise.resolve({ username: "testuser" }),
     updateProfile: (...args: unknown[]) => mocks.updateProfile(...args),
-  },
-}));
-
-vi.mock("../api/modules/hub", () => ({
-  hubApi: {
-    me: () => Promise.resolve({ role: "admin", username: "hubuser" }),
-    changePassword: (...args: unknown[]) => mocks.changePassword(...args),
-    restartOwnRuntime: (...args: unknown[]) => mocks.restartRuntime(...args),
   },
 }));
 
@@ -318,15 +304,10 @@ function HistoryBackProbe() {
   );
 }
 
-function renderSidebar(
-  props: { selectedKey?: string; hubMode?: boolean } = {},
-) {
+function renderSidebar(props: { selectedKey?: string } = {}) {
   return renderWithProviders(
     <>
-      <Sidebar
-        selectedKey={props.selectedKey ?? "core.workspace"}
-        hubMode={props.hubMode}
-      />
+      <Sidebar selectedKey={props.selectedKey ?? "core.workspace"} />
       <LocationProbe />
     </>,
   );
@@ -612,14 +593,14 @@ describe("Sidebar", () => {
     mocks.menuItems = [
       {
         ...workspaceItem,
-        label: () => (mocks.language === "ja" ? "ワークスペース" : "Workspace"),
+        label: () => (mocks.language === "zh" ? "工作区" : "Workspace"),
       },
     ];
 
     const view = renderSidebar();
     expect(await screen.findByText("Workspace")).toBeVisible();
 
-    mocks.language = "ja";
+    mocks.language = "zh";
     view.rerender(
       <>
         <Sidebar selectedKey="core.workspace" />
@@ -627,7 +608,7 @@ describe("Sidebar", () => {
       </>,
     );
 
-    expect(await screen.findByText("ワークスペース")).toBeVisible();
+    expect(await screen.findByText("工作区")).toBeVisible();
     expect(screen.queryByText("Workspace")).not.toBeInTheDocument();
   });
 
@@ -636,7 +617,7 @@ describe("Sidebar", () => {
     mocks.menuItems = [
       {
         ...workspaceItem,
-        label: () => (mocks.language === "ja" ? "ワークスペース" : "Workspace"),
+        label: () => (mocks.language === "zh" ? "工作区" : "Workspace"),
       },
     ];
 
@@ -645,7 +626,7 @@ describe("Sidebar", () => {
       await screen.findByRole("button", { name: "Workspace" }),
     ).toBeVisible();
 
-    mocks.language = "ja";
+    mocks.language = "zh";
     view.rerender(
       <>
         <Sidebar selectedKey="core.workspace" />
@@ -654,7 +635,7 @@ describe("Sidebar", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: "ワークスペース" }),
+      await screen.findByRole("button", { name: "工作区" }),
     ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Workspace" }),
@@ -1089,16 +1070,12 @@ describe("Sidebar", () => {
       },
     );
 
-    it.each([false, true])(
-      "preserves the deployment prefix after an account update (Hub: %s)",
-      async (hubMode) => {
-        renderSidebar({ hubMode });
+    it("preserves the deployment prefix after an account update", async () => {
+        renderSidebar();
         await openAccountModal();
-        if (!hubMode) {
-          fireEvent.change(screen.getByLabelText("account.currentPassword"), {
-            target: { value: "current-pw" },
-          });
-        }
+        fireEvent.change(screen.getByLabelText("account.currentPassword"), {
+          target: { value: "current-pw" },
+        });
         fireEvent.change(screen.getByLabelText("account.newPassword"), {
           target: { value: "new-password" },
         });
@@ -1109,17 +1086,12 @@ describe("Sidebar", () => {
 
         await waitFor(() => expect(location.href).toBe("/qwenpaw/login"));
         expect(clearAuthToken).toHaveBeenCalledOnce();
-        if (hubMode) {
-          expect(mocks.changePassword).toHaveBeenCalledWith("new-password");
-        } else {
-          expect(mocks.updateProfile).toHaveBeenCalledWith(
-            "current-pw",
-            undefined,
-            "new-password",
-          );
-        }
-      },
-    );
+        expect(mocks.updateProfile).toHaveBeenCalledWith(
+          "current-pw",
+          undefined,
+          "new-password",
+        );
+    });
   });
 
   it("opens quick settings from the authenticated user area", async () => {
@@ -1185,34 +1157,6 @@ describe("Sidebar", () => {
         "new-user",
         undefined,
       );
-    });
-  });
-
-  it("requires a password in hub mode", async () => {
-    mocks.authStatus = { enabled: true, mode: "hub" };
-    renderSidebar({ hubMode: true });
-    await openAccountModal();
-    // Hub mode shows the username identity
-    await waitFor(() => {
-      expect(screen.getAllByText("hubuser").length).toBeGreaterThan(0);
-    });
-    // Submit with an empty password → passwordRequired warning, no call
-    fireEvent.click(screen.getByText("account.save"));
-    await waitFor(() => {
-      expect(mocks.changePassword).not.toHaveBeenCalled();
-    });
-  });
-
-  it("reports restart failures in hub mode", async () => {
-    mocks.authStatus = { enabled: true, mode: "hub" };
-    mocks.restartRuntime.mockRejectedValue(new Error("restart refused"));
-    renderSidebar({ hubMode: true });
-    await openAccountModal();
-    // The restart confirm lives behind a Popconfirm; invoking the handler
-    // directly via the rendered button is flaky with antd Popconfirm in
-    // jsdom, so assert the modal content is present instead.
-    await waitFor(() => {
-      expect(screen.getByText("account.runtimeTitle")).toBeTruthy();
     });
   });
 

@@ -36,7 +36,7 @@ def test_custom_provider_protocols_match_discovery_policies() -> None:
 
 def test_catalog_only_provider_reports_reason() -> None:
     provider = next(
-        item for item in BUILTIN_PROVIDERS if item.id == "aliyun-tokenplan"
+        item for item in BUILTIN_PROVIDERS if item.id == "minimax"
     )
 
     assert provider.discovery_strategy == "catalog_only"
@@ -52,7 +52,7 @@ def test_retired_github_models_is_not_a_builtin_provider() -> None:
 
 def test_dynamic_policy_enables_previously_disabled_openai_provider() -> None:
     provider = next(
-        item for item in BUILTIN_PROVIDERS if item.id == "volcengine-cn"
+        item for item in BUILTIN_PROVIDERS if item.id == "deepseek"
     )
 
     assert provider.discovery_strategy == "openai_models"
@@ -100,9 +100,9 @@ async def test_startup_sync_runs_only_eligible_providers(
     isolated_secret_dir,
 ) -> None:
     manager = ProviderManager()
-    openrouter = manager.get_provider("openrouter")
-    assert openrouter is not None
-    openrouter.api_key = "key"
+    openai = manager.get_provider("openai")
+    assert openai is not None
+    openai.api_key = "key"
     manager.discover_provider_models = AsyncMock()
 
     await manager.sync_startup_provider_models()
@@ -111,10 +111,9 @@ async def test_startup_sync_runs_only_eligible_providers(
         call.args[0]
         for call in manager.discover_provider_models.await_args_list
     }
-    assert "openrouter" in synced_ids
-    assert "ollama" in synced_ids
+    assert "openai" in synced_ids
     assert "github-models" not in synced_ids
-    assert "aliyun-tokenplan" not in synced_ids
+    assert "minimax" not in synced_ids
 
 
 async def test_startup_includes_authenticated_custom_and_cloud_providers(

@@ -11,10 +11,9 @@ import { channelApi } from "@/api/modules/channel";
 import * as apiRequest from "@/api/request";
 import type { AgentsRunningConfig } from "@/api/types";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
-import type { MenuItem } from "@/plugins/registry/types";
+import type { MenuItem } from "@/layouts/registry/types";
 import { DEFAULT_FOCUS_ITEM_IDS, useSidebarStore } from "@/stores/sidebarStore";
 import { useAgentStore } from "@/stores/agentStore";
-import { settingsSearchRegistry } from "@/plugins/settingsSearch";
 import { SettingsSearchNavigation } from "./SettingsSearchNavigation";
 import { SettingsRuntimeConfigContext } from "./SettingsSearchRequest";
 
@@ -53,10 +52,9 @@ const registry = vi.hoisted(() => ({
   }>,
   agentMenu: [] as MenuItem[],
   settingsMenu: [] as MenuItem[],
-  pluginLoading: false,
 }));
 
-vi.mock("@/plugins/registry/hooks", () => ({
+vi.mock("@/layouts/registry/hooks", () => ({
   useRoutes: () => registry.routes,
   useMenuItems: (location: string) => {
     if (location === "primary.agentScoped") return registry.agentMenu;
@@ -65,9 +63,6 @@ vi.mock("@/plugins/registry/hooks", () => ({
   },
 }));
 
-vi.mock("@/plugins/PluginContext", () => ({
-  usePlugins: () => ({ loading: registry.pluginLoading }),
-}));
 
 import SettingsCenter from ".";
 
@@ -83,7 +78,6 @@ describe("SettingsCenter", () => {
     registry.routes = [];
     registry.agentMenu = [];
     registry.settingsMenu = [];
-    registry.pluginLoading = false;
     useAgentStore.setState({
       selectedAgent: "native",
       agents: ["qwenpaw", "codex", "qoder"].map((backend) => ({
@@ -498,35 +492,6 @@ describe("SettingsCenter", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("/files");
   });
 
-  it("does not redirect a potential plugin deep link while plugins load", async () => {
-    registry.pluginLoading = true;
-    const view = renderWithProviders(
-      <>
-        <SettingsCenter />
-        <LocationProbe />
-      </>,
-      { initialEntries: ["/settings/plugin-account"] },
-    );
-
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/settings/plugin-account",
-    );
-    expect(screen.queryByRole("heading", { name: "General" })).toBeNull();
-
-    registry.pluginLoading = false;
-    view.rerender(
-      <>
-        <SettingsCenter />
-        <LocationProbe />
-      </>,
-    );
-    await waitFor(() => {
-      expect(screen.getByTestId("location")).toHaveTextContent(
-        "/settings/general",
-      );
-    });
-  });
-
   it("includes scheduled tasks in agent settings", () => {
     const EmptyPage = () => null;
     registry.routes = [
@@ -837,82 +802,6 @@ describe("SettingsCenter", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("searches late plugin registrations and locates fields at their registered route", async () => {
-    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-      configurable: true,
-      writable: true,
-      value: vi.fn(),
-    });
-    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([
-      {},
-    ] as unknown as DOMRectList);
-    const PluginSettings = () => (
-      <section
-        data-testid="plugin-timeout"
-        data-settings-target="example.timeout"
-      >
-        Timeout editor
-      </section>
-    );
-    registry.routes = [
-      {
-        id: "example.settings",
-        path: "/example-settings",
-        Component: PluginSettings,
-      },
-    ];
-    registry.settingsMenu = [
-      {
-        id: "example.menu",
-        label: "Example extension",
-        route: "example.settings",
-        location: "primary.settings",
-      },
-    ];
-    renderWithProviders(
-      <>
-        <SettingsSearchNavigation />
-        <LocationProbe />
-        <Routes>
-          <Route path="/settings/*" element={<SettingsCenter />} />
-          <Route path="/example-settings" element={<PluginSettings />} />
-        </Routes>
-      </>,
-      { initialEntries: ["/settings/general"] },
-    );
-    await userEvent.type(
-      screen.getByPlaceholderText("Search settings"),
-      "Example timeout",
-    );
-    expect(screen.getByText("No matching settings")).toBeVisible();
-    let registration: { dispose(): void };
-    act(() => {
-      registration = settingsSearchRegistry.register("example", [
-        {
-          id: "timeout",
-          routeId: "example.settings",
-          label: "Request timeout",
-          groupPath: ["Connection"],
-          keywords: ["timeout"],
-          target: { targetId: "example.timeout" },
-        },
-      ]);
-    });
-    await userEvent.click(
-      screen.getByRole("button", { name: /Request timeout/ }),
-    );
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/example-settings",
-    );
-    await waitFor(() =>
-      expect(screen.getByTestId("plugin-timeout")).toHaveAttribute(
-        "data-search-highlight",
-        "true",
-      ),
-    );
-    act(() => registration.dispose());
-  });
-
   it("preserves href-only plugin settings", async () => {
     registry.settingsMenu = [
       {
@@ -933,46 +822,6 @@ describe("SettingsCenter", () => {
     expect(openExternalLinkMock).toHaveBeenCalledWith(
       "https://example.com/settings",
     );
-  });
-
-  it("shows plugin availability and removes field results when their route disappears", async () => {
-    registry.routes = [
-      {
-        id: "example.settings",
-        path: "/example-settings",
-        Component: () => null,
-      },
-    ];
-    const registration = settingsSearchRegistry.register("example", [
-      {
-        id: "horizon",
-        routeId: "example.settings",
-        label: "Recall horizon",
-        groupPath: ["Recall"],
-        target: { targetId: "example.horizon" },
-        availability: {
-          available: false,
-          reason: "Memory backend is disabled",
-        },
-      },
-    ]);
-    const view = renderWithProviders(<SettingsCenter />, {
-      initialEntries: ["/settings/general"],
-    });
-    await userEvent.type(
-      screen.getByPlaceholderText("Search settings"),
-      "horizon",
-    );
-    expect(
-      screen.getByRole("button", { name: /Recall horizon/ }),
-    ).toBeDisabled();
-    expect(screen.getByText("Memory backend is disabled")).toBeVisible();
-    registry.routes = [];
-    view.rerender(<SettingsCenter />);
-    expect(
-      screen.queryByRole("button", { name: /Recall horizon/ }),
-    ).not.toBeInTheDocument();
-    act(() => registration.dispose());
   });
 
   it("allows a plugin shortcut to be selected for the sidebar", async () => {

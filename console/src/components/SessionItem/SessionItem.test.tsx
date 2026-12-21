@@ -24,7 +24,7 @@ vi.mock("react-i18next", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-i18next")>()),
   useTranslation: () => ({
     t: (key: string) =>
-      key === "appCenter.moreActions" ? "More actions" : key,
+      key === "chat.moreActions" ? "More actions" : key,
     i18n: { language: "en", resolvedLanguage: "en" },
   }),
 }));

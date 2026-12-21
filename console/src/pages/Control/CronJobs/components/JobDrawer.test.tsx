@@ -27,7 +27,7 @@ import dayjs from "dayjs";
 import { Form } from "antd";
 import type { FormInstance } from "antd";
 import { SettingsSearchRequest } from "@/pages/SettingsCenter/SettingsSearchRequest";
-import type { SettingsSearchTarget } from "@/plugins/settingsSearch";
+import type { SettingsSearchTarget } from "@/pages/SettingsCenter/settingsSearchTypes";
 import type {
   CronJobSpecOutput,
   CronDispatchTargetItem,

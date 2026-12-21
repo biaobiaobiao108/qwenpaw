@@ -1284,13 +1284,10 @@ async def get_inbox_events(
     event_id: str | None = Query(None),
 ):
     from ..inbox_store import query_events
-    from .. import community_store
-
     selected_sources = set(source_types or [])
     if source_type:
         selected_sources.add(source_type)
-    # The local store caps itself at 5000. Combine both sources before
-    # pagination, so filters/counts also cover community history beyond page 1.
+    # The local store caps itself at 5000; fetch the cap before pagination.
     events, _, _ = await query_events(
         limit=5000,
         source_types=selected_sources or None,
@@ -1298,39 +1295,6 @@ async def get_inbox_events(
         agent_id=agent_id,
         event_id=event_id,
     )
-    source_errors = {}
-    community_scope = None
-    community_scope_known = False
-    if not agent_id and (
-        not selected_sources or "community" in selected_sources
-    ):
-        try:
-            (
-                community_events,
-                community_scope,
-            ) = await community_store.inbox_snapshot()
-            if any(
-                not isinstance(event, dict)
-                or not isinstance(event.get("created_at"), (int, float))
-                or not math.isfinite(event["created_at"])
-                for event in community_events
-            ):
-                raise ValueError("Invalid community event history")
-            events.extend(
-                e
-                for e in community_events
-                if (not status or e.get("status") == status)
-                and (not event_id or e.get("id") == event_id)
-            )
-            community_scope_known = True
-        except Exception as exc:
-            # A separate credential/history file must not disable local mail.
-            # Keep the corrupt file intact; never include its content in logs.
-            logger.warning(
-                "Community inbox unavailable (%s)",
-                type(exc).__name__,
-            )
-            source_errors["community"] = "community_history_unavailable"
     if exclude_acl_pending:
         events = [
             e
@@ -1347,25 +1311,18 @@ async def get_inbox_events(
         "total": len(events),
         "unread_count": unread_count,
     }
-    if source_errors:
-        result["source_errors"] = source_errors
-    if community_scope_known:
-        result["community_scope"] = community_scope
     return result
 
 
 @router.post("/inbox/read")
 async def post_mark_inbox_read(payload: MarkInboxReadRequest):
     from ..inbox_store import mark_all_read, mark_read, query_events
-    from .. import community_store
 
     sources = set(payload.source_types or [])
-    source_errors = {}
     if payload.all:
-        updated = 0
         if not sources and not payload.agent_id:
             updated = await mark_all_read()
-        elif sources != {"community"}:
+        else:
             events, _, _ = await query_events(
                 limit=5000,
                 source_types=sources or None,
@@ -1373,60 +1330,16 @@ async def post_mark_inbox_read(payload: MarkInboxReadRequest):
                 unread_only=True,
             )
             updated = await mark_read([e["id"] for e in events])
-        if not payload.agent_id and (not sources or "community" in sources):
-            try:
-                updated += await community_store.mark_read()
-            except Exception as exc:
-                if sources == {"community"}:
-                    raise HTTPException(
-                        503,
-                        "community_history_unavailable",
-                    ) from None
-                logger.warning(
-                    "Community inbox unavailable (%s)",
-                    type(exc).__name__,
-                )
-                source_errors["community"] = "community_history_unavailable"
     else:
-        local_ids = [
-            key
-            for key in payload.event_ids
-            if not key.startswith("community:")
-        ]
-        community_ids = [
-            key for key in payload.event_ids if key.startswith("community:")
-        ]
-        updated = await mark_read(local_ids) if local_ids else 0
-        if community_ids:
-            try:
-                updated += await community_store.mark_read(community_ids)
-            except Exception as exc:
-                if not local_ids:
-                    raise HTTPException(
-                        503,
-                        "community_history_unavailable",
-                    ) from None
-                logger.warning(
-                    "Community inbox unavailable (%s)",
-                    type(exc).__name__,
-                )
-                source_errors["community"] = "community_history_unavailable"
-    result = {"updated": updated}
-    if source_errors:
-        result["source_errors"] = source_errors
-    return result
+        updated = await mark_read(payload.event_ids) if payload.event_ids else 0
+    return {"updated": updated}
+
 
 
 @router.delete("/inbox/events/{event_id}")
 async def delete_inbox_event(event_id: str):
     from ..inbox_store import delete_event
     from ..inbox_trace_store import delete_trace
-    from .. import community_store
-
-    if event_id.startswith("community:"):
-        if not await community_store.delete_event(event_id):
-            raise HTTPException(status_code=404, detail="event not found")
-        return {"deleted": True, "trace_deleted": False, "run_id": None}
     deleted, run_id, run_id_still_referenced = await delete_event(event_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="event not found")

@@ -3,11 +3,6 @@ import { MessageCircle, X } from "lucide-react";
 import { consoleApi, type PushMessage } from "../../api/modules/console";
 import { useApprovalContext } from "../../contexts/ApprovalContext";
 import styles from "./index.module.less";
-import { isDesktopApp } from "../../tauri/backendRuntime";
-import {
-  subscribeDesktopConsolePush,
-  type ConsolePushSnapshot,
-} from "../../tauri/consoleNotifications";
 import { useApprovalNotifications } from "../../notifications/useApprovalNotifications";
 import type { ApprovalNotificationTarget } from "../../notifications/approvalNavigation";
 import { useAgentStore } from "../../stores/agentStore";
@@ -70,7 +65,7 @@ export default function ConsolePollService({
     let inFlight = false;
     let refreshAfterFlight = false;
     const prevApprovalsRef = { current: "" };
-    const accept = (res: ConsolePushSnapshot) => {
+    const accept = (res: Awaited<ReturnType<typeof consoleApi.getPushMessages>>) => {
       if (cancelled) return;
       if (res.notification_events) observeEvents(res.notification_events);
       if (res?.pending_approvals) {
@@ -156,31 +151,6 @@ export default function ConsolePollService({
         void tick();
       }
     };
-
-    if (isDesktopApp()) {
-      let disconnect: (() => void) | undefined;
-      let connectionId = 0;
-      const connect = () => {
-        const currentConnection = ++connectionId;
-        disconnect?.();
-        disconnect = undefined;
-        void subscribeDesktopConsolePush(accept)
-          .then((cleanup) => {
-            if (cancelled || currentConnection !== connectionId) cleanup();
-            else disconnect = cleanup;
-          })
-          .catch((error: unknown) => {
-            console.warn("Could not start native console polling", error);
-          });
-      };
-      connect();
-      window.addEventListener("qwenpaw:auth-changed", connect);
-      return () => {
-        cancelled = true;
-        disconnect?.();
-        window.removeEventListener("qwenpaw:auth-changed", connect);
-      };
-    }
 
     document.addEventListener("visibilitychange", onVisibility);
     void tick();

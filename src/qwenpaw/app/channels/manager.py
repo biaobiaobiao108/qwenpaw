@@ -140,30 +140,36 @@ class _PendingChannelTarget:
     wake: asyncio.Event = field(default_factory=asyncio.Event)
 
 
+@dataclass(frozen=True)
+class RuntimeStopReceipt:
+    """Business quiescence and driver exit are independent attestations."""
+
+    quiescent: bool
+    detail: str = ""
+    exited: bool = True
+    returncode: int | None = None
+    forced: bool = False
+    residual: tuple[str, ...] = ()
+
+    @property
+    def stopped(self) -> bool:
+        return self.quiescent and self.exited and not self.residual
+
+
+class QuiescenceError(RuntimeError):
+    """A channel did not stop."""
+
+    def __init__(self, message: str, *, receipt: Any = None) -> None:
+        super().__init__(message)
+        self.receipt = receipt
+
+
 def runtime_stop_receipt(receipt, handle):
     """Translate Channel evidence at the adapter boundary."""
-    from ...plugins.ownership import RuntimeStopReceipt
-
     channel = handle.channel
-    lease = (
-        getattr(channel, "_runtime_lease", None)
-        if isinstance(channel, IsolatedChannelProxy)
-        else None
-    )
-    if lease is not None:
-        # An already released exact lease is safe even if its Manager now
-        # holds a successor. A current lease still requires identity proof.
-        if lease not in channel._owner_registry.runtime_owners.leases():
-            return RuntimeStopReceipt(True, receipt.detail)
-        identity_matches = (
-            receipt.instance_id == lease.instance_id
-            and receipt.generation == lease.generation
-        )
-    else:
-        identity_matches = True
     process_backed = isinstance(channel, IsolatedChannelProxy)
     return RuntimeStopReceipt(
-        receipt.stopped and identity_matches,
+        receipt.stopped,
         receipt.detail,
         exited=receipt.exited is True if process_backed else True,
         returncode=receipt.returncode,
@@ -207,22 +213,22 @@ def channel_enabled(ch_cfg: Any) -> bool:
     return bool(getattr(ch_cfg, "enabled", False))
 
 
-def live_channel_managers() -> list[Any]:
-    """ChannelManager instances on the current live workspace set."""
-    from ...plugins.workspace_projector import default_live_workspaces
+_LIVE_MANAGERS: list[Any] = []
 
-    managers: list[Any] = []
-    seen: set[int] = set()
-    for workspace in default_live_workspaces():
-        manager = getattr(workspace, "channel_manager", None)
-        if manager is None:
-            continue
-        ident = id(manager)
-        if ident in seen:
-            continue
-        seen.add(ident)
-        managers.append(manager)
-    return managers
+
+def register_live_manager(manager: Any) -> None:
+    if manager not in _LIVE_MANAGERS:
+        _LIVE_MANAGERS.append(manager)
+
+
+def unregister_live_manager(manager: Any) -> None:
+    if manager in _LIVE_MANAGERS:
+        _LIVE_MANAGERS.remove(manager)
+
+
+def live_channel_managers() -> list[Any]:
+    """ChannelManager instances registered for this process."""
+    return list(_LIVE_MANAGERS)
 
 
 @dataclass
@@ -235,10 +241,6 @@ class _ChannelStartContext:
     config_ref: Any
     config_snapshot: Any
     configured_id: Any
-    row: Any
-    description: Any
-    settings: Any
-    settings_snapshot: Any
     workspace_dir: Path | None
     state_root: Any
     working_dir: Path
@@ -255,9 +257,7 @@ class _ChannelStartContext:
     @classmethod
     def capture(cls, manager, key, config, source="config"):
         from ... import constant
-        from ...plugins.registry import PluginRegistry
 
-        row = PluginRegistry().get_channel_catalog_entry(key)
         directory = manager._workspace_dir
         if directory is None and manager._workspace is not None:
             directory = getattr(manager._workspace, "workspace_dir", None)
@@ -268,10 +268,6 @@ class _ChannelStartContext:
             channel_cfg_for_key(config, key, raw=True),
             deepcopy(channel_cfg_for_key(config, key)),
             getattr(config, "id", None),
-            row,
-            row.description_record if row else None,
-            row.runtime_settings if row else None,
-            deepcopy(row.runtime_settings) if row else None,
             Path(directory).expanduser().resolve() if directory else None,
             constant.WORKING_DIR,
             Path.cwd(),
@@ -283,24 +279,24 @@ class _ChannelStartContext:
         return context
 
     def bind(self, manager):
-        # Synchronous factories permit set_workspace before asynchronous start.
         if self.workspace_binding is None:
             self.workspace_binding = (manager._workspace,)
 
     def prepare(self):
-        return self.description.prepare_proxy_config(
+        from .inprocess import prepare_builtin_config
+
+        result = prepare_builtin_config(
+            self.key,
             deepcopy(self.config_snapshot),
             workspace_dir=self.workspace_dir,
-            config_source=self.source,
             no_text_debounce=getattr(
                 self.config_snapshot,
                 "no_text_debounce",
                 True,
             ),
-            working_dir=self.working_dir,
-            legacy_state_dir=self.state_root,
             environment=self.environment,
         )
+        return result
 
     def adopt(self, manager, channel):
         self.candidate = channel
@@ -316,30 +312,17 @@ class _ChannelStartContext:
             private_env=dict(spec.private_env),
         )
         self.identity = channel._identity()
-        self.owner = channel._runtime_lease
+        self.owner = object()
         manager._start_contexts[channel] = self
 
     def validate(self, manager, channel=None, *, initial=False):
-        from ... import constant
-        from ...plugins.registry import PluginRegistry
         from .registry import selected_process_channels
 
-        registry = PluginRegistry()
-        row = self.row
         error = (
             "CHANNEL_UNAVAILABLE" if initial else "CHANNEL_PREPARATION_STALE"
         )
         if (
-            row is None
-            or self.settings is None
-            or self.description is None
-            or registry.get_channel_catalog_entry(self.key) is not row
-            or row.description_record is not self.description
-            or row.runtime_settings is not self.settings
-            or self.settings != self.settings_snapshot
-            or not row.global_enabled
-            or not self.settings.allows(self.key)
-            or self.key not in selected_process_channels()
+            self.key not in selected_process_channels()
             or self.key not in get_available_channels()
             or self.config_ref is None
             or channel_cfg_for_key(self.config, self.key, raw=True)
@@ -371,34 +354,18 @@ class _ChannelStartContext:
             )
             or directory is None
             or Path(directory).expanduser().resolve() != self.workspace_dir
-            or constant.WORKING_DIR != self.state_root
-            or (
-                self.prepared is not None
-                and self.prepared.description is not self.description
-            )
-            or not registry.projector.start_allowed(
-                "channel",
-                self.key,
-                row.plugin_id,
-                manager._workspace,
-            )
         ):
             raise RuntimeError("CHANNEL_PREPARATION_STALE")
         if channel is not None and (
             channel is not self.candidate
             or manager._start_contexts.get(channel) is not self
             or channel.channel != self.key
-            or channel._registration is not row
             or channel._launch_spec != self.execution
             or channel._workspace_dir != self.workspace_dir
             or channel._identity() != self.identity
-            or channel._owner_registry is not registry
-            or channel._runtime_lease is not self.owner
-            or self.owner not in registry.runtime_owners.leases()
             or manager._find_channel(self.key) not in (None, channel)
         ):
             raise RuntimeError("CHANNEL_PREPARATION_STALE")
-
 
 def instantiate_channel(
     key: str,
@@ -412,122 +379,36 @@ def instantiate_channel(
     manager=None,
 ) -> BaseChannel:
     """Build one channel instance from workspace config (three-gate caller)."""
-    from ...plugins.registry import PluginRegistry
+    from .inprocess import create_builtin_proxy
     from .registry import selected_process_channels
 
-    plugin_registry = PluginRegistry()
     show_tool_details = getattr(workspace_config, "show_tool_details", None)
     if show_tool_details is None:
         from ...config import load_config
 
-        # Dynamic plugin projection receives an agent profile, whereas initial
-        # service construction supplies a merged Config. Keep the root policy
-        # in both paths instead of silently enabling hidden tool details.
         show_tool_details = load_config().show_tool_details
     if key in selected_process_channels():
-        if context is None or context.prepared is None:
+        if context is None:
             raise RuntimeError("CHANNEL_PREPARATION_STALE")
         context.validate(manager)
-        row = context.row
         ch_cfg = context.config_snapshot
         workspace_dir = context.workspace_dir
         assert workspace_dir is not None
-        config_source = context.source
-        prepared_config = context.prepared
-        instance_id = (
-            "channel:"
-            + hashlib.sha256(
-                (str(Path(workspace_dir).resolve()) + "\0" + key).encode(),
-            ).hexdigest()
+        channel = create_builtin_proxy(
+            process,
+            key,
+            ch_cfg,
+            on_reply_sent=on_last_dispatch,
+            display_config=ChannelDisplayConfig.from_config(
+                ch_cfg,
+                show_tool_details=show_tool_details,
+            ),
+            no_text_debounce=getattr(ch_cfg, "no_text_debounce", True),
+            workspace_dir=workspace_dir,
         )
-        from ...plugins.ownership import RuntimeKey, RuntimeStopReceipt
-
-        from ...plugins.channel_config import channel_resource_claims
-
-        identity_claims = channel_resource_claims(
-            row.description_record.descriptor.config_schema,
-            prepared_config.config,
-        )
-        if key == "voice":
-            from .conflict import get_channel_bot_identity
-
-            identity_claims += tuple(
-                ("channel:voice:" + name, value)
-                for name, value in (
-                    get_channel_bot_identity(key, ch_cfg) or ()
-                )
-            )
-        lease = plugin_registry.runtime_owners.reserve(
-            row.plugin_id,
-            RuntimeKey("channel", key, str(Path(workspace_dir).resolve())),
-            row.description_record.code_root,
-            instance_id=instance_id,
-            identity_claims=identity_claims,
-        )
-        settings = row.runtime_settings
-        runtime_config = ch_cfg
-        connection_timeout = settings.connection_timeout
-        if (
-            connection_timeout is None
-            and row.plugin_id == key
-            and key in {"wechat", "feishu"}
-        ):
-            from ...plugins.official_channel_catalog import (
-                official_channel_for_plugin,
-            )
-
-            official = official_channel_for_plugin(row.plugin_id)
-            if official is not None and official["channel_key"] == key:
-                connection_timeout = 330.0 if key == "wechat" else 60.0
-        try:
-            if row.plugin_id == key == "wechat":
-                runtime_config = prepared_config.config
-            plugin_registry.dependency_usage.bind(lease, row.dependency_token)
-            channel = row.description_record.create_proxy(
-                process,
-                runtime_config,
-                python_executable=settings.python_executable,
-                support_root=settings.support_root,
-                qwenpaw_version=settings.qwenpaw_version,
-                dependency_paths=settings.dependency_paths,
-                runtime_identity=settings.runtime_identity,
-                instance_id=instance_id,
-                generation=lease.generation,
-                workspace_dir=workspace_dir,
-                workspace_id=context.configured_id,
-                on_reply_sent=on_last_dispatch,
-                display_config=ChannelDisplayConfig.from_config(
-                    ch_cfg,
-                    show_tool_details=show_tool_details,
-                ),
-                no_text_debounce=getattr(ch_cfg, "no_text_debounce", True),
-                startup_timeout=settings.startup_timeout,
-                connection_timeout=connection_timeout,
-                shutdown_timeout=settings.shutdown_timeout,
-                send_timeout=settings.send_timeout_for(key),
-                config_source=config_source,
-                prepared_config=prepared_config,
-            )
-            channel._owner_registry = plugin_registry
-            channel.bind_dependency_usage(
-                plugin_registry.dependency_usage,
-                lease,
-            )
-            channel._runtime_lease = lease
-            channel._wechat_auth_claims = ()
-            channel._registration = row
-            channel._admission_timeout = settings.admission_timeout
-            context.adopt(manager, channel)
-        except BaseException:
-            evidence = RuntimeStopReceipt(
-                True,
-                "construction produced no resources",
-            )
-            plugin_registry.runtime_owners.release(
-                lease,
-                evidence,
-            )
-            raise
+        channel._wechat_auth_claims = ()
+        channel._admission_timeout = 30.0
+        context.adopt(manager, channel)
         return channel
     registry = get_channel_registry()
     ch_cls = registry.get(key)
@@ -561,7 +442,6 @@ def instantiate_channel(
             k: v for k, v in from_config_kwargs.items() if k in sig.parameters
         }
     return ch_cls.from_config(**filtered_kwargs)
-
 
 def _acl_identity_of(payload: Any) -> str:
     """Return the ACL identity a payload would be judged by.
@@ -606,20 +486,8 @@ def _split_batch_by_acl_identity(batch: List[Any]) -> List[List[Any]]:
 
 async def _process_batch(ch: BaseChannel, batch: List[Any]) -> None:
     """Merge if needed and process one payload (native or request)."""
-    if ch.channel == "dingtalk" and batch and ch._is_native_payload(batch[0]):
-        first = batch[0] if isinstance(batch[0], dict) else {}
-        logger.info(
-            "manager _process_batch dingtalk: batch_len=%s first_has_sw=%s",
-            len(batch),
-            bool(first.get("session_webhook")),
-        )
     if len(batch) > 1 and ch._is_native_payload(batch[0]):
         merged = ch.merge_native_items(batch)
-        if ch.channel == "dingtalk" and isinstance(merged, dict):
-            logger.info(
-                "manager _process_batch dingtalk merged: has_sw=%s",
-                bool(merged.get("session_webhook")),
-            )
         await ch._consume_one_request(merged)
     elif len(batch) > 1:
         merged = ch.merge_requests(batch)
@@ -734,6 +602,7 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
         self._start_task_channels: dict[asyncio.Task, BaseChannel] = {}
         for channel in channels:
             self._attach_runtime(channel)
+        register_live_manager(self)
 
     @property
     def _enqueue_tasks(self) -> set[asyncio.Task]:
@@ -751,27 +620,10 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
         return handle
 
     def _attach_runtime(self, channel):
-        handle = self._channel_handle(channel)
+        self._channel_handle(channel)
         if not isinstance(channel, IsolatedChannelProxy):
             return
-        lease = getattr(channel, "_runtime_lease", None)
-        if lease is None:
-            return
-
-        async def stop():
-            receipt = await self.stop_one(channel.channel, expected=handle)
-            return runtime_stop_receipt(receipt, handle)
-
-        channel._owner_registry.runtime_owners.attach(
-            lease,
-            stop,
-            resource=channel,
-        )
-        ingress = getattr(
-            channel._owner_registry,
-            "channel_ingress_service",
-            None,
-        )
+        ingress = getattr(self, "_channel_ingress_service", None)
         if ingress is not None:
             ingress.attach(channel)
 
@@ -781,45 +633,8 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
         old: BaseChannel | None,
         new: BaseChannel | None,
     ) -> None:
-        from ...plugins.registry import PluginRegistry
-
-        registry = PluginRegistry()
-        row = registry.get_channel_registration(key)
-        if self._workspace is None or row is None:
-            return
-        if old is not None and new is not None:
-            replaced = registry.projector.replace_binding(
-                "channel",
-                key,
-                row.plugin_id,
-                self._workspace,
-                expected=self._channel_handle(old),
-                token=self._channel_handle(new),
-            )
-            if not replaced:
-                registry.projector.bind_workspace_token(
-                    "channel",
-                    key,
-                    row.plugin_id,
-                    self._workspace,
-                    token=self._channel_handle(new),
-                )
-        elif old is None and new is not None:
-            registry.projector.bind_workspace_token(
-                "channel",
-                key,
-                row.plugin_id,
-                self._workspace,
-                token=self._channel_handle(new),
-            )
-        elif old is not None and new is None:
-            registry.projector.clear_workspace_binding(
-                "channel",
-                key,
-                row.plugin_id,
-                self._workspace,
-                expected=self._channel_handle(old),
-            )
+        """Builtin channels have no projector binding."""
+        return
 
     def _is_sdk_control(self, query: str) -> bool:
         """Read the live workspace declaration, avoiding duplicate registrations."""
@@ -875,19 +690,22 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
         registry = get_channel_registry()
         from ...config.channel_env import read_channel_env
         from ...config.utils import get_config_path
-        from ...plugins.registry import PluginRegistry
+
+        from .registry import selected_process_channels as _selected_pc
 
         channels: list[BaseChannel] = [
             ch_cls.from_env(process, on_reply_sent=on_last_dispatch)
             for key, ch_cls in registry.items()
-            if key in available
+            if key in available and key not in _selected_pc()
         ]
         workspace_dir = workspace_dir or get_config_path().parent
         env_channels = {}
-        for key, row in PluginRegistry().get_channel_catalog().items():
-            if key not in available or row.description_record is None:
+        from .inprocess import builtin_descriptor
+
+        for key in selected_process_channels():
+            if key not in available:
                 continue
-            props = row.description_record.descriptor.config_schema.get(
+            props = builtin_descriptor(key).config_schema.get(
                 "properties",
                 {},
             )
@@ -1048,23 +866,9 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
 
     def _release_unstarted(self, channel):
         self._close_ingress(channel)
-        if (
-            isinstance(channel, IsolatedChannelProxy)
-            and channel._owner_registry is not None
-        ):
-            from ...plugins.ownership import RuntimeStopReceipt
-
-            evidence = RuntimeStopReceipt(True, "never started")
-            release_wechat_auth(
-                channel._owner_registry,
-                getattr(channel, "_wechat_auth_claims", ()),
-                evidence,
-            )
+        if isinstance(channel, IsolatedChannelProxy):
+            release_wechat_auth(getattr(channel, "_wechat_auth_claims", ()))
             channel._wechat_auth_claims = ()
-            channel._owner_registry.runtime_owners.release(
-                channel._runtime_lease,
-                evidence,
-            )
         self._start_contexts.pop(channel, None)
 
     async def enqueue_async(
@@ -1414,10 +1218,9 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
             raise RuntimeError("CHANNEL_PREPARATION_STALE")
         context.bind(self)
         context.validate(self, channel)
-        if context.row.plugin_id != "wechat" or context.key != "wechat":
+        if context.key != "wechat":
             return
         channel._wechat_auth_claims = reserve_wechat_auth(
-            channel._owner_registry,
             owner=context.owner,
             config=context.execution.config,
         )
@@ -1617,7 +1420,6 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
             self._close_ingress(channel)
         try:
             if for_stop:
-                from ...plugins.lifecycle import QuiescenceError
 
                 self._stopping = True
                 for channel in list(self.channels):
@@ -1651,7 +1453,6 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
 
     async def stop_all(self, *, channel_handoff=False) -> None:
         """Stop consumers only after all admitted work and owners quiesce."""
-        from ...plugins.lifecycle import QuiescenceError
 
         self._stopping = True
         await self.cancel_pending_config_applies()
@@ -1706,6 +1507,7 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
             await self._queue_manager.stop_all()
             self._queue_manager = None
         self._stopping = True
+        unregister_live_manager(self)
         logger.info(f"Channel manager stopped")
 
     def _find_channel(self, key: str) -> BaseChannel | None:
@@ -1734,26 +1536,12 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
         ):
             # Boot already owns this instance. Publish its token so unload can
             # cancel its tracked startup instead of waiting for SDK readiness.
-            from ...plugins.registry import PluginRegistry
-
-            if expected_registration is not None and (
-                PluginRegistry().get_channel_registration(key)
-                is not expected_registration
-            ):
-                raise RuntimeError("stale channel registration")
+    
             return self._channel_handle(existing)
         lock = self._channel_lifecycle_locks.setdefault(key, asyncio.Lock())
         async with lock:
             if self._stopping or self._defer_channel_start:
                 raise RuntimeError("CHANNEL_STOPPING")
-            if expected_registration is not None:
-                from ...plugins.registry import PluginRegistry
-
-                if (
-                    PluginRegistry().get_channel_registration(key)
-                    is not expected_registration
-                ):
-                    raise RuntimeError("stale channel registration")
             return await self._start_one_unlocked(key, workspace_config)
 
     async def _start_one_unlocked(
@@ -1763,27 +1551,15 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
         *,
         replace_from=None,
     ) -> ChannelHandle:
-        from ...plugins.registry import PluginRegistry
 
-        registry = PluginRegistry()
-        row = registry.get_channel_registration(key)
-        if not registry.projector.start_allowed(
-            "channel",
-            key,
-            row.plugin_id if row is not None else key,
-            self._workspace,
+        if self._workspace is not None and getattr(
+            self._workspace, "stopping", False
         ):
             raise RuntimeError("CHANNEL_STOPPING")
         existing = self._find_channel(key)
         from .registry import selected_process_channels
 
         if existing is not None:
-            if key in selected_process_channels() and getattr(
-                existing,
-                "_registration",
-                None,
-            ) is not PluginRegistry().get_channel_registration(key):
-                raise RuntimeError("CHANNEL_ALREADY_OWNED")
             if (
                 key in self._failed_channels
                 or key in self._prepared_stop_channels
@@ -2003,20 +1779,9 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
             return receipt
         async with self._lock:
             self._forget_channel(channel)
-        if (
-            isinstance(channel, IsolatedChannelProxy)
-            and getattr(channel, "_runtime_lease", None) is not None
-        ):
-            release_wechat_auth(
-                channel._owner_registry,
-                getattr(channel, "_wechat_auth_claims", ()),
-                evidence,
-            )
+        if isinstance(channel, IsolatedChannelProxy):
+            release_wechat_auth(getattr(channel, "_wechat_auth_claims", ()))
             channel._wechat_auth_claims = ()
-            channel._owner_registry.runtime_owners.release(
-                channel._runtime_lease,
-                evidence,
-            )
         return receipt
 
     def _forget_channel(self, channel):
@@ -2032,19 +1797,13 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
             IsolatedChannelProxy,
         ):
             return False
-        lease = getattr(channel, "_runtime_lease", None)
         result = channel.last_stop_result
         async with self._lock:
             if (
-                lease is None
-                or result is None
+                result is None
                 or self._find_channel(receipt.key) is not channel
-                or receipt.instance_id != lease.instance_id
-                or receipt.generation != lease.generation
+                or not result.exited
             ):
-                return False
-            owners = channel._owner_registry.runtime_owners
-            if not owners.retire_reaped_channel(lease, channel, result):
                 return False
             self._forget_channel(channel)
             channel._wechat_auth_claims = ()
@@ -2099,7 +1858,7 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
         """Get health status for a specific channel.
 
         Args:
-            channel_name: Channel identifier (e.g. "dingtalk", "telegram")
+            channel_name: Channel identifier (e.g. "feishu", "telegram")
 
         Returns:
             Health status dict from the channel's health_check() method.
@@ -2155,7 +1914,6 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
         ``switching`` under the channel lifecycle lock regardless of login
         duration. Returns ``True`` when a shared task completed.
         """
-        from ...plugins.lifecycle import QuiescenceError
 
         drain_deadline = time.monotonic() + _CHANNEL_DRAIN_TIMEOUT
         waited_for_shared = False
@@ -2306,7 +2064,6 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
         mark_applied: bool = False,
     ) -> None:
         """Drain and stop the old owner before constructing its successor."""
-        from ...plugins.lifecycle import QuiescenceError
         from ...utils.io_utils import run_async_to_completion, run_sync_io
 
         key = (
@@ -3092,7 +2849,6 @@ class ChannelManager:  # pylint: disable=too-many-public-methods
         forced: bool,
     ) -> tuple[str, bool, int]:
         """Drain or forcibly interrupt and stop *old* for config swap."""
-        from ...plugins.lifecycle import QuiescenceError
         from ...utils.io_utils import run_async_to_completion
 
         interrupted = 0

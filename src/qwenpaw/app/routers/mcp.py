@@ -43,7 +43,7 @@ def _mcp_service(agent: Any) -> MCPConfigService:
 
 async def _agent_for_request(request: Request) -> Any:
     from ..agent_context import get_agent_for_request
-    from ..mcp.plugin_service import configuration_workspace, require_runtime
+    from ..mcp.runtime_service import configuration_workspace, require_runtime
 
     if request.method != "GET":
         try:
@@ -66,7 +66,7 @@ async def list_mcp_tools(
 ) -> List[MCPToolInfo]:
     """Query a running MCP server for its available tools."""
     from ..agent_context import get_agent_for_request
-    from ..mcp.plugin_service import require_runtime
+    from ..mcp.runtime_service import require_runtime
 
     require_runtime(request)
     agent = await get_agent_for_request(request)

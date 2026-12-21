@@ -233,8 +233,6 @@ def _make_control_adapter(
         )
 
         try:
-            from ..plugins.activity import plugin_invocation
-
             if plugin_owner and (
                 command_owner(command_name) != plugin_owner
                 or not any(item is handler for item in iter_commands())
@@ -244,8 +242,7 @@ def _make_control_adapter(
                     "Plugin command was replaced or unloaded."
                 )
             else:
-                with plugin_invocation(plugin_owner):
-                    text = await handler.handle(ctrl_ctx)
+                text = await handler.handle(ctrl_ctx)
         except Exception as e:
             logger.exception(
                 "Control command failed: /%s",

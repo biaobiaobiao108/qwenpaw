@@ -18,7 +18,7 @@ import { projectDirectoryApi } from "../../../../api/modules/projectDirectory";
 import ProjectSelectModal from "../../../../components/ProjectSelectModal";
 import TimezoneAtlas from "./TimezoneAtlas";
 import { AgentModelCard } from "./AgentModelCard";
-import { useMemoryBackends } from "../../../../plugins/memoryBackends";
+import { useMemoryBackends } from "@/utils/memoryBackends";
 import { useAgentStore } from "../../../../stores/agentStore";
 import {
   useCodingMode,

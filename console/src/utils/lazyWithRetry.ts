@@ -1,6 +1,5 @@
 import { createElement, lazy } from "react";
 import type { ComponentType } from "react";
-import { moduleRegistry } from "../plugins/moduleRegistry";
 import { isChunkLoadError, isErrorLike } from "./chunkRecovery";
 import { importFailures } from "./lazyImportFailure";
 
@@ -17,17 +16,6 @@ export function resetFailedLazyImports(error: object): void {
 // ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
-
-/**
- * Derive the module-registry key from an import path, e.g.
- *   "../pages/Settings/Debug/index.tsx"  →  "Settings/Debug/index"
- *   "../../pages/Settings/Debug"         →  "Settings/Debug/index"
- */
-function pathToModuleKey(importPath: string): string {
-  const key = importPath.replace(/^.*\/pages\//, "").replace(/\.[^.]+$/, "");
-  // Bare-directory imports are registered as "<Dir>/index" in registerHostModules
-  return key.includes("/") && !/\/index$/.test(key) ? `${key}/index` : key;
-}
 
 function loadImport<T extends ComponentType<unknown>>(
   factory: () => Promise<{ default: T }>,
@@ -95,38 +83,20 @@ function toGlobKey(path: string): string {
 
 /**
  * Like `React.lazy` but supports boundary recovery on chunk-load failure.
- * Pass the import path as a second argument to enable plugin-registry lookup:
- *
- * ```ts
- * // registry lookup enabled
- * const DebugPage = lazyWithRetry(
- *   () => import("../../pages/Settings/Debug"),
- *   "../../pages/Settings/Debug",
- * );
- * // no registry lookup (default behaviour, unchanged)
- * const ModelsPage = lazyWithRetry(() => import("../../pages/Settings/Models"));
- * ```
+ * The optional second argument is only used as a failure-reporting label.
  */
 export function lazyWithRetry<T extends ComponentType<unknown>>(
   factory: () => Promise<{ default: T }>,
   moduleKeyOrPath?: string,
 ) {
-  return recoverableLazy(() => {
-    if (moduleKeyOrPath) {
-      const key = moduleKeyOrPath.startsWith(".")
-        ? pathToModuleKey(moduleKeyOrPath)
-        : moduleKeyOrPath;
-      const patched = moduleRegistry.getOptional(key, "default");
-      if (patched) return Promise.resolve({ default: patched as T });
-    }
-    return loadImport(factory);
-  }, moduleKeyOrPath);
+  void moduleKeyOrPath;
+  return recoverableLazy(() => loadImport(factory), moduleKeyOrPath);
 }
 
 /**
  * Convenience variant — call sites only need the **path string**.
  * The dynamic import is sourced from an `import.meta.glob` map, so Vite
- * still creates individual chunks while allowing a runtime registry override.
+ * still creates individual chunks.
  *
  * Path is relative to the caller — bare-directory or full-extension paths both work:
  *
@@ -134,9 +104,6 @@ export function lazyWithRetry<T extends ComponentType<unknown>>(
  * // from src/layouts/MainLayout/ — bare directory, index.tsx resolved automatically
  * const DebugPage = lazyImportWithRetry("../../pages/Settings/Debug");
  * ```
- *
- * Any plugin that patches `Settings/Debug/index.default` in the module
- * registry will automatically take effect.
  */
 export function lazyImportWithRetry(path: string): ComponentType<unknown> {
   // Normalise to the glob-map key (relative to src/utils/).
@@ -158,14 +125,8 @@ export function lazyImportWithRetry(path: string): ComponentType<unknown> {
         `Available: ${Object.keys(PAGE_MODULES).join(", ")}`,
     );
   }
-  const key = pathToModuleKey(path);
-  return recoverableLazy(() => {
-    const patched = moduleRegistry.getOptional(key, "default");
-    if (patched) {
-      return Promise.resolve({
-        default: patched as ComponentType<unknown>,
-      });
-    }
-    return loadImport(() => factory().then((comp) => ({ default: comp })));
-  }, path);
+  return recoverableLazy(
+    () => loadImport(() => factory().then((comp) => ({ default: comp }))),
+    path,
+  );
 }

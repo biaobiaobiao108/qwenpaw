@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { useAgentStore } from "@/stores/agentStore";
-import type { SettingsSearchTarget } from "@/plugins/settingsSearch";
+import type { SettingsSearchTarget } from "./settingsSearchTypes";
 import { useSettingsSearchTarget } from "./useSettingsSearchTarget";
 
 /** Locate plugin settings fields at their original registered URLs. */

@@ -68,8 +68,7 @@ from ...drivers.errors import (
     DriverCardError,
     driver_error_diagnostic,
 )
-from ...plugins._drivers import workspace_is_current
-from ...plugins.registry import PluginRegistry
+from .overlay import workspace_is_current
 from ...drivers.policy_types import (
     DriverPolicy,
     PolicyPrincipal,
@@ -92,6 +91,14 @@ _RESERVED_KEY_PREFIXES = (
     "oauth/",
     "policy/",
 )
+
+
+def _active_driver_handlers(workspace):
+    """Handlers currently published by the workspace DriverManager."""
+    manager = getattr(workspace, "driver_manager", None)
+    inner = getattr(manager, "manager", None) or manager
+    handlers = getattr(inner, "_handlers", None) or {}
+    return tuple(handlers.values())
 
 
 class MCPConfigService:
@@ -456,15 +463,14 @@ class MCPConfigService:
     ):
         from .oauth_bridge import _workspace_commit_lock
 
-        registry = PluginRegistry()
-        manager = registry.get_workspace_manager()
+        manager = getattr(self._workspace, "_manager", None)
 
         def guard():
             if manager is not None and (
                 getattr(manager, "_closing", False)
                 or (
                     hasattr(self._workspace, "driver_manager")
-                    and not workspace_is_current(registry, self._workspace)
+                    and not workspace_is_current(manager, self._workspace)
                 )
             ):
                 raise DriverCardError("MCP workspace changed")
@@ -520,9 +526,7 @@ class MCPConfigService:
         store = self._driver_config.credential_store
         retained = {
             ref.ref
-            for descriptor in PluginRegistry()._driver_protocols.values()
-            for handler in tuple(descriptor.handlers)
-            if handler.manager.credential_store is store
+            for handler in _active_driver_handlers(self._workspace)
             for ref in iter_credential_refs(handler.card).values()
         }
         try:

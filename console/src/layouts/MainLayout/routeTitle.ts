@@ -1,4 +1,4 @@
-import { resolveLocalized, type RouteMeta } from "../../plugins/registry/types";
+import { resolveLocalized, type RouteMeta } from "../registry/types";
 
 interface TitledRoute {
   id: string;

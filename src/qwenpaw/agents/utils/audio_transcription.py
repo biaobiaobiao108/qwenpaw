@@ -26,8 +26,6 @@ def _url_for_provider(provider) -> Optional[Tuple[str, str]]:
     Supports providers that do not require an API key (e.g. local Ollama).
     """
     from ...providers.openai_provider import OpenAIProvider
-    from ...providers.ollama_provider import OllamaProvider
-
     if isinstance(provider, OpenAIProvider):
         requires_key = getattr(provider, "require_api_key", True)
         key = provider.api_key or ""
@@ -37,11 +35,6 @@ def _url_for_provider(provider) -> Optional[Tuple[str, str]]:
         if not base.endswith("/v1"):
             base += "/v1"
         return (base, key or "")
-    if isinstance(provider, OllamaProvider):
-        base = provider.base_url.rstrip("/")
-        if not base.endswith("/v1"):
-            base += "/v1"
-        return (base, provider.api_key or "")
     return None
 
 
@@ -97,52 +90,27 @@ def get_configured_transcription_provider_id() -> str:
 
 
 def check_local_whisper_available() -> dict:
-    """Lightweight settings probe; never import the optional recognizer."""
-    from ...plugins.local_whisper import get_status
-
-    return get_status()
+    """Local Whisper was plugin-provided and is no longer available."""
+    return {
+        "available": False,
+        "installed": False,
+        "enabled": False,
+        "status": "missing",
+        "error": "Local Whisper plugin is not installed",
+    }
 
 
 async def _transcribe_backend(
     backend_id: str,
     file_path: str,
 ) -> Optional[str]:
-    from ...plugins.registry import PluginRegistry
-    from ...plugins._workspace import current_workspace_id
-    from ...config.context import get_current_session_id
-
-    backend = PluginRegistry().get_transcription_backend(backend_id)
-    if backend is None:
-        logger.warning("Transcription backend %s is not active", backend_id)
-        return None
-    try:
-        result = await backend.transcribe(
-            file_path=file_path,
-            workspace_id=current_workspace_id(),
-            session_id=get_current_session_id() or "",
-        )
-        if result.error:
-            logger.warning(
-                "Transcription %s: %s (%s)",
-                backend_id,
-                result.error,
-                result.message,
-            )
-            return None
-        return result.text.strip() or None
-    except Exception:
-        logger.warning(
-            "Transcription backend %s failed",
-            backend_id,
-            exc_info=True,
-        )
-        return None
+    logger.warning("Transcription backend %s is not active", backend_id)
+    return None
 
 
 async def _transcribe_local_whisper(file_path: str) -> Optional[str]:
-    """Compatibility entry point; recognition is owned by the SDK plugin."""
+    """Local Whisper is unavailable without the former plugin."""
     return await _transcribe_backend("local_whisper", file_path)
-
 
 def _get_configured_provider_creds() -> Optional[Tuple[str, str]]:
     """Return ``(base_url, api_key)`` for the explicitly configured provider.

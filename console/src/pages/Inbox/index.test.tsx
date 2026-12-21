@@ -54,13 +54,6 @@ vi.mock("../../api/modules/console", () => ({
   },
 }));
 
-vi.mock("@/api/modules/community", () => ({
-  communityConnectionApi: {
-    status: () =>
-      Promise.resolve({ status: "disconnected", sync_enabled: false }),
-  },
-}));
-
 vi.mock("./hooks/useMailPendingCount", () => ({
   useMailPendingCount: () => ({
     pendingCount: mocks.pendingCount,
@@ -460,58 +453,6 @@ describe("InboxPage", () => {
     });
   });
 
-  it("keeps local cards visible with an explicit retryable community source error", () => {
-    makeInboxData([pushMsg("local")]);
-    const data = mocks.inboxData as {
-      pushMessagesError?: Error;
-      refreshPushMessages: ReturnType<typeof vi.fn>;
-    };
-    data.pushMessagesError = new Error("community_history_unavailable");
-    renderWithProviders(<InboxPage />);
-    expect(screen.getByTestId("push-card-local")).toBeInTheDocument();
-    expect(
-      screen.getByText("communityInbox.historyUnavailable"),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
-    expect(data.refreshPushMessages).toHaveBeenCalled();
-  });
-
-  it("does not present broken community history as an empty community inbox", () => {
-    makeInboxData([]);
-    (mocks.inboxData as { pushMessagesError?: Error }).pushMessagesError =
-      new Error("community_history_unavailable");
-    renderWithProviders(<InboxPage />, {
-      initialEntries: ["/inbox?source=community"],
-    });
-    expect(
-      screen.getByText("communityInbox.historyUnavailable"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("communityInbox.empty")).not.toBeInTheDocument();
-  });
-
-  it("opens the community source from a deep link and disables the Agent filter", async () => {
-    makeInboxData([]);
-    renderWithProviders(<InboxPage />, {
-      initialEntries: ["/inbox?source=community"],
-    });
-    await waitFor(() =>
-      expect(
-        screen.getByText("communityInbox.connectHint"),
-      ).toBeInTheDocument(),
-    );
-    expect(
-      screen.getByRole("combobox", { name: "inbox.filterByAgent" }),
-    ).toBeDisabled();
-    expect(mocks.inboxOptions).toEqual({
-      sourceType: "community",
-      agentId: undefined,
-      page: 1,
-      pageSize: 5,
-      unreadOnly: false,
-    });
-    expect(screen.getByText("communityInbox.markAllRead")).toBeInTheDocument();
-  });
-
   it("requests a different server page while retaining the server total", async () => {
     makeInboxData([pushMsg("m1")]);
     (
@@ -523,32 +464,6 @@ describe("InboxPage", () => {
       expect(mocks.inboxOptions).toEqual(
         expect.objectContaining({ page: 2, pageSize: 5 }),
       ),
-    );
-  });
-
-  it("selects community in an already open Inbox when an OS notification is clicked", async () => {
-    localStorage.setItem("qwenpaw.inbox.activeTab", "approvals");
-    makeInboxData([]);
-    renderWithProviders(<InboxPage />);
-    act(() =>
-      window.dispatchEvent(
-        new CustomEvent("qwenpaw:inbox-open", {
-          detail: { tab: "messages", sourceType: "community" },
-        }),
-      ),
-    );
-    await waitFor(() =>
-      expect(mocks.inboxOptions).toEqual(
-        expect.objectContaining({
-          sourceType: "community",
-          agentId: undefined,
-          page: 1,
-        }),
-      ),
-    );
-    expect(screen.getByTestId("inbox-tab-messages")).toHaveAttribute(
-      "data-active",
-      "true",
     );
   });
 
@@ -771,7 +686,7 @@ describe("InboxPage", () => {
     await act(async () => finishDelete(["m1"]));
     expect(screen.getByTestId("sel-m1")).not.toBeChecked();
     expect(screen.getByTestId("sel-m2")).toBeChecked();
-    expect(mocks.error).toHaveBeenCalledWith("communityInbox.deleteFailed");
+    expect(mocks.error).toHaveBeenCalledWith("inbox.deleteFailed");
 
     await act(async () => {
       fireEvent.click(screen.getByText("inbox.batchDeleteButton"));

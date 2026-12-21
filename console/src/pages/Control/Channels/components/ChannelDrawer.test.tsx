@@ -179,8 +179,6 @@ vi.mock("./QrcodeAuthBlock", () => ({
 }));
 
 import { ChannelDrawer } from "./ChannelDrawer";
-import { channelApi } from "../../../../api/modules/channel";
-import styles from "../index.module.less";
 
 // ---- Harness ---------------------------------------------------------------
 
@@ -252,257 +250,17 @@ afterEach(async () => {
 
 // ---- Builtin channel field branches ---------------------------------------
 
-it.each(["success", "failure", "cancel", "absent"])(
-  "handles channel updates (%s) without changing enabled intent",
-  async (outcome) => {
-    const update = {
-      installed_version: "0.1.0.dev0",
-      version: "0.1.0",
-      source: "bundled:matrix",
-    };
-    const refresh = vi.fn();
-    const submit = vi.fn();
-    const install = vi.spyOn(channelApi, "updateChannelPlugin");
-    if (outcome === "failure")
-      install.mockRejectedValue(new Error("update failed"));
-    else
-      install.mockResolvedValue(
-        (outcome === "cancel" ? null : { id: "matrix" }) as never,
-      );
-    const { form } = renderDrawer({
-      activeKey: "matrix",
-      initialValues: { enabled: false },
-      channelSchema: outcome === "absent" ? undefined : { update },
-      onRuntimeChange: refresh,
-      onSubmit: submit,
-    });
-    const button = screen.queryByRole("button", {
-      name: "channels.update.action",
-    });
-    if (outcome === "absent") {
-      expect(button).not.toBeInTheDocument();
-      return;
-    }
-    fireEvent.click(button!);
-    await waitFor(() => expect(install).toHaveBeenCalledWith(update));
-    await waitFor(() => expect(button).not.toBeDisabled());
-    expect(form.getFieldValue("enabled")).toBe(false);
-    expect(submit).not.toHaveBeenCalled();
-    expect(refresh).toHaveBeenCalledTimes(outcome === "success" ? 1 : 0);
-    if (outcome === "failure") expect(mockMessage.error).toHaveBeenCalled();
-  },
-);
-
 describe("ChannelDrawer builtin channel rendering", () => {
-  it.each([
-    {
-      activeKey: "sip",
-      adjacentValues: { sip_mode: "dev", sip_transport: "UDP" },
-    },
-    {
-      activeKey: "mqtt",
-      adjacentValues: { transport: "tcp", qos: "2" },
-    },
-  ])(
-    "binds the $activeKey no-text switch to its narrow-container layout without touching adjacent values",
-    async ({ activeKey, adjacentValues }) => {
-      const { form } = renderDrawer({ activeKey });
-      fireEvent.click(
-        screen.getByRole("button", { name: "collapsed Advanced settings" }),
-      );
-      const noTextSwitch = screen.getByRole("switch", {
-        name: /channels\.noTextDebounce/,
-      });
-      const formItem = noTextSwitch.closest(".ant-form-item");
-
-      expect(formItem).toHaveClass(styles.noTextDebounceItem);
-      fireEvent.click(noTextSwitch);
-      await waitFor(() => {
-        expect(form.getFieldValue("no_text_debounce")).toBe(false);
-      });
-      expect(form.getFieldsValue(true)).toMatchObject(adjacentValues);
-    },
-  );
-
-  it("keeps SIP defaults and explicit values without duplicate initial-value warnings", async () => {
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-    const defaults = renderDrawer({ activeKey: "sip" });
-
-    await waitFor(() => {
-      expect(defaults.form.getFieldsValue(true)).toMatchObject({
-        sip_mode: "dev",
-        sip_transport: "UDP",
-        no_text_debounce: true,
-      });
-    });
-    defaults.unmount();
-
-    const explicit = renderDrawer({
-      activeKey: "sip",
-      initialValues: {
-        sip_mode: "livekit",
-        sip_transport: "TLS",
-        no_text_debounce: false,
-      },
-    });
-    await waitFor(() => {
-      expect(explicit.form.getFieldsValue(true)).toMatchObject({
-        sip_mode: "livekit",
-        sip_transport: "TLS",
-        no_text_debounce: false,
-      });
-      expect(screen.getByText("channels.livekitUrl")).toBeTruthy();
-    });
-    expect(
-      consoleError.mock.calls.some((call) =>
-        call.some((value) =>
-          String(value).includes("Form already set 'initialValues'"),
-        ),
-      ),
-    ).toBe(false);
-  });
-
-  it("preserves the unsaved LiveKit draft while SIP mode toggles", async () => {
-    const onSubmit = vi.fn();
-    const view = renderDrawer({
-      activeKey: "sip",
-      initialValues: {
-        sip_mode: "livekit",
-        livekit_url: "wss://draft.example.test",
-        livekit_api_key: "draft-key",
-        livekit_api_secret: "draft-secret",
-      },
-      onSubmit,
-    });
-
-    await waitFor(() =>
-      expect(view.form.getFieldValue("livekit_api_secret")).toBe(
-        "draft-secret",
-      ),
-    );
-    act(() => view.form.setFieldValue("sip_mode", "dev"));
-    await waitFor(() =>
-      expect(screen.queryByText("channels.livekitUrl")).toBeNull(),
-    );
-    expect(view.form.getFieldValue("livekit_api_secret")).toBe("draft-secret");
-
-    act(() => view.form.setFieldValue("sip_mode", "livekit"));
-    await screen.findByText("channels.livekitUrl");
-    expect(view.form.getFieldValue("livekit_url")).toBe(
-      "wss://draft.example.test",
-    );
-    expect(view.form.getFieldValue("livekit_api_key")).toBe("draft-key");
-    expect(view.form.getFieldValue("livekit_api_secret")).toBe("draft-secret");
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
-
-  it("keeps MQTT defaults and explicit values in the submitted payload", async () => {
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-    const defaults = renderDrawer({ activeKey: "mqtt" });
-
-    await waitFor(() => {
-      expect(defaults.form.getFieldsValue(true)).toMatchObject({
-        transport: "tcp",
-        qos: "2",
-        no_text_debounce: true,
-      });
-    });
-    defaults.unmount();
-
-    const onSubmit = vi.fn();
-    const explicit = renderDrawer({
-      activeKey: "mqtt",
-      initialValues: {
-        host: "broker.example.test",
-        port: 1883,
-        subscribe_topic: "server/+/up",
-        publish_topic: "client/{client_id}/down",
-        transport: "websockets",
-        qos: "1",
-        no_text_debounce: false,
-      },
-      onSubmit,
-    });
-    const botPrefixInputs =
-      document.querySelectorAll<HTMLInputElement>("input#bot_prefix");
-    fireEvent.change(botPrefixInputs.item(botPrefixInputs.length - 1), {
-      target: { value: "@sentinel" },
-    });
-    await waitFor(() =>
-      expect(explicit.form.getFieldValue("bot_prefix")).toBe("@sentinel"),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
-    expect(onSubmit.mock.calls[0][0]).toMatchObject({
-      host: "broker.example.test",
-      transport: "websockets",
-      qos: "1",
-      no_text_debounce: false,
-      bot_prefix: "@sentinel",
-    });
-    expect(explicit.form.getFieldValue("transport")).toBe("websockets");
-    expect(
-      consoleError.mock.calls.some((call) =>
-        call.some((value) =>
-          String(value).includes("Form already set 'initialValues'"),
-        ),
-      ),
-    ).toBe(false);
-  });
-
-  it("renders matrix fields and switches to password auth when a password exists", async () => {
-    renderDrawer({
-      activeKey: "matrix",
-      initialValues: { password: "secret-pw" },
-    });
-    await waitFor(() => {
-      expect(screen.getByText("channels.fieldHomeserverURL")).toBeTruthy();
-    });
-    // The password-auth effect re-applies auth_method after mount, so the
-    // password input becomes visible while access token is hidden.
-    await waitFor(() => {
-      const pw = screen.getByPlaceholderText("channels.fieldPassword");
-      expect(pw).toBeTruthy();
-    });
-  });
-
-  it("renders imessage, discord and slack fields", () => {
-    const { unmount } = renderDrawer({ activeKey: "imessage" });
-    expect(screen.getByText("channels.fieldDBPath")).toBeTruthy();
-    expect(screen.getByText("channels.fieldPollIntervalsec")).toBeTruthy();
-    unmount();
-
+  it("renders discord fields", () => {
     const u2 = renderDrawer({ activeKey: "discord" });
     expect(
       screen.getAllByText("channels.wechatBotToken").length,
     ).toBeGreaterThan(0);
     expect(screen.getByText("channels.fieldHTTPProxy")).toBeTruthy();
     u2.unmount();
-
-    renderDrawer({ activeKey: "slack" });
-    expect(screen.getByText("channels.slackAppToken")).toBeTruthy();
   });
 
-  it("renders dingtalk fields and the card-template block when message_type=card", () => {
-    const { unmount } = renderDrawer({ activeKey: "dingtalk" });
-    expect(screen.getByText("channels.fieldClientID")).toBeTruthy();
-    expect(screen.queryByText("channels.fieldCardTemplateID")).toBeNull();
-    unmount();
-
-    renderDrawer({
-      activeKey: "dingtalk",
-      initialValues: { message_type: "card" },
-    });
-    expect(screen.getByText("channels.fieldCardTemplateID")).toBeTruthy();
-    expect(screen.getByText("channels.fieldCardTemplateKey")).toBeTruthy();
-    expect(screen.getByText("channels.fieldRobotCode")).toBeTruthy();
-  });
-
-  it("renders feishu, qq, telegram and mqtt fields", () => {
+  it("renders feishu, qq and telegram fields", () => {
     const { unmount } = renderDrawer({ activeKey: "feishu" });
     expect(screen.getByText("channels.fieldAppID")).toBeTruthy();
     expect(screen.getByText("channels.fieldEncryptKey")).toBeTruthy();
@@ -516,63 +274,11 @@ describe("ChannelDrawer builtin channel rendering", () => {
     expect(screen.getByText("channels.fieldAPIBaseURL")).toBeTruthy();
     u3.unmount();
 
-    renderDrawer({ activeKey: "mqtt" });
-    expect(screen.getByText("channels.fieldMQTTHost")).toBeTruthy();
-    expect(screen.getByText("channels.fieldMQTTPort")).toBeTruthy();
   });
 
-  it("renders mattermost, voice, wecom, xiaoyi, wechat and yuanbao fields", () => {
-    const { unmount } = renderDrawer({ activeKey: "mattermost" });
-    expect(screen.getByText("channels.fieldMattermostURL")).toBeTruthy();
-    unmount();
-
-    const u2 = renderDrawer({ activeKey: "voice" });
-    expect(screen.getByText("channels.twilioAccountSid")).toBeTruthy();
-    // voice hides the bot prefix field
-    expect(screen.queryByText("Bot Prefix")).toBeNull();
-    u2.unmount();
-
-    const u3 = renderDrawer({ activeKey: "wecom" });
-    expect(screen.getByText("channels.fieldBotID")).toBeTruthy();
-    u3.unmount();
-
-    const u4 = renderDrawer({ activeKey: "xiaoyi" });
-    expect(screen.getByText("channels.fieldAccessKeyAK")).toBeTruthy();
-    u4.unmount();
-
-    const u5 = renderDrawer({ activeKey: "wechat" });
+  it("renders wechat fields", () => {
+    renderDrawer({ activeKey: "wechat" });
     expect(screen.getByText("channels.wechatBotToken")).toBeTruthy();
-    u5.unmount();
-
-    renderDrawer({ activeKey: "yuanbao" });
-    expect(screen.getByText("channels.fieldAPIDomain")).toBeTruthy();
-  });
-
-  it("renders sip fields and the livekit block when sip_mode=livekit", () => {
-    const { unmount } = renderDrawer({ activeKey: "sip" });
-    expect(screen.getByText("channels.sipMode")).toBeTruthy();
-    expect(screen.queryByText("channels.livekitUrl")).toBeNull();
-    unmount();
-
-    renderDrawer({ activeKey: "sip", initialValues: { sip_mode: "livekit" } });
-    expect(screen.getByText("channels.livekitUrl")).toBeTruthy();
-    expect(screen.getByText("channels.livekitApiKey")).toBeTruthy();
-  });
-
-  it("renders onebot fields and gates the base64 size field on media_base64", () => {
-    const { unmount } = renderDrawer({
-      activeKey: "onebot",
-      initialValues: { ws_host: "127.0.0.1" },
-    });
-    expect(screen.getByText("channels.fieldWebSocketHost")).toBeTruthy();
-    expect(screen.queryByText("channels.onebotMediaBase64MaxMb")).toBeNull();
-    unmount();
-
-    renderDrawer({
-      activeKey: "onebot",
-      initialValues: { media_base64: true, ws_host: "0.0.0.0" },
-    });
-    expect(screen.getByText("channels.onebotMediaBase64MaxMb")).toBeTruthy();
   });
 
   it("renders console without show_thinking/debounce and with a disabled enable switch", () => {
@@ -605,46 +311,6 @@ describe("ChannelDrawer builtin channel rendering", () => {
     renderDrawer({ activeKey: "sip" });
     expect(screen.queryByText("channels.streamingEnabled")).toBeNull();
   });
-
-  it.each([undefined, true])(
-    "shows and saves the XiaoYi streaming switch with saved value %s",
-    async (saved) => {
-      const onSubmitSnapshot = vi.fn().mockResolvedValue(true);
-      renderDrawer({
-        activeKey: "xiaoyi",
-        initialValues: {
-          ak: "test-ak",
-          sk: "test-sk",
-          agent_id: "test-agent",
-          ...(saved === undefined ? {} : { streaming_enabled: saved }),
-        },
-        onSubmitSnapshot,
-      });
-      fireEvent.click(
-        screen.getByRole("button", {
-          name: "collapsed Message presentation",
-        }),
-      );
-      const streamingSwitch = screen.getByRole("switch", {
-        name: "channels.streamingEnabled",
-      });
-      expect(streamingSwitch).toHaveAttribute(
-        "aria-checked",
-        String(saved ?? false),
-      );
-      fireEvent.click(streamingSwitch);
-      await waitFor(
-        () =>
-          expect(onSubmitSnapshot).toHaveBeenCalledWith(
-            expect.objectContaining({
-              channel: "xiaoyi",
-              body: expect.objectContaining({ streaming_enabled: !saved }),
-            }),
-          ),
-        { timeout: 2000 },
-      );
-    },
-  );
 
   it.each([undefined, false, true])(
     "renders and auto-saves the Feishu broadcast filter (saved: %s)",
@@ -739,11 +405,6 @@ describe("ChannelDrawer builtin channel rendering", () => {
 describe("ChannelDrawer qrcode auth callbacks", () => {
   it.each([
     {
-      channel: "dingtalk",
-      credentials: { client_id: "cid", client_secret: "cs" },
-      expired: "warning",
-    },
-    {
       channel: "feishu",
       credentials: { app_id: "aid", app_secret: "as" },
       expired: "warning",
@@ -760,11 +421,6 @@ describe("ChannelDrawer qrcode auth callbacks", () => {
       channel: "qq",
       credentials: { app_id: "aid", client_secret: "cs" },
       expired: "warning",
-    },
-    {
-      channel: "wecom",
-      credentials: { bot_id: "bid", secret: "sec" },
-      expired: "error",
     },
   ] as const)(
     "$channel fills and saves authorized credentials",
@@ -805,18 +461,6 @@ describe("ChannelDrawer qrcode auth callbacks", () => {
 // ---- Plugin schema fields + resolveLocalized --------------------------------
 
 describe("ChannelDrawer plugin schema rendering", () => {
-  it("renders the official form declared by a channel schema", () => {
-    renderDrawer({
-      activeKey: "renamed-dingtalk",
-      isBuiltin: false,
-      channelSchema: {
-        form_kind: "dingtalk",
-        config_fields: [],
-      },
-    });
-    expect(screen.getByText("channels.fieldClientID")).toBeTruthy();
-    expect(screen.getByText("channels.fieldClientSecret")).toBeTruthy();
-  });
   it("renders all schema field types with localized labels", () => {
     const schema = {
       description: "Plugin description",
@@ -958,17 +602,17 @@ describe("ChannelDrawer plugin schema rendering", () => {
 
 describe("ChannelDrawer doc link", () => {
   it("opens the EN doc URL for builtin channels under the EN UI", () => {
-    renderDrawer({ activeKey: "dingtalk" });
-    fireEvent.click(screen.getByText("DingTalk Doc"));
+    renderDrawer({ activeKey: "feishu" });
+    fireEvent.click(screen.getByText("Feishu Doc"));
     expect(mockOpenExternalLink).toHaveBeenCalledWith(
-      expect.stringContaining("?lang=en#DingTalk"),
+      expect.stringContaining("?lang=en#Feishu"),
     );
   });
 
   it("opens the ZH doc URL for builtin channels under the ZH UI", () => {
     langRef.current = "zh-CN";
-    renderDrawer({ activeKey: "dingtalk" });
-    fireEvent.click(screen.getByText("DingTalk Doc"));
+    renderDrawer({ activeKey: "feishu" });
+    fireEvent.click(screen.getByText("Feishu Doc"));
     expect(mockOpenExternalLink).toHaveBeenCalledWith(
       expect.stringContaining("?lang=zh#"),
     );
@@ -998,163 +642,5 @@ describe("ChannelDrawer doc link", () => {
       initialValues: {},
     });
     expect(screen.queryByText("Myplugin Doc")).toBeNull();
-  });
-
-  it("voice links to the Twilio console", () => {
-    renderDrawer({ activeKey: "voice" });
-    fireEvent.click(screen.getByText("channels.voiceSetupLink"));
-    expect(mockOpenExternalLink).toHaveBeenCalledWith(
-      "https://console.twilio.com",
-    );
-  });
-});
-
-// ---- Matrix submit branching ------------------------------------------------
-
-describe("ChannelDrawer matrix submit", () => {
-  it("token auth submits with password cleared and encryption disabled", async () => {
-    const onSubmit = vi.fn();
-    renderDrawer({
-      activeKey: "matrix",
-      isBuiltin: false,
-      onSubmit,
-      initialValues: {
-        homeserver: "https://matrix.org",
-        user_id: "@bot:matrix.org",
-        access_token: "syt_token",
-        auth_method: "token",
-      },
-    });
-    fireEvent.change(document.querySelector("input#bot_prefix")!, {
-      target: { value: "@new" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    const values = onSubmit.mock.calls[0][0];
-    expect(values.password).toBe("");
-    expect(values.encryption).toBe(false);
-    expect(values.access_token).toBe("syt_token");
-    expect("auth_method" in values).toBe(false);
-  });
-
-  it("password auth submits with access_token cleared", async () => {
-    const onSubmit = vi.fn();
-    renderDrawer({
-      activeKey: "matrix",
-      isBuiltin: false,
-      onSubmit,
-      initialValues: {
-        homeserver: "https://matrix.org",
-        user_id: "@bot:matrix.org",
-        password: "pw-secret",
-      },
-    });
-    // wait for the password-auth effect to flip auth_method
-    await waitFor(() => {
-      expect(
-        screen.getByPlaceholderText("channels.fieldPassword"),
-      ).toBeTruthy();
-    });
-    fireEvent.change(document.querySelector("input#bot_prefix")!, {
-      target: { value: "@new" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    const values = onSubmit.mock.calls[0][0];
-    expect(values.access_token).toBe("");
-    expect(values.password).toBe("pw-secret");
-  });
-
-  it("non-matrix channels submit values untouched", async () => {
-    const onSubmit = vi.fn();
-    renderDrawer({
-      activeKey: "slack",
-      onSubmit,
-      initialValues: { bot_token: "xoxb-1", app_token: "xapp-1" },
-    });
-    fireEvent.change(document.querySelector("input#bot_prefix")!, {
-      target: { value: "@new" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    const values = onSubmit.mock.calls[0][0];
-    expect(values.bot_token).toBe("xoxb-1");
-    expect(values.app_token).toBe("xapp-1");
-  });
-
-  it("closing an unchanged drawer does not submit", async () => {
-    const onClose = vi.fn();
-    const onSubmit = vi.fn();
-    renderDrawer({ activeKey: "slack", onClose, onSubmit });
-    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
-
-  it("lets users continue or discard a Telegram draft without its required token", async () => {
-    const onClose = vi.fn();
-    const onSubmit = vi.fn();
-    renderDrawer({
-      activeKey: "telegram",
-      initialValues: { enabled: false, bot_token: "" },
-      onClose,
-      onSubmit,
-    });
-    fireEvent.change(document.querySelector("input#http_proxy_auth")!, {
-      target: { value: "1" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
-    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
-    expect(onSubmit).not.toHaveBeenCalled();
-    expect(onClose).not.toHaveBeenCalled();
-    await act(async () => mockConfirm.mock.calls[0][0].onCancel());
-    expect(document.querySelector("input#http_proxy_auth")).toHaveValue("1");
-    expect(onClose).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
-    await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(2));
-    await act(async () => mockConfirm.mock.calls[1][0].onOk());
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
-
-  it("offers to discard a valid draft when the save request fails", async () => {
-    const onClose = vi.fn();
-    const onSubmit = vi.fn().mockRejectedValue(new Error("offline"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const view = renderDrawer({
-      activeKey: "telegram",
-      initialValues: { enabled: false, bot_token: "test-token" },
-      onClose,
-      onSubmit,
-    });
-    fireEvent.change(document.querySelector("input#http_proxy_auth")!, {
-      target: { value: "draft" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
-    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
-    await act(async () => mockConfirm.mock.calls[0][0].onOk());
-    expect(onClose).toHaveBeenCalledOnce();
-    view.unmount();
-    await act(async () => {});
-    expect(onSubmit).toHaveBeenCalledOnce();
-  });
-
-  it("offers to discard when submission reports an unsuccessful save", async () => {
-    const onClose = vi.fn();
-    const onSubmit = vi.fn().mockResolvedValue(false);
-    renderDrawer({
-      activeKey: "telegram",
-      initialValues: { bot_token: "test-token" },
-      onClose,
-      onSubmit,
-    });
-    fireEvent.change(document.querySelector("input#http_proxy_auth")!, {
-      target: { value: "draft" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "common.close" }));
-    await waitFor(() => expect(mockConfirm).toHaveBeenCalledOnce());
-    expect(onClose).not.toHaveBeenCalled();
-    await act(async () => mockConfirm.mock.calls[0][0].onOk());
-    expect(onClose).toHaveBeenCalledOnce();
   });
 });

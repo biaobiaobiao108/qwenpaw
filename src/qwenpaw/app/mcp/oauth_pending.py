@@ -4,7 +4,7 @@
 import time
 from dataclasses import dataclass, field
 
-from ...plugins._driver_management import CredentialOverlayGrant
+from .overlay import CredentialOverlayGrant
 
 TTL_SECONDS = 600
 CANDIDATE_OWNER = "mcp-oauth-attempt"

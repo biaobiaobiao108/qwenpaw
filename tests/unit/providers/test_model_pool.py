@@ -8,77 +8,38 @@ from unittest.mock import AsyncMock
 import pytest
 
 from qwenpaw.config.config import ModelSlotConfig
-from qwenpaw.providers.anthropic_provider import AnthropicProvider
 from qwenpaw.providers.model_info import ModelInfo
 from qwenpaw.providers.provider import Provider
 from qwenpaw.providers.model_pool import ModelPoolQuery, model_pool_page
-from qwenpaw.providers.openrouter_provider import OpenRouterProvider
+from qwenpaw.providers.openai_provider import OpenAIProvider
 from qwenpaw.providers.provider_manager import ProviderManager
 
 
-async def test_catalog_is_candidate_until_selected(isolated_secret_dir):
+async def test_listing_preserves_explicit_selection(isolated_secret_dir):
     manager = ProviderManager()
-    provider = manager.get_provider(f"deepseek")
-    info = await provider.get_info()
-    assert info.models == []
-    card = next(
-        model
-        for model in info.discovered_models
-        if model.id == f"deepseek-flash"
+    manager.active_model = ModelSlotConfig(
+        provider_id=f"openai",
+        model=f"gpt-test",
     )
-    assert card.supports_image is True
-    assert card.billing == f"paid"
-    assert card.max_output_length == 384000
-    assert card.effective_max_input_length == 1000000
-    selected = await manager.update_model_pool(
-        provider.id,
-        card.id,
-        selected=True,
-        seen=True,
+    await manager.add_model_to_provider(
+        f"openai",
+        ModelInfo(id=f"manual", name=f"Manual"),
     )
-    assert card.id in {model.id for model in selected.models}
-    assert card.id in selected.seen_model_ids
-    reloaded = ProviderManager().get_provider(provider.id)
-    assert card.id in {
-        model.id for model in (await reloaded.get_info()).models
-    }
-    deselected = await manager.update_model_pool(
-        provider.id,
-        card.id,
-        selected=False,
+    info = next(
+        provider
+        for provider in await manager.list_provider_info()
+        if provider.id == f"openai"
     )
-    assert card.id not in {model.id for model in deselected.models}
-    assert card.id in {model.id for model in deselected.discovered_models}
+    assert f"gpt-test" not in {model.id for model in info.models}
+    assert f"manual" in {model.id for model in info.extra_models}
 
-    await manager.update_model_config(
-        provider.id,
-        card.id,
-        {f"max_input_length": 64000},
-    )
-    enabled = await manager.select_all_models(provider.id, selected=True)
-    pool_ids = {
-        model.id
-        for model in manager.get_provider(provider.id).discovery_candidates()
-    }
-    assert pool_ids <= {
-        model.id for model in enabled.models + enabled.extra_models
-    }
-    await manager.save_active_model_async(
-        ModelSlotConfig(provider_id=provider.id, model=card.id),
-    )
-    disabled = await manager.select_all_models(provider.id, selected=False)
-    assert not disabled.models and not disabled.extra_models
-    assert manager.get_active_model() is None
-    reloaded = ProviderManager().get_provider(provider.id)
-    retained = next(
-        m for m in reloaded.discovery_candidates() if m.id == card.id
-    )
-    assert retained.max_input_length == 64000
 
+@pytest.mark.parametrize(f"operation", [f"config", f"discovery"])
 
 async def test_new_free_discovery_never_selects_itself(
     isolated_secret_dir,
     monkeypatch,
+    operation,
 ):
     manager = ProviderManager()
     remote = ModelInfo(
@@ -90,73 +51,25 @@ async def test_new_free_discovery_never_selects_itself(
         ranking_id=f"z-ai/glm-5.3-flash",
     )
     monkeypatch.setattr(
-        OpenRouterProvider,
+        OpenAIProvider,
         f"fetch_models",
         AsyncMock(return_value=[remote]),
     )
-    assert (await manager.discover_provider_models(f"openrouter")).success
-    info = await manager.get_provider(f"openrouter").get_info()
+    assert (await manager.discover_provider_models(f"openai")).success
+    info = await manager.get_provider(f"openai").get_info()
     assert not info.models and not info.extra_models
     assert remote.id in {model.id for model in info.discovered_models}
     assert remote.id not in info.seen_model_ids
-    await manager.update_model_pool(f"openrouter", remote.id, seen=True)
-    assert (await manager.discover_provider_models(f"openrouter")).success
-    info = await ProviderManager().get_provider(f"openrouter").get_info()
+    await manager.update_model_pool(f"openai", remote.id, seen=True)
+    assert (await manager.discover_provider_models(f"openai")).success
+    info = await ProviderManager().get_provider(f"openai").get_info()
     assert remote.id in info.seen_model_ids
     assert not info.models and not info.extra_models
 
 
-async def test_listing_preserves_explicit_selection(isolated_secret_dir):
-    manager = ProviderManager()
-    manager.active_model = ModelSlotConfig(
-        provider_id=f"deepseek",
-        model=f"deepseek-flash",
-    )
-    await manager.add_model_to_provider(
-        f"deepseek",
-        ModelInfo(id=f"manual", name=f"Manual"),
-    )
-    info = next(
-        provider
-        for provider in await manager.list_provider_info()
-        if provider.id == f"deepseek"
-    )
-    assert f"deepseek-flash" not in {model.id for model in info.models}
-    assert f"manual" in {model.id for model in info.extra_models}
-
-
-@pytest.mark.parametrize(f"operation", [f"config", f"discovery"])
-async def test_cached_anthropic_client_is_not_copied(
-    isolated_secret_dir,
-    monkeypatch,
-    operation,
-):
-    manager = ProviderManager()
-    provider = manager.get_provider(f"anthropic")
-    provider.auth_mode = f"auth_token"
-    client = provider._get_strip_http_client()
-    monkeypatch.setattr(
-        AnthropicProvider,
-        f"fetch_models",
-        AsyncMock(return_value=[ModelInfo(id=f"claude-test", name=f"Claude")]),
-    )
-    if operation == f"config":
-        assert await manager.update_provider_async(
-            provider.id,
-            {f"api_key": f"replacement"},
-        )
-    else:
-        assert (await manager.discover_provider_models(provider.id)).success
-    rebuilt = manager.get_provider(provider.id)
-    assert rebuilt is not provider
-    assert rebuilt._strip_http_client is None
-    assert client.is_closed
-    assert not rebuilt.models_syncing
-
-
 async def test_failed_save_keeps_live_client(isolated_secret_dir, monkeypatch):
     manager = ProviderManager()
-    provider = manager.get_provider(f"anthropic")
+    provider = manager.get_provider(f"minimax")
     client = provider._get_strip_http_client()
 
     def fail(*args, **kwargs):
@@ -172,7 +85,7 @@ async def test_failed_save_keeps_live_client(isolated_secret_dir, monkeypatch):
 
 async def test_read_receipt_keeps_runtime_client(isolated_secret_dir):
     manager = ProviderManager()
-    provider = manager.get_provider(f"anthropic")
+    provider = manager.get_provider(f"minimax")
     client = provider._get_strip_http_client()
     model_id = provider.discovery_candidates()[0].id
     await manager.update_model_pool(provider.id, model_id, seen=True)
@@ -198,30 +111,11 @@ async def test_overview_does_not_expand_candidate_catalog(
     assert all(not info.discovered_models for info in infos)
 
 
-async def test_candidate_config_survives_reload_without_selection(
-    isolated_secret_dir,
-):
-    manager = ProviderManager()
-    await manager.update_model_config(
-        f"deepseek",
-        f"deepseek-v4-flash-vision-exp",
-        {f"max_input_length": 64000, f"supports_image": False},
-    )
-    provider = ProviderManager().get_provider(f"deepseek")
-    assert not provider.configured_models()
-    card = next(
-        card
-        for card in (await provider.get_info()).discovered_models
-        if card.id == f"deepseek-v4-flash-vision-exp"
-    )
-    assert card.effective_max_input_length == 64000
-    assert card.supports_image is False
-
 
 async def test_pool_filters_before_paging_and_keeps_unknown_separate(
     isolated_secret_dir,
 ):
-    provider = OpenRouterProvider(
+    provider = OpenAIProvider(
         id=f"test",
         name=f"Test",
         base_url=f"https://example.test/v1",
@@ -257,7 +151,7 @@ async def test_removed_api_candidates_disappear_but_selected_survive(
     monkeypatch,
 ):
     manager = ProviderManager()
-    provider = manager.get_provider(f"openrouter")
+    provider = manager.get_provider(f"openai")
     provider.discovered_models = [
         ModelInfo(id=name, name=name, discovery_origin=f"api")
         for name in (f"gone", f"chosen")
@@ -271,13 +165,13 @@ async def test_removed_api_candidates_disappear_but_selected_survive(
         ),
     ]
     monkeypatch.setattr(
-        OpenRouterProvider,
+        OpenAIProvider,
         f"fetch_models",
         AsyncMock(return_value=[ModelInfo(id=f"new", name=f"New")]),
     )
-    result = await manager.discover_provider_models(f"openrouter")
+    result = await manager.discover_provider_models(f"openai")
     assert result.success
-    provider = manager.get_provider(f"openrouter")
+    provider = manager.get_provider(f"openai")
     pool = {card.id: card for card in provider.discovery_candidates()}
     assert f"gone" not in pool
     assert pool[f"chosen"].remote_missing
@@ -285,7 +179,7 @@ async def test_removed_api_candidates_disappear_but_selected_survive(
 
 
 def test_pool_orders_newest_first_and_preserves_undated_order():
-    provider = OpenRouterProvider(
+    provider = OpenAIProvider(
         id=f"test",
         name=f"Test",
         base_url=f"https://example.test/v1",
@@ -300,30 +194,9 @@ def test_pool_orders_newest_first_and_preserves_undated_order():
     assert [card.id for card in page.models] == [f"new", f"old", f"z", f"a"]
 
 
-async def test_unselected_catalog_model_can_be_tested_and_persisted(
-    isolated_secret_dir,
-    monkeypatch,
-):
-    manager = ProviderManager()
-    provider = manager.get_provider(f"deepseek")
-    monkeypatch.setattr(
-        type(provider),
-        f"check_model_connection",
-        AsyncMock(return_value=(True, f"Connected")),
-    )
-    result = await manager.check_provider_model(
-        f"deepseek",
-        f"deepseek-v4-flash-vision-exp",
-    )
-    assert result.success
-    reloaded = ProviderManager().get_provider(f"deepseek")
-    assert not reloaded.configured_models()
-    card = reloaded.get_discovered_model_info(f"deepseek-v4-flash-vision-exp")
-    assert card.availability_status == f"available"
-
 
 def test_quick_filters_combine_before_pagination():
-    provider = OpenRouterProvider(id=f"test", name=f"Test")
+    provider = OpenAIProvider(id=f"test", name=f"Test")
     provider._resolved_pool = [
         ModelInfo(
             id=f"model-{index}",
@@ -349,7 +222,7 @@ def test_quick_filters_combine_before_pagination():
 
 
 def test_pro_candidates_include_unknown_prices_but_exclude_free():
-    provider = OpenRouterProvider(id=f"test", name=f"Test")
+    provider = OpenAIProvider(id=f"test", name=f"Test")
     provider._resolved_pool = [
         ModelInfo(id=billing, name=billing, billing=billing)
         for billing in (f"free", f"paid", f"unknown")
@@ -360,7 +233,7 @@ def test_pro_candidates_include_unknown_prices_but_exclude_free():
 
 def test_revision_invalidates_resolved_cards(isolated_secret_dir):
     manager = ProviderManager()
-    provider = manager.get_provider(f"deepseek")
+    provider = manager.get_provider(f"openai")
     model_pool_page(provider, ModelPoolQuery())
     assert provider._resolved_pool is not None
     manager._bump_provider_revision(provider.id)

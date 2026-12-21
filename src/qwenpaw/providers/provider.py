@@ -128,6 +128,24 @@ class ModelConnectionResult(BaseModel):
         yield self.message
 
 
+_NONE_REASONING_EFFORT_MODELS = frozenset(
+    {
+        "gpt-5.5",
+        "gpt-5.5-2026-04-23",
+        "gpt-5.6",
+        "gpt-5.6-luna",
+        "gpt-5.6-sol",
+        "gpt-5.6-terra",
+    },
+)
+
+
+def _supports_none_reasoning_effort(model_name: str) -> bool:
+    """Whether a documented model accepts ``reasoning.effort=none``."""
+    canonical_name = model_name.rsplit("/", 1)[-1].lower()
+    return canonical_name in _NONE_REASONING_EFFORT_MODELS
+
+
 class ProviderInfo(BaseModel):
     """Provider configuration and metadata."""
 
@@ -1096,11 +1114,6 @@ class Provider(ProviderInfo, ABC):  # pylint: disable=too-many-public-methods
         ``minimal`` and o-series to ``low`` so an Off request means
         "least reasoning the model accepts" instead of a 400.
         """
-        # Lazy import: the response module imports this base module.
-        from .openai_response_provider import (
-            _supports_none_reasoning_effort,
-        )
-
         if _supports_none_reasoning_effort(model_id):
             return "none"
         normalized = model_id.strip().lower().rsplit("/", maxsplit=1)[-1]
@@ -1475,7 +1488,6 @@ class Provider(ProviderInfo, ABC):  # pylint: disable=too-many-public-methods
         return (
             self.is_local
             or self.is_custom
-            or self.id == f"hub-managed"
             or getattr(model, f"source", None) == f"user"
         )
 

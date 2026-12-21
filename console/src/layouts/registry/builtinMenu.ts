@@ -27,7 +27,6 @@ import {
   Database as SparkDataLine,
   CalendarDays as SparkDateLine,
   Bug as SparkDebugLine,
-  Download as SparkDownloadLine,
   Mail as SparkEmailLine,
   Folder as SparkFile2Line,
   History as SparkHistoryLine,
@@ -37,20 +36,16 @@ import {
   Mic as SparkMicLine,
   Boxes as SparkModePlazaLine,
   Cog as RuntimeEngine,
-  LayoutGrid as SparkMyApplicationLine,
   Save as SparkSaveLine,
-  Scan as SparkScanLine,
   ShieldCheck as SparkSecurityLine,
   Sparkles as SparkSkillPoolLine,
   Wrench as SparkToolLine,
   MessagesSquare as SparkSessionsLine,
-  Users as CommunityIcon,
   AudioLines as SparkVoiceChat01Line,
   Wifi as SparkWifiLine,
 } from "lucide-react";
 import i18next from "../../i18n";
-import { menuRegistry } from "../../plugins/registry/store";
-import type { MenuItem } from "../../plugins/registry/types";
+import type { MenuItem } from "./types";
 
 /** Translate a nav key. Falls back to defaultValue when i18n hasn't loaded. */
 const navLabel = (key: string, defaultValue?: string) => (): string =>
@@ -67,22 +62,6 @@ export const BUILTIN_MENU: MenuItem[] = [
     order: 10,
   },
 
-  {
-    id: "core.marketplace",
-    location: "primary.agentScoped",
-    label: navLabel("nav.marketplace", "Extension"),
-    icon: SparkMyApplicationLine,
-    route: "core.marketplace",
-    order: 15,
-  },
-  {
-    id: "core.import",
-    location: "primary.agentScoped",
-    label: navLabel("nav.import", "Import"),
-    icon: SparkDownloadLine,
-    route: "core.import",
-    order: 17,
-  },
 
   // control-group
   {
@@ -174,15 +153,6 @@ export const BUILTIN_MENU: MenuItem[] = [
     order: 40,
   },
   {
-    id: "core.acp",
-    location: "primary.agentScoped",
-    parentId: "core.workspace-group",
-    label: navLabel("nav.acp"),
-    icon: SparkScanLine,
-    route: "core.acp",
-    order: 50,
-  },
-  {
     id: "core.agent-config",
     location: "primary.agentScoped",
     parentId: "core.workspace-group",
@@ -264,15 +234,6 @@ export const BUILTIN_MENU: MenuItem[] = [
     order: 55,
   },
   {
-    id: "core.community",
-    location: "primary.settings",
-    parentId: "core.settings-group",
-    label: navLabel("community.title", "Community"),
-    icon: CommunityIcon,
-    route: "core.community",
-    order: 45,
-  },
-  {
     id: "core.security",
     location: "primary.settings",
     parentId: "core.settings-group",
@@ -320,4 +281,3 @@ export const BUILTIN_MENU: MenuItem[] = [
 ];
 
 // Self-register at module load. main.tsx imports this file as a side-effect.
-menuRegistry.addBuiltin(BUILTIN_MENU);

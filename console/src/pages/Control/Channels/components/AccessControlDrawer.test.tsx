@@ -38,7 +38,7 @@ import {
 } from "@testing-library/react";
 import React from "react";
 import { SettingsSearchRequest } from "@/pages/SettingsCenter/SettingsSearchRequest";
-import type { SettingsSearchTarget } from "@/plugins/settingsSearch";
+import type { SettingsSearchTarget } from "@/pages/SettingsCenter/settingsSearchTypes";
 
 const mocks = vi.hoisted(() => ({
   getAclAll: vi.fn(),

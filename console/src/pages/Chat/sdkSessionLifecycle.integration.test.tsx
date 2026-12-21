@@ -83,7 +83,6 @@ import { useMessageQueueStore } from "../../stores/messageQueueStore";
 import { useCreateNewSession } from "./hooks/useCreateNewSession";
 import { useChatRouteResolution } from "./hooks/useChatRouteResolution";
 import { getDraftStorageKey, useChatInputDraft } from "./chatInputDraft";
-import { menuRegistry } from "../../plugins/registry/store";
 import sessionApi from "./sessionApi";
 import { createSdkSessionAdapter } from "./sdkSessionAdapter";
 import { cancelSdkChatRequest } from "./sdkCancellation";
@@ -792,7 +791,6 @@ function mountLinkedHost(initialPath: string) {
     );
   }
 
-  vi.spyOn(menuRegistry, "refresh").mockImplementation(() => {});
   render(
     <MemoryRouter initialEntries={[initialPath]}>
       <LinkedHost />

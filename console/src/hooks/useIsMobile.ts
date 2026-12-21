@@ -1,5 +1,4 @@
-import { useContext, useSyncExternalStore } from "react";
-import { OsWindowSizeContext } from "../os/osWindowSizeContext";
+import { useSyncExternalStore } from "react";
 
 const MOBILE_BREAKPOINT_PX = 768;
 const MOBILE_MEDIA_QUERY = `(max-width: ${MOBILE_BREAKPOINT_PX}px)`;
@@ -73,7 +72,7 @@ function getServerSnapshot() {
  * Safe for SSR (defaults to false when window is undefined).
  */
 export function useIsMobile() {
-  const containerWidth = useContext(OsWindowSizeContext);
+  const containerWidth: number | null = null;
   const isViewportMobile = useSyncExternalStore(
     subscribeToMobileViewport,
     getViewportSnapshot,

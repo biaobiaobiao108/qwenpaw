@@ -14,13 +14,18 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def module(key, leaf="driver"):
-    root = ROOT / "plugins" / "channel" / key
-    descriptor = json.loads(
-        (root / "channel.json").read_text(encoding="utf-8"),
+    from types import SimpleNamespace
+
+    from qwenpaw.app.channels.inprocess import (
+        builtin_code_root,
+        builtin_descriptor,
+        load_driver_class,
     )
-    package = descriptor["entrypoint"]["module"].rpartition(".")[0]
-    if str(root) not in sys.path:
-        sys.path.insert(0, str(root))
+
+    root = builtin_code_root(key)
+    descriptor = builtin_descriptor(key)
+    package = descriptor.entrypoint.module.rpartition(".")[0]
+    load_driver_class(root, descriptor.entrypoint)
     return importlib.import_module(f"{package}.{leaf}")
 
 
@@ -75,12 +80,10 @@ class HostPeer:
 
 
 def bind(key, driver, tmp_path):
-    descriptor = json.loads(
-        (ROOT / "plugins" / "channel" / key / "channel.json").read_text(
-            encoding="utf-8",
-        ),
-    )
+    from qwenpaw.app.channels.inprocess import builtin_descriptor
+
+    descriptor = builtin_descriptor(key)
     peer = HostPeer(tmp_path)
     identity = IdentityParams(key, f"test-{key}", 1)
-    driver.bind(DriverContext(peer, identity, descriptor["capabilities"]))
+    driver.bind(DriverContext(peer, identity, descriptor.capabilities))
     return peer, identity

@@ -19,13 +19,11 @@ import pytest
 
 import qwenpaw.cli.channels_cmd as cc
 from qwenpaw.config import utils as config_utils
-from qwenpaw.plugins.registry import PluginRegistry
 
 
 @pytest.fixture
 def isolated_channel_catalog(monkeypatch, tmp_path):
     """Discover real bundled metadata without installed plugins or settings."""
-    monkeypatch.setattr(PluginRegistry, "_instance", None)
     monkeypatch.setattr(config_utils, "WORKING_DIR", tmp_path)
     monkeypatch.setattr(
         config_utils,

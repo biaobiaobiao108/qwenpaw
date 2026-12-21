@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
+"""Fakes for the builtin MCP handler (formerly the SDK MCP plugin)."""
+
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
-from pathlib import Path
-import sys
 
 import pytest
-
-from qwenpaw.plugins.testing import PluginTestHost
 
 
 class Tool:
@@ -82,48 +81,38 @@ class FakeHttpClient(FakeStdIOClient):
 def patch_mcp_runtime_clients(monkeypatch) -> None:
     FakeStdIOClient.instances.clear()
     FakeHttpClient.instances.clear()
-    modules = [
-        module
-        for module in tuple(sys.modules.values())
-        if getattr(module, "__file__", None)
-        and Path(str(module.__file__)).resolve() == PLUGIN / "connection.py"
-    ]
-    assert modules, "Load the actual SDK MCP plugin before patching endpoints"
-    for module in modules:
-        monkeypatch.setattr(module, "StdIOStatefulClient", FakeStdIOClient)
-        monkeypatch.setattr(module, "HttpStatefulClient", FakeHttpClient)
-        monkeypatch.setattr(module, "HttpAutoClient", FakeHttpClient)
+    import qwenpaw.drivers.adapters.mcp_builtin.handler as handler_module
 
-
-# Test-only bridge setup keeps old host governance assertions independent of
-# a removed concrete core handler. The plugin itself imports public SDK only.
-PLUGIN = Path(__file__).resolve().parents[2] / "plugins/protocol/mcp"
+    monkeypatch.setattr(handler_module, "StdIOStatefulClient", FakeStdIOClient)
+    monkeypatch.setattr(handler_module, "HttpStatefulClient", FakeHttpClient)
+    monkeypatch.setattr(handler_module, "HttpAutoClient", FakeHttpClient)
 
 
 @pytest.fixture
 async def mcp_runtime_host(tmp_path):
-    async with PluginTestHost(tmp_path / "plugin-host") as host:
-        await host.load(PLUGIN)
-        await host._workspace("test")  # pylint: disable=protected-access
-        host.test_driver_managers = []
-        try:
-            yield host
-        finally:
-            for manager in host.test_driver_managers:
-                await manager.shutdown_all()
+    workspace = SimpleNamespace(
+        agent_id="test",
+        workspace_dir=tmp_path / "plugin-host",
+        _service_manager=SimpleNamespace(services={}),
+    )
+    host = SimpleNamespace(
+        _workspaces={"test": workspace},
+        test_driver_managers=[],
+    )
+    try:
+        yield host
+    finally:
+        for manager in host.test_driver_managers:
+            await manager.shutdown_all()
 
 
-async def sdk_mcp_manager(
-    host,
-    workspace_dir,
-    store=None,
-    *,
-    approval_gate=None,
-):
-    # pylint: disable=protected-access
+async def sdk_mcp_manager(host, workspace_dir, store=None, *, approval_gate=None):
+    from qwenpaw.drivers.adapters.mcp_builtin.handler import (
+        MCPBuiltinHandler,
+        validate_mcp_endpoint,
+    )
     from qwenpaw.drivers.credentials.store import AsyncCredentialStore
     from qwenpaw.drivers.manager import DriverManager
-    from qwenpaw.plugins._drivers import attach_driver_protocols
 
     workspace = host._workspaces["test"]
     workspace.workspace_dir = workspace_dir
@@ -132,7 +121,7 @@ async def sdk_mcp_manager(
         store or AsyncCredentialStore(workspace_dir / "credentials.yaml"),
         approval_gate=approval_gate,
     )
+    manager.register_handler_type("mcp", MCPBuiltinHandler, validate_mcp_endpoint)
     workspace._service_manager.services["driver_manager"] = manager
-    attach_driver_protocols(manager, host._loader.registry, workspace)
     host.test_driver_managers.append(manager)
     return manager

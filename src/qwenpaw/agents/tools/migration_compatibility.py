@@ -10,9 +10,7 @@ from ...runtime.tool_registry import tool_descriptor
 
 
 def _context() -> Any:
-    from ...portability.adaptation_loop import get_active_adaptation_context
-
-    return get_active_adaptation_context()
+    raise RuntimeError("portability adaptation was removed")
 
 
 async def _invoke(method: str, *args: Any, **kwargs: Any) -> str:

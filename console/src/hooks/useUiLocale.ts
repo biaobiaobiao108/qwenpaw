@@ -16,27 +16,6 @@ export const uiLocaleLoaders = {
     ]);
     return locale.default;
   },
-  ja: async () => {
-    const [locale] = await Promise.all([
-      import("antd/locale/ja_JP"),
-      import("dayjs/locale/ja"),
-    ]);
-    return locale.default;
-  },
-  ru: async () => {
-    const [locale] = await Promise.all([
-      import("antd/locale/ru_RU"),
-      import("dayjs/locale/ru"),
-    ]);
-    return locale.default;
-  },
-  id: async () => {
-    const [locale] = await Promise.all([
-      import("antd/locale/id_ID"),
-      import("dayjs/locale/id"),
-    ]);
-    return locale.default;
-  },
 } satisfies Record<string, () => Promise<Locale>>;
 
 type UiLanguage = keyof typeof uiLocaleLoaders;

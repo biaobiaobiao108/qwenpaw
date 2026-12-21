@@ -1,5 +1,5 @@
 import { directoryBreadcrumbs } from "./directoryBreadcrumbs";
-import { Button, Checkbox, Input, Popover, Tooltip } from "antd";
+import { Button, Checkbox, Input, Popover, Tooltip, Drawer } from "antd";
 import {
   ArrowUp,
   Check,
@@ -28,7 +28,6 @@ import {
 } from "../../api/modules/chatProjectDirectory";
 import { projectDirectoryApi } from "../../api/modules/projectDirectory";
 import { useIsMobile } from "../../hooks/useIsMobile";
-import { OsDrawer } from "../../os/OsOverlay";
 import { useProjectDirectoryStore } from "../../stores/projectDirectoryStore";
 import type {
   BrowseDirsResponse,
@@ -1341,7 +1340,7 @@ export default function SessionProjectDirectory({
   }
 
   const mobileDrawer = (
-    <OsDrawer
+    <Drawer
       aria-label={t(
         isAgentScope
           ? "projectDirectory.agentTitle"
@@ -1363,7 +1362,7 @@ export default function SessionProjectDirectory({
       }}
     >
       {panel}
-    </OsDrawer>
+    </Drawer>
   );
 
   if (isMobile) {

@@ -72,7 +72,9 @@ from qwenpaw.utils.io_utils import (
 from qwenpaw.utils.outbound_media import update_outbound_media
 from .base import BaseChannel
 from .config_apply import HOST_ONLY_HOT_APPLY_FIELDS
-from .process_supervisor import ChannelCallUnknown, ChannelProcess, LaunchSpec
+from .inprocess import (CallUnknown as ChannelCallUnknown,
+    InProcessChannelProcess as ChannelProcess,
+    LaunchSpec,)
 from .renderer import ChannelDisplayConfig
 
 logger = logging.getLogger(__name__)
@@ -449,48 +451,11 @@ class IsolatedChannelProxy(BaseChannel):
                 verify_source_digest=False,
             )
             try:
-                if self._owner_registry is not None:
-                    from ...plugins.dependency_gate import (
-                        admit_shared_dependencies,
-                    )
-
-                    row = self._registration
-                    settings = row.runtime_settings
-
-                    async def audit():
-                        return (
-                            await self.channel_process.audit(runtime_spec)
-                        ).snapshot
-
-                    await admit_shared_dependencies(
-                        audit,
-                        plugin_id=row.plugin_id,
-                        requirements_file=(
-                            row.description_record.requirements_path
-                        ),
-                        usage_registry=self._owner_registry.dependency_usage,
-                        admission_token=row.dependency_token,
-                        targets=(
-                            *settings.dependency_paths,
-                            *(
-                                (settings.dependency_install_target,)
-                                if settings.dependency_install_target
-                                else ()
-                            ),
-                        ),
-                    )
                 self.last_stop_result = None
                 self._state_closed = False
                 await self.channel_process.start(runtime_spec)
             finally:
-                if (
-                    self._owner_registry is not None
-                    and self.channel_process.dependency_snapshot is not None
-                ):
-                    self._owner_registry.dependency_usage.observe(
-                        self._runtime_lease,
-                        self.channel_process.dependency_snapshot,
-                    )
+                pass
             self._started = True
             await self._wait_connected()
 

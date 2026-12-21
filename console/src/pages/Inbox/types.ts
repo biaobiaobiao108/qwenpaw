@@ -23,8 +23,7 @@ export interface PushMessage {
     | "email"
     | "memory"
     | "heartbeat"
-    | "skill"
-    | "community";
+    | "skill";
   channelName: string;
   title: string;
   content: string;

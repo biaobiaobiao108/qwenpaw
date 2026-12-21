@@ -119,10 +119,10 @@ describe("compareVersions", () => {
 });
 
 describe("UPDATE_MD", () => {
-  it("has entries for zh, ru, and en", () => {
+  it("has entries for zh and en", () => {
     expect(UPDATE_MD).toHaveProperty("zh");
-    expect(UPDATE_MD).toHaveProperty("ru");
     expect(UPDATE_MD).toHaveProperty("en");
+    expect(UPDATE_MD).not.toHaveProperty("ru");
   });
 
   it("each entry is a non-empty string", () => {

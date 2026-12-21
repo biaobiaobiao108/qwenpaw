@@ -1,29 +1,16 @@
-import { chatExtensions } from "../../plugins/registry/chatExtensions";
-import { ChatList } from "../../plugins/registry/slotKeys";
 import { attachClientMessageId } from "../../utils/clientMessageId";
 
 /** Both foreground SDK sends and host background sends use this pipeline. */
 export function applyChatPayloadTransforms(
   payload: Record<string, unknown>,
-  agentId: string,
+  _agentId: string,
   clientMessageId?: string,
-  transforms = chatExtensions.getListSnapshot()[
-    ChatList.requestPayloadTransforms
-  ],
+  transforms: unknown[] = [],
   controls?: Record<string, unknown>,
 ): Record<string, unknown> {
+  void transforms;
   let requestBody = payload;
-  for (const entry of transforms
-    .slice()
-    .sort((a, b) => (a.item.order ?? 100) - (b.item.order ?? 100))) {
-    const next = entry.item.transform({
-      payload: requestBody,
-      sessionId: String(requestBody.session_id || ""),
-      selectedAgent: agentId,
-    });
-    if (next && typeof next === "object") requestBody = next;
-  }
-  // Keep the receipt identity even when an extension replaces input records.
+  // Keep the receipt identity on the last user input record.
   if (clientMessageId && Array.isArray(requestBody.input)) {
     const input = [...requestBody.input] as Array<Record<string, unknown>>;
     for (let i = input.length - 1; i >= 0; i--) {
@@ -33,8 +20,7 @@ export function applyChatPayloadTransforms(
       break;
     }
   }
-  // Host approval/backend controls are frozen when the user submits. A
-  // background handoff or a plugin replacement must not drop that policy.
+  // Host approval/backend controls are frozen when the user submits.
   if (controls && (controls.approval_level || controls.backend_controls)) {
     const existing = requestBody.request_context;
     requestBody = {

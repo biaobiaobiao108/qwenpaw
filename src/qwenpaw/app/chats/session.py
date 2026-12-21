@@ -34,10 +34,6 @@ from ...utils.json_utils import safe_json_loads as _safe_json_loads
 from ...utils.sqlite_uri import sqlite_uri
 from .models import session_storage_identity
 from .legacy_reconstruction import read_legacy_timeline
-from .provider_migration import (
-    recover_codex_boundaries,
-    recover_qoder_boundaries,
-)
 from .utils import agentscope_msg_to_message
 
 logger = logging.getLogger(__name__)
@@ -565,10 +561,8 @@ class DatabaseSession:
         catalog: "TranscriptCatalog | None",
         legacy_save_dir: str,
         history_db_filename: str = "history.db",
-        backend_runtime=None,
     ) -> None:
         # A missing catalog permits source-only offline previews.
-        self._backend_runtime = backend_runtime
         self._optional_catalog = catalog
         self._legacy_save_dir = Path(legacy_save_dir)
         self._history_db_filename = history_db_filename
@@ -738,27 +732,6 @@ class DatabaseSession:
             user_id=user_id,
             channel=channel,
         )
-        await run_sync_io(
-            recover_qoder_boundaries,
-            self._catalog,
-            dict(session_id=session_id, user_id=user_id, channel=channel),
-        )
-        if self._backend_runtime is not None:
-            try:
-                await recover_codex_boundaries(
-                    self._catalog,
-                    dict(
-                        session_id=session_id,
-                        user_id=user_id,
-                        channel=channel,
-                    ),
-                    self._backend_runtime(),
-                )
-            except (OSError, ValueError, RuntimeError):
-                logger.warning(
-                    "Cannot recover Codex boundaries",
-                    exc_info=True,
-                )
         await run_sync_io(
             self._catalog.record_legacy_migration,
             session_id=session_id,

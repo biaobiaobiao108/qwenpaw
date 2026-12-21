@@ -1,9 +1,8 @@
 import { Component } from "react";
 import type { ReactNode, ErrorInfo } from "react";
 import { Button, Result, Space, Spin } from "antd";
-import { Check, Copy, RotateCw } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import i18n from "../i18n";
-import { hubApi } from "../api/modules/hub";
 import {
   blockChunkRecoveryHealth,
   isChunkLoadError,
@@ -32,7 +31,6 @@ interface Props {
   children: ReactNode;
   /** When this key changes the error state is automatically cleared. */
   resetKey?: string;
-  canRestartRuntime?: boolean;
 }
 
 interface State {
@@ -208,29 +206,6 @@ export class ChunkErrorBoundary extends Component<Props, State> {
     });
   }
 
-  restartRuntime = async () => {
-    this.diagnosticGeneration += 1;
-    this.readinessController?.abort();
-    this.setState({
-      restarting: true,
-      restartError: "",
-      waitingForServer: false,
-      recovering: false,
-    });
-    try {
-      await hubApi.restartOwnRuntime();
-      window.location.reload();
-    } catch (error: unknown) {
-      this.setState({
-        restarting: false,
-        restartError:
-          error instanceof Error
-            ? error.message
-            : i18n.t("account.runtimeRestartFailed"),
-      });
-    }
-  };
-
   reloadPage = async () => {
     this.diagnosticGeneration += 1;
     this.readinessController?.abort();
@@ -326,15 +301,6 @@ export class ChunkErrorBoundary extends Component<Props, State> {
                 >
                   {i18n.t("chunkError.reload")}
                 </Button>
-                {this.props.canRestartRuntime && (
-                  <Button
-                    icon={<RotateCw size={16} />}
-                    loading={this.state.restarting}
-                    onClick={this.restartRuntime}
-                  >
-                    {i18n.t("account.runtimeRestart")}
-                  </Button>
-                )}
               </Space>
               {this.state.copyFailed && (
                 <p role="alert" className={styles.note}>

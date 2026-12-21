@@ -4,9 +4,7 @@
 # Example: bash scripts/docker_build.sh qwenpaw:latest
 #          bash scripts/docker_build.sh myreg/qwenpaw:v1 --no-cache
 #
-# By default the Docker image excludes imessage (macOS-only).
-# Override via:
-#   QWENPAW_DISABLED_CHANNELS=imessage,voice bash scripts/docker_build.sh
+# Only wechat, discord, feishu, telegram, qq are bundled. Override via:
 #   QWENPAW_ENABLED_CHANNELS=discord,telegram  bash scripts/docker_build.sh
 set -e
 
@@ -17,8 +15,7 @@ DOCKERFILE="${DOCKERFILE:-$REPO_ROOT/deploy/Dockerfile}"
 TAG="${1:-qwenpaw:latest}"
 shift || true
 
-# Channels to exclude from the image (default: imessage).
-DISABLED_CHANNELS="${QWENPAW_DISABLED_CHANNELS:-imessage}"
+ENABLED_CHANNELS="${QWENPAW_ENABLED_CHANNELS:-wechat,discord,feishu,telegram,qq}"
 QWENPAW_VERSION=$(sed -n \
     's/^__version__[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
     src/qwenpaw/__version__.py)
@@ -29,10 +26,9 @@ fi
 
 echo "[docker_build] Building image: $TAG (Dockerfile: $DOCKERFILE)"
 docker build --pull --no-cache -f "$DOCKERFILE" \
-    --build-arg QWENPAW_DISABLED_CHANNELS="$DISABLED_CHANNELS" \
     --build-arg \
     QWENPAW_MANAGED_RUNTIME_BOUNDARY_VERSION="$QWENPAW_VERSION" \
-    ${QWENPAW_ENABLED_CHANNELS:+--build-arg QWENPAW_ENABLED_CHANNELS="$QWENPAW_ENABLED_CHANNELS"} \
+    --build-arg QWENPAW_ENABLED_CHANNELS="$ENABLED_CHANNELS" \
     -t "$TAG" "$@" .
 echo "[docker_build] Done."
 echo "[docker_build] QwenPaw app port: 8088 (default). Override with -e QWENPAW_PORT=<port>."

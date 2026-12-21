@@ -1,5 +1,5 @@
 import type { AgentSummary } from "../../api/types/agents";
-import type { MenuItem } from "../../plugins/registry/types";
+import type { MenuItem } from "./types";
 
 interface AgentMenuCapabilities {
   workspace_ui?: boolean;

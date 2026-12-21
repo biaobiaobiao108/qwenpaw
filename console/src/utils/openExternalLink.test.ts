@@ -5,10 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // to src/test/tauri-mock.ts, which exports vi.fn() instances we can control directly.
 import { invoke, isTauri, save } from "../test/tauri-mock";
 
-import {
-  DownloadCancelledError,
-  downloadFileFromUrl,
-} from "./downloadFileFromUrl";
+import { downloadFileFromUrl } from "./downloadFileFromUrl";
 import {
   openExternalAuthorization,
   openExternalLink,
@@ -49,24 +46,6 @@ describe("openExternalLink", () => {
     vi.unstubAllGlobals();
   });
 
-  it("opens platform authorization natively in Tauri without a popup", async () => {
-    isTauri.mockReturnValue(true);
-
-    const popup = reserveExternalPopup(
-      "qwenpaw-platform",
-      "popup,width=760,height=760",
-    );
-    await openExternalAuthorization(
-      "https://platform.agentscope.io/cli/login",
-      popup,
-    );
-
-    expect(popup).toBeNull();
-    expect(invoke).toHaveBeenCalledWith("open_external_link", {
-      url: "https://platform.agentscope.io/cli/login",
-    });
-    expect(windowOpen).not.toHaveBeenCalled();
-  });
 
   it("opens platform authorization through pywebview without a popup", async () => {
     const openExternal = vi.fn();
@@ -185,53 +164,9 @@ describe("openExternalLink", () => {
     expect(windowOpen).not.toHaveBeenCalled();
   });
 
-  it("uses the Tauri external link command for supported non-HTTP schemes", () => {
-    isTauri.mockReturnValue(true);
 
-    openExternalLink("mailto:support@example.com");
 
-    expect(invoke).toHaveBeenCalledWith("open_external_link", {
-      url: "mailto:support@example.com",
-    });
-    expect(windowOpen).not.toHaveBeenCalled();
-  });
 
-  it("uses the Tauri external link command in the Tauri desktop app", () => {
-    isTauri.mockReturnValue(true);
-
-    openExternalLink("https://qwenpaw.agentscope.io/docs/intro?lang=zh");
-
-    expect(invoke).toHaveBeenCalledWith("open_external_link", {
-      url: "https://qwenpaw.agentscope.io/docs/intro?lang=zh",
-    });
-    expect(windowOpen).not.toHaveBeenCalled();
-  });
-
-  it("uses injected Tauri internals when isTauri is false", () => {
-    (window as any).__TAURI_INTERNALS__ = {
-      invoke: vi.fn(),
-    };
-
-    openExternalLink("https://github.com/agentscope-ai/QwenPaw");
-
-    expect(invoke).toHaveBeenCalledWith("open_external_link", {
-      url: "https://github.com/agentscope-ai/QwenPaw",
-    });
-    expect(windowOpen).not.toHaveBeenCalled();
-  });
-
-  it("logs Tauri external link failures without falling back to window.open", async () => {
-    isTauri.mockReturnValue(true);
-    invoke.mockRejectedValue(new Error("permission denied"));
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    openExternalLink("https://github.com/agentscope-ai/QwenPaw");
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(windowOpen).not.toHaveBeenCalled();
-    expect(warnSpy).toHaveBeenCalled();
-  });
 
   it("falls back to window.open in the web console", () => {
     openExternalLink("https://qwenpaw.agentscope.io/docs/intro?lang=en");
@@ -243,20 +178,6 @@ describe("openExternalLink", () => {
     );
   });
 
-  it("uses the Tauri command from backend-hosted Tauri consoles", () => {
-    (window as any).__TAURI_INTERNALS__ = {
-      invoke: vi.fn(),
-    };
-    window.history.replaceState(null, "", "/console/inbox");
-
-    openExternalLink("https://github.com/agentscope-ai/QwenPaw");
-
-    expect(invoke).toHaveBeenCalledWith("open_external_link", {
-      url: "https://github.com/agentscope-ai/QwenPaw",
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(windowOpen).not.toHaveBeenCalled();
-  });
 
   it("uses window.open for backend-hosted browser consoles", () => {
     window.history.replaceState(null, "", "/console/inbox");
@@ -283,46 +204,16 @@ describe("openExternalLink", () => {
     );
   });
 
-  it("resolves relative links before passing them to desktop bridges", () => {
-    isTauri.mockReturnValue(true);
-
+  it("resolves relative links before opening them", () => {
     openExternalLink("/docs/faq");
 
-    expect(invoke).toHaveBeenCalledWith("open_external_link", {
-      url: "http://localhost:3000/docs/faq",
-    });
-  });
-
-  it("downloads Tauri files with headers through the native backend command", async () => {
-    isTauri.mockReturnValue(true);
-    save.mockResolvedValue("C:\\Downloads\\server.zip");
-    localStorage.setItem("qwenpaw_auth_token", "tok");
-
-    await expect(
-      downloadFileFromUrl("/api/workspace/download", "workspace.zip", {
-        headers: { "X-Agent-Id": "agent-a" },
-        preferResponseFilename: true,
-      }),
-    ).resolves.toBeUndefined();
-
-    expect(save).toHaveBeenCalledWith({
-      defaultPath: "workspace.zip",
-    });
-    expect(invoke).toHaveBeenCalledWith("download_backend_file", {
-      request: {
-        url: "http://localhost:3000/api/workspace/download",
-        filePath: "C:\\Downloads\\server.zip",
-        headers: { "X-Agent-Id": "agent-a" },
-      },
-    });
-    expect(save.mock.invocationCallOrder[0]).toBeLessThan(
-      invoke.mock.invocationCallOrder[0],
+    expect(windowOpen).toHaveBeenCalledWith(
+      "http://localhost:3000/docs/faq",
+      "_blank",
+      "noopener,noreferrer",
     );
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(
-      invoke.mock.calls.some(([command]) => command === "open_external_link"),
-    ).toBe(false);
   });
+
 
   it("uses the pywebview save bridge for legacy desktop downloads", async () => {
     const saveFile = vi.fn().mockResolvedValue(true);
@@ -370,62 +261,8 @@ describe("openExternalLink", () => {
     );
   });
 
-  it("sanitizes Tauri save dialog filenames for Windows", async () => {
-    isTauri.mockReturnValue(true);
-    save.mockResolvedValue("C:\\Downloads\\backup.zip");
 
-    await expect(
-      downloadFileFromUrl(
-        "/api/backups/abc/export",
-        "Backup 2026-05-22 14:13.zip",
-      ),
-    ).resolves.toBeUndefined();
 
-    expect(save).toHaveBeenCalledWith({
-      defaultPath: "Backup 2026-05-22 14_13.zip",
-    });
-    expect(invoke).toHaveBeenCalledWith(
-      "download_backend_file",
-      expect.objectContaining({
-        request: expect.objectContaining({
-          filePath: "C:\\Downloads\\backup.zip",
-        }),
-      }),
-    );
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("reports Tauri download cancellation before starting the native download", async () => {
-    isTauri.mockReturnValue(true);
-    save.mockResolvedValue(null);
-    fetchMock.mockResolvedValue(new Response("zip"));
-
-    await expect(
-      downloadFileFromUrl("/api/workspace/download", "workspace.zip", {
-        headers: { "X-Agent-Id": "agent-a" },
-      }),
-    ).rejects.toBeInstanceOf(DownloadCancelledError);
-
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(invoke).not.toHaveBeenCalledWith(
-      "download_backend_file",
-      expect.anything(),
-    );
-  });
-
-  it("surfaces Tauri native download failures with the caller's message", async () => {
-    isTauri.mockReturnValue(true);
-    save.mockResolvedValue("C:\\Downloads\\server.zip");
-    invoke.mockRejectedValue(new Error("HTTP 500"));
-
-    await expect(
-      downloadFileFromUrl("/api/workspace/download", "workspace.zip", {
-        errorMessage: "Export failed",
-      }),
-    ).rejects.toThrow("Export failed");
-
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
 
   it("does not add auth query parameters to external API-shaped downloads", async () => {
     localStorage.setItem("qwenpaw_auth_token", "tok");
@@ -470,36 +307,4 @@ describe("openExternalLink", () => {
     );
   });
 
-  it("uses browser downloads outside Tauri", async () => {
-    fetchMock.mockResolvedValue(
-      new Response("zip", {
-        headers: {
-          "Content-Disposition": "attachment; filename*=UTF-8''server.zip",
-        },
-      }),
-    );
-    const click = vi.fn();
-    const createElement = vi.spyOn(document, "createElement");
-    createElement.mockImplementation((tagName: string) => {
-      const element = document.createElementNS(
-        "http://www.w3.org/1999/xhtml",
-        tagName,
-      ) as HTMLElement;
-      if (tagName === "a") {
-        element.click = click;
-      }
-      return element;
-    });
-
-    await expect(
-      downloadFileFromUrl("/api/backups/abc/export", "backup.zip", {
-        preferResponseFilename: true,
-      }),
-    ).resolves.toBeUndefined();
-
-    expect(click).toHaveBeenCalled();
-    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith("blob:download");
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:download");
-  });
 });

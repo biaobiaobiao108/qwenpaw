@@ -16,7 +16,7 @@ from ...constant import EnvVarLoader, SECRET_DIR
 from ...remote_access.platform_client import RelayPlatformError
 from ...remote_access.run_state import RelayRuns
 from ...remote_access.runtime import PlatformRuntimeConnection
-from ...tauri.env import DESKTOP_APP_ENV, DESKTOP_CORS_ORIGINS
+from ...runtime_env import DESKTOP_APP_ENV, DESKTOP_CORS_ORIGINS
 from ...utils.http import is_loopback_host, probe_host_for_bind_host
 from ..auth import platform_runtime_headers, runtime_token_matches
 from ..base_path import get_runtime_base_path

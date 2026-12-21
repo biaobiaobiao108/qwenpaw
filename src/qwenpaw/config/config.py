@@ -218,6 +218,11 @@ class ActiveModelsInfo(BaseModel):
     effective_max_input_length: int | None = None
 
 
+ACP_PROJECT_DIR_META_KEY = "qwenpaw.project_dir"
+ACP_EPHEMERAL_META_KEY = "qwenpaw.ephemeral"
+ACP_APPROVAL_EXPIRES_AT_META_KEY = "qwenpaw.approval_expires_at"
+
+
 class ACPAgentConfig(BaseModel):
     """Configuration for one ACP agent."""
 
@@ -381,14 +386,6 @@ class BaseChannelConfig(BaseModel):
     group_disabled: bool = False
 
 
-class IMessageChannelConfig(BaseChannelConfig):
-    db_path: str = "~/Library/Messages/chat.db"
-    poll_sec: float = 1.0
-    media_dir: Optional[str] = None
-    max_decoded_size: int = (
-        10 * 1024 * 1024
-    )  # 10MB default limit for Base64 data
-
 
 class DiscordConfig(BaseChannelConfig):
     bot_token: str = ""
@@ -398,23 +395,6 @@ class DiscordConfig(BaseChannelConfig):
     streaming_enabled: bool = False
     media_dir: Optional[str] = None
 
-
-class DingTalkConfig(BaseChannelConfig):
-    model_config = ConfigDict(extra="allow")
-
-    client_id: str = ""
-    client_secret: str = ""
-    message_type: str = "markdown"
-    cron_message_type: str = "markdown"
-    card_template_id: str = ""
-    card_template_key: str = "content"
-    robot_code: str = ""
-    media_dir: Optional[str] = None
-    card_auto_layout: bool = False
-    at_sender_on_reply: bool = False
-    streaming_enabled: bool = False
-    share_session_in_group: bool = False
-    endpoint: str = ""
 
 
 class FeishuConfig(BaseChannelConfig):
@@ -468,23 +448,6 @@ class QQConfig(BaseChannelConfig):
     ack_message: str = ""
 
 
-class OneBotConfig(BaseChannelConfig):
-    """OneBot v11 channel: reverse WebSocket for NapCat/go-cqhttp/Lagrange.
-
-    ``ws_host`` defaults to loopback so the reverse WebSocket server is
-    not reachable from the network without an explicit opt-in.  Binding
-    to a non-loopback address requires ``access_token`` to be set.
-    """
-
-    ws_host: str = "127.0.0.1"
-    ws_port: int = 6199
-    access_token: str = ""
-    share_session_in_group: bool = False
-    media_dir: Optional[str] = None
-    media_base64: bool = False
-    media_base64_max_mb: int = Field(default=10, gt=0)
-    media_download_max_mb: int = Field(default=50, gt=0)
-
 
 class TelegramConfig(BaseChannelConfig):
     bot_token: str = ""
@@ -495,30 +458,6 @@ class TelegramConfig(BaseChannelConfig):
     streaming_enabled: bool = False
 
 
-class MQTTConfig(BaseChannelConfig):
-    host: str = ""
-    port: Optional[int] = None
-    transport: str = ""
-    clean_session: bool = True
-    qos: int = 2
-    username: Optional[str] = None
-    password: Optional[str] = None
-    subscribe_topic: str = ""
-    publish_topic: str = ""
-    tls_enabled: bool = False
-    tls_ca_certs: Optional[str] = None
-    tls_certfile: Optional[str] = None
-    tls_keyfile: Optional[str] = None
-
-
-class MattermostConfig(BaseChannelConfig):
-    """Mattermost channel: WebSocket polling and REST API."""
-
-    url: str = ""
-    bot_token: str = ""
-    media_dir: Optional[str] = None
-    show_typing: Optional[bool] = None
-    thread_follow_without_mention: bool = False
 
 
 class ConsoleConfig(BaseChannelConfig):
@@ -536,124 +475,10 @@ class ConsoleConfig(BaseChannelConfig):
         return value
 
 
-class WecomConfig(BaseChannelConfig):
-    """WeCom (Enterprise WeChat) AI Bot channel config."""
-
-    bot_id: str = ""
-    secret: str = ""
-    ws_url: str = ""
-    media_dir: Optional[str] = None
-    welcome_text: str = ""
-    # If True (default), all group members share one chat; set to
-    # False to isolate each member into their own chat.
-    share_session_in_group: bool = True
-    max_reconnect_attempts: int = -1
-    streaming_enabled: bool = False
 
 
-class MatrixConfig(BaseChannelConfig):
-    """Matrix channel configuration."""
-
-    homeserver: str = Field(
-        default="",
-        json_schema_extra={NORMALIZER_MARKER: "strip_trailing_slash"},
-    )
-    strip_trailing_slash = field_validator("homeserver", mode="after")(
-        strip_trailing_slash,
-    )
-
-    user_id: str = ""
-    access_token: str = ""
-
-    # Extended Matrix channel fields
-    group_allow_from: List[str] = Field(default_factory=list)
-    groups: Dict[str, Any] = Field(default_factory=dict)
-    encryption: bool = False
-    # When False, images are surfaced as text placeholders (no vision URL).
-    vision_enabled: bool = True
-    history_limit: int = 50
-    password: str = ""
-    device_name: str = "qwenpaw-worker"
-    # matrix-nio sync long-poll timeout (ms); typical 30s
-    sync_timeout_ms: int = Field(default=30000, ge=5000, le=300000)
-    # When True, prepend HTML pill to formatted_body for outbound mentions.
-    # Default False: m.mentions is always set for push, but pill is omitted.
-    mention_pill_in_body: bool = False
-    # When True, apply m.mentions + optional pill on outbound messages.
-    outbound_structured_mentions: bool = True
-    streaming_enabled: bool = False
-    # Keep the legacy room-wide session unless isolation is requested.
-    share_session_in_group: bool = True
 
 
-class VoiceChannelConfig(BaseChannelConfig):
-    """Voice channel: Twilio ConversationRelay + Cloudflare Tunnel."""
-
-    twilio_account_sid: str = ""
-    twilio_auth_token: str = ""
-    phone_number: str = ""
-    phone_number_sid: str = ""
-    tts_provider: str = "google"
-    tts_voice: str = "en-US-Journey-D"
-    stt_provider: str = "deepgram"
-    language: str = "en-US"
-    welcome_greeting: str = "Hi! This is QwenPaw. How can I help you?"
-
-
-class SIPChannelConfig(BaseChannelConfig):
-    """SIP voice channel: dual-track (pyVoIP dev / LiveKit production)."""
-
-    sip_mode: str = "dev"
-    sip_host: str = "0.0.0.0"
-    sip_port: int = 5061
-    sip_username: str = ""
-    sip_password: str = ""
-    sip_server: str = ""
-    sip_transport: str = "UDP"
-    rtp_port_low: int = 10000
-    rtp_port_high: int = 20000
-    dashscope_api_key: str = ""
-    tts_provider: str = "aliyun"
-    tts_voice: str = ""
-    stt_provider: str = "aliyun"
-    language: str = "zh-CN"
-    welcome_greeting: str = "你好，我是QwenPaw"
-    call_timeout: float = 120.0
-    livekit_url: str = ""
-    livekit_api_key: str = ""
-    livekit_api_secret: str = ""
-    livekit_sip_trunk_id: str = ""
-    livekit_room_name: str = "sip-inbound"
-    livekit_output_sample_rate: int = 24000
-    max_concurrent_calls: int = 5
-
-
-class XiaoYiConfig(BaseChannelConfig):
-    """XiaoYi channel: Huawei A2A protocol via WebSocket."""
-
-    ak: str = ""  # Access Key
-    sk: str = ""  # Secret Key
-    agent_id: str = ""  # Agent ID from XiaoYi platform
-    # Custom WS gateway (empty = official endpoints); disables backup.
-    ws_url: str = ""
-    task_timeout_ms: int = 3600000  # 1 hour task timeout
-    streaming_enabled: bool = False
-
-
-class YuanbaoConfig(BaseChannelConfig):
-    """Tencent Yuanbao (元宝) channel config.
-
-    Connects to Yuanbao bot platform via protobuf WebSocket with
-    sign-token authentication. Supports C2C and group messaging.
-    """
-
-    app_id: str = ""
-    app_secret: str = ""
-    api_domain: str = "bot.yuanbao.tencent.com"
-    # Custom WebSocket gateway (empty = official wss endpoint).
-    ws_url: str = ""
-    media_dir: Optional[str] = None
-    accept_bot_messages: bool = False
 
 
 class WeChatConfig(BaseChannelConfig):
@@ -683,55 +508,18 @@ class WeChatConfig(BaseChannelConfig):
     message_merge_delay_ms: Optional[int] = 0
 
 
-class SlackConfig(BaseChannelConfig):
-    """Slack channel: Socket Mode connection with edit-in-place streaming.
-
-    Uses slack-bolt AsyncSocketModeHandler (aiohttp WebSocket) to connect
-    to a single Slack workspace. Supports incremental message rendering
-    via chat.postMessage + chat.update (edit-in-place) when streaming is
-    enabled.
-    """
-
-    bot_token: str = ""
-    app_token: str = ""
-    bot_prefix: str = ""
-    proxy: Optional[str] = None
-    streaming_enabled: bool = False
-    require_mention: bool = True
-    media_dir: Optional[str] = None
-    dm_policy: str = "open"
-    group_policy: str = "open"
-    allow_from: Optional[list] = None
-    deny_message: str = ""
-    access_control_dm: bool = False
-    access_control_group: bool = False
-    dm_disabled: bool = False
-    group_disabled: bool = False
-
 
 class ChannelConfig(BaseModel):
     """Built-in channel configs; extra keys allowed for plugin channels."""
 
     model_config = ConfigDict(extra="allow")
 
-    imessage: IMessageChannelConfig = IMessageChannelConfig()
     discord: DiscordConfig = DiscordConfig()
-    dingtalk: DingTalkConfig = DingTalkConfig()
     feishu: FeishuConfig = FeishuConfig()
     qq: QQConfig = QQConfig()
     telegram: TelegramConfig = TelegramConfig()
-    mattermost: MattermostConfig = MattermostConfig()
-    mqtt: MQTTConfig = MQTTConfig()
     console: ConsoleConfig = ConsoleConfig()
-    matrix: MatrixConfig = MatrixConfig()
-    voice: VoiceChannelConfig = VoiceChannelConfig()
-    sip: SIPChannelConfig = SIPChannelConfig()
-    wecom: WecomConfig = WecomConfig()
-    xiaoyi: XiaoYiConfig = XiaoYiConfig()
-    yuanbao: YuanbaoConfig = YuanbaoConfig()
     wechat: WeChatConfig = WeChatConfig()
-    slack: SlackConfig = SlackConfig()
-    onebot: OneBotConfig = OneBotConfig()
 
     @model_validator(mode="before")
     @classmethod
@@ -2946,70 +2734,11 @@ def _copy_builtin_tools(
     return {name: cfg.model_copy() for name, cfg in tools.items()}
 
 
-def _add_plugin_tool_default(
-    tools: Dict[str, BuiltinToolConfig],
-    tool_name: str,
-    *,
-    description: str,
-    icon: str,
-) -> None:
-    """Insert a disabled-by-default plugin tool if *tool_name* is absent."""
-    if tool_name in tools:
-        return
-    tools[tool_name] = BuiltinToolConfig(
-        name=tool_name,
-        enabled=False,
-        description=description,
-        display_to_user=True,
-        async_execution=False,
-        icon=icon,
-    )
-
-
 def _merge_plugin_manifest_tools(
     tools: Dict[str, BuiltinToolConfig],
 ) -> None:
-    """Merge current plugin manifests into *tools* (disabled by default).
-
-    Mutates *tools* in place. Manifests are always read live so late-loaded
-    or unloaded plugins are reflected without process restart.
-    """
-    try:
-        from ..plugins.registry import PluginRegistry
-
-        registry = PluginRegistry()
-        all_manifests = registry.get_all_plugin_manifests()
-    except Exception as exc:
-        logger.debug("Plugin tool merge skipped: %s", exc)
-        return
-
-    for plugin_id, manifest in all_manifests.items():
-        meta = manifest.get("meta", {})
-        if meta.get("tool_name"):
-            _add_plugin_tool_default(
-                tools,
-                meta["tool_name"],
-                description=meta.get(
-                    "tool_description",
-                    f"Tool from plugin {plugin_id}",
-                ),
-                icon=meta.get("tool_icon", "🔧"),
-            )
-        tools_list = meta.get("tools", [])
-        if not isinstance(tools_list, list):
-            continue
-        for tool_info in tools_list:
-            if not isinstance(tool_info, dict) or "name" not in tool_info:
-                continue
-            _add_plugin_tool_default(
-                tools,
-                tool_info["name"],
-                description=tool_info.get(
-                    "description",
-                    f"Tool from plugin {plugin_id}",
-                ),
-                icon=tool_info.get("icon", "🔧"),
-            )
+    """Plugin manifests no longer exist; builtin tools only."""
+    return
 
 
 def _default_builtin_tools() -> Dict[str, BuiltinToolConfig]:
@@ -3534,24 +3263,12 @@ class Config(BaseModel):
 
 
 ChannelConfigUnion = Union[
-    IMessageChannelConfig,
     DiscordConfig,
-    DingTalkConfig,
     FeishuConfig,
     QQConfig,
     TelegramConfig,
-    MattermostConfig,
-    MQTTConfig,
     ConsoleConfig,
-    MatrixConfig,
-    VoiceChannelConfig,
-    SIPChannelConfig,
-    SlackConfig,
-    WecomConfig,
-    XiaoYiConfig,
-    YuanbaoConfig,
     WeChatConfig,
-    OneBotConfig,
 ]
 
 

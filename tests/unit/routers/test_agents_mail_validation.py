@@ -423,31 +423,6 @@ def test_update_agent_rejects_mail_when_existing_backend_third_party():
     assert "qwenpaw backend" in exc_info.value.detail
 
 
-def test_update_agent_rejects_mail_with_explicit_third_party_backend(
-    installed_router_harnesses,
-):
-    body = AgentProfileConfig(
-        id="a1",
-        name="bot",
-        backend="claude_code",
-        mail=_valid_mail(),
-    )
-    with (
-        patch(
-            "qwenpaw.app.routers.agents.load_config",
-            return_value=_fake_global_config("a1"),
-        ),
-        patch(
-            "qwenpaw.app.routers.agents.load_agent_config",
-            return_value=SimpleNamespace(backend="qwenpaw"),
-        ),
-    ):
-        with pytest.raises(HTTPException) as exc_info:
-            asyncio.run(
-                update_agent(agentId="a1", agent_config=body, request=None),
-            )
-    assert exc_info.value.status_code == 400
-    assert "qwenpaw backend" in exc_info.value.detail
 
 
 def test_update_agent_lock_recheck_rejects_stale_backend_snapshot():
@@ -695,22 +670,6 @@ def test_update_personal_mail_to_none_revokes_driver_card(tmp_path):
     assert not card_path.exists()
 
 
-def test_update_qwenpaw_to_third_party_revokes_driver_card(
-    tmp_path,
-    installed_router_harnesses,
-):
-    updated = _run_mail_revocation_update(
-        tmp_path,
-        AgentProfileConfig(
-            id="a1",
-            name="bot",
-            backend="claude_code",
-            mail=None,
-        ),
-    )
-    assert updated.backend == "claude_code"
-    assert updated.mail is None
-    assert not (tmp_path / "drivers" / "mcp" / "qwenpawmail.yaml").exists()
 
 
 def test_update_cannot_relocate_mail_driver_writes(tmp_path):

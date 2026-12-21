@@ -20,7 +20,7 @@ from qwenpaw.app.routers.providers import (
     test_provider as provider_connection_endpoint,
     test_model as model_test_endpoint,
 )
-from qwenpaw.plugins.activity import PluginBusyError
+from qwenpaw.sdk_errors import PluginBusyError
 from qwenpaw.providers.provider import ModelInfo, ProviderInfo
 
 
@@ -146,22 +146,8 @@ async def test_configure_provider_schedules_model_discovery() -> None:
 
 
 async def test_configure_custom_provider_rejects_gemini() -> None:
-    manager = MagicMock()
-    manager.get_provider.return_value = SimpleNamespace(is_custom=True)
-    manager.update_provider_async = AsyncMock()
-
-    with pytest.raises(HTTPException) as exc_info:
-        await configure_provider(
-            background_tasks=BackgroundTasks(),
-            manager=manager,
-            provider_id="custom-provider",
-            body=ProviderConfigRequest(chat_model="GeminiChatModel"),
-        )
-
-    assert exc_info.value.status_code == 400
-    manager.update_provider_async.assert_not_awaited()
-
-
+    with pytest.raises(ValidationError):
+        ProviderConfigRequest(chat_model="GeminiChatModel")
 async def test_discover_route_returns_sync_status() -> None:
     manager = MagicMock()
     manager.get_provider.return_value = SimpleNamespace()
@@ -243,7 +229,6 @@ async def test_discover_preview_does_not_persist_credentials() -> None:
         "OpenAIChatModel",
         "OpenAIResponseModel",
         "AnthropicChatModel",
-        "GeminiChatModel",
     ],
 )
 async def test_discover_save_persists_protocol_override(
@@ -327,7 +312,6 @@ async def test_model_route_returns_structured_availability() -> None:
         "OpenAIChatModel",
         "OpenAIResponseModel",
         "AnthropicChatModel",
-        "GeminiChatModel",
     ],
 )
 async def test_connection_preserves_protocol_override(

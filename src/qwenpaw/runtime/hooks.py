@@ -382,14 +382,6 @@ class HookRegistry:
                         exc,
                         exc_info=True,
                     )
-                    from qwenpaw.plugins.lifecycle import (
-                        note_plugin_diagnostic,
-                    )
-
-                    note_plugin_diagnostic(
-                        owner,
-                        f"runtime hook {hook.name}: {exc}",
-                    )
                     continue
                 raise
             if result.action == HookAction.SHORT_CIRCUIT:

@@ -62,7 +62,6 @@ from ..crons.manager import CronManager
 from ..crons.repo.json_repo import JsonJobRepository
 from ...config.config import load_agent_config, load_agent_config_async
 from ...utils.logging import sanitize_log_value
-from ...plugins._events import observe_stream as _sdk_observe_stream
 
 if TYPE_CHECKING:
     from ...memory import MemoryBackendContext
@@ -213,7 +212,6 @@ class Workspace:  # pylint: disable=too-many-public-methods
         self._task_tracker = TaskTracker()
         self.steer_runs: dict[tuple, Any] = {}
         self._app_services: Any = None
-        self._backend_runtime = None
 
         # Register all services
         self._register_services()
@@ -316,20 +314,6 @@ class Workspace:  # pylint: disable=too-many-public-methods
     def local_workspace(self) -> QwenPawLocalWorkspace:
         """AgentScope LocalWorkspace routing tools to ToolRegistry."""
         return self._local_workspace
-
-    @property
-    def backend_runtime(self):
-        """Create plugin backend execution for an actual operation."""
-        if self._backend_runtime is None:
-            from ...runtime.backends.execution import BackendExecution
-
-            self._backend_runtime = BackendExecution(
-                self.workspace_dir,
-                self.session,
-                self.agent_id,
-                self,
-            )
-        return self._backend_runtime
 
     def bootstrap_plugins(  # pylint: disable=too-many-branches
         self,
@@ -457,7 +441,6 @@ class Workspace:  # pylint: disable=too-many-public-methods
         """Inject the cross-workspace AppServiceManager reference."""
         self._app_services = app_services
 
-    @_sdk_observe_stream
     async def stream_query(self, request: Any) -> AsyncGenerator[Any, None]:
         """Lease the session for the entire request, including final writes."""
         available = getattr(self._manager, "assert_agent_available", None)
@@ -504,32 +487,8 @@ class Workspace:  # pylint: disable=too-many-public-methods
         Drop-in replacement for the old ``Runner.stream_query()``.
         """
         config = await load_agent_config_async(self.agent_id)
-        backend = config.backend
-        if backend != "qwenpaw":
-            request_context = dict(
-                getattr(request, "request_context", None) or {},
-            )
-            if request_context.get("source") == "portability_adaptation":
-                raise PermissionError(
-                    "PawPort compatibility workers require the qwenpaw "
-                    "backend",
-                )
-            settings = dict(getattr(config, "backend_settings", {}))
-            backend_controls = request_context.pop(
-                "backend_controls",
-                {},
-            )
-            if isinstance(backend_controls, dict):
-                settings.update(backend_controls)
-            stream = self.backend_runtime.stream(
-                backend,
-                request,
-                settings,
-                cwd=self.workspace_dir,
-            )
-        else:
-            rt = Runtime(workspace=self, app_services=self._app_services)
-            stream = rt.run(request)
+        rt = Runtime(workspace=self, app_services=self._app_services)
+        stream = rt.run(request)
         transcript_store = (
             None if is_ephemeral_request(request) else self.transcript_store
         )
@@ -964,7 +923,6 @@ class Workspace:  # pylint: disable=too-many-public-methods
                 service_class=DatabaseSession,
                 init_args=lambda ws: {
                     "catalog": ws.transcript_store,
-                    "backend_runtime": lambda: ws.backend_runtime,
                     "legacy_save_dir": str(ws.workspace_dir / "sessions"),
                     "history_db_filename": (
                         ws.config.running.light_context_config.scroll_config.db_filename
@@ -1124,38 +1082,12 @@ class Workspace:  # pylint: disable=too-many-public-methods
             await self._service_manager.set_reusable(name, component)
 
     async def sync_mcp_features(self, available: bool) -> None:
-        """Align Mail/ACP producers with protocol availability in this instance."""
+        """Align the mail monitor with protocol availability in this instance."""
         async with self._mcp_feature_lock:
             if not available:
                 if self.mail_monitor is not None:
                     await self.mail_monitor.stop()
-                from ...agents.acp.service import get_acp_service
-                from ..mcp.feature_gate import is_mcp_ready
-
-                service = get_acp_service(self.agent_id)
-                if service is not None:
-                    # ACP is agent-scoped: retiring this instance alone must
-                    # not clear sessions used by its successor.
-                    await service.close_all_sessions(
-                        only_if=lambda: get_acp_service(self.agent_id)
-                        is service
-                        and not is_mcp_ready(workspace_id=self.agent_id),
-                    )
             elif self._started:
-                from ...plugins.registry import PluginRegistry
-                from ...plugins._drivers import workspace_is_current
-
-                registry = PluginRegistry()
-                if not workspace_is_current(
-                    registry,
-                    self,
-                ) or not registry.projector.start_allowed(
-                    "driver_protocol",
-                    "mcp",
-                    "qwenpaw-mcp",
-                    self,
-                ):
-                    return
                 if self.mail_monitor is not None:
                     await self.mail_monitor.start()
                 else:
@@ -1174,10 +1106,6 @@ class Workspace:  # pylint: disable=too-many-public-methods
             return
 
         self._start_attempted = True
-        from ...plugins.registry import PluginRegistry
-
-        PluginRegistry().projector.track_workspace(self)
-
         logger.info(
             f"Starting workspace: {sanitize_log_value(self.agent_id)}",
         )
@@ -1366,20 +1294,7 @@ class Workspace:  # pylint: disable=too-many-public-methods
             # complete. Reloads drain naturally and must not cancel requests.
             await self.cancel_active_requests()
 
-        # Revoke this instance's plugin bindings while its managers are alive.
-        # Reload candidates and draining old instances may share an agent id.
-        from ...plugins.registry import PluginRegistry
-
-        if self.channel_manager is not None:
-            from ...plugins.lifecycle import QuiescenceError
-
-            if not await self.channel_manager.quiesce(for_stop=True):
-                raise QuiescenceError("CHANNEL_DRAIN_TIMEOUT")
         errors: list[tuple[str, Exception]] = []
-        try:
-            await PluginRegistry().projector.revoke_workspace(self)
-        except Exception as exc:
-            errors.append(("plugin bindings", exc))
         if self.channel_manager is not None:
             try:
                 await self.channel_manager.stop_all()
@@ -1395,14 +1310,6 @@ class Workspace:  # pylint: disable=too-many-public-methods
         except Exception as exc:
             errors.append(("services", exc))
 
-        if self._backend_runtime is not None:
-            try:
-                await self._backend_runtime.close()
-            except Exception as exc:
-                errors.append(("plugin backends", exc))
-            else:
-                self._backend_runtime = None
-
         if len(errors) == 1:
             raise errors[0][1]
         if errors:
@@ -1413,7 +1320,6 @@ class Workspace:  # pylint: disable=too-many-public-methods
 
         self._started = False
         self._start_attempted = False
-        PluginRegistry().projector.forget_workspace(self)
         logger.info(
             f"Workspace stopped: {sanitize_log_value(self.agent_id)}",
         )

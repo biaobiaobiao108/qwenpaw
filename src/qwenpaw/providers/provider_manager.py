@@ -33,13 +33,6 @@ from .provider import (
     validate_custom_provider_id,
 )
 from . import provider_catalog as _provider_catalog
-from .hub_managed import (
-    PROVIDER_ID,
-    hub_mode,
-    managed_provider,
-    managed_slot,
-)
-from . import hub_model_selection
 from . import model_catalog
 from .capability_baseline import ExpectedCapabilityRegistry
 from .provider_catalog import (
@@ -65,26 +58,6 @@ logger = logging.getLogger(__name__)
 # Preserve the catalog constants historically exported by this module.
 for _catalog_name in _provider_catalog.__all__:
     globals()[_catalog_name] = getattr(_provider_catalog, _catalog_name)
-
-# Keep static analyzers and existing public imports compatible with the
-# historical provider_manager module surface.
-KIMI_CODINGPLAN_MODELS = _provider_catalog.KIMI_CODINGPLAN_MODELS
-KIMI_MODELS = _provider_catalog.KIMI_MODELS
-MIMO_TOKENPLAN_MODELS = _provider_catalog.MIMO_TOKENPLAN_MODELS
-OPENCODE_MODELS = _provider_catalog.OPENCODE_MODELS
-PROVIDER_KIMI_CN = _provider_catalog.PROVIDER_KIMI_CN
-PROVIDER_KIMI_CODINGPLAN = _provider_catalog.PROVIDER_KIMI_CODINGPLAN
-PROVIDER_KIMI_INTL = _provider_catalog.PROVIDER_KIMI_INTL
-PROVIDER_MIMO_TOKENPLAN = _provider_catalog.PROVIDER_MIMO_TOKENPLAN
-PROVIDER_OPENCODE = _provider_catalog.PROVIDER_OPENCODE
-PROVIDER_SILICONFLOW_CN = _provider_catalog.PROVIDER_SILICONFLOW_CN
-PROVIDER_SILICONFLOW_INTL = _provider_catalog.PROVIDER_SILICONFLOW_INTL
-PROVIDER_VOLCENGINE_CN = _provider_catalog.PROVIDER_VOLCENGINE_CN
-PROVIDER_VOLCENGINE_CN_CODINGPLAN = (
-    _provider_catalog.PROVIDER_VOLCENGINE_CN_CODINGPLAN
-)
-VOLCENGINE_CODINGPLAN_MODELS = _provider_catalog.VOLCENGINE_CODINGPLAN_MODELS
-VOLCENGINE_MODELS = _provider_catalog.VOLCENGINE_MODELS
 
 # The fields that identify the endpoint a capability declaration was
 # verified against: the gateway behind the URL, and the request protocol
@@ -139,7 +112,9 @@ class ProviderManager(
 
     def _initialize_free_models(self) -> None:
         """Select starter models once, without changing existing installs."""
-        provider = self.builtin_providers[f"kilo"]
+        provider = self.builtin_providers.get(f"kilo")
+        if provider is None:
+            return
         names = {
             f"openrouter/free": f"OpenRouter - Free",
             f"kilo-auto/free": f"Kilo Auto (Free Router)",
@@ -220,23 +195,6 @@ class ProviderManager(
             for provider in providers
         ]
         provider_infos = await asyncio.gather(*tasks)
-        if hub_mode():
-            try:
-                provider = await run_sync_io(self.get_provider, PROVIDER_ID)
-                hub_info = await provider.get_info(
-                    include_unselected_models=include_unselected_models,
-                )
-            except ProviderError:
-                hub_info = ProviderInfo(
-                    id=PROVIDER_ID,
-                    name="Hub",
-                    require_api_key=False,
-                    models_last_sync_error=(
-                        "Organization model directory unavailable; "
-                        "contact admin"
-                    ),
-                )
-            provider_infos.insert(0, hub_info)
         return list(provider_infos) + (
             self._plugin_registry.list_provider_infos()
         )
@@ -285,17 +243,7 @@ class ProviderManager(
         return provider_key
 
     def get_provider(self, provider_id: str) -> Provider | None:
-        """Resolve a provider, refreshing Hub metadata via synchronous I/O."""
-        if hub_mode() and provider_id == PROVIDER_ID:
-            provider = managed_provider()
-            state = hub_model_selection.read_selection(
-                self.root_path / f"hub-model-selection.json",
-            )
-            return hub_model_selection.apply_selection(
-                provider,
-                state,
-                self.active_model,
-            )
+        """Resolve a provider by ID."""
         # Return a provider instance by its ID. This will be used to create
         # chat model instances for the agent.
         # Normalize provider ID for backward compatibility
@@ -344,13 +292,7 @@ class ProviderManager(
                 )
 
     def get_active_model(self) -> ModelSlotConfig | None:
-        """Resolve the active model; Hub resolution refreshes its catalog."""
-        if (
-            hub_mode()
-            and self.active_model
-            and self.active_model.provider_id == PROVIDER_ID
-        ):
-            return managed_slot(self.active_model)[0]
+        """Resolve the active model."""
         return self.active_model
 
     def update_provider(self, provider_id: str, config: Dict) -> bool:
@@ -882,13 +824,6 @@ class ProviderManager(
     ) -> ProviderInfo:
         """Persist explicit selection and read state independently of sync."""
 
-        if hub_mode() and provider_id == PROVIDER_ID:
-            return await self._update_hub_selection(
-                model_id,
-                selected=selected,
-                seen=seen,
-            )
-
         async def update(candidate: Provider) -> None:
             model = next(
                 (
@@ -990,23 +925,6 @@ class ProviderManager(
         selected: bool,
     ) -> ProviderInfo:
         """Change the entire pool in one save, retaining model overrides."""
-        if hub_mode() and provider_id == PROVIDER_ID:
-            provider = await run_sync_io(self.get_provider, provider_id)
-            ids = [model.id for model in provider.models] if selected else []
-            state = await run_sync_io(
-                hub_model_selection.replace_selection,
-                self.root_path / f"hub-model-selection.json",
-                ids,
-            )
-            if not selected:
-                await self.clear_active_model_async(provider_id)
-            hub_model_selection.apply_selection(
-                provider,
-                state,
-                self.active_model,
-            )
-            return await provider.get_info()
-
         async def update(candidate: Provider) -> None:
             configured = candidate.configured_models()
             selected_ids = {model.id for model in configured}
@@ -1048,20 +966,6 @@ class ProviderManager(
             raise ProviderError(message=f"Provider '{provider_id}' not found")
         return await provider.get_info(include_candidates=False)
 
-    async def _update_hub_selection(self, model_id, **changes):
-        """Store personal membership without mutating managed providers."""
-        provider = await run_sync_io(self.get_provider, PROVIDER_ID)
-        if not any(model.id == model_id for model in provider.models):
-            raise ProviderError(message=f"Organization model unavailable")
-        state = await run_sync_io(
-            hub_model_selection.update_selection,
-            self.root_path / f"hub-model-selection.json",
-            model_id,
-            **changes,
-        )
-        hub_model_selection.apply_selection(provider, state, self.active_model)
-        return await provider.get_info()
-
     async def set_model_hidden(
         self,
         provider_id: str,
@@ -1070,8 +974,6 @@ class ProviderManager(
         hidden: bool,
     ) -> ProviderInfo:
         """Persist whether one discovery candidate is hidden from the UI."""
-        if hub_mode() and provider_id == PROVIDER_ID:
-            return await self._update_hub_selection(model_id, hidden=hidden)
         provider_id = self._normalize_provider_id(provider_id)
         if (await run_sync_io(self.get_provider, provider_id)) is None:
             raise ProviderError(

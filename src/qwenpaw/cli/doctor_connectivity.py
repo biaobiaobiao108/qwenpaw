@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import socket
 from typing import Any, Callable
-from urllib.parse import urlparse
 
 import httpx
 
@@ -18,20 +17,11 @@ from ..app.channels.registry import get_channel_registry
 from ..config.config import (
     ChannelConfig,
     Config,
-    DingTalkConfig,
     FeishuConfig,
-    MatrixConfig,
-    MattermostConfig,
-    MQTTConfig,
-    OneBotConfig,
     QQConfig,
     TelegramConfig,
-    VoiceChannelConfig,
-    WecomConfig,
-    XiaoYiConfig,
     WeChatConfig,
 )
-from ..utils.http import is_loopback_host, probe_host_for_bind_host
 from .doctor_checks import _effective_channels_mcp, _read_workspace_agent_json
 
 ChannelProbe = Callable[[str, Any, float], list[str]]
@@ -56,45 +46,7 @@ def _http_get_ok(url: str, timeout: float) -> str | None:
     return None
 
 
-def _probe_mqtt(agent_id: str, cfg: MQTTConfig, timeout: float) -> list[str]:
-    host = (cfg.host or "").strip()
-    if not host:
-        return []
-    port = int(cfg.port or 1883)
-    err = _tcp_check(host, port, timeout)
-    if err:
-        return [f"{agent_id}: mqtt: TCP {host}:{port} — {err}"]
-    return []
 
-
-def _probe_mattermost(
-    agent_id: str,
-    cfg: MattermostConfig,
-    timeout: float,
-) -> list[str]:
-    url = (cfg.url or "").strip().rstrip("/")
-    if not url:
-        return []
-    ping = f"{url}/api/v4/system/ping"
-    err = _http_get_ok(ping, timeout)
-    if err:
-        return [f"{agent_id}: mattermost: GET {ping!r} — {err}"]
-    return []
-
-
-def _probe_matrix(
-    agent_id: str,
-    cfg: MatrixConfig,
-    timeout: float,
-) -> list[str]:
-    hs = (cfg.homeserver or "").strip().rstrip("/")
-    if not hs:
-        return []
-    ver = f"{hs}/_matrix/client/versions"
-    err = _http_get_ok(ver, timeout)
-    if err:
-        return [f"{agent_id}: matrix: GET {ver!r} — {err}"]
-    return []
 
 
 def _probe_telegram(
@@ -118,35 +70,6 @@ def _probe_discord(agent_id: str, _cfg: Any, timeout: float) -> list[str]:
     return []
 
 
-def _probe_onebot(
-    agent_id: str,
-    cfg: OneBotConfig,
-    timeout: float,
-) -> list[str]:
-    # Mirrors OneBotChannel: a blank ws_host falls back to loopback,
-    # IPv6 brackets are dropped, and a whitespace token counts as unset.
-    configured_host = (cfg.ws_host or "").strip().strip("[]") or "127.0.0.1"
-    port = int(cfg.ws_port or 6199)
-    access_token = (cfg.access_token or "").strip()
-    notes: list[str] = []
-    if not is_loopback_host(configured_host) and not access_token:
-        notes.append(
-            f"{agent_id}: onebot: ws_host {configured_host} is reachable "
-            "from the network but access_token is empty — every "
-            "connection is rejected. Set access_token, or bind ws_host "
-            "to 127.0.0.1.",
-        )
-    # A wildcard bind address is not a connectable target; probe the
-    # loopback address of the same family instead.
-    host = probe_host_for_bind_host(configured_host)
-    err = _tcp_check(host, port, timeout)
-    if err:
-        notes.append(
-            f"{agent_id}: onebot: TCP {host}:{port} — {err} "
-            "(is the reverse WebSocket server running?)",
-        )
-    return notes
-
 
 def _probe_feishu(
     agent_id: str,
@@ -164,16 +87,6 @@ def _probe_feishu(
     return []
 
 
-def _probe_dingtalk(
-    agent_id: str,
-    _cfg: DingTalkConfig,
-    timeout: float,
-) -> list[str]:
-    err = _http_get_ok("https://oapi.dingtalk.com/", timeout)
-    if err:
-        return [f"{agent_id}: dingtalk: reach oapi.dingtalk.com — {err}"]
-    return []
-
 
 def _probe_qq(agent_id: str, _cfg: QQConfig, timeout: float) -> list[str]:
     err = _tcp_check("qq.com", 443, timeout)
@@ -182,55 +95,7 @@ def _probe_qq(agent_id: str, _cfg: QQConfig, timeout: float) -> list[str]:
     return []
 
 
-def _probe_wecom(
-    agent_id: str,
-    _cfg: WecomConfig,
-    timeout: float,
-) -> list[str]:
-    err = _tcp_check("qyapi.weixin.qq.com", 443, timeout)
-    if err:
-        return [f"{agent_id}: wecom: TCP qyapi.weixin.qq.com:443 — {err}"]
-    return []
 
-
-def _probe_voice(
-    agent_id: str,
-    _cfg: VoiceChannelConfig,
-    timeout: float,
-) -> list[str]:
-    err = _http_get_ok("https://api.twilio.com/", timeout)
-    if err:
-        return [f"{agent_id}: voice (Twilio): reach api.twilio.com — {err}"]
-    return []
-
-
-def _probe_xiaoyi(
-    agent_id: str,
-    _cfg: XiaoYiConfig,
-    timeout: float,
-) -> list[str]:
-    notes: list[str] = []
-    for label, raw in (
-        ("primary", "wss://hag.cloud.huawei.com/openclaw/v1/ws/link"),
-        ("backup", "wss://116.63.174.231/openclaw/v1/ws/link"),
-    ):
-        if not raw:
-            continue
-        parsed = urlparse(raw)
-        host = parsed.hostname
-        if not host:
-            continue
-        port = parsed.port or (
-            443 if parsed.scheme in ("wss", "https") else 80
-        )
-        err = _tcp_check(host, port, timeout)
-        if err:
-            notes.append(
-                f"{agent_id}: xiaoyi: "
-                f"TCP {host}:{port} ({label}) "
-                f"\u2014 {err}",
-            )
-    return notes
 
 
 def _probe_wechat(
@@ -251,18 +116,10 @@ def _probe_wechat(
 
 
 _BUILTIN_PROBES: dict[str, ChannelProbe] = {
-    "mqtt": _probe_mqtt,
-    "mattermost": _probe_mattermost,
-    "matrix": _probe_matrix,
     "telegram": _probe_telegram,
     "discord": _probe_discord,
-    "onebot": _probe_onebot,
     "feishu": _probe_feishu,
-    "dingtalk": _probe_dingtalk,
     "qq": _probe_qq,
-    "wecom": _probe_wecom,
-    "voice": _probe_voice,
-    "xiaoyi": _probe_xiaoyi,
     "wechat": _probe_wechat,
 }
 
@@ -271,8 +128,10 @@ def _channel_enabled(sub: Any) -> bool:
     return bool(getattr(sub, "enabled", False))
 
 
-async def _managed_connectivity_notes(cfg, timeout, loader):
-    """Probe installed descriptors without starting message runtimes."""
+async def _managed_connectivity_notes(cfg, timeout, loader=None):
+    """Probe builtin descriptors without starting message runtimes."""
+    del loader
+    from ..app.channels.inprocess import builtin_descriptor
     from ..app.channels.management import (
         ChannelManagementService,
         ManagementError,
@@ -280,53 +139,41 @@ async def _managed_connectivity_notes(cfg, timeout, loader):
     from ..channel_protocol.management import MANAGEMENT_CAPABILITIES
 
     handled, notes = set(), []
-    service = ChannelManagementService(loader)
+    service = ChannelManagementService()
     controls = service.private_config_fields()
     try:
-        await loader.load_all_plugins(
-            configs=cfg.plugins,
-            types=["channel"],
-            activate=False,
-        )
         for agent_id, ref in cfg.agents.profiles.items():
             raw = _read_workspace_agent_json(ref)
             channels, _ = _effective_channels_mcp(cfg, raw)
             for key, values in channels.model_dump().items():
                 if not isinstance(values, dict) or not values.get("enabled"):
                     continue
-                row = loader.registry.get_channel_catalog_entry(key)
-                if (
-                    row is None
-                    or row.description_record is None
-                    or MANAGEMENT_CAPABILITIES["connection.verify"]
-                    not in row.description_record.descriptor.capabilities
-                ):
+                try:
+                    descriptor = builtin_descriptor(key)
+                except Exception:
+                    continue
+                if MANAGEMENT_CAPABILITIES["connection.verify"] not in descriptor.capabilities:
                     continue
                 handled.add((agent_id, key))
                 config = (
                     {"base_url": values.get("base_url", "")}
-                    if row.plugin_id == key == "wechat"
+                    if key == "wechat"
                     else {k: v for k, v in values.items() if k not in controls}
                 )
                 try:
                     result = await service.execute(
-                        agent_id,
-                        key,
-                        "connection.verify",
+                        agent_id, key, "connection.verify",
                         {"config": config, "level": "reachability"},
                         timeout=timeout,
                     )
                 except ManagementError as error:
-                    reason = error.reason_code
-                    notes.append(f"{agent_id}: {key}: reachability — {reason}")
+                    notes.append(f"{agent_id}: {key}: reachability — {error.reason_code}")
                     continue
                 payload = result.result
                 if result.outcome != "ok":
-                    reason = result.reason_code
-                    notes.append(f"{agent_id}: {key}: reachability — {reason}")
+                    notes.append(f"{agent_id}: {key}: reachability — {result.reason_code}")
                 elif payload["verdict"] != "passed":
-                    reason = payload["reason_code"]
-                    notes.append(f"{agent_id}: {key}: reachability — {reason}")
+                    notes.append(f"{agent_id}: {key}: reachability — {payload['reason_code']}")
     finally:
         try:
             await service.aclose()
@@ -342,12 +189,11 @@ def collect_deep_channel_connectivity_notes(
     session,
 ) -> list[str]:
     """Run reachability probes for each enabled channel (per agent profile)."""
-    loader = session.get_loader()
-    managed, notes = session.run(
-        _managed_connectivity_notes(cfg, timeout, loader),
-    )
+    del session
+    import asyncio as _asyncio
+
+    managed, notes = _asyncio.run(_managed_connectivity_notes(cfg, timeout))
     reg = get_channel_registry()
-    catalog = loader.registry.get_channel_catalog()
 
     for agent_id, ref in cfg.agents.profiles.items():
         raw = _read_workspace_agent_json(ref)
@@ -358,8 +204,6 @@ def collect_deep_channel_connectivity_notes(
             if sub is None or not _channel_enabled(sub):
                 continue
             if name == "console":
-                continue
-            if name == "imessage":
                 continue
             if (agent_id, name) in managed:
                 continue
@@ -407,13 +251,9 @@ def collect_deep_channel_connectivity_notes(
                 continue
             cls = reg.get(key)
             if cls is None:
-                row = catalog.get(key)
-                if row is not None and row.description_record is not None:
-                    continue
                 notes.append(
-                    f"{agent_id}: plugin channel {key!r} enabled — "
-                    "not in registry; add a BaseChannel subclass "
-                    "or skip --deep",
+                    f"{agent_id}: unknown channel {key!r} enabled — "
+                    "not in registry; remove it or skip --deep",
                 )
                 continue
             try:

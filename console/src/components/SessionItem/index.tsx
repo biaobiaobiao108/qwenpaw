@@ -413,7 +413,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
         >
           <button
             type="button"
-            aria-label={t("appCenter.moreActions", "More actions")}
+            aria-label={t("chat.moreActions", "More actions")}
             data-press
             className={styles.moreBtn}
             onClick={(e) => e.stopPropagation()}

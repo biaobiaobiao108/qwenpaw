@@ -10,7 +10,6 @@ import {
 import { Modal, type ModalProps } from "antd";
 import { motion, useReducedMotion } from "motion/react";
 import { usagePanelPosition } from "./sidebarPlacement";
-import { useOverlayContainer } from "../os/osWindowContainer";
 
 /** Position from live geometry; never scale chart/text across the workspace. */
 function Surface({
@@ -93,7 +92,6 @@ export default function SidebarUsageDialog({
   open,
   ...props
 }: ModalProps & { origin: RefObject<HTMLElement> }) {
-  const container = useOverlayContainer();
   const [visible, setVisible] = useState(!!open);
   const [position, setPosition] = useState({ left: 12, top: 12 });
   const [anchor, setAnchor] = useState({
@@ -109,8 +107,7 @@ export default function SidebarUsageDialog({
   const onExit = useCallback(() => setVisible(false), []);
   const onMeasure = useCallback(
     (source: DOMRect, size: DOMRect) => {
-      const box = container?.getBoundingClientRect();
-      const offset = { left: box?.left ?? 0, top: box?.top ?? 0 };
+      const offset = { left: 0, top: 0 };
       setPositionReady(true);
       const next = usagePanelPosition(
         {
@@ -120,8 +117,8 @@ export default function SidebarUsageDialog({
         },
         size,
         {
-          width: box?.width ?? window.innerWidth,
-          height: box?.height ?? window.innerHeight,
+          width: window.innerWidth,
+          height: window.innerHeight,
         },
       );
       setPosition(next);
@@ -145,12 +142,11 @@ export default function SidebarUsageDialog({
         }% round 22px)`,
       });
     },
-    [container],
+    [],
   );
   return (
     <Modal
       {...props}
-      getContainer={container}
       open={!!open || visible}
       centered={false}
       style={{

@@ -19,7 +19,7 @@ from typing import Any, Iterable
 from .steer import current_steer, SteerMiddleware
 
 from .._session_request import is_ephemeral_request
-from ..agents.acp.meta import ACP_PROJECT_DIR_META_KEY
+from ..config.config import ACP_PROJECT_DIR_META_KEY
 from ..providers.model_selection import (
     request_model_override,
     resolve_model_slot_override,
@@ -822,7 +822,7 @@ class AgentBuilder:
         if isinstance(mission_state, dict) and mission_state.get("active"):
             loop_dir = mission_state.get("loop_dir")
             if isinstance(loop_dir, str) and loop_dir:
-                from ..modes.mission.state import read_loop_config
+                from ..modes.loop_config import read_loop_config
 
                 mission_config = read_loop_config(Path(loop_dir))
                 source_project = mission_config.get("source_project_dir")
@@ -992,12 +992,9 @@ class AgentBuilder:
         )
         if "active_model_display_name" not in _extras:
             # Standalone commands rebuild prompts without building a model.
-            # A built model's absent name is authoritative, and managed IDs
-            # are internal routing keys rather than public model identities.
-            from ..providers.hub_managed import PROVIDER_ID
-
+            # A built model's absent name is authoritative.
             slot = getattr(agent_config, "active_model", None)
-            if slot is not None and slot.provider_id != PROVIDER_ID:
+            if slot is not None:
                 _model_name = slot.model
         return build_env_context(
             agent_id=getattr(agent_config, "id", None),
@@ -1510,28 +1507,6 @@ class AgentBuilder:
                 exc_info=True,
             )
 
-        # Plugin-registered middlewares
-        from ..plugins.registry import PluginRegistry
-
-        registry = PluginRegistry()
-        for reg in registry.get_middleware_factories():
-            try:
-                mw = reg.factory(ctx, agent_config)
-                if mw is not None:
-                    mws.append(_wrap_plugin_middleware(mw, reg.plugin_id))
-            except Exception as exc:
-                _logger.warning(
-                    "plugin %s middleware factory failed",
-                    reg.plugin_id,
-                    exc_info=True,
-                )
-                from qwenpaw.plugins.lifecycle import note_plugin_diagnostic
-
-                note_plugin_diagnostic(
-                    reg.plugin_id,
-                    f"middleware factory: {exc}",
-                )
-
         # Visual compression is a request-boundary middleware. It reads the
         # validated per-agent config and does not mutate it.
         from ..agents.context.visual_compression.runtime.middleware import (
@@ -1569,53 +1544,6 @@ class AgentBuilder:
                     exc_info=True,
                 )
         return collected
-
-
-def _wrap_plugin_middleware(mw: Any, plugin_id: str) -> Any:
-    """Keep plugin middleware faults in the plugin, not the request loop."""
-
-    from agentscope.middleware import MiddlewareBase
-    from .plugin_middleware import PluginMiddlewareGuard
-
-    if isinstance(mw, MiddlewareBase):
-        return PluginMiddlewareGuard(mw, plugin_id)
-
-    if callable(mw) and not hasattr(mw, "wrap"):
-
-        def _guarded(*args: Any, **kwargs: Any) -> Any:
-            try:
-                return mw(*args, **kwargs)
-            except Exception:
-                _logger.exception(
-                    "Plugin '%s' middleware failed; skipping",
-                    plugin_id,
-                )
-                if args:
-                    return args[0]
-                return None
-
-        return _guarded
-
-    original_wrap = getattr(mw, "wrap", None)
-    if callable(original_wrap):
-
-        def _guarded_wrap(*args: Any, **kwargs: Any) -> Any:
-            try:
-                return original_wrap(*args, **kwargs)
-            except Exception:
-                _logger.exception(
-                    "Plugin '%s' middleware wrap failed; skipping",
-                    plugin_id,
-                )
-                if args:
-                    return args[0]
-                return None
-
-        try:
-            object.__setattr__(mw, "wrap", _guarded_wrap)
-        except Exception:
-            setattr(mw, "wrap", _guarded_wrap)
-    return mw
 
 
 __all__ = ["AgentBuilder"]

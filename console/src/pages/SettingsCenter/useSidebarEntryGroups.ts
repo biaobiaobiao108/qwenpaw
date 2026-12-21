@@ -6,7 +6,7 @@ import {
   getAgentMenuCapabilities,
 } from "@/layouts/registry/capabilities";
 import { partitionSidebarEntries } from "@/layouts/registry/sidebarEntries";
-import { useMenuItems, useRoutes } from "@/plugins/registry/hooks";
+import { useMenuItems, useRoutes } from "@/layouts/registry/hooks";
 import { useAgentStore } from "@/stores/agentStore";
 
 export function useSidebarEntryGroups() {

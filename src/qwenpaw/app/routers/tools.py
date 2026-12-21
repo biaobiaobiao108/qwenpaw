@@ -11,7 +11,7 @@ from fastapi import APIRouter, Body, HTTPException, Path, Request
 from pydantic import BaseModel, Field
 
 from ...config import load_config
-from ...config.config import AgentProfileConfig, update_agent_config_async
+from ...config.config import AgentProfileConfig, load_agent_config, update_agent_config_async
 from ...config.utils import mutate_config
 from ...drivers.credentials.types import CredentialRecord
 from ...governance.tool_registry import DEFAULT_REGISTRY
@@ -155,8 +155,6 @@ def _build_tool_info(tool_config: Any, tool_name: str) -> ToolInfo:
     Returns:
         Fully populated ToolInfo
     """
-    from ...plugins.registry import PluginRegistry
-
     tool_info = ToolInfo(
         name=tool_config.name,
         enabled=tool_config.enabled,
@@ -165,56 +163,26 @@ def _build_tool_info(tool_config: Any, tool_name: str) -> ToolInfo:
         icon=tool_config.icon or "",
     )
 
-    registry = PluginRegistry()
     owner = DEFAULT_REGISTRY.get_owner(tool_name)
-    plugin_id = (
-        owner
-        if owner and owner != "builtin"
-        else registry.get_plugin_id_for_tool(tool_name)
-    )
+    plugin_id = owner if owner and owner != "builtin" else None
     tool_info.source_plugin_id = plugin_id
-    manifest = registry.get_plugin_manifest(plugin_id) if plugin_id else None
-
     if plugin_id:
-        tool_info.source_plugin_name = (
-            manifest.get("name", plugin_id) if manifest else plugin_id
-        )
-
-    if manifest and "meta" in manifest:
-        meta = manifest["meta"]
-
-        config_fields_data = None
-        requires_config = False
-
-        for t in meta.get("tools", []):
-            if isinstance(t, dict) and t.get("name") == tool_name:
-                category = t.get("category")
-                if isinstance(category, str):
-                    tool_info.category = category
-                requires_config = t.get("requires_config", False)
-                config_fields_data = t.get("config_fields", [])
-                break
-
-        if config_fields_data is None:
-            requires_config = meta.get("requires_config", False)
-            config_fields_data = meta.get("config_fields", [])
-
-        tool_info.requires_config = requires_config
-
-        if config_fields_data:
-            tool_info.config_fields = [
-                ToolConfigField(**field) for field in config_fields_data
-            ]
-
+        tool_info.source_plugin_name = plugin_id
+    if tool_name in _BUILTIN_TOOL_CONFIG_FIELDS:
+        tool_info.requires_config = True
+        tool_info.config_fields = [
+            ToolConfigField(**field)
+            for field in _BUILTIN_TOOL_CONFIG_FIELDS[tool_name]
+        ]
         if tool_config.config:
             masked_config = dict(tool_config.config)
-            for field in config_fields_data:
+            for field in _BUILTIN_TOOL_CONFIG_FIELDS[tool_name]:
                 if (
                     field.get("type") == "password"
                     and field["name"] in masked_config
+                    and masked_config[field["name"]]
                 ):
-                    if masked_config[field["name"]]:
-                        masked_config[field["name"]] = "***"
+                    masked_config[field["name"]] = "***"
             tool_info.config_values = masked_config
 
     if tool_name == "browser":
@@ -388,56 +356,19 @@ async def get_tool_config(
     Returns:
         Tool configuration with sensitive fields masked
     """
-    from ...plugins.registry import PluginRegistry
     from ..agent_context import get_agent_for_request
 
     workspace = await get_agent_for_request(request)
-    registry = PluginRegistry()
 
-    # Get tool config for this agent
-    config = (
-        await run_sync_io(
-            registry.get_tool_config,
-            tool_name,
-            workspace.agent_id,
-        )
-        or {}
-    )
+    def _read_tool_config():
+        agent_config = load_agent_config(workspace.agent_id)
+        if not agent_config.tools or tool_name not in agent_config.tools.builtin_tools:
+            return {}
+        return dict(agent_config.tools.builtin_tools[tool_name].config or {})
 
-    # Mask sensitive fields
-    plugin_id = registry.get_plugin_id_for_tool(tool_name)
-    if plugin_id:
-        manifest = registry.get_plugin_manifest(plugin_id)
-        if manifest and "meta" in manifest:
-            meta = manifest["meta"]
+    config = await run_sync_io(_read_tool_config)
 
-            # Try to get tool-specific config fields first
-            config_fields = None
-            tools = meta.get("tools", [])
-            if isinstance(tools, list):
-                for tool in tools:
-                    if (
-                        isinstance(tool, dict)
-                        and tool.get("name") == tool_name
-                    ):
-                        config_fields = tool.get("config_fields", [])
-                        break
-
-            # Fallback to global config fields
-            if config_fields is None:
-                config_fields = meta.get("config_fields", [])
-
-            masked_config = dict(config)
-            for field in config_fields:
-                if (
-                    field.get("type") == "password"
-                    and field["name"] in masked_config
-                ):
-                    if masked_config[field["name"]]:
-                        masked_config[field["name"]] = "***"
-            return masked_config
-
-    elif tool_name in _BUILTIN_TOOL_CONFIG_FIELDS:
+    if tool_name in _BUILTIN_TOOL_CONFIG_FIELDS:
         result = dict(config)
         pw_field = next(
             (
@@ -491,21 +422,12 @@ async def update_tool_config(
         HTTPException: 404 if the tool is not found, 500 if the
             update fails for an unexpected reason
     """
-    from ...plugins.registry import PluginRegistry
     from ..agent_context import get_agent_for_request
 
     workspace = await get_agent_for_request(request)
-    registry = PluginRegistry()
 
-    # Get plugin manifest to check for password fields
-    plugin_id = registry.get_plugin_id_for_tool(tool_name)
     requested_config = dict(body.config)
     password_fields: set[str] = set()
-
-    # Builtin-tool credential slot handling (web_search api_key): the key
-    # never lands in agent.json; it lives in the driver credential store
-    # under a per-provider ref. The mutation is deferred until after
-    # agent.json is committed, with config rollback on credential failure.
     credential_action: tuple[str, ...] = ()
     credential_service: DriverConfigService | None = None
     old_tool_config: dict[str, Any] = {}
@@ -514,32 +436,7 @@ async def update_tool_config(
         tool_config = agent_config.tools.builtin_tools[tool_name]
         tool_config.config = dict(old_tool_config) if old_tool_config else None
 
-    if plugin_id:
-        manifest = registry.get_plugin_manifest(plugin_id)
-        if manifest and "meta" in manifest:
-            meta = manifest["meta"]
-
-            # Try to get tool-specific config fields first
-            config_fields = None
-            tools = meta.get("tools", [])
-            if isinstance(tools, list):
-                for tool in tools:
-                    if (
-                        isinstance(tool, dict)
-                        and tool.get("name") == tool_name
-                    ):
-                        config_fields = tool.get("config_fields", [])
-                        break
-
-            # Fallback to global config fields
-            if config_fields is None:
-                config_fields = meta.get("config_fields", [])
-
-            for field in config_fields:
-                if field.get("type") == "password":
-                    password_fields.add(field["name"])
-
-    elif tool_name in _BUILTIN_TOOL_CONFIG_FIELDS:
+    if tool_name in _BUILTIN_TOOL_CONFIG_FIELDS:
         pw_field = next(
             (
                 f

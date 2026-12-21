@@ -14,7 +14,6 @@ from qwenpaw.exceptions import (
     AppBaseException,
 )
 
-from ..providers.hub_managed import PROVIDER_ID as HUB_PROVIDER_ID
 from ..providers.provider import (
     ModelInfo,
     Provider,
@@ -49,9 +48,6 @@ def _api_key_prefixes(provider: ProviderInfo) -> list[str]:
 def _is_configured(provider: ProviderInfo) -> bool:
     if provider.is_local:
         return True
-    if provider.id == HUB_PROVIDER_ID:
-        # The App exposes organization grants while keeping its endpoint private.
-        return bool(provider.all_models())
     if not provider.base_url:
         return False
     if provider.require_api_key and not provider.api_key:

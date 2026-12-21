@@ -37,8 +37,7 @@ from ...notification_store import publish as publish_notification
 from ....constant import DEFAULT_MEDIA_DIR
 from ....token_usage.model_wrapper import TokenRecordingModelWrapper
 from ....exceptions import ModelQuotaExceededException
-from ....plugins.activity import PluginBusyError
-from ....plugins.errors import SDKError
+from ....sdk_errors import PluginBusyError, SDKError
 from ..renderer import ChannelDisplayConfig
 from ..base import (
     BaseChannel,

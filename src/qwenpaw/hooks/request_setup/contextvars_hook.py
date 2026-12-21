@@ -335,7 +335,7 @@ def _resolve_turn_project_dirs(
 
     mode_override = None
     if mission_loop_dir:
-        from ...modes.mission.state import read_loop_config
+        from ...modes.loop_config import read_loop_config
 
         mission_config = read_loop_config(Path(mission_loop_dir))
         pinned = mission_config.get("source_project_dirs")
@@ -421,7 +421,7 @@ def _trusted_request_project_dir(request_context: dict) -> str | None:
 
     Per-run only: never written back to the agent's saved default.
     """
-    from ...agents.acp.meta import ACP_PROJECT_DIR_META_KEY
+    from ...config.config import ACP_PROJECT_DIR_META_KEY
 
     value = request_context.get(ACP_PROJECT_DIR_META_KEY)
     if isinstance(value, str) and value.strip():

@@ -14,7 +14,6 @@ import LanguageSwitcher, {
 } from "../components/LanguageSwitcher/index";
 import ThemeToggleButton from "../components/ThemeToggleButton";
 import { useTheme } from "../contexts/ThemeContext";
-import { Slot } from "../plugins/registry/Slot";
 import { applyLanguagePreference } from "../utils/languagePreference";
 import { openExternalLink } from "../utils/openExternalLink";
 import AppBrand from "./AppBrand";
@@ -125,10 +124,8 @@ export default function Header({ showBrand = false }: { showBrand?: boolean }) {
     >
       <div className={styles.headerPluginLeft}>
         {showBrand && <AppBrand />}
-        <Slot name="header.left" kind="fill" />
       </div>
       <div className={styles.headerActions}>
-        <Slot name="header.right" kind="fill" />
         {!pathname.startsWith("/chat") && <PlatformMobileButton />}
         {showBrand && (
           <>

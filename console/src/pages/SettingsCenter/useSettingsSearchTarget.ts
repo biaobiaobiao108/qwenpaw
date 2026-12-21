@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import type { SettingsSearchTarget } from "@/plugins/settingsSearch";
+import type { SettingsSearchTarget } from "./settingsSearchTypes";
 
 /** Locate settings by stable identifiers, including portalled editors. */
 export function useSettingsSearchTarget(

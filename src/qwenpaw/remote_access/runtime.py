@@ -29,7 +29,6 @@ class PlatformRuntimeConnection:
         *,
         store: RelayNodeStore | None = None,
         runs: RelayRuns | None = None,
-        hub_managed: bool = False,
     ) -> None:
         self.store = store or RelayNodeStore(secret_dir / "platform-node.json")
         self.account = RelayEnrollmentService(self.store)
@@ -43,7 +42,7 @@ class PlatformRuntimeConnection:
                 RelayNodeTransport(
                     local_api.dispatcher(),
                     runs=self.runs,
-                    sync_runs=local_api.sync_runs if hub_managed else None,
+                    sync_runs=None,
                 ),
             ),
         )

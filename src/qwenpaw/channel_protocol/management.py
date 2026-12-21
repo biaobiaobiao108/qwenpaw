@@ -92,8 +92,6 @@ _IDENTITY_FIELDS = (
 _AUTH_FIELDS = {
     "wechat": {"bot_token", "base_url"},
     "qq": {"app_id", "client_secret", "user_openid"},
-    "wecom": {"bot_id", "secret"},
-    "dingtalk": {"client_id", "client_secret"},
     "feishu": {"app_id", "app_secret", "open_id", "tenant_brand"},
 }
 

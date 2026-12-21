@@ -6,13 +6,7 @@ type LocaleResource = Record<string, unknown>;
 
 export const localeLoaders = {
   en: () => Promise.resolve(en),
-  ru: () => import("./locales/ru.json").then((module) => module.default),
   zh: () => import("./locales/zh.json").then((module) => module.default),
-  ja: () => import("./locales/ja.json").then((module) => module.default),
-  "pt-BR": () =>
-    import("./locales/pt-BR.json").then((module) => module.default),
-  id: () => import("./locales/id.json").then((module) => module.default),
-  vi: () => import("./locales/vi.json").then((module) => module.default),
 } as const satisfies Record<string, () => Promise<LocaleResource>>;
 
 type SupportedLanguage = keyof typeof localeLoaders;

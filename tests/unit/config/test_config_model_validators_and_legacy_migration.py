@@ -564,59 +564,10 @@ def test_add_plugin_tool_default_inserts_a_disabled_visible_tool() -> None:
     assert added.icon == "I"
 
 
-class _StubRegistry:
-    """Registry double with every manifest shape the merge must cope with."""
-
-    @staticmethod
-    def get_all_plugin_manifests() -> dict:
-        return {
-            "solo": {
-                "meta": {
-                    "tool_name": "solo_tool",
-                    "tool_description": "solo desc",
-                    "tool_icon": "S",
-                },
-            },
-            "listed": {
-                "meta": {
-                    "tools": [
-                        {"name": "t1", "description": "d1", "icon": "1"},
-                        {"name": "t2"},
-                    ],
-                },
-            },
-            "malformed": {"meta": {"tools": "not-a-list"}},
-            "shapeless": {"meta": {"tools": [{"icon": "x"}, "a-string"]}},
-            "empty": {"meta": {}},
-            "no_meta": {},
-        }
 
 
-def test_plugin_manifest_merge_collects_named_tools_only(monkeypatch):
-    import qwenpaw.plugins.registry as registry_mod
-
-    monkeypatch.setattr(registry_mod, "PluginRegistry", _StubRegistry)
-    tools: dict = {}
-    cfg_mod._merge_plugin_manifest_tools(tools)
-    assert sorted(tools) == ["solo_tool", "t1", "t2"]
-    assert tools["t1"].description == "d1"
-    assert tools["t1"].icon == "1"
-    # entries without a name and non-dict entries contribute nothing
-    assert tools["t2"].description == "Tool from plugin listed"
-    assert tools["t2"].icon == "🔧"
 
 
-def test_plugin_manifest_merge_is_skipped_when_the_registry_fails(monkeypatch):
-    import qwenpaw.plugins.registry as registry_mod
-
-    class _Boom:
-        def __init__(self) -> None:
-            raise RuntimeError("registry unavailable")
-
-    monkeypatch.setattr(registry_mod, "PluginRegistry", _Boom)
-    tools: dict = {}
-    cfg_mod._merge_plugin_manifest_tools(tools)
-    assert tools == {}
 
 
 def test_tools_config_adopts_a_legacy_browser_use_switch(monkeypatch):

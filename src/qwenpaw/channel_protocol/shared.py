@@ -251,28 +251,16 @@ class SharedChannelDescriptor:
             raise DescriptorValidationError("Dependencies outside code root")
         if self.requirements_file is not None:
             return _read_requirements(path)
-        from ..plugins.dependency_requirements import (
-            resolve_optional_dependencies,
-        )
-
-        manifest = json.loads(path.read_text(encoding="utf-8"))
-        return canonicalize_requirements(
-            list(
-                resolve_optional_dependencies(
-                    manifest.get("optional_dependencies", {}),
-                    self.requires,
-                ),
-            ),
-        )
+        return ()
 
 
 def _read_requirements(path: str | Path) -> tuple[str, ...]:
-    from ..plugins.dependency_gate import parse_requirements_file
-
-    parsed = parse_requirements_file(Path(path))
-    if parsed.unsupported:
-        raise ProtocolValidationError("unsupported dependency declaration")
-    lines = [str(req) for req in parsed.requirements]
+    lines = []
+    for raw in Path(path).read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line or line.startswith("-"):
+            raise ProtocolValidationError("unsupported dependency declaration")
+        lines.append(line)
     try:
         result = canonicalize_requirements(lines)
         for value in result:
@@ -400,10 +388,7 @@ def audit_shared_dependencies(
                     pass
         row = _dependency_status(value, installed, environment)
         if row.status == "missing":
-            from ..plugins.dependency_gate import is_requirement_satisfied
-
-            if is_requirement_satisfied(requirement):
-                row = DependencyStatus(value, name, None, "unknown")
+            pass
         rows.append(row)
     return DependencyAudit(tuple(rows))
 

@@ -32,7 +32,7 @@ describe("MCP connection editor", () => {
     const onChange = vi.fn();
     const target = settingsSearchTarget(
       "mcp",
-      "acp.args",
+      "mcp.form.args",
       ((key: string) => key) as TFunction,
     );
     function Fixture() {
@@ -48,7 +48,7 @@ describe("MCP connection editor", () => {
       );
     }
     render(<Fixture />);
-    const args = screen.getByLabelText("acp.args · acp.argsHelp");
+    const args = screen.getByLabelText("mcp.form.args · mcp.form.argsHelp");
     await waitFor(() =>
       expect(args.closest("[data-settings-target]")).toHaveAttribute(
         "data-search-highlight",
@@ -83,7 +83,7 @@ describe("MCP connection editor", () => {
         onChange={onChange}
       />,
     );
-    const args = screen.getByLabelText("acp.args · acp.argsHelp");
+    const args = screen.getByLabelText("mcp.form.args · mcp.form.argsHelp");
     fireEvent.change(args, {
       target: { value: "/path with spaces/server.js\n--read-only\n" },
     });

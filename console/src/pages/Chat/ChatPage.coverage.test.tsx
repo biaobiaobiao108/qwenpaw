@@ -21,7 +21,6 @@ import { ChatRunLifecycle } from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI
 import sessionApi from "./sessionApi";
 import { getSenderTextareaFromTarget } from "./utils";
 import { stopBackgroundQueue } from "./backgroundQueueRegistry";
-import { chatExtensions } from "@/plugins/registry/chatExtensions";
 import { useSessionFilesDrawer } from "@/stores/filesSurfaceStore";
 import { useStoppedTurnsStore } from "./stoppedTurns";
 import { sessionSwitch } from "@/stores/sessionSwitchStore";
@@ -122,13 +121,8 @@ vi.mock("../../contexts/ApprovalContext", () => ({
   }),
 }));
 
-vi.mock("../../plugins/PluginContext", () => ({
-  usePlugins: () => ({
-    plugins: [],
-    registerPlugin: vi.fn(),
-    toolRenderConfig: {},
-  }),
-  PluginContext: { Provider: ({ children }: any) => children },
+vi.mock("../../components/Chat/ToolCards/registerBuiltinCards", () => ({
+  getBuiltinToolRenderConfig: () => ({}),
 }));
 
 vi.mock("./components/ChatSessionInitializer", () => ({
@@ -455,18 +449,7 @@ vi.mock("@/utils/agentBackend", () => ({
   useBackendCapabilities: vi.fn(() => undefined),
 }));
 
-vi.mock("@/plugins/registry/useChatExtensions", () => ({
-  useChatScalarSnapshot: vi.fn(() => ({})),
-  useChatListSnapshot: vi.fn(
-    () =>
-      new Proxy(
-        {},
-        {
-          get: () => [],
-        },
-      ),
-  ),
-}));
+
 
 vi.mock("./components/ContextUsageIndicator", () => ({
   default: ({ onCompact }: { onCompact: () => void }) => (
@@ -583,9 +566,7 @@ vi.mock("./HostBubbles", () => ({
   HostResponseCard: () => null,
 }));
 
-vi.mock("../../plugins/registry/PluginSlotBoundary", () => ({
-  PluginSlotBoundary: ({ children }: any) => children,
-}));
+
 
 vi.mock("../../stores/filesSurfaceStore", () => ({
   useFilesSurfaceStore: Object.assign(
@@ -637,7 +618,6 @@ describe("ChatPage coverage", () => {
   beforeEach(() => {
     queueFeature.MESSAGE_QUEUE_ENABLED = true;
     stopBackgroundQueue();
-    chatExtensions.__resetForTests();
     capturedOptions = null;
     mockCopyText.mockClear();
     vi.mocked(getSenderTextareaFromTarget).mockReturnValue(null);
@@ -738,7 +718,6 @@ describe("ChatPage coverage", () => {
 
   afterEach(() => {
     stopBackgroundQueue();
-    chatExtensions.__resetForTests();
     vi.clearAllMocks();
   });
 

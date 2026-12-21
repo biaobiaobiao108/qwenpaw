@@ -17,7 +17,6 @@ REMOTE_OPENAI_SERVICES = [
     if isinstance(provider, OpenAIProvider)
     and provider.support_model_discovery
     and not provider.is_local
-    and provider.id != f"dashscope"
 ]
 
 

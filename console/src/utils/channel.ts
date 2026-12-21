@@ -1,28 +1,16 @@
 import type { TFunction } from "i18next";
 
-// Channel key type - now accepts any string for custom channels
+// Channel key type; builtin keys are listed in CHANNEL_LABELS.
 export type ChannelKey = string;
 
 // Built-in channel labels
 export const CHANNEL_LABELS: Record<string, string> = {
-  imessage: "iMessage",
   discord: "Discord",
-  dingtalk: "DingTalk",
   feishu: "Feishu",
   qq: "QQ",
   telegram: "Telegram",
-  slack: "Slack",
-  mqtt: "MQTT",
-  mattermost: "Mattermost",
-  matrix: "Matrix",
   console: "Console",
-  voice: "Twilio",
-  sip: "SIP",
-  wecom: "WeCom",
-  xiaoyi: "XiaoYi",
   wechat: "WeChat",
-  onebot: "OneBot",
-  yuanbao: "Yuanbao",
 };
 
 function formatCustomChannelKey(key: string): string {

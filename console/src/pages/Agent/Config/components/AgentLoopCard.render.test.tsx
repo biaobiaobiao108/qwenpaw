@@ -171,36 +171,6 @@ describe("AgentLoopCard custom mode rendering", () => {
     expect(onEdit).toHaveBeenCalledOnce();
   }, 15_000);
 
-  it("renders Mission defaults as three separate gates", async () => {
-    renderWithProviders(<LoopForm />);
-
-    fireEvent.click(screen.getByRole("tab", { name: "Mission" }));
-
-    const mission = within(screen.getByRole("tabpanel"));
-    expect(
-      mission.getByRole("button", { name: /Mission iteration limit/ }),
-    ).toBeInTheDocument();
-    expect(
-      mission.getByRole("button", { name: /Worker attempts/ }),
-    ).toBeInTheDocument();
-    const verificationGate = mission.getByRole("button", {
-      name: /Mission verification policy/,
-    });
-    expect(verificationGate).toBeInTheDocument();
-    expect(
-      mission.queryByText("Verification guidance (optional)"),
-    ).not.toBeInTheDocument();
-
-    fireEvent.click(verificationGate);
-
-    expect(
-      mission.getByText("Verification guidance (optional)"),
-    ).toBeInTheDocument();
-    expect(
-      mission.getByText("Default test command (optional)"),
-    ).toBeInTheDocument();
-  }, 15_000);
-
   it("updates a per-tool call limit name", async () => {
     let form: FormInstance | undefined;
     const mode = buildCustomLoopMode([], "Research", "research", "research", 1);

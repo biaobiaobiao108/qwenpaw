@@ -26,10 +26,9 @@ from qwenpaw.agents import model_factory
 from qwenpaw.config import config as config_module
 from qwenpaw.config.config import AgentProfileConfig, ModelSlotConfig
 from qwenpaw.providers import fallback_chat_model
-from qwenpaw.providers import hub_managed
 from qwenpaw.providers import provider as provider_module
 from qwenpaw.providers.capping_formatter import _CappingOpenAIFormatter
-from qwenpaw.providers.dashscope_provider import DashScopeProvider
+from qwenpaw.providers.openai_provider import OpenAIProvider
 from qwenpaw.providers.provider_manager import ProviderManager
 from qwenpaw.providers.retry_chat_model import RetryChatModel
 from qwenpaw.services.session_thinking import apply_chat_model_settings
@@ -211,7 +210,7 @@ def test_factory_restores_explicit_context_size(
 ):
     """Use provider resolution for missing or defaulted model windows."""
     model_id = "qwen3.8-max"
-    provider = DashScopeProvider(
+    provider = OpenAIProvider(
         id="dashscope",
         name="DashScope",
         api_key="test-key",
@@ -232,7 +231,7 @@ def test_factory_restores_explicit_context_size(
     model = _FakeChatModel(model_id)
     model.context_size = current_size
     monkeypatch.setattr(
-        DashScopeProvider,
+        OpenAIProvider,
         "get_chat_model_instance",
         lambda _self, _model_id: model,
     )
@@ -434,7 +433,6 @@ def test_disabled_run_config_model_falls_back_to_global_default(
     caplog,
 ):
     """A run-config model on a disabled provider uses the global default."""
-    monkeypatch.delenv(f"QWENPAW_HUB_MODEL_TOKEN", raising=False)
     _patch_fallback_manager(
         monkeypatch,
         ModelSlotConfig(
@@ -460,7 +458,6 @@ def test_disabled_run_config_fallback_sanitizes_log_values(
     caplog,
 ):
     """Fallback warning logs escape line breaks from agent identifiers."""
-    monkeypatch.delenv(f"QWENPAW_HUB_MODEL_TOKEN", raising=False)
     _patch_fallback_manager(
         monkeypatch,
         ModelSlotConfig(
@@ -496,7 +493,6 @@ def test_explicit_override_of_disabled_provider_keeps_raising(
     override,
 ):
     """A complete per-request override of a disabled provider still fails."""
-    monkeypatch.delenv(f"QWENPAW_HUB_MODEL_TOKEN", raising=False)
     _patch_fallback_manager(
         monkeypatch,
         ModelSlotConfig(
@@ -523,7 +519,6 @@ async def test_saved_session_model_on_disabled_provider_keeps_raising(
     monkeypatch,
 ):
     """A disabled saved session model must not silently switch providers."""
-    monkeypatch.delenv(f"QWENPAW_HUB_MODEL_TOKEN", raising=False)
     global_slot = ModelSlotConfig(
         provider_id=f"global-provider",
         model=f"global-model",
@@ -580,7 +575,6 @@ def test_incomplete_override_does_not_block_disabled_provider_fallback(
     incomplete_override,
 ):
     """Incomplete overrides are ignored and allow disabled-slot fallback."""
-    monkeypatch.delenv(f"QWENPAW_HUB_MODEL_TOKEN", raising=False)
     _patch_fallback_manager(
         monkeypatch,
         ModelSlotConfig(
@@ -612,7 +606,6 @@ def test_incomplete_override_preserves_persisted_fallback_chain(
     incomplete_override,
 ):
     """Ignored incomplete overrides do not suppress agent fallback chains."""
-    monkeypatch.delenv(f"QWENPAW_HUB_MODEL_TOKEN", raising=False)
     config = _patched_load_agent_config(f"agent-1")
     config.fallback_models = [
         ModelSlotConfig(provider_id=f"fallback-provider", model=f"fallback"),
@@ -659,7 +652,6 @@ def test_disabled_run_config_without_usable_default_raises_actionably(
     global_model,
 ):
     """Without a usable global default the error names the disabled slot."""
-    monkeypatch.delenv(f"QWENPAW_HUB_MODEL_TOKEN", raising=False)
     _patch_fallback_manager(monkeypatch, global_model)
 
     with pytest.raises(
@@ -672,222 +664,10 @@ def test_disabled_run_config_without_usable_default_raises_actionably(
         model_factory.create_model_and_formatter(agent_id=f"agent-1")
 
 
-def test_disabled_run_config_falls_back_to_hub_managed_via_hub_builder(
-    monkeypatch,
-    caplog,
-):
-    """Fallback to hub-managed uses the Hub builder once without retries."""
-    monkeypatch.setenv(f"QWENPAW_HUB_MODEL_TOKEN", f"token")
-    monkeypatch.setenv(f"QWENPAW_HUB_MODEL_URL", f"https://hub.example")
-
-    config = _patched_load_agent_config(f"agent-1")
-    config.fallback_models = [
-        ModelSlotConfig(provider_id=f"global-provider", model=f"personal-fb"),
-    ]
-    config.fallback_policy = SimpleNamespace(
-        enabled=True,
-        target_scope=f"any",
-    )
-
-    providers = _fallback_test_providers()
-    get_provider_calls = []
-    get_active_model_calls = []
-    hub_slot = ModelSlotConfig(
-        provider_id=hub_managed.PROVIDER_ID,
-        model=f"org-model",
-    )
-
-    def fake_get_provider(provider_id):
-        get_provider_calls.append(provider_id)
-        return providers.get(provider_id)
-
-    def fake_get_active_model():
-        get_active_model_calls.append(True)
-        return hub_slot
-
-    monkeypatch.setattr(
-        model_factory,
-        f"ProviderManager",
-        SimpleNamespace(
-            get_instance=lambda: SimpleNamespace(
-                active_model=hub_slot,
-                get_provider=fake_get_provider,
-                get_active_model=fake_get_active_model,
-            ),
-        ),
-    )
-
-    directory_calls = []
-    catalog = {
-        f"models": [
-            {
-                f"id": f"org-model",
-                f"name": f"Org Model",
-                f"supports_image": True,
-                f"input_token_limit": 128000,
-                f"output_token_limit": 8192,
-                f"supports_agent_thinking": False,
-            },
-        ],
-    }
-
-    def fake_directory():
-        directory_calls.append(True)
-        return catalog
-
-    monkeypatch.setattr(hub_managed, f"directory", fake_directory)
-
-    def fake_hub_chat_model(_self, model_id):
-        chat_model = _FakeChatModel(f"hub-managed/{model_id}")
-        chat_model.formatter = _CappingOpenAIFormatter(max_bytes=1000)
-        return chat_model
-
-    monkeypatch.setattr(
-        hub_managed.ManagedProvider,
-        f"get_chat_model_instance",
-        fake_hub_chat_model,
-    )
-    monkeypatch.setattr(
-        model_factory,
-        f"_install_model_formatter",
-        _REAL_INSTALL_MODEL_FORMATTER,
-    )
-
-    retry_calls = []
-    monkeypatch.setattr(
-        model_factory,
-        f"RetryChatModel",
-        lambda model, **kwargs: retry_calls.append((model, kwargs)) or model,
-    )
-    fallback_calls = []
-    monkeypatch.setattr(
-        fallback_chat_model,
-        f"FallbackChatModel",
-        lambda models: fallback_calls.append(models) or models[0],
-    )
-
-    with caplog.at_level(logging.WARNING):
-        model, formatter = model_factory.create_model_and_formatter(
-            agent_id=f"agent-1",
-            agent_config=config,
-            resize_images_to_max_bytes=True,
-        )
-
-    assert model.identifier == f"hub-managed/org-model"
-    assert model.display_name == f"Org Model"
-    assert formatter.resize_images_to_max_bytes is True
-    assert len(directory_calls) == 1
-    assert get_provider_calls == [f"default-provider"]
-    assert not get_active_model_calls
-    assert not retry_calls
-    assert not fallback_calls
-    assert f"hub-managed/org-model" in caplog.text
 
 
-def test_disabled_run_config_with_revoked_hub_default_raises_actionably(
-    monkeypatch,
-    caplog,
-):
-    """Revoked Hub global default raises an actionable error without logging."""
-    monkeypatch.setenv(f"QWENPAW_HUB_MODEL_TOKEN", f"token")
-    monkeypatch.setenv(f"QWENPAW_HUB_MODEL_URL", f"https://hub.example")
-
-    config = _patched_load_agent_config(f"agent-1")
-    providers = _fallback_test_providers()
-    hub_slot = ModelSlotConfig(
-        provider_id=hub_managed.PROVIDER_ID,
-        model=f"revoked-model",
-    )
-    monkeypatch.setattr(
-        model_factory,
-        f"ProviderManager",
-        SimpleNamespace(
-            get_instance=lambda: SimpleNamespace(
-                active_model=hub_slot,
-                get_provider=providers.get,
-                get_active_model=lambda: pytest.fail(
-                    f"should read active_model",
-                ),
-            ),
-        ),
-    )
-
-    directory_calls = []
-
-    def fake_directory():
-        directory_calls.append(True)
-        return {f"models": []}
-
-    monkeypatch.setattr(hub_managed, f"directory", fake_directory)
-
-    with caplog.at_level(logging.WARNING):
-        with pytest.raises(
-            model_factory.ProviderError,
-            match=(
-                f"Provider 'default-provider' is disabled and no enabled "
-                f"global default model is available; reselect a model for "
-                f"agent 'agent-1'"
-            ),
-        ):
-            model_factory.create_model_and_formatter(
-                agent_id=f"agent-1",
-                agent_config=config,
-            )
-
-    assert len(directory_calls) == 1
-    assert f"falling back to the global default model" not in caplog.text
 
 
-def test_disabled_run_config_with_hub_directory_outage_propagates_without_log(
-    monkeypatch,
-    caplog,
-):
-    """Hub catalog outages propagate directly without a false fallback log."""
-    monkeypatch.setenv(f"QWENPAW_HUB_MODEL_TOKEN", f"token")
-    monkeypatch.setenv(f"QWENPAW_HUB_MODEL_URL", f"https://hub.example")
-
-    config = _patched_load_agent_config(f"agent-1")
-    providers = _fallback_test_providers()
-    hub_slot = ModelSlotConfig(
-        provider_id=hub_managed.PROVIDER_ID,
-        model=f"org-model",
-    )
-    monkeypatch.setattr(
-        model_factory,
-        f"ProviderManager",
-        SimpleNamespace(
-            get_instance=lambda: SimpleNamespace(
-                active_model=hub_slot,
-                get_provider=providers.get,
-                get_active_model=lambda: pytest.fail(
-                    f"should read active_model",
-                ),
-            ),
-        ),
-    )
-
-    directory_calls = []
-
-    def failing_directory():
-        directory_calls.append(True)
-        raise model_factory.ProviderError(
-            message=f"Organization model directory unavailable; contact admin",
-        )
-
-    monkeypatch.setattr(hub_managed, f"directory", failing_directory)
-
-    with caplog.at_level(logging.WARNING):
-        with pytest.raises(
-            model_factory.ProviderError,
-            match=f"Organization model directory unavailable",
-        ):
-            model_factory.create_model_and_formatter(
-                agent_id=f"agent-1",
-                agent_config=config,
-            )
-
-    assert len(directory_calls) == 1
-    assert f"falling back to the global default model" not in caplog.text
 
 
 @pytest.mark.parametrize("next_provider_id", ["dashscope", "other-dashscope"])
@@ -897,7 +677,7 @@ def test_global_model_switch_during_construction_keeps_context(
 ):
     """Keep model identity and context from the same global selection."""
     providers = {
-        provider_id: DashScopeProvider(
+        provider_id: OpenAIProvider(
             id=provider_id,
             name=provider_id,
             api_key="test-key",
@@ -942,7 +722,7 @@ def test_global_model_switch_during_construction_keeps_context(
     )
     constructed = threading.Event()
     resume = threading.Event()
-    build_model = DashScopeProvider.get_chat_model_instance
+    build_model = OpenAIProvider.get_chat_model_instance
 
     def pause_after_construction(provider, model_id):
         model = build_model(provider, model_id)
@@ -952,7 +732,7 @@ def test_global_model_switch_during_construction_keeps_context(
         return model
 
     monkeypatch.setattr(
-        DashScopeProvider,
+        OpenAIProvider,
         "get_chat_model_instance",
         pause_after_construction,
     )

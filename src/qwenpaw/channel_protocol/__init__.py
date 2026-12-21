@@ -22,7 +22,7 @@ from .errors import (
     SecretHandleInvalidError,
 )
 from .artifacts import code_root_digest
-from ..plugins.execution.framing import (
+from .framing import (
     FrameReader,
     FramedTransport,
     FramingLimits,

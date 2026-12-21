@@ -16,7 +16,6 @@ import pytest
 import qwenpaw.app.agent_context as agent_context_module
 import qwenpaw.app.routers.tools as tools_router_module
 import qwenpaw.browser.runtime.managed_playwright as managed_playwright_module
-import qwenpaw.plugins.registry as registry_module
 from qwenpaw.app.routers.tools import (
     ToolConfigUpdate,
     get_tool_config,
@@ -87,7 +86,6 @@ async def test_browser_config_starts_download_on_event_loop(
         download_tasks.append(task)
         return False, ""
 
-    monkeypatch.setattr(registry_module, "PluginRegistry", lambda: registry)
     monkeypatch.setattr(
         tools_router_module,
         "update_agent_config_async",
@@ -118,108 +116,6 @@ async def test_browser_config_starts_download_on_event_loop(
 
 
 @pytest.mark.asyncio
-async def test_update_tool_config_preserves_password_off_event_loop(
-    monkeypatch,
-) -> None:
-    """The locked worker transaction must retain masked passwords."""
-    _patch_workspace(monkeypatch)
-    loop_thread = threading.get_ident()
-    update_threads = []
-    agent_config = _agent_config(
-        "secret_tool",
-        {"token": "stored-secret", "region": "old"},
-    )
-    registry = SimpleNamespace(
-        get_plugin_id_for_tool=lambda _tool_name: "secret-plugin",
-        get_plugin_manifest=lambda _plugin_id: {
-            "meta": {
-                "tools": [
-                    {
-                        "name": "secret_tool",
-                        "config_fields": [
-                            {"name": "token", "type": "password"},
-                        ],
-                    },
-                ],
-            },
-        },
-        get_tool_config=MagicMock(
-            side_effect=AssertionError("synchronous read used"),
-        ),
-        set_tool_config=MagicMock(
-            side_effect=AssertionError("synchronous write used"),
-        ),
-    )
-
-    async def update_config(_agent_id, updater):
-        def update_sync():
-            update_threads.append(threading.get_ident())
-            time.sleep(0.1)
-            updater(agent_config)
-            return agent_config
-
-        return await run_sync_io(update_sync)
-
-    monkeypatch.setattr(registry_module, "PluginRegistry", lambda: registry)
-    monkeypatch.setattr(
-        tools_router_module,
-        "update_agent_config_async",
-        update_config,
-    )
-
-    update_task = asyncio.create_task(
-        update_tool_config(
-            tool_name="secret_tool",
-            body=ToolConfigUpdate(
-                config={"token": "***", "region": "new"},
-            ),
-            request=SimpleNamespace(),
-        ),
-    )
-    await asyncio.sleep(0.02)
-
-    assert update_task.done() is False
-    response = await update_task
-    saved = agent_config.tools.builtin_tools["secret_tool"].config
-    assert response["status"] == "success"
-    assert saved == {"token": "stored-secret", "region": "new"}
-    assert update_threads and update_threads[0] != loop_thread
-    registry.get_tool_config.assert_not_called()
-    registry.set_tool_config.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_get_tool_config_reads_off_event_loop(monkeypatch) -> None:
-    """A slow tool config read must not block other coroutines."""
-    _patch_workspace(monkeypatch)
-    loop_thread = threading.get_ident()
-    read_threads = []
-
-    def read_config(_tool_name, _agent_id):
-        read_threads.append(threading.get_ident())
-        time.sleep(0.1)
-        return {"region": "test"}
-
-    registry = SimpleNamespace(
-        get_tool_config=read_config,
-        get_plugin_id_for_tool=lambda _tool_name: None,
-    )
-    monkeypatch.setattr(registry_module, "PluginRegistry", lambda: registry)
-
-    read_task = asyncio.create_task(
-        get_tool_config(
-            tool_name="slow_tool",
-            request=SimpleNamespace(),
-        ),
-    )
-    await asyncio.sleep(0.02)
-
-    assert read_task.done() is False
-    assert await read_task == {"region": "test"}
-    assert read_threads and read_threads[0] != loop_thread
-
-
-@pytest.mark.asyncio
 async def test_update_tool_config_unknown_tool_returns_404(
     monkeypatch,
 ) -> None:
@@ -237,7 +133,6 @@ async def test_update_tool_config_unknown_tool_returns_404(
 
         return await run_sync_io(update_sync)
 
-    monkeypatch.setattr(registry_module, "PluginRegistry", lambda: registry)
     monkeypatch.setattr(
         tools_router_module,
         "update_agent_config_async",
@@ -268,7 +163,6 @@ async def test_update_tool_config_transaction_value_error_stays_500(
     async def update_config(_agent_id, _updater):
         raise ValueError("invalid cron expression")
 
-    monkeypatch.setattr(registry_module, "PluginRegistry", lambda: registry)
     monkeypatch.setattr(
         tools_router_module,
         "update_agent_config_async",
@@ -307,7 +201,6 @@ async def test_update_tool_config_validation_error_stays_500(
     async def update_config(_agent_id, _updater):
         raise validation_error
 
-    monkeypatch.setattr(registry_module, "PluginRegistry", lambda: registry)
     monkeypatch.setattr(
         tools_router_module,
         "update_agent_config_async",
@@ -325,42 +218,6 @@ async def test_update_tool_config_validation_error_stays_500(
     assert isinstance(validation_error, ValueError)
 
 
-@pytest.mark.parametrize(f"category", [None, f"media", f"unknown", 123])
-def test_plugin_tool_metadata(monkeypatch, category) -> None:
-    """Only explicit per-tool categories are exposed; text stays original."""
-    tool = SimpleNamespace(
-        name=f"generate_image_qwen",
-        enabled=True,
-        description=f"Plugin original description",
-        async_execution=False,
-        icon=f"",
-        config={},
-    )
-    manifest = {
-        f"name": f"Image plugin",
-        f"meta": {
-            f"category": f"web",
-            f"tools": [{f"name": tool.name, f"category": category}],
-        },
-    }
-    registry = SimpleNamespace(
-        get_plugin_id_for_tool=lambda name: f"image-plugin",
-        get_plugin_manifest=lambda plugin_id: manifest,
-    )
-    monkeypatch.setattr(registry_module, f"PluginRegistry", lambda: registry)
-    monkeypatch.setattr(
-        tools_router_module,
-        f"DEFAULT_REGISTRY",
-        SimpleNamespace(get_owner=lambda name: None),
-    )
-    # pylint: disable-next=protected-access
-    result = tools_router_module._build_tool_info(tool, tool.name)
-    assert result.source_plugin_id == f"image-plugin"
-    assert result.source_plugin_name == f"Image plugin"
-    assert result.description == tool.description
-    assert result.category == (category if isinstance(category, str) else None)
-
-
 def test_dynamic_plugin_tool_source(monkeypatch) -> None:
     """Runtime ownership identifies tools absent from manifest declarations."""
     tool = SimpleNamespace(
@@ -375,7 +232,6 @@ def test_dynamic_plugin_tool_source(monkeypatch) -> None:
         get_plugin_id_for_tool=lambda name: None,
         get_plugin_manifest=lambda plugin_id: None,
     )
-    monkeypatch.setattr(registry_module, f"PluginRegistry", lambda: registry)
     monkeypatch.setattr(
         tools_router_module,
         f"DEFAULT_REGISTRY",

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, List, Optional
 
 if TYPE_CHECKING:
-    from ..plugins.registry import PluginRegistry
+    from typing import Any as _Any
 
 logger = logging.getLogger(__name__)
 

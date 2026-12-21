@@ -15,13 +15,9 @@ ALL_SKILL_ROUTING_CHANNELS = [
     "console",
     "discord",
     "telegram",
-    "dingtalk",
     "feishu",
-    "imessage",
     "qq",
-    "mattermost",
-    "wecom",
-    "mqtt",
+    "wechat",
 ]
 
 

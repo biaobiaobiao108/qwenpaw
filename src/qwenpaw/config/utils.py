@@ -431,14 +431,7 @@ def get_available_channels() -> Tuple[str, ...]:
     from ..app.channels.registry import get_channel_registry
 
     registry = get_channel_registry()
-    from ..plugins.registry import PluginRegistry
-
-    static_keys = [
-        key
-        for key, row in PluginRegistry().get_channel_catalog().items()
-        if row.runtime_settings is not None
-    ]
-    all_keys = tuple(dict.fromkeys([*registry, *static_keys]))
+    all_keys = tuple(registry)
 
     raw_enabled = EnvVarLoader.get_str("QWENPAW_ENABLED_CHANNELS", "").strip()
     if raw_enabled:

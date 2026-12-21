@@ -9,8 +9,6 @@ ARG UV_IMAGE=agentscope-registry.ap-southeast-1.cr.aliyuncs.com/agentscope/uv:0.
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS console-builder
 WORKDIR /app
 COPY console /app/console
-COPY src/qwenpaw/plugins/frontend /app/src/qwenpaw/plugins/frontend
-COPY plugins/bundle/computer-use/frontend/src/locale.ts /app/plugins/bundle/computer-use/frontend/src/locale.ts
 RUN cd /app/console && npm ci --include=dev && NODE_OPTIONS=--max-old-space-size=6144 npm run build
 
 # Alias for uv binary so COPY --from can reference a build-arg image.
@@ -42,11 +40,8 @@ ENV QWENPAW_WORKING_DIR=/app/working
 ENV QWENPAW_SECRET_DIR=/app/working.secret
 ENV QWENPAW_BACKUP_DIR=/app/working.backups
 
-# Channel filtering: use QWENPAW_DISABLED_CHANNELS (exclusion, recommended)
-# or QWENPAW_ENABLED_CHANNELS (whitelist). Override at runtime with -e.
-ARG QWENPAW_DISABLED_CHANNELS="imessage"
-ENV QWENPAW_DISABLED_CHANNELS=${QWENPAW_DISABLED_CHANNELS}
-ARG QWENPAW_ENABLED_CHANNELS=""
+# Only five channels are bundled: wechat, discord, feishu, telegram, qq.
+ARG QWENPAW_ENABLED_CHANNELS="wechat,discord,feishu,telegram,qq"
 ENV QWENPAW_ENABLED_CHANNELS=${QWENPAW_ENABLED_CHANNELS}
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -113,7 +108,7 @@ ENV QWENPAW_LOCAL_MODEL_UPGRADE_MARKER=/app/.local-model-upgrade-checked
 WORKDIR ${WORKSPACE_DIR}
 
 # Keep Debian's Python for system services; use the desktop runtime for QwenPaw.
-COPY scripts/pack-tauri/stage_python_runtime.py /tmp/stage_python_runtime.py
+COPY scripts/container/stage_python_runtime.py /tmp/stage_python_runtime.py
 RUN python3 /tmp/stage_python_runtime.py \
     --dest /opt/qwenpaw-python --python-version 3.11 \
   && /opt/qwenpaw-python/python/bin/python3 -m pip install --upgrade "pip>=26.2.2" \
@@ -125,15 +120,9 @@ RUN python3 /tmp/stage_python_runtime.py \
 ENV PATH="/app/venv/bin:$PATH"
 
 COPY pyproject.toml setup.py MANIFEST.in README.md ./
-COPY scripts/pack ./scripts/pack
-COPY plugins/channel ./plugins/channel
 COPY src ./src
-COPY plugins/hub ./plugins/hub
-COPY plugins/protocol/mcp ./plugins/protocol/mcp
-COPY plugins/provider ./plugins/provider
-COPY plugins/transcription ./plugins/transcription
 COPY packages/qwenpawmail-mcp/src/qwenpawmail_mcp ./packages/qwenpawmail-mcp/src/qwenpawmail_mcp
-COPY website/public/docs/ ./src/qwenpaw/docs/
+COPY docs/ ./src/qwenpaw/docs/
 # Inject console dist from build stage (repo does not commit dist).
 COPY --from=console-builder /app/console/dist/ ./src/qwenpaw/console/
 # Speed up Python package installation with uv.
@@ -153,8 +142,7 @@ RUN python -c 'import re, subprocess, sys; \
 # half-removed pkg_resources (module present, declare_namespace gone), which
 # raises an AttributeError the fallback does not catch — crashing the Feishu
 # channel. The pin keeps every environment in the known-good state.
-RUN uv pip install --python /app/venv/bin/python --no-cache-dir "setuptools<82" wheel -r scripts/pack/channel-contract-requirements.txt \
-    && python scripts/pack/validate_channel_contracts.py \
+RUN uv pip install --python /app/venv/bin/python --no-cache-dir "setuptools<82" wheel \
     && python -c 'import setuptools.build_meta as b; b.build_wheel("/tmp/qwenpaw-wheel")' \
     && set -- /tmp/qwenpaw-wheel/*.whl \
     && uv pip install --python /app/venv/bin/python --no-cache-dir "$1[channels]" \

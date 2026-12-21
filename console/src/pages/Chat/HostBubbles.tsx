@@ -55,16 +55,8 @@ import { hasTruncatedModelOutput } from "./completionNotice";
 import { AssistantMarkdown } from "./AssistantMarkdown";
 import { useEffectiveFontSize } from "@/contexts/FontSizeContext";
 import { stripScrollHeadlines } from "./headlineFilter";
-import {
-  useChatScalarSnapshot,
-  useChatListSnapshot,
-} from "../../plugins/registry/useChatExtensions";
-import { ChatScalar, ChatList } from "../../plugins/registry/slotKeys";
-import { PluginSlotBoundary } from "../../plugins/registry/PluginSlotBoundary";
-import type {
-  ChatRequestData,
-  ChatResponseData,
-} from "../../plugins/registry/types";
+type ChatRequestData = Record<string, unknown>;
+type ChatResponseData = Record<string, unknown>;
 import { DownloadableAudios } from "../../components/Chat/MediaDownload";
 import { ToolCallTurnBoundary } from "./turnEndedProvider";
 import ResponseArtifactList from "../../features/files-workspace/ResponseArtifactList";
@@ -118,12 +110,6 @@ function ResponseWindow<T>({
       {(index) => render(items[index], index)}
     </MeasuredMessageWindow>
   );
-}
-
-function sortByOrder<T extends { item: { order?: number } }>(arr: T[]): T[] {
-  return arr
-    .slice()
-    .sort((a, b) => (a.item.order ?? 100) - (b.item.order ?? 100));
 }
 
 const DeferHistoryContentContext = React.createContext(true);
@@ -776,69 +762,17 @@ function SteerResponseCard(
 }
 
 function HostRequestCardContent(props: { data: ChatRequestData }) {
-  const extScalar = useChatScalarSnapshot();
-  const extLists = useChatListSnapshot();
-
-  const renderEntry = extScalar[ChatScalar.requestRender];
-  const renderFn = renderEntry?.value;
-  const prependList = sortByOrder(extLists[ChatList.requestPrepend]);
-  const appendList = sortByOrder(extLists[ChatList.requestAppend]);
-
-  // prepend/append routed through vendor's contentPrepend/contentAppend
-  // slot so actions stay last. Mirrors HostResponseCard.
-  const contentPrepend =
-    prependList.length === 0 ? null : (
-      <>
-        {prependList.map((e) => (
-          <PluginSlotBoundary
-            key={e.item.id}
-            slot={ChatList.requestPrepend}
-            pluginId={e.pluginId}
-          >
-            {e.item.render({ data: props.data })}
-          </PluginSlotBoundary>
-        ))}
-      </>
-    );
-  const contentAppend =
-    appendList.length === 0 ? null : (
-      <>
-        {appendList.map((e) => (
-          <PluginSlotBoundary
-            key={e.item.id}
-            slot={ChatList.requestAppend}
-            pluginId={e.pluginId}
-          >
-            {e.item.render({ data: props.data })}
-          </PluginSlotBoundary>
-        ))}
-      </>
-    );
-
-  const fallback = () => (
+  return (
     <VendorRequestCard
       data={
         props.data as unknown as React.ComponentProps<
           typeof VendorRequestCard
         >["data"]
       }
-      contentPrepend={contentPrepend}
-      contentAppend={contentAppend}
+      contentPrepend={null}
+      contentAppend={null}
     />
   );
-
-  if (renderFn) {
-    return (
-      <PluginSlotBoundary
-        slot={ChatScalar.requestRender}
-        pluginId={renderEntry!.pluginId}
-        fallback={fallback()}
-      >
-        {renderFn({ data: props.data, fallback })}
-      </PluginSlotBoundary>
-    );
-  }
-  return fallback();
 }
 
 const MemoizedHostRequestCard = React.memo(HostRequestCardContent);
@@ -860,46 +794,6 @@ function HostResponseCardContent(props: {
   // The response/turn key below bounds this state to one rendered response.
   const [renderedLive, setRenderedLive] = useState(running);
   if (running && !renderedLive) setRenderedLive(true);
-  const extScalar = useChatScalarSnapshot();
-  const extLists = useChatListSnapshot();
-
-  const renderEntry = extScalar[ChatScalar.responseRender];
-  const renderFn = renderEntry?.value;
-  const prependList = sortByOrder(extLists[ChatList.responsePrepend]);
-  const appendList = sortByOrder(extLists[ChatList.responseAppend]);
-
-  // prepend/append are routed through vendor's contentPrepend/contentAppend
-  // slot so they land BETWEEN messages and Actions — actions always last.
-  // Vendor change: see Response/Card.js DefaultResponseRender, which now
-  // reads props.contentPrepend / props.contentAppend.
-  const contentPrepend =
-    prependList.length === 0 ? null : (
-      <>
-        {prependList.map((e) => (
-          <PluginSlotBoundary
-            key={e.item.id}
-            slot={ChatList.responsePrepend}
-            pluginId={e.pluginId}
-          >
-            {e.item.render({ data: props.data, isLast: props.isLast })}
-          </PluginSlotBoundary>
-        ))}
-      </>
-    );
-  const contentAppend =
-    appendList.length === 0 ? null : (
-      <>
-        {appendList.map((e) => (
-          <PluginSlotBoundary
-            key={e.item.id}
-            slot={ChatList.responseAppend}
-            pluginId={e.pluginId}
-          >
-            {e.item.render({ data: props.data, isLast: props.isLast })}
-          </PluginSlotBoundary>
-        ))}
-      </>
-    );
 
   const fallback = () => (
     <DeferHistoryContentContext.Provider
@@ -909,27 +803,12 @@ function HostResponseCardContent(props: {
         data={props.data as unknown as IAgentScopeRuntimeResponse}
         messageId={props.id}
         isLast={props.isLast}
-        contentPrepend={contentPrepend}
-        contentAppend={contentAppend}
+        contentPrepend={null}
+        contentAppend={null}
       />
     </DeferHistoryContentContext.Provider>
   );
 
-  if (renderFn) {
-    return (
-      <PluginSlotBoundary
-        slot={ChatScalar.responseRender}
-        pluginId={renderEntry!.pluginId}
-        fallback={fallback()}
-      >
-        {renderFn({
-          data: props.data,
-          isLast: props.isLast,
-          fallback,
-        })}
-      </PluginSlotBoundary>
-    );
-  }
   return fallback();
 }
 

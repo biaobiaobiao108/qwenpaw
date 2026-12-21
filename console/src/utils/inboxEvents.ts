@@ -8,7 +8,6 @@ export const PUSH_MESSAGE_SOURCES = [
   "memory",
   "skill_autoupdate",
   "mail",
-  "community",
 ] as const;
 
 export const INBOX_CHANGED_EVENT = "qwenpaw:inbox-changed";

@@ -29,7 +29,7 @@ router = APIRouter(prefix="/mail-access-control", tags=["mail-access-control"])
 def _require_mail_mcp(request, *agent_ids: str) -> None:
     """Check execution admission without loading a workspace or its mailbox."""
     from ..mcp.feature_gate import is_mcp_ready
-    from ..mcp.plugin_service import unavailable
+    from ..mcp.runtime_service import unavailable
 
     state = getattr(getattr(request, "app", None), "state", None)
     loader = getattr(state, "plugin_loader", None)

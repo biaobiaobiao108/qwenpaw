@@ -6,7 +6,6 @@ on:
     paths:
       - 'console/**'
       - 'src/qwenpaw/plugins/frontend/**'
-      - 'scripts/check_plugin_sdk_frontend.py'
       - '.nvmrc'
       - '.github/workflows/frontend-tests.yml'
   pull_request:
@@ -44,7 +43,6 @@ jobs:
             code:
               - 'console/**'
               - 'src/qwenpaw/plugins/frontend/**'
-              - 'scripts/check_plugin_sdk_frontend.py'
               - '.nvmrc'
               - '.github/workflows/frontend-tests.yml'
 
@@ -95,13 +93,6 @@ jobs:
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"
         run: npm run build:prod
-
-      - name: Verify standalone Plugin SDK types and behavior
-        run: >-
-          python3 ../scripts/check_plugin_sdk_frontend.py
-          --package ../src/qwenpaw/plugins/frontend
-          --dependencies node_modules
-          --output "${{ runner.temp }}/sdk-frontend-author"
 
       - name: Upload coverage report
         if: always()

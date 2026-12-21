@@ -115,12 +115,6 @@ DEFAULT_HEARTBEAT_MDS = {
 - Check tasks for blockers
 - Light check-in if quiet for 8h
 """,
-    "ru": """# Heartbeat checklist
-- Проверить входящие на срочные письма
-- Просмотреть календарь на ближайшие 2 часа
-- Проверить задачи на наличие блокировок
-- Лёгкая проверка при отсутствии активности более 8 часов
-""",
 }
 
 
@@ -365,7 +359,7 @@ def init_cmd(
         if not use_defaults:
             language = prompt_choice(
                 "Select language for MD files:",
-                options=["zh", "en", "ru"],
+                options=["zh", "en"],
                 default=existing.agents.language,
             )
             existing.agents.language = language

@@ -21,7 +21,6 @@ from agentscope.message import (
     ToolResultBlock,
 )
 from agentscope.state import AgentState
-from google.genai import errors as genai_errors
 from PIL import Image
 
 from qwenpaw.agents import prompt
@@ -326,33 +325,6 @@ def test_context_overflow_classifier_requires_400_and_specific_marker(
 ):
     exc = Exception(message)
     assert QwenPawAgent._is_context_overflow_error(exc) is expected
-
-
-@pytest.mark.parametrize(
-    "message",
-    [
-        (
-            "The input token count (1337419) exceeds the maximum number "
-            "of tokens allowed (1048576)."
-        ),
-        (
-            "Unable to submit request because the input token count is "
-            "135538 but model only supports up to 32768"
-        ),
-    ],
-)
-def test_context_overflow_classifier_supports_gemini_client_error(message):
-    exc = genai_errors.ClientError(
-        400,
-        {
-            "error": {
-                "status": "INVALID_ARGUMENT",
-                "message": message,
-            },
-        },
-    )
-    assert QwenPawAgent._is_context_overflow_error(exc) is True
-
 
 def test_context_overflow_classifier_supports_aiohttp_response_status():
     exc = Exception("context length exceeded")

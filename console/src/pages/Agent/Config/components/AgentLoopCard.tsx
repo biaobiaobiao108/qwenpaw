@@ -34,15 +34,10 @@ import {
   Shield,
   CheckCircle,
   Target,
-  Rocket,
-  Gauge,
   Wallet,
   GripVertical,
-  Wrench,
-  ListChecks,
   Copy,
   Sparkles,
-  Terminal,
 } from "lucide-react";
 import {
   DndContext,
@@ -63,7 +58,6 @@ import type {
   CustomLoopModeConfig,
   GateInstanceConfig,
 } from "@/api/types";
-import { AdvisorModeTab } from "./AdvisorModeTab";
 import { BuiltInIntro, LockedGateCard } from "./LoopModeShared";
 import styles from "../index.module.less";
 import loopStyles from "./AgentLoopCard.module.less";
@@ -465,140 +459,6 @@ function GoalModeTab() {
             "Completion is controlled by the built-in goal status protocol.",
           )}
         </p>
-      </LockedGateCard>
-    </div>
-  );
-}
-
-function MissionModeTab() {
-  const { t } = useTranslation();
-  return (
-    <div className={loopStyles.modeEditor}>
-      <BuiltInIntro
-        description={t(
-          "agentConfig.loopMode.missionDescription",
-          "A persistent pipeline for longer-running, multi-step missions.",
-        )}
-      />
-      <div className={loopStyles.pipelineHeader}>
-        {t("agentConfig.loopMode.gatePipeline", "Gate pipeline")}
-      </div>
-      <LockedGateCard
-        icon={<Rocket size={15} />}
-        title={t(
-          "agentConfig.loopMode.missionProgressTitle",
-          "Mission progress check",
-        )}
-        description={t(
-          "agentConfig.loopMode.missionProgressDescription",
-          "Continue until mission stories pass or the limit is reached.",
-        )}
-      >
-        <p className={loopStyles.readOnlyCopy}>
-          {t(
-            "agentConfig.loopMode.missionProgressReadOnly",
-            "Completion is controlled by the built-in Mission story status.",
-          )}
-        </p>
-      </LockedGateCard>
-      <LockedGateCard
-        icon={<Gauge size={15} />}
-        title={t(
-          "agentConfig.loopMode.missionIterationTitle",
-          "Mission iteration limit",
-        )}
-        description={t(
-          "agentConfig.loopMode.missionIterationDescription",
-          "Set the default execution limit for new Missions.",
-        )}
-      >
-        <SettingsField
-          name={["loop", "mission", "max_iterations"]}
-          label={t(
-            "agentConfig.loopMode.defaultMaxMissionIterations",
-            "Default maximum execution rounds",
-          )}
-          tooltip={t(
-            "agentConfig.loopMode.defaultMaxMissionIterationsTooltip",
-            "Used when /mission does not specify --max-iterations.",
-          )}
-        >
-          <InputNumber min={1} max={100} style={{ width: 220 }} />
-        </SettingsField>
-      </LockedGateCard>
-      <LockedGateCard
-        icon={<Wrench size={15} />}
-        title={t("agentConfig.loopMode.workerAttemptsTitle", "Worker attempts")}
-        description={t(
-          "agentConfig.loopMode.workerAttemptsDescription",
-          "Limit Worker retries after a Story fails verification.",
-        )}
-      >
-        <SettingsField
-          name={["loop", "mission", "max_retries_per_story"]}
-          label={t(
-            "agentConfig.loopMode.maxRetriesPerStory",
-            "Maximum retries per Story",
-          )}
-          tooltip={t(
-            "agentConfig.loopMode.maxRetriesPerStoryTooltip",
-            "Worker retries after a failed or partial Verifier result.",
-          )}
-        >
-          <InputNumber min={0} max={10} style={{ width: 220 }} />
-        </SettingsField>
-      </LockedGateCard>
-      <LockedGateCard
-        icon={<ListChecks size={15} />}
-        title={t(
-          "agentConfig.loopMode.missionVerificationTitle",
-          "Mission verification policy",
-        )}
-        description={t(
-          "agentConfig.loopMode.missionVerificationDescription",
-          "Define the default verification guidance and test command.",
-        )}
-      >
-        <SettingsField
-          name={["loop", "mission", "default_verification_instructions"]}
-          label={t(
-            "agentConfig.loopMode.defaultVerificationInstructions",
-            "Verification guidance (optional)",
-          )}
-          extra={t(
-            "agentConfig.loopMode.defaultVerificationInstructionsHelp",
-            "Natural-language guidance applied to every Mission verifier.",
-          )}
-        >
-          <Input.TextArea
-            autoSize={{ minRows: 3, maxRows: 6 }}
-            maxLength={4000}
-            placeholder={t(
-              "agentConfig.loopMode.defaultVerificationInstructionsPlaceholder",
-              "For example: Check Windows path handling and inspect the rendered UI.",
-            )}
-          />
-        </SettingsField>
-        <SettingsField
-          name={["loop", "mission", "default_verify_command"]}
-          label={t(
-            "agentConfig.loopMode.defaultVerifyCommand",
-            "Default test command (optional)",
-          )}
-          extra={t(
-            "agentConfig.loopMode.defaultVerifyCommandHelp",
-            "The verifier attempts this through normal tools and permissions. /mission --verify overrides it.",
-          )}
-        >
-          <Input
-            allowClear
-            prefix={<Terminal size={14} />}
-            placeholder={t(
-              "agentConfig.loopMode.defaultVerifyCommandPlaceholder",
-              "For example: pytest -q",
-            )}
-          />
-        </SettingsField>
       </LockedGateCard>
     </div>
   );
@@ -1373,24 +1233,6 @@ export function AgentLoopCard() {
         </span>
       ),
       children: <GoalModeTab />,
-    },
-    {
-      key: "mission",
-      label: (
-        <span className={loopStyles.builtInTab}>
-          {t("agentConfig.loopMode.missionTab", "Mission")}
-        </span>
-      ),
-      children: <MissionModeTab />,
-    },
-    {
-      key: "advisor",
-      label: (
-        <span className={loopStyles.builtInTab}>
-          {t("agentConfig.loopMode.advisorTab", "Advisor")}
-        </span>
-      ),
-      children: <AdvisorModeTab />,
     },
     ...customModes.map((mode, index) => ({
       key: `custom:${mode.id}`,

@@ -31,7 +31,6 @@ from fastapi import HTTPException, Request, Response
 from fastapi.responses import FileResponse
 
 from qwenpaw.app.routers import runtime as runtime_router
-from qwenpaw.tauri.backend_guard import BackendInstance
 
 app_module = importlib.import_module("qwenpaw.app._app")
 
@@ -436,15 +435,15 @@ def test_version_endpoint_does_not_leak_the_environment(
 def runtime_request(tmp_path, monkeypatch):
     monkeypatch.delenv("QWENPAW_RUNTIME_ID", raising=False)
     monkeypatch.setenv("QWENPAW_RUNTIME_MODE", "shared")
-    with BackendInstance(tmp_path, "shared") as instance:
-        monkeypatch.setenv("QWENPAW_RUNTIME_CONTROL_TOKEN", instance.token)
-        server = SimpleNamespace(should_exit=False)
-        state = SimpleNamespace(
-            uvicorn_server=server,
-            runtime_instance=instance,
-            runtime_clients={},
-        )
-        yield Request({"type": "http", "app": SimpleNamespace(state=state)})
+    instance = SimpleNamespace(token="test-control-token")
+    monkeypatch.setenv("QWENPAW_RUNTIME_CONTROL_TOKEN", instance.token)
+    server = SimpleNamespace(should_exit=False)
+    state = SimpleNamespace(
+        uvicorn_server=server,
+        runtime_instance=instance,
+        runtime_clients={},
+    )
+    yield Request({"type": "http", "app": SimpleNamespace(state=state)})
 
 
 @pytest.mark.parametrize("mode", ["standalone", "stdio", "hub", ""])

@@ -27,8 +27,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { renderWithProviders } from "@/test/common_setup";
 import ChatPage from "./index";
 import { LongTextPasteInput } from "./LongTextPaste";
-import { chatExtensions } from "@/plugins/registry/chatExtensions";
-import { composer } from "@/plugins/hostSdk/composer";
 import { ApiError } from "@/api/request";
 import i18n from "../../i18n";
 import type { ChatSpec } from "@/api";
@@ -139,13 +137,8 @@ vi.mock("../../contexts/ApprovalContext", () => ({
   }),
 }));
 
-vi.mock("../../plugins/PluginContext", () => ({
-  usePlugins: () => ({
-    plugins: [],
-    registerPlugin: vi.fn(),
-    toolRenderConfig: {},
-  }),
-  PluginContext: { Provider: ({ children }: any) => children },
+vi.mock("../../components/Chat/ToolCards/registerBuiltinCards", () => ({
+  getBuiltinToolRenderConfig: () => ({}),
 }));
 
 vi.mock("./components/ChatSessionInitializer", () => ({
@@ -541,18 +534,6 @@ vi.mock("@/utils/agentBackend", () => ({
   useBackendCapabilities: vi.fn(() => undefined),
 }));
 
-vi.mock("@/plugins/registry/useChatExtensions", () => ({
-  useChatScalarSnapshot: vi.fn(() => ({})),
-  useChatListSnapshot: vi.fn(
-    () =>
-      new Proxy(
-        {},
-        {
-          get: () => [],
-        },
-      ),
-  ),
-}));
 
 vi.mock("./components/ChatSessionDrawer", () => ({
   default: () => <div data-testid="session-drawer" />,
@@ -670,9 +651,6 @@ vi.mock("./components/ChatSessionDrawer", () => ({
   default: () => null,
 }));
 
-vi.mock("../../plugins/registry/PluginSlotBoundary", () => ({
-  PluginSlotBoundary: ({ children }: any) => children,
-}));
 
 vi.mock("../../stores/filesSurfaceStore", () => ({
   useFilesSurfaceStore: Object.assign(
@@ -746,7 +724,6 @@ describe("ChatPage coverage", () => {
     vi.mocked(sessionApi.refreshSession).mockResolvedValue(undefined);
     mockSdkRunListeners.clear();
     useStoppedTurnsStore.setState({ stoppedSessionIds: new Set() });
-    chatExtensions.__resetForTests();
     capturedOptions = null;
     observedSdkSessions = [];
     mockSelectedAgent.mockReturnValue("default");
@@ -798,7 +775,6 @@ describe("ChatPage coverage", () => {
 
   afterEach(() => {
     historyMessageWindow.end();
-    chatExtensions.__resetForTests();
     vi.clearAllMocks();
   });
 
@@ -3726,43 +3702,6 @@ describe("ChatPage coverage", () => {
         fireEvent.input(textarea);
         expect(localStorage.getItem(importedKey)).toContain("edited draft");
       });
-    localStorage.clear();
-  });
-
-  it("binds the visible draft to SDK snapshots and rejects a result after more typing", async () => {
-    localStorage.clear();
-    const utils = await import("./utils");
-    const actual = await vi.importActual<typeof utils>("./utils");
-    vi.mocked(utils.getActiveSenderTextarea).mockImplementation(
-      actual.getActiveSenderTextarea,
-    );
-    vi.mocked(utils.setTextareaValue).mockImplementation(
-      actual.setTextareaValue,
-    );
-    const rendered = renderWithProviders(<ComposerHarness />, {
-      initialEntries: ["/chat"],
-    });
-    await screen.findByTestId("chat-ui");
-    const textarea = composerTextarea();
-    textarea.focus();
-    textarea.value = "original draft";
-    fireEvent.input(textarea);
-    const snapshot = composer.read();
-    expect(snapshot).toMatchObject({
-      agentId: "default",
-      text: "original draft",
-      chatId: null,
-    });
-    textarea.value = "continued typing";
-    fireEvent.input(textarea);
-    expect(composer.replace(snapshot!, "old result")).toBe(false);
-    expect(textarea.value).toBe("continued typing");
-    expect(composer.replace(composer.read()!, "accepted result")).toBe(true);
-    expect(textarea.value).toBe("accepted result");
-    rendered.unmount();
-    expect(composer.read()).toBeNull();
-    vi.mocked(utils.getActiveSenderTextarea).mockImplementation(() => null);
-    vi.mocked(utils.setTextareaValue).mockReset();
     localStorage.clear();
   });
 

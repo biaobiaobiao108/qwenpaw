@@ -33,12 +33,15 @@ def _workspace(agent_id: str = "default") -> SimpleNamespace:
     return SimpleNamespace(agent_id=agent_id)
 
 
-def _registry_mock(*, tool_config: dict | None = None) -> MagicMock:
-    """A PluginRegistry stand-in where web_search is never a plugin tool."""
-    registry = MagicMock(name="PluginRegistry")
-    registry.get_plugin_id_for_tool.return_value = None
-    registry.get_tool_config.return_value = tool_config or {}
-    return registry
+def _agent_config(tool_config: dict | None = None):
+    """Saved agent config double carrying the given web_search config."""
+    return SimpleNamespace(
+        tools=SimpleNamespace(
+            builtin_tools={
+                "web_search": SimpleNamespace(config=tool_config or {}),
+            },
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -69,7 +72,7 @@ def test_builtin_credential_ref_blank_provider_returns_empty() -> None:
 
 @pytest.mark.asyncio
 async def test_get_tool_config_reads_credential_and_masks() -> None:
-    registry = _registry_mock(tool_config={"provider": "anysearch"})
+    agent_config = _agent_config({"provider": "anysearch"})
     record = CredentialRecord(
         ref="tool/web_search/anysearch",
         kind="static",
@@ -78,8 +81,8 @@ async def test_get_tool_config_reads_credential_and_masks() -> None:
 
     with (
         patch(
-            "qwenpaw.plugins.registry.PluginRegistry",
-            return_value=registry,
+            "qwenpaw.app.routers.tools.load_agent_config",
+            return_value=agent_config,
         ),
         patch(
             "qwenpaw.app.agent_context.get_agent_for_request",
@@ -108,7 +111,7 @@ async def test_get_tool_config_reads_credential_and_masks() -> None:
 async def test_get_tool_config_blank_provider_reads_default_credential(
     tool_config: dict,
 ) -> None:
-    registry = _registry_mock(tool_config=tool_config)
+    agent_config = _agent_config(tool_config)
     record = CredentialRecord(
         ref="tool/web_search/anysearch",
         kind="static",
@@ -118,8 +121,8 @@ async def test_get_tool_config_blank_provider_reads_default_credential(
 
     with (
         patch(
-            "qwenpaw.plugins.registry.PluginRegistry",
-            return_value=registry,
+            "qwenpaw.app.routers.tools.load_agent_config",
+            return_value=agent_config,
         ),
         patch(
             "qwenpaw.app.agent_context.get_agent_for_request",
@@ -142,12 +145,12 @@ async def test_get_tool_config_blank_provider_reads_default_credential(
 
 @pytest.mark.asyncio
 async def test_get_tool_config_no_stored_key_omits_api_key() -> None:
-    registry = _registry_mock(tool_config={"provider": "tavily"})
+    agent_config = _agent_config({"provider": "tavily"})
 
     with (
         patch(
-            "qwenpaw.plugins.registry.PluginRegistry",
-            return_value=registry,
+            "qwenpaw.app.routers.tools.load_agent_config",
+            return_value=agent_config,
         ),
         patch(
             "qwenpaw.app.agent_context.get_agent_for_request",
@@ -168,7 +171,7 @@ async def test_get_tool_config_no_stored_key_omits_api_key() -> None:
 @pytest.mark.asyncio
 async def test_get_tool_config_reads_tavily_credential_and_masks() -> None:
     """Tavily optional key is read from tool/web_search/tavily (#8174)."""
-    registry = _registry_mock(tool_config={"provider": "tavily"})
+    agent_config = _agent_config({"provider": "tavily"})
     record = CredentialRecord(
         ref="tool/web_search/tavily",
         kind="static",
@@ -178,8 +181,8 @@ async def test_get_tool_config_reads_tavily_credential_and_masks() -> None:
 
     with (
         patch(
-            "qwenpaw.plugins.registry.PluginRegistry",
-            return_value=registry,
+            "qwenpaw.app.routers.tools.load_agent_config",
+            return_value=agent_config,
         ),
         patch(
             "qwenpaw.app.agent_context.get_agent_for_request",
@@ -205,7 +208,7 @@ async def test_get_tool_config_provider_query_wins_over_saved_config() -> None:
     """Saved provider is tavily, but the frontend asks for anysearch's slot
     (user is about to switch). The query param must drive the credential
     lookup so an existing anysearch key is returned instead of a blank."""
-    registry = _registry_mock(tool_config={"provider": "tavily"})
+    agent_config = _agent_config({"provider": "tavily"})
     record = CredentialRecord(
         ref="tool/web_search/anysearch",
         kind="static",
@@ -215,8 +218,8 @@ async def test_get_tool_config_provider_query_wins_over_saved_config() -> None:
 
     with (
         patch(
-            "qwenpaw.plugins.registry.PluginRegistry",
-            return_value=registry,
+            "qwenpaw.app.routers.tools.load_agent_config",
+            return_value=agent_config,
         ),
         patch(
             "qwenpaw.app.agent_context.get_agent_for_request",
@@ -247,14 +250,13 @@ async def test_get_tool_config_provider_query_wins_over_saved_config() -> None:
 async def _update(
     *,
     config: dict,
-    registry: MagicMock,
     credential_store: MagicMock,
     load_optional_credential: AsyncMock,
 ):
     with (
         patch(
-            "qwenpaw.plugins.registry.PluginRegistry",
-            return_value=registry,
+            "qwenpaw.app.routers.tools.load_agent_config",
+            return_value=agent_config,
         ),
         patch(
             "qwenpaw.app.agent_context.get_agent_for_request",
@@ -282,14 +284,12 @@ async def _update(
 @pytest.mark.asyncio
 async def test_update_tool_config_missing_api_key_preserves_existing() -> None:
     """Field absent from the submitted body -> credential store untouched."""
-    registry = _registry_mock()
     credential_store = MagicMock()
     credential_store.put = AsyncMock()
     credential_store.delete = AsyncMock()
 
     resp = await _update(
         config={"provider": "anysearch"},  # no "api_key" key at all
-        registry=registry,
         credential_store=credential_store,
         load_optional_credential=AsyncMock(),
     )
@@ -302,7 +302,6 @@ async def test_update_tool_config_missing_api_key_preserves_existing() -> None:
 @pytest.mark.asyncio
 async def test_update_tool_config_empty_api_key_clears_existing() -> None:
     """Empty string -> existing credential is deleted."""
-    registry = _registry_mock()
     credential_store = MagicMock()
     credential_store.put = AsyncMock()
     credential_store.delete = AsyncMock()
@@ -314,7 +313,6 @@ async def test_update_tool_config_empty_api_key_clears_existing() -> None:
 
     resp = await _update(
         config={"provider": "anysearch", "api_key": ""},
-        registry=registry,
         credential_store=credential_store,
         load_optional_credential=AsyncMock(return_value=old_record),
     )
@@ -329,7 +327,6 @@ async def test_update_tool_config_empty_api_key_clears_existing() -> None:
 @pytest.mark.asyncio
 async def test_update_tool_config_masked_value_preserves_existing() -> None:
     """Submitting the masked display value -> treated as unchanged."""
-    registry = _registry_mock()
     credential_store = MagicMock()
     credential_store.put = AsyncMock()
     credential_store.delete = AsyncMock()
@@ -345,7 +342,6 @@ async def test_update_tool_config_masked_value_preserves_existing() -> None:
             "provider": "anysearch",
             "api_key": mask_secret_value(old_key),
         },
-        registry=registry,
         credential_store=credential_store,
         load_optional_credential=AsyncMock(return_value=old_record),
     )
@@ -362,14 +358,12 @@ async def test_update_tool_config_masked_value_preserves_existing() -> None:
 @pytest.mark.asyncio
 async def test_update_tool_config_new_value_stores_new_key() -> None:
     """A genuinely new value -> stored verbatim."""
-    registry = _registry_mock()
     credential_store = MagicMock()
     credential_store.put = AsyncMock()
     credential_store.delete = AsyncMock()
 
     resp = await _update(
         config={"provider": "anysearch", "api_key": "sk-brand-new"},
-        registry=registry,
         credential_store=credential_store,
         load_optional_credential=AsyncMock(return_value=None),
     )
@@ -387,14 +381,12 @@ async def test_update_tool_config_new_value_stores_new_key() -> None:
 async def test_update_tool_config_blank_provider_skips_credential_io() -> None:
     """No provider selected -> credential store never touched, even if an
     api_key field is present in the submitted body."""
-    registry = _registry_mock()
     credential_store = MagicMock()
     credential_store.put = AsyncMock()
     credential_store.delete = AsyncMock()
 
     resp = await _update(
         config={"api_key": "sk-should-be-ignored"},
-        registry=registry,
         credential_store=credential_store,
         load_optional_credential=AsyncMock(),
     )
@@ -414,17 +406,12 @@ async def test_update_tool_config_blank_provider_skips_credential_io() -> None:
 @pytest.mark.asyncio
 async def test_update_tool_config_config_failure_leaves_credential_untouched() -> None:
     """Config write failing must not leave a half-applied credential."""
-    registry = _registry_mock()
     credential_store = MagicMock()
     credential_store.put = AsyncMock()
     credential_store.delete = AsyncMock()
     update_config = AsyncMock(side_effect=RuntimeError("disk full"))
 
     with (
-        patch(
-            "qwenpaw.plugins.registry.PluginRegistry",
-            return_value=registry,
-        ),
         patch(
             "qwenpaw.app.agent_context.get_agent_for_request",
             AsyncMock(return_value=_workspace()),
@@ -461,17 +448,12 @@ async def test_update_tool_config_config_failure_leaves_credential_untouched() -
 @pytest.mark.asyncio
 async def test_update_tool_config_credential_failure_rolls_back_config() -> None:
     """A failed credential write must restore the previous agent config."""
-    registry = _registry_mock()
     credential_store = MagicMock()
     credential_store.put = AsyncMock(side_effect=OSError("disk full"))
     credential_store.delete = AsyncMock()
     update_config = AsyncMock()
 
     with (
-        patch(
-            "qwenpaw.plugins.registry.PluginRegistry",
-            return_value=registry,
-        ),
         patch(
             "qwenpaw.app.agent_context.get_agent_for_request",
             AsyncMock(return_value=_workspace()),
@@ -510,14 +492,12 @@ async def test_update_tool_config_credential_failure_rolls_back_config() -> None
 async def test_update_tool_config_tavily_stores_optional_api_key() -> None:
     """provider=tavily now has an optional credential slot; a submitted
     api_key must land under tool/web_search/tavily (#8174)."""
-    registry = _registry_mock()
     credential_store = MagicMock()
     credential_store.put = AsyncMock()
     credential_store.delete = AsyncMock()
 
     resp = await _update(
         config={"provider": "tavily", "api_key": "tvly-brand-new"},
-        registry=registry,
         credential_store=credential_store,
         load_optional_credential=AsyncMock(return_value=None),
     )

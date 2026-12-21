@@ -43,10 +43,6 @@ function SkillPoolPage() {
 
   const navigate = useNavigate();
 
-  const openMarket = useCallback(() => {
-    navigate("/market?tab=skills&target=pool");
-  }, [navigate]);
-
   return (
     <LayoutGroup id={transferId}>
       <div className={styles.skillsPage}>
@@ -167,7 +163,6 @@ function SkillPoolPage() {
                       onCreate={pool.openCreate}
                       onUploadZip={() => pool.zipInputRef.current?.click()}
                       onFromUrl={() => pool.setImportModalOpen(true)}
-                      onBrowseMarket={openMarket}
                     />
                   </div>
                 </>

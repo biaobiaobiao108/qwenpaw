@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Dropdown, Tooltip } from "antd";
+import { Dropdown, Tooltip, Drawer } from "antd";
 import type { MenuProps } from "antd";
 import { Check, ChevronDown, ShieldCheck, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { HarnessApprovalPreset } from "@/api/modules/harness";
 import { useIsMobile } from "../../../hooks/useIsMobile";
-import { OsDrawer } from "../../../os/OsOverlay";
 import drawerStyles from "./ApprovalToggle.module.less";
 import styles from "./BackendApprovalToggle.module.less";
 
@@ -96,7 +95,7 @@ export default function BackendApprovalToggle({
     return (
       <>
         {trigger}
-        <OsDrawer
+        <Drawer
           aria-label={t("agent.backend.approvalMode")}
           open={open}
           placement="bottom"
@@ -153,7 +152,7 @@ export default function BackendApprovalToggle({
               })}
             </div>
           </div>
-        </OsDrawer>
+        </Drawer>
       </>
     );
   }

@@ -9,15 +9,8 @@ import {
   ChevronDown,
   Square,
   SquareCheck,
-  ArrowUpRight,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { isDesktopApp } from "../tauri/backendRuntime";
-import {
-  getDesktopNotificationPermission,
-  requestDesktopNotificationPermission,
-  openSystemNotificationSettings,
-} from "../tauri/consoleNotifications";
 import {
   getNotificationPermission,
   updateNotificationPreferences,
@@ -57,7 +50,6 @@ export default function NotificationSettings() {
   const preferences = useNotificationPreferences();
   const permissionId = useId();
   const [helpOpen, setHelpOpen] = useState(false);
-  const desktop = isDesktopApp();
   const [permission, setPermission] = useState(getNotificationPermission);
   const [busy, setBusy] = useState(false);
   const requesting = useRef(false);
@@ -78,9 +70,7 @@ export default function NotificationSettings() {
       if (requesting.current) return;
       const current = ++revision.current;
       try {
-        const result = desktop
-          ? await getDesktopNotificationPermission()
-          : getNotificationPermission();
+        const result = getNotificationPermission();
         if (mounted.current && current === revision.current)
           setPermission(result);
       } catch {
@@ -97,7 +87,7 @@ export default function NotificationSettings() {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
     };
-  }, [desktop]);
+  }, []);
 
   const toggle = async (checked: boolean) => {
     if (!checked) {
@@ -108,11 +98,10 @@ export default function NotificationSettings() {
     ++revision.current;
     setBusy(true);
     try {
-      const result = desktop
-        ? await requestDesktopNotificationPermission()
-        : permission === "default"
-        ? await Notification.requestPermission()
-        : getNotificationPermission();
+      const result =
+        permission === "default"
+          ? await Notification.requestPermission()
+          : getNotificationPermission();
       if (!mounted.current) return;
       setPermission(result);
       updateNotificationPreferences({
@@ -140,23 +129,13 @@ export default function NotificationSettings() {
   }));
   let permissionMessage: string | undefined;
   if (permission === "denied") {
-    permissionMessage = t(
-      desktop
-        ? "systemNotifications.systemBlocked"
-        : "systemNotifications.browserBlocked",
-    );
+    permissionMessage = t("systemNotifications.browserBlocked");
   } else if (unavailable && permission !== "checking") {
     permissionMessage = t(`approvalNotifications.permission.${permission}`);
   } else if (permission === "default" && preferences.enabled) {
     permissionMessage = t("systemNotifications.permissionRequired");
   }
   const permissionDescription = permissionMessage ? permissionId : undefined;
-  const openSettings = () => {
-    void openSystemNotificationSettings().catch(() =>
-      message.error(t("systemNotifications.openFailed")),
-    );
-  };
-
   return (
     <section
       id="notifications"
@@ -178,22 +157,8 @@ export default function NotificationSettings() {
                 content={
                   <div className={styles.helpContent}>
                     <p>
-                      {t(
-                        desktop
-                          ? "systemNotifications.systemSettingsDescription"
-                          : "systemNotifications.browserHelp",
-                      )}
+                      {t("systemNotifications.browserHelp")}
                     </p>
-                    {desktop && (
-                      <Button
-                        type="link"
-                        icon={<ArrowUpRight size={15} />}
-                        iconPosition="end"
-                        onClick={openSettings}
-                      >
-                        {t("systemNotifications.openSettings")}
-                      </Button>
-                    )}
                   </div>
                 }
               >
@@ -230,13 +195,9 @@ export default function NotificationSettings() {
             {permission === "denied" && (
               <Button
                 type="link"
-                onClick={desktop ? openSettings : () => setHelpOpen(true)}
+                onClick={() => setHelpOpen(true)}
               >
-                {t(
-                  desktop
-                    ? "systemNotifications.allowInSettings"
-                    : "systemNotifications.showBrowserHelp",
-                )}
+                {t("systemNotifications.showBrowserHelp")}
               </Button>
             )}
             {permission === "default" && (

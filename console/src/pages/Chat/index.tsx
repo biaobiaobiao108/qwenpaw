@@ -15,7 +15,6 @@ import {
 } from "./components/ChatSessionTransition";
 import { ChatWelcome } from "./components/ChatWelcome";
 import { useChatRouteResolution } from "./hooks/useChatRouteResolution";
-import { useAdvisorDecisionAvailability } from "./hooks/useAdvisorDecisionAvailability";
 import { loadSessionModel } from "../../features/session-settings/sessionModel";
 import {
   migratePendingSessionSettings,
@@ -60,10 +59,6 @@ import {
   TriangleAlert,
   Square,
 } from "lucide-react";
-import { usePlugins } from "../../plugins/PluginContext";
-import { bindChatSubmit } from "../../plugins/hostSdk/chatSubmit";
-import { bindChatComposer } from "../../plugins/hostSdk/composer";
-import { enqueuePluginSubmission } from "./pluginSubmission";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence } from "motion/react";
 import i18n from "../../i18n";
@@ -102,10 +97,6 @@ import { getConsoleAssetUrl } from "../../utils/runtimeBasePath";
 import { buildAuthHeaders } from "../../api/authHeaders";
 import { providerApi } from "../../api/modules/provider";
 import type { SkillSpec } from "../../api/types";
-import {
-  AdvisorModelsPill,
-  useIsAdvisorConversation,
-} from "./ModelSelector/AdvisorModelsPill";
 import { useTheme } from "../../contexts/ThemeContext";
 import { useAgentStore } from "../../stores/agentStore";
 import { syncSessionsGlobal } from "../../stores/sessionListStore";
@@ -153,21 +144,15 @@ import { ApprovalCard } from "../../components/ApprovalCard/ApprovalCard";
 import { commandsApi } from "../../api/modules/commands";
 import type { PendingApproval } from "../../api/modules/console";
 import { useApprovalContext } from "../../contexts/ApprovalContext";
-import {
-  useChatScalarSnapshot,
-  useChatListSnapshot,
-} from "../../plugins/registry/useChatExtensions";
-import { PluginSlotBoundary } from "../../plugins/registry/PluginSlotBoundary";
-import {
-  resolveLocalized,
-  type ChatApprovalRendererItem,
-  type ChatActionSpec,
-  type ChatToolRendererItem,
-  type ChatCardItem,
-  type ChatRequestData,
-  type WelcomeRenderProps,
-} from "../../plugins/registry/types";
-import { ChatScalar, ChatList } from "../../plugins/registry/slotKeys";
+import { getBuiltinToolRenderConfig } from "../../components/Chat/ToolCards/registerBuiltinCards";
+
+interface WelcomeRenderProps {
+  greeting?: React.ReactNode;
+  description?: React.ReactNode;
+  avatar?: string | React.ReactNode;
+  prompts?: Array<{ label?: React.ReactNode; value: string }>;
+  onSubmit: (data: { query: string; fileList?: unknown[] }) => void;
+}
 import { HostResponseCard } from "./HostBubbles";
 import { HistoryMessageWindowCard } from "./HistoryMessageWindow";
 import { ChatUserMessageNavigation } from "./ChatUserMessageNavigation";
@@ -984,12 +969,6 @@ function useIMEComposition(isChatActive: () => boolean) {
   return isComposingRef;
 }
 
-function sortByOrder<T extends { item: { order?: number } }>(arr: T[]): T[] {
-  return arr
-    .slice()
-    .sort((a, b) => (a.item.order ?? 100) - (b.item.order ?? 100));
-}
-
 /** Fetch and track multimodal capabilities for the active model. */
 function useMultimodalCapabilities(
   refreshKey: number,
@@ -1188,7 +1167,7 @@ export default function ChatPage() {
   // useLocation().pathname is already basename-relative. React Router
   // strips the basename before exposing it (Desktop `/console/chat/<id>`
   // is `/chat/<id>` here). Do not strip again: a basename of `/chat`
-  // would erase the session id. Raw window.location stays in hostSdk.
+  // would erase the session id. Raw window.location parsing lives in utils/sessionRoute.
   const routeChatId = useMemo(
     () => getSessionIdFromPath(location.pathname),
     [location.pathname],
@@ -1430,24 +1409,13 @@ export default function ChatPage() {
   const selectedAgentBackend = selectedAgentInfo?.backend ?? "qwenpaw";
   const backendCapabilities = useBackendCapabilities(selectedAgentInfo);
   const usesQwenPawBackend = requiresQwenPawModel(selectedAgentBackend);
-  // An Advisor conversation runs two models, so its pill shows the pair.
-  const advisorConversation = useIsAdvisorConversation();
-  useAdvisorDecisionAvailability({
-    active: usesQwenPawBackend && advisorConversation && !isSessionTransition,
-    agentId: selectedAgent,
-    sessionId: queueSessionId,
-    chatId: backendChatId,
-    onChange: handleDecisionConfiguredChange,
-  });
   const backendCommands = backendCapabilities?.commands ?? [];
   const approvalPresets = backendCapabilities?.approval_presets ?? [];
   const supportsAttachments = supportsAgentAttachments(
     selectedAgentBackend,
     backendCapabilities,
   );
-  const { toolRenderConfig } = usePlugins();
-  const extScalar = useChatScalarSnapshot();
-  const extLists = useChatListSnapshot();
+  const toolRenderConfig = getBuiltinToolRenderConfig();
   const [refreshKey, setRefreshKey] = useState(0);
   const retrySession = useCallback(() => {
     retryRouteResolution();
@@ -2542,16 +2510,7 @@ export default function ChatPage() {
     setApprovalRequests(newMap);
   }, [approvals, chatId, isSessionTransition, selectedAgent]);
 
-  const approvalRenderers = useMemo(() => {
-    const renderers = new Map<
-      string,
-      { pluginId: string; item: ChatApprovalRendererItem }
-    >();
-    for (const entry of extLists[ChatList.approvalRenderers]) {
-      renderers.set(entry.item.sourceType, entry);
-    }
-    return renderers;
-  }, [extLists]);
+  const approvalRenderers = new Map<string, never>();
 
   const dismissApproval = useCallback(
     (requestId: string) => {
@@ -2756,52 +2715,7 @@ export default function ChatPage() {
       { replace: true, state: location.state },
     );
   }, [isChatActivePage, linkedDraft, location, navigate, selectedAgent]);
-  useEffect(() => {
-    if (!isChatActivePage) return;
-    const binding = bindChatComposer({
-      element: getActiveSenderTextarea,
-      scope: () => {
-        if (
-          !isChatActiveRef.current ||
-          isSessionTransitionRef.current ||
-          isComposingRef.current
-        )
-          return null;
-        return {
-          agentId: selectedAgent,
-          sessionId:
-            sessionApi.getSessionIdentity(chatIdRef.current || "").sessionId ||
-            null,
-          chatId: resolveBackendChatId(chatIdRef.current) || null,
-        };
-      },
-      write: (text) => {
-        const textarea = getActiveSenderTextarea();
-        if (textarea) {
-          setTextareaValue(textarea, text);
-          textarea.focus();
-        }
-      },
-      model: async () => {
-        const result = await loadSessionModel(selectedAgent, {
-          sessionId: queueSessionId,
-          chatId: backendChatId,
-        });
-        const model = result.active_llm;
-        return model
-          ? { provider_id: model.provider_id, model_id: model.model }
-          : null;
-      },
-    });
-    return () => binding.dispose();
-  }, [
-    isChatActivePage,
-    selectedAgent,
-    routeChatId,
-    queueSessionId,
-    backendChatId,
-    queueKey,
-  ]);
+
   // ── Message Queue ───────────────────────────────────────────────────────
 
   // Stop background sender for THIS session when ChatPage mounts (foreground
@@ -2885,90 +2799,7 @@ export default function ChatPage() {
     }
   }, [isOwner, queueSessionId, scheduleNextSend, queueKey]);
 
-  // Plugin actions use the same durable queue without consuming composer drafts.
-  useEffect(() => {
-    if (!isChatActivePage) return;
-    const binding = bindChatSubmit(async (input) => {
-      const switchVersion = useSessionSwitchStore.getState().version;
-      if (!sessionSwitch.canSubmit(switchVersion))
-        throw new Error(t("chat.pluginSubmission.staleConversation"));
-      if (!MESSAGE_QUEUE_ENABLED) {
-        const identity = sessionApi.getSessionIdentity(chatIdRef.current || "");
-        const requested = sessionApi.getSessionIdentity(input.sessionId);
-        if (
-          !isChatActiveRef.current ||
-          isSessionTransitionRef.current ||
-          !sdkSessionAdapter.isReady(chatIdRef.current) ||
-          input.agentId !== selectedAgent ||
-          (identity.chatId || identity.sdkSessionId) !==
-            (requested.chatId || requested.sdkSessionId)
-        ) {
-          throw new Error(t("chat.pluginSubmission.staleConversation"));
-        }
-        if (chatLoadingRef.current) throw new Error(t("chat.steer.pluginBusy"));
-        const originalChat = chatIdRef.current;
-        if (usesQwenPawBackend && identity.chatId) {
-          const status = await chatApi.getChatStatus(identity.chatId, {
-            agentId: selectedAgent,
-          });
-          if (status.status === "running")
-            throw new Error(t("chat.steer.pluginBusy"));
-        }
-        if (
-          originalChat !== chatIdRef.current ||
-          !sessionSwitch.canSubmit(switchVersion) ||
-          selectedAgent !== selectedAgentRef.current
-        ) {
-          throw new Error(t("chat.pluginSubmission.staleConversation"));
-        }
-        const execution = chatRef.current?.execution;
-        if (!execution) throw new Error(t("chat.pluginSubmission.notReady"));
-        await execution.execute(
-          {
-            query: input.query,
-            session_id: identity.sessionId,
-            user_id: identity.userId,
-            channel: identity.channel,
-            agent_id: selectedAgent,
-            context: buildChatSubmissionContext(
-              {
-                ...captureRequestContext(),
-                [DIRECT_SUBMISSION]: takeDirectSubmissionOnce({
-                  switchVersion,
-                }),
-              },
-              identity,
-              selectedAgent,
-            ),
-          },
-          { source: "direct", sessionId: chatIdRef.current },
-        );
-        return;
-      }
-      enqueuePluginSubmission(input, {
-        active: isChatActiveRef.current && !isSessionTransitionRef.current,
-        ready: sdkSessionAdapter.isReady(chatIdRef.current),
-        agentId: selectedAgent,
-        currentSessionId: chatIdRef.current || "",
-        queueKey,
-        resolveIdentity: (id) => sessionApi.getSessionIdentity(id),
-        prepareQuery: (query) =>
-          usesQwenPawBackend ? prepareLoopModeMessage(query) : query,
-        requestContext: captureRequestContext(),
-        queueFullMessage: t("chat.queue.queueFull", { max: MAX_QUEUE_SIZE }),
-        staleMessage: t("chat.pluginSubmission.staleConversation"),
-      });
-    });
-    return () => binding.dispose();
-  }, [
-    isChatActivePage,
-    selectedAgent,
-    queueKey,
-    sdkSessionAdapter,
-    captureRequestContext,
-    usesQwenPawBackend,
-    t,
-  ]);
+
 
   // Intercept Enter to enqueue:
   //  - Ctrl/Meta+Enter: always enqueue (even when idle)
@@ -4093,7 +3924,7 @@ export default function ChatPage() {
         requestBody,
         requestSnapshot.agentId,
         clientMessageId,
-        extLists[ChatList.requestPayloadTransforms],
+        [],
         usesQwenPawBackend
           ? { approval_level: approvalAtSubmission }
           : { backend_controls: controlsAtSubmission },
@@ -4188,7 +4019,6 @@ export default function ChatPage() {
       );
     },
     [
-      extLists,
       selectedAgent,
       runningConfigApprovalLevel,
       usesQwenPawBackend,
@@ -5226,222 +5056,14 @@ export default function ChatPage() {
       };
     };
 
-    // ── Resolve plugin extension snapshots ────────────────────────────────
-    const locale = i18n.language;
-    const extGreeting = resolveLocalized(
-      extScalar[ChatScalar.welcomeGreeting]?.value,
-      locale,
-    );
-    const extDescription = resolveLocalized(
-      extScalar[ChatScalar.welcomeDescription]?.value,
-      locale,
-    );
-    const extAvatar = resolveLocalized(
-      extScalar[ChatScalar.welcomeAvatar]?.value,
-      locale,
-    );
-    const extNick = resolveLocalized(
-      extScalar[ChatScalar.welcomeNick]?.value,
-      locale,
-    );
-    const extPrompts = resolveLocalized(
-      extScalar[ChatScalar.welcomePrompts]?.value,
-      locale,
-    );
-    const extLeftTitle = resolveLocalized(
-      extScalar[ChatScalar.headerLeftTitle]?.value,
-      locale,
-    );
-    const extLeftLogo = resolveLocalized(
-      extScalar[ChatScalar.headerLeftLogo]?.value,
-      locale,
-    );
-    const extColorPrimary = extScalar[ChatScalar.themeColorPrimary]?.value;
     const configuredColorPrimary = toChatThemeHex(
       isDark
         ? previewTheme.dark?.accent ?? previewTheme.accent
         : previewTheme.accent,
       defaultConfig.theme.colorPrimary ?? "#FF7F16",
     );
-    const colorPrimary = toChatThemeHex(
-      extColorPrimary,
-      configuredColorPrimary,
-    );
-    const extPlaceholder = resolveLocalized(
-      extScalar[ChatScalar.senderPlaceholder]?.value,
-      locale,
-    );
-    const extDisclaimer = resolveLocalized(
-      extScalar[ChatScalar.senderDisclaimer]?.value,
-      locale,
-    );
-
-    // Whole-section render overrides (plugin can fully replace welcome / leftHeader)
-    const extWelcomeRenderEntry = extScalar[ChatScalar.welcomeRender];
-    const extWelcomeRender = extWelcomeRenderEntry?.value;
-    const extLeftHeaderRenderEntry =
-      extScalar[ChatScalar.headerLeftHeaderRender];
-    const extLeftHeaderRender = extLeftHeaderRenderEntry?.value;
-
-    const wrappedWelcomeRender = extWelcomeRender
-      ? (props: WelcomeRenderProps) => (
-          <PluginSlotBoundary
-            slot={ChatScalar.welcomeRender}
-            pluginId={extWelcomeRenderEntry!.pluginId}
-          >
-            {extWelcomeRender(props)}
-          </PluginSlotBoundary>
-        )
-      : undefined;
-
-    const pluginRightHeader = sortByOrder(extLists[ChatList.rightHeader]).map(
-      (e) => (
-        <PluginSlotBoundary
-          key={e.item.id}
-          slot={ChatList.rightHeader}
-          pluginId={e.pluginId}
-        >
-          {e.item.node}
-        </PluginSlotBoundary>
-      ),
-    );
-    const pluginSenderPrefix = sortByOrder(extLists[ChatList.senderPrefix]).map(
-      (e) => (
-        <PluginSlotBoundary
-          key={e.item.id}
-          slot={ChatList.senderPrefix}
-          pluginId={e.pluginId}
-        >
-          {e.item.node}
-        </PluginSlotBoundary>
-      ),
-    );
-    const pluginSuggestions = extLists[ChatList.senderSuggestions].flatMap(
-      (e) => {
-        const resolved = resolveLocalized(e.item.items, locale) ?? [];
-        return resolved.map((s) => ({ label: s.label, value: s.value }));
-      },
-    );
-    const activePluginSuggestions = usesQwenPawBackend ? pluginSuggestions : [];
-
-    const wrapActionSpec = (
-      pluginId: string,
-      slot: string,
-      spec: ChatActionSpec,
-    ) => ({
-      icon: spec.icon,
-      render: spec.render
-        ? (ctx: { data: unknown }) => (
-            <PluginSlotBoundary slot={slot} pluginId={pluginId}>
-              {spec.render!(ctx)}
-            </PluginSlotBoundary>
-          )
-        : undefined,
-      onClick: spec.onClick
-        ? (ctx: { data: unknown }) => {
-            try {
-              spec.onClick!(ctx);
-            } catch (err) {
-              console.error(
-                `[plugin:${pluginId}] action ${spec.id} onClick threw:`,
-                err,
-              );
-            }
-          }
-        : undefined,
-    });
-
-    const pluginActions = extLists[ChatList.actions].map((e) =>
-      wrapActionSpec(e.pluginId, ChatList.actions, e.item.item),
-    );
-    const pluginRequestActions = extLists[ChatList.requestActions].map((e) =>
-      wrapActionSpec(e.pluginId, ChatList.requestActions, e.item.item),
-    );
-
-    const requestRenderEntry = extScalar[ChatScalar.requestRender];
-    const requestRender = requestRenderEntry?.value;
-    const requestOptions: IAgentScopeRuntimeWebUIOptions["request"] = {
-      render:
-        requestRenderEntry && requestRender
-          ? ({ data, fallback }) => {
-              const fallbackNode = fallback();
-              return (
-                <PluginSlotBoundary
-                  slot={ChatScalar.requestRender}
-                  pluginId={requestRenderEntry.pluginId}
-                  fallback={fallbackNode}
-                >
-                  {requestRender({
-                    data: data as unknown as ChatRequestData,
-                    fallback: () => fallbackNode,
-                  })}
-                </PluginSlotBoundary>
-              );
-            }
-          : undefined,
-      prepend: sortByOrder(extLists[ChatList.requestPrepend]).map((entry) => ({
-        id: entry.item.id,
-        order: entry.item.order,
-        render: ({ data }: { data: IAgentScopeRuntimeRequest }) => (
-          <PluginSlotBoundary
-            slot={ChatList.requestPrepend}
-            pluginId={entry.pluginId}
-          >
-            {entry.item.render({ data: data as unknown as ChatRequestData })}
-          </PluginSlotBoundary>
-        ),
-      })),
-      append: sortByOrder(extLists[ChatList.requestAppend]).map((entry) => ({
-        id: entry.item.id,
-        order: entry.item.order,
-        render: ({ data }: { data: IAgentScopeRuntimeRequest }) => (
-          <PluginSlotBoundary
-            slot={ChatList.requestAppend}
-            pluginId={entry.pluginId}
-          >
-            {entry.item.render({ data: data as unknown as ChatRequestData })}
-          </PluginSlotBoundary>
-        ),
-      })),
-    };
-
-    const wrapToolFC = <Props extends object>(
-      pluginId: string,
-      toolName: string,
-      FC: React.FC<Props>,
-    ) => {
-      const Wrapped: React.FC<Props> = (props) => (
-        <PluginSlotBoundary
-          slot={`customToolRender:${toolName}`}
-          pluginId={pluginId}
-        >
-          <FC {...props} />
-        </PluginSlotBoundary>
-      );
-      return Wrapped;
-    };
-    const pluginToolRenderers: Record<string, ChatToolRendererItem["render"]> =
-      {};
-    for (const e of extLists[ChatList.customToolRender]) {
-      pluginToolRenderers[e.item.toolName] = wrapToolFC(
-        e.pluginId,
-        e.item.toolName,
-        e.item.render,
-      );
-    }
-    const mergedToolRenderers = {
-      ...toolRenderConfig,
-      ...pluginToolRenderers,
-    };
-
-    const pluginCards: Record<string, ChatCardItem["render"]> = {};
-    for (const e of extLists[ChatList.cards]) {
-      pluginCards[e.item.cardName] = wrapToolFC(
-        e.pluginId,
-        e.item.cardName,
-        e.item.render,
-      );
-    }
+    const colorPrimary = configuredColorPrimary;
+    const mergedToolRenderers = toolRenderConfig;
 
     const baseSuggestions = [
       ...commandSuggestions,
@@ -5457,22 +5079,7 @@ export default function ChatPage() {
       enabled: false,
     };
 
-    // leftHeader: whole-section render wins, otherwise partial merge {logo, title}.
-    const mergedLeftHeader =
-      extLeftHeaderRender !== undefined ? (
-        <PluginSlotBoundary
-          slot={ChatScalar.headerLeftHeaderRender}
-          pluginId={extLeftHeaderRenderEntry!.pluginId}
-        >
-          {extLeftHeaderRender}
-        </PluginSlotBoundary>
-      ) : (
-        {
-          ...defaultConfig.theme.leftHeader,
-          ...(extLeftTitle !== undefined ? { title: extLeftTitle } : {}),
-          ...(extLeftLogo !== undefined ? { logo: extLeftLogo } : {}),
-        }
-      );
+    const mergedLeftHeader = { ...defaultConfig.theme.leftHeader };
 
     return {
       ...i18nConfig,
@@ -5521,7 +5128,6 @@ export default function ChatPage() {
                     onToggleWorkspace={toggleFilesWorkspace}
                     workspaceOpen={filesWorkspaceOpen}
                   />
-                  {pluginRightHeader}
                 </>
               }
             />
@@ -5530,13 +5136,8 @@ export default function ChatPage() {
       },
       welcome: {
         ...i18nConfig.welcome,
-        nick: extNick ?? "QwenPaw",
-        avatar: extAvatar ?? getConsoleAssetUrl("qwenpaw.png"),
-        ...(extGreeting !== undefined ? { greeting: extGreeting } : {}),
-        ...(extDescription !== undefined
-          ? { description: extDescription }
-          : {}),
-        ...(extPrompts !== undefined ? { prompts: extPrompts } : {}),
+        nick: "QwenPaw",
+        avatar: getConsoleAssetUrl("qwenpaw.png"),
         // SDK uses `render` if present and ignores the other fields.
         render: (props: WelcomeRenderProps) => (
           <ReadyChatWelcome
@@ -5544,11 +5145,7 @@ export default function ChatPage() {
             sessionId={chatId}
             pending={isSessionTransition}
           >
-            {wrappedWelcomeRender ? (
-              wrappedWelcomeRender(props)
-            ) : (
-              <ChatWelcome {...props} />
-            )}
+            <ChatWelcome {...props} />
           </ReadyChatWelcome>
         ),
       },
@@ -5611,17 +5208,13 @@ export default function ChatPage() {
             )}
             {usesQwenPawBackend && !isSessionTransition ? (
               <ComposerResponsiveItem id="model">
-                {advisorConversation ? (
-                  <AdvisorModelsPill compact={false} />
-                ) : (
-                  <SessionThinking
+                <SessionThinking
                     agentId={selectedAgent}
                     sessionId={queueSessionId}
                     chatId={backendChatId}
                     compact={false}
                     onDecisionConfiguredChange={handleDecisionConfiguredChange}
-                  />
-                )}
+                />
               </ComposerResponsiveItem>
             ) : backendCapabilities?.model_selection ? (
               <ComposerResponsiveItem id="model">
@@ -5632,7 +5225,6 @@ export default function ChatPage() {
                 />
               </ComposerResponsiveItem>
             ) : null}
-            {pluginSenderPrefix}
           </>
         ),
         actionAffix: ({ loading }: IAgentScopeRuntimeWebUISenderActionInfo) => (
@@ -5737,9 +5329,8 @@ export default function ChatPage() {
               },
             }
           : {}),
-        placeholder: extPlaceholder ?? t("chat.inputPlaceholder"),
-        ...(extDisclaimer !== undefined ? { disclaimer: extDisclaimer } : {}),
-        suggestions: [...baseSuggestions, ...activePluginSuggestions],
+        placeholder: t("chat.inputPlaceholder"),
+        suggestions: baseSuggestions,
       },
       session: {
         multiple: true,
@@ -6062,14 +5653,12 @@ export default function ChatPage() {
         },
       },
       customToolRenderConfig: withGenericFallback(mergedToolRenderers),
-      request: requestOptions,
       cards: {
         // CoPaw still owns assistant Markdown/media/artifact rendering. User
         // request extensions use the SDK's public request seam above.
         AgentScopeRuntimeResponseCard: HostResponseCard,
         [HISTORY_MESSAGE_WINDOW_CARD]: HistoryMessageWindowCard,
         Audios: DownloadableAudios,
-        ...pluginCards,
       },
       actions: {
         list: [
@@ -6116,7 +5705,6 @@ export default function ChatPage() {
               );
             },
           },
-          ...pluginActions,
         ],
         replace: !usesQwenPawBackend,
         right: false,
@@ -6150,7 +5738,6 @@ export default function ChatPage() {
               }
             },
           },
-          ...pluginRequestActions,
         ],
       },
     } as unknown as IAgentScopeRuntimeWebUIOptions;
@@ -6173,11 +5760,8 @@ export default function ChatPage() {
     previewTheme,
     multimodalCaps,
     toolRenderConfig,
-    extScalar,
-    extLists,
     consoleSkills,
     loopAvailableModes,
-    advisorConversation,
     backendChatId,
     decisionModelConfigured,
     handleDecisionConfiguredChange,
@@ -6261,7 +5845,6 @@ export default function ChatPage() {
               styles.chatMessagesArea,
               historyViewActive && styles.historyMode,
               isWideMode && styles.wideMode,
-              advisorConversation && styles.advisorComposer,
             ]
               .filter(Boolean)
               .join(" ")}
@@ -6447,20 +6030,8 @@ export default function ChatPage() {
                   }}
                 />
               );
-              return CustomApprovalCard ? (
-                <PluginSlotBoundary
-                  slot={`approval:${request.sourceType}`}
-                  pluginId={renderer.pluginId}
-                  fallback={defaultApprovalCard}
-                >
-                  <CustomApprovalCard
-                    approval={request}
-                    onResolved={() => dismissApproval(request.requestId)}
-                  />
-                </PluginSlotBoundary>
-              ) : (
-                defaultApprovalCard
-              );
+              void CustomApprovalCard;
+              return defaultApprovalCard;
             }}
           />
 

@@ -15,27 +15,18 @@ from ..providers.model_selection import (
     resolve_disabled_provider_fallback,
     resolve_model_slot_override,
 )
-from ..providers.dashscope_provider import DashScopeProvider
-from ..providers.gemini_provider import resolve_thinking_config
+from ..providers.thinking import (
+    ThinkingControl,
+    ThinkingPreference,
+    resolve_thinking,
+    model_default_thinking,
+)
 from ..providers.openai_response_provider import (
     _supports_none_reasoning_effort,
 )
 from ..providers.adapters.anthropic import (
     resolve_parameters,
     resolve_request_parameters,
-)
-from ..providers.hub_managed import (
-    PROVIDER_ID,
-    HubModelUnavailableError,
-    hub_mode,
-    managed_provider,
-    managed_slot,
-)
-from ..providers.thinking import (
-    ThinkingControl,
-    ThinkingPreference,
-    resolve_thinking,
-    model_default_thinking,
 )
 from ..utils.io_utils import run_sync_io
 
@@ -85,11 +76,7 @@ def _model_thinking_parameters(provider, model, info):
         configured.generate_kwargs,
     )
     _validate_thinking_parameters(params)
-    if isinstance(provider, DashScopeProvider):
-        params = provider.resolve_thinking_kwargs(model, params)
-    elif provider.thinking_wire_protocol == f"gemini":
-        params = resolve_thinking_config(params)
-    elif params.get(f"disable_thinking"):
+    if params.get(f"disable_thinking"):
         if provider.model_protocol(model) == f"responses":
             if not _supports_none_reasoning_effort(model):
                 return {}
@@ -187,33 +174,15 @@ def decision_model_configured(config) -> bool:
     return True
 
 
-def _resolve_hub_slot_and_provider(slot, *, explicit: bool):
-    """Resolve a Hub-managed slot and provider, returning ``(None, None)``."""
-    try:
-        resolved, catalog = managed_slot(slot, explicit=explicit)
-    except HubModelUnavailableError:
-        return None, None
-    if resolved is None:
-        return None, None
-    return resolved, managed_provider(catalog)
-
-
 def _resolve_view_slot_and_provider(
     manager,
     *,
     active_model,
     from_agent: bool,
     model_source: str,
-    is_hub: bool,
 ):
     """Resolve the active slot, provider, and source for ``thinking_view``."""
-    slot = active_model or global_default_model_slot(manager, is_hub=is_hub)
-    if is_hub and slot and slot.provider_id == PROVIDER_ID:
-        resolved, provider = _resolve_hub_slot_and_provider(
-            slot,
-            explicit=True,
-        )
-        return resolved, provider, model_source
+    slot = active_model or global_default_model_slot(manager)
     if not slot:
         return None, None, model_source
     provider = manager.get_provider(slot.provider_id)
@@ -225,17 +194,9 @@ def _resolve_view_slot_and_provider(
         return None, None, model_source
     fallback_slot, fallback_provider = resolve_disabled_provider_fallback(
         manager,
-        is_hub=is_hub,
-        hub_provider_id=PROVIDER_ID,
     )
     if fallback_slot is None:
         return None, None, model_source
-    if is_hub and fallback_slot.provider_id == PROVIDER_ID:
-        resolved, hub_provider = _resolve_hub_slot_and_provider(
-            fallback_slot,
-            explicit=False,
-        )
-        return resolved, hub_provider, f"global"
     return fallback_slot, fallback_provider, f"global"
 
 
@@ -279,7 +240,6 @@ async def thinking_view(
                 model_override is None and config.active_model is not None
             ),
             model_source=model_source,
-            is_hub=hub_mode(),
         )
         info = provider.get_model_info(slot.model) if provider else None
         if (
@@ -427,19 +387,14 @@ async def apply_chat_model_settings(config, meta=None, *, model_override=None):
 
         def selected_key():
             manager = ProviderManager.get_instance()
-            is_hub = hub_mode()
             slot = config.active_model
             if slot is None:
-                slot = global_default_model_slot(manager, is_hub=is_hub)
-            elif selected is None and not (
-                is_hub and slot.provider_id == PROVIDER_ID
-            ):
+                slot = global_default_model_slot(manager)
+            elif selected is None:
                 provider = manager.get_provider(slot.provider_id)
                 if provider is not None and not provider.enabled:
                     slot, _ = resolve_disabled_provider_fallback(
                         manager,
-                        is_hub=is_hub,
-                        hub_provider_id=PROVIDER_ID,
                     )
             return f"{slot.provider_id}:{slot.model}" if slot else f""
 

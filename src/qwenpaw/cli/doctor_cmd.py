@@ -23,7 +23,7 @@ from ..config.utils import strict_validate_config_file
 from ..constant import PROJECT_NAME, WORKING_DIR
 from ..providers.provider import Provider
 from ..providers.provider_manager import ProviderManager
-from ..plugins.doctor import DoctorResult
+from .doctor_registry import DoctorResult
 from ..utils.console_static import (
     CONSOLE_STATIC_ENV,
     resolve_console_static_dir,
@@ -58,7 +58,6 @@ from .doctor_checks import (
 )
 from .doctor_connectivity import collect_deep_channel_connectivity_notes
 from .doctor_registry import DoctorRunContext, run_extension_contributions
-from .plugin_session import session_for
 from .http import resolve_base_url
 
 
@@ -443,7 +442,7 @@ def run_doctor_checks(
     deep: bool,
 ) -> None:
     """Run read-only ``qwenpaw doctor`` checks (no disk mutations)."""
-    session = session_for(ctx, include_channel_descriptors=deep)
+    session = None
     base = resolve_base_url(ctx, None).rstrip("/")
     failed = False
 

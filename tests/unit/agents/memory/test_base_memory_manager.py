@@ -173,7 +173,6 @@ class TestBaseMemoryManagerSubmitAutoMemory:
 
     async def test_worker_does_not_retain_the_submitting_turn(self, manager):
         from contextvars import ContextVar
-        from qwenpaw.plugins.sdk import _RunStreams
         from qwenpaw.runtime.provider_turn import ProviderTurn
         from qwenpaw.runtime.turn_context import (
             current_provider_turn,
@@ -191,7 +190,7 @@ class TestBaseMemoryManagerSubmitAutoMemory:
 
         manager.auto_memory = auto_memory
         turn = ProviderTurn()
-        owned = _RunStreams()
+        owned = SimpleNamespace(closing=False)
         owner_token = current_run_streams.set(owned)
         token = workspace.set("agent")
         try:

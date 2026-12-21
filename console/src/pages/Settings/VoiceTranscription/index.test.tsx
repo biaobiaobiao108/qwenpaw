@@ -3,7 +3,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConfigProvider, Modal } from "antd";
@@ -74,80 +73,6 @@ describe("VoiceTranscriptionPage initial load", () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
-
-  it.each([true, false])(
-    "uses the shared confirmation dialog (approve=%s)",
-    async (approve) => {
-      const operation = {
-        id: "whisper-upgrade",
-        plugin_id: "local-whisper",
-        status: "needs_confirmation",
-        changes: [{ name: "torch", current_version: "1", target_version: "2" }],
-        affected_instances: [],
-        requires_restart: false,
-        message: "Confirm dependency changes",
-      };
-      api.getAudioMode.mockResolvedValue({ audio_mode: "auto" });
-      api.getTranscriptionProviderType.mockResolvedValue({
-        transcription_provider_type: "local_whisper",
-      });
-      api.getTranscriptionProviders.mockResolvedValue({
-        providers: [],
-        configured_provider_id: "",
-      });
-      api.getLocalWhisperStatus.mockResolvedValue({
-        available: false,
-        plugin_installed: false,
-        plugin_enabled: false,
-        plugin_status: "missing",
-        state: "needs_confirmation",
-        ffmpeg_installed: true,
-        whisper_installed: false,
-        dependency_upgrade: operation,
-      });
-      const fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          ...operation,
-          status: approve ? "succeeded" : "cancelled",
-          result: { id: "local-whisper" },
-        }),
-      });
-      vi.stubGlobal("fetch", fetch);
-      render(
-        <MemoryRouter>
-          <VoiceTranscriptionPage />
-        </MemoryRouter>,
-      );
-      fireEvent.click(
-        await screen.findByRole("button", {
-          name: "voiceTranscription.localWhisperReview",
-        }),
-      );
-      expect(await screen.findByText("torch: 1 → 2")).toBeInTheDocument();
-      expect(fetch).not.toHaveBeenCalled();
-      fireEvent.click(
-        within(screen.getByRole("dialog")).getByRole("button", {
-          name: approve
-            ? "pluginManager.dependencyUpgrade.confirm"
-            : "common.cancel",
-        }),
-      );
-      await waitFor(() =>
-        expect(fetch).toHaveBeenCalledExactlyOnceWith(
-          expect.stringContaining(
-            `/plugins/dependency-upgrades/whisper-upgrade${
-              approve ? "/apply" : ""
-            }`,
-          ),
-          expect.objectContaining({ method: approve ? "POST" : "DELETE" }),
-        ),
-      );
-      await waitFor(() =>
-        expect(api.getLocalWhisperStatus.mock.calls.length).toBeGreaterThan(1),
-      );
-    },
-  );
 
   it("blocks edits until retry restores the persisted settings", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});

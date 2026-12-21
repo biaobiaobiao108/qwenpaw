@@ -176,16 +176,6 @@ class TestIsConfigured:
         p = FakeProvider("p", is_local=True, base_url="")
         assert pcmd._is_configured(p) is True
 
-    def test_managed_provider_uses_granted_models(self):
-        info = ProviderInfo(
-            id="hub-managed",
-            name="Hub",
-            require_api_key=False,
-        )
-        assert not pcmd._is_configured(info)
-        info.models.append(ModelInfo(id="granted", name="Granted"))
-        assert pcmd._is_configured(info)
-
     def test_api_without_base_url(self):
         assert pcmd._is_configured(FakeProvider("p", base_url="")) is False
 

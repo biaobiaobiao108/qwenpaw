@@ -26,7 +26,7 @@ import styles from "./index.module.less";
 import { MemoryMaintenanceContext } from "./memoryMaintenanceContext";
 import { useReMeRuntimeStatus } from "./useReMeRuntimeStatus";
 import { getEmbeddingConfigFingerprint } from "./components/embeddingUtils";
-import { useMemoryBackends } from "@/plugins/memoryBackends";
+import { useMemoryBackends } from "@/utils/memoryBackends";
 import { handleRerankerFieldsChange } from "./rerankerVisibility";
 
 function AgentConfigPage() {

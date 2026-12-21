@@ -53,6 +53,10 @@ class AgentRestoringError(RuntimeError):
     """Raised when an agent cannot start or serve during backup restore."""
 
 
+class QuiescenceError(RuntimeError):
+    """Workspace preparation or cleanup did not reach quiescence."""
+
+
 class MultiAgentManager:
     """Manages multiple agent workspaces.
 
@@ -451,21 +455,11 @@ class MultiAgentManager:
             logger.debug(
                 f"Creating new workspace: {sanitize_log_value(agent_id)}",
             )
-            from .mcp_plugin_upgrade import (
-                capture_workspace_usage,
-                bind_workspace_usage,
-            )
-
-            usage = await capture_workspace_usage(
-                agent_id,
-                agent_ref.workspace_dir,
-            )
             instance = self._create_workspace(
                 agent_id=agent_id,
                 workspace_dir=agent_ref.workspace_dir,
             )
             self._begin_workspace_startup(instance)
-            bind_workspace_usage(instance, usage)
             instance.cron_start_paused = True
             instance.set_manager(self)
             await instance.start()
@@ -579,26 +573,14 @@ class MultiAgentManager:
 
     @classmethod
     async def _fire_workspace_created_hooks(cls, workspace_info: dict) -> None:
-        """Invoke hooks registered for newly created workspaces."""
-        try:
-            from ..plugins.registry import PluginRegistry
-
-            hooks = PluginRegistry().get_workspace_created_hooks()
-        except Exception:
-            # Plugin system not initialised yet — nothing to do.
-            return
-
-        await cls._run_workspace_hooks(
-            hooks,
-            workspace_info,
-            "workspace_created",
-        )
+        """Plugin workspace hooks were removed."""
+        del workspace_info
+        return
 
     @staticmethod
     async def _activate_workspace_drivers(workspace):
         """Open sources after the exact workspace instance is published."""
-        if service := getattr(workspace, "driver_manager", None):
-            await service.activate_registered_protocols()
+        # Driver service starts itself during workspace start.
 
     async def _activate_ready_workspace(self, workspace):
         """Release requests and scheduling at the same activation boundary."""
@@ -723,24 +705,9 @@ class MultiAgentManager:
         workspace: Workspace,
         workspace_dir: str,
     ) -> None:
-        """Install plugin-contributed in-memory state into a workspace."""
-        try:
-            from ..plugins.registry import PluginRegistry
-
-            hooks = PluginRegistry().get_workspace_setup_hooks()
-        except Exception:
-            return
-
-        workspace_info = {
-            "agent_id": workspace.agent_id,
-            "workspace_dir": workspace_dir,
-            "workspace": workspace,
-        }
-        await cls._run_workspace_hooks(
-            hooks,
-            workspace_info,
-            "workspace setup",
-        )
+        """Plugin setup hooks were removed."""
+        del workspace, workspace_dir
+        return
 
     async def _stop_retired_instance(
         self,
@@ -1644,23 +1611,13 @@ class MultiAgentManager:
         logger.info(
             f"Creating new workspace instance: {sanitize_log_value(agent_id)}",
         )
-        from .mcp_plugin_upgrade import (
-            capture_workspace_usage,
-            bind_workspace_usage,
-        )
-
         old_manager = getattr(old_instance, "channel_manager", None)
         # A switch may finish while the candidate is being built.
         observed = set(getattr(old_manager, "_config_apply_targets", ()))
-        usage = await capture_workspace_usage(
-            agent_id,
-            agent_ref.workspace_dir,
-        )
         new_instance = self._create_workspace(
             agent_id=agent_id,
             workspace_dir=agent_ref.workspace_dir,
         )
-        bind_workspace_usage(new_instance, usage)
 
         # Until the atomic swap commits, this manager exclusively owns the
         # candidate and must stop it on every exit path.
@@ -1677,10 +1634,6 @@ class MultiAgentManager:
                 agent_ref.workspace_dir,
             )
 
-            from ..plugins.registry import PluginRegistry
-            from ..plugins.lifecycle import QuiescenceError
-            from .driver_runtime_service import LazyDriverService
-
             def owns_preparation():
                 return (
                     not self._closing
@@ -1691,15 +1644,8 @@ class MultiAgentManager:
                     and id(old_instance) not in self._agent_stop_tasks
                 )
 
-            driver = getattr(new_instance, "driver_manager", None)
-            if isinstance(driver, LazyDriverService):
-                await self._run_driver_preparation(
-                    agent_id,
-                    driver.prepare_reload,
-                    owns_preparation,
-                )
-                prepared_driver = driver
-
+            # New workspace already started its builtin DriverManager
+            # during instance.start(); no separate preparation phase.
             delivery_lock = self._channel_delivery_locks.setdefault(
                 agent_id,
                 asyncio.Lock(),
@@ -1756,10 +1702,6 @@ class MultiAgentManager:
             if new_manager is not None:
                 new_manager._defer_channel_start = False
                 await new_manager.start_all()
-            await PluginRegistry().projector.project_workspace(
-                new_instance,
-                kinds={"channel"},
-            )
             if self._config_generations.get(agent_id, 0) != generation:
                 raise RuntimeError(
                     "Workspace config changed during channel handoff",
@@ -1893,8 +1835,6 @@ class MultiAgentManager:
 
     # pylint: disable=protected-access
     async def _restore_channels(self, workspace, keys):
-        from ..plugins.registry import PluginRegistry
-
         manager = workspace.channel_manager
         await manager.start_all()
         for key in keys:
@@ -1917,10 +1857,6 @@ class MultiAgentManager:
                         key,
                     )
         manager.resume_ingress()
-        await PluginRegistry().projector.project_workspace(
-            workspace,
-            kinds={"channel"},
-        )
 
     async def cancel_all_cleanup_tasks(self) -> None:
         """Cancel and await all pending delayed cleanup tasks.
@@ -1990,9 +1926,6 @@ class MultiAgentManager:
 
     async def stop_all(self):
         """Retain failed live and preparing workspaces for cleanup retries."""
-        from ..plugins.registry import PluginRegistry
-        from ..plugins.lifecycle import QuiescenceError
-
         self._closing = True
         for agent_id in list(self.agents):
             await self._cancel_channel_config_applies(agent_id)
@@ -2015,9 +1948,6 @@ class MultiAgentManager:
         await self._cancel_cleanup_tasks(stop_retired=False)
         workspaces = dict(self._retired_instances)
         workspaces.update((id(ws), ws) for ws in self.agents.values())
-        for ws in PluginRegistry().projector.workspaces():
-            if getattr(ws, "_manager", None) is self:
-                workspaces[id(ws)] = ws
         failures = []
         current_agent_ids = set(self.agents)
 

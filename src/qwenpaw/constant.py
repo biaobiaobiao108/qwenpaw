@@ -211,7 +211,7 @@ def _discover_agent_languages() -> frozenset[str]:
         }
         if langs:
             return frozenset(langs)
-    return frozenset({"en", "zh", "ru"})
+    return frozenset({"en", "zh"})
 
 
 SUPPORTED_AGENT_LANGUAGES: frozenset[str] = _discover_agent_languages()

@@ -11,7 +11,6 @@ import { Alert, Button, Input, Select, Spin } from "antd";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import {
   Archive,
-  Blocks,
   CalendarDays,
   ArrowLeft,
   Bot,
@@ -20,12 +19,10 @@ import {
   Download,
   Gauge,
   Globe,
-  MessagesSquare,
   HeartPulse,
   Mic,
   Plug,
   Radio,
-  ScanLine,
   Search,
   ShieldCheck,
   SlidersHorizontal,
@@ -42,13 +39,8 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { channelApi } from "@/api/modules/channel";
 import { request } from "@/api/request";
 import type { AgentsRunningConfig } from "@/api/types";
-import { useMenuItems, useRoutes } from "@/plugins/registry/hooks";
-import { usePlugins } from "@/plugins/PluginContext";
-import {
-  usePluginSettingsSearch,
-  type SettingsSearchTarget,
-} from "@/plugins/settingsSearch";
-import { resolveLocalized } from "@/plugins/registry/types";
+import { useMenuItems, useRoutes } from "@/layouts/registry/hooks";
+import type { SettingsSearchTarget } from "./settingsSearchTypes";
 import {
   findMenuItem,
   flattenMenu,
@@ -59,7 +51,6 @@ import {
   isAgentMenuItemAvailable,
 } from "@/layouts/registry/capabilities";
 import { useAgentStore } from "@/stores/agentStore";
-import { supportsPortabilityImport } from "@/utils/agentBackend";
 import { openExternalLink } from "@/utils/openExternalLink";
 import GeneralSettings from "./GeneralSettings";
 import SettingsAgentSelector from "./SettingsAgentSelector";
@@ -76,10 +67,9 @@ import {
   type SettingsSearchAvailability,
 } from "./settingsSearch";
 import { useSettingsSearchTarget } from "./useSettingsSearchTarget";
-import type {
-  PluginSettingsContext,
-  SettingsNavigationState,
-} from "./usePluginSettingsNavigation";
+interface SettingsNavigationState {
+  settingsReturnTo?: string;
+}
 import {
   SettingsSearchRequest,
   SettingsRuntimeConfigContext,
@@ -193,25 +183,6 @@ const SETTINGS_GROUPS: SettingsGroupDefinition[] = [
         Icon: Plug,
       },
       {
-        key: "acp",
-        labelKey: "nav.acp",
-        fallback: "ACP",
-        descriptionKey: "settingsCenter.descriptions.acp",
-        descriptionFallback: "Configure ACP agents",
-        routeId: "core.acp",
-        Icon: ScanLine,
-      },
-      {
-        key: "import",
-        labelKey: "nav.import",
-        fallback: "Import",
-        descriptionKey: "portabilityImport.description",
-        descriptionFallback:
-          "Bring conversations and tool settings from other AI applications into QwenPaw.",
-        routeId: "core.import",
-        Icon: Download,
-      },
-      {
         key: "agent-config",
         labelKey: "nav.agentConfig",
         fallback: "Configuration",
@@ -227,15 +198,6 @@ const SETTINGS_GROUPS: SettingsGroupDefinition[] = [
     labelKey: "settingsCenter.groups.global",
     fallback: "Global settings",
     pages: [
-      {
-        key: "marketplace",
-        labelKey: "nav.marketplace",
-        fallback: "Extensions",
-        descriptionKey: "nav.marketplace",
-        descriptionFallback: "Extensions",
-        routeId: "core.marketplace",
-        Icon: Blocks,
-      },
       {
         key: "agents",
         labelKey: "nav.agents",
@@ -271,15 +233,6 @@ const SETTINGS_GROUPS: SettingsGroupDefinition[] = [
         descriptionFallback: "Runtime variables and secrets",
         routeId: "core.environments",
         Icon: Globe,
-      },
-      {
-        key: "community",
-        labelKey: "community.title",
-        fallback: "Community",
-        descriptionKey: "community.settingsDescription",
-        descriptionFallback: "Community account and inbox sync",
-        routeId: "core.community",
-        Icon: MessagesSquare,
       },
       {
         key: "security",
@@ -344,20 +297,13 @@ function pageKeyFromPath(pathname: string) {
   return key || "general";
 }
 
-export default function SettingsCenter({
-  routeId,
-  pluginContext,
-}: {
-  routeId?: string;
-  pluginContext?: PluginSettingsContext;
-}) {
+export default function SettingsCenter({ routeId }: { routeId?: string }) {
   const reducedMotion = useReducedMotion();
   const { t, i18n } = useTranslation();
   const { isDark } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const routes = useRoutes();
-  const pluginSearch = usePluginSettingsSearch();
   const selectedAgent = useAgentStore((state) => state.selectedAgent);
   const currentAgent = useAgentStore((state) =>
     state.agents.find((agent) => agent.id === state.selectedAgent),
@@ -371,14 +317,8 @@ export default function SettingsCenter({
     currentAgent &&
       isAgentMenuItemAvailable("core.agent-config", backendCapabilities),
   );
-  const { loading: pluginsLoading } = usePlugins();
   const rawAgentMenu = useMenuItems("primary.agentScoped");
   const rawSettingsMenu = useMenuItems("primary.settings");
-  const canImport = useAgentStore(({ selectedAgent, agents }) =>
-    supportsPortabilityImport(
-      agents.find((agent) => agent.id === selectedAgent),
-    ),
-  );
   const [query, setQuery] = useState("");
   const [runtimeAvailability, setRuntimeAvailability] = useState<{
     agentId: string | null;
@@ -496,28 +436,6 @@ export default function SettingsCenter({
         ];
       },
     );
-    const extensionRouteIds = new Set(
-      extensionPages.map((page) => page.routeId),
-    );
-    for (const { pluginId, item } of pluginSearch) {
-      const route = routes.find((route) => route.id === item.routeId);
-      if (
-        !route ||
-        representedRoutes.has(item.routeId) ||
-        extensionRouteIds.has(item.routeId)
-      )
-        continue;
-      extensionRouteIds.add(item.routeId);
-      extensionPages.push({
-        key: `extension-${encodeURIComponent(item.routeId)}`,
-        label: resolveLocalized(item.groupPath, i18n.language)?.[0] ?? pluginId,
-        fallback: pluginId,
-        descriptionKey: "settingsCenter.descriptions.extension",
-        descriptionFallback: "Extension settings",
-        routeId: item.routeId,
-        legacyPath: route.path,
-      });
-    }
     const groups =
       extensionPages.length > 0
         ? [
@@ -535,7 +453,6 @@ export default function SettingsCenter({
         ...group,
         pages: group.pages.filter(
           (page) =>
-            page.routeId === "core.import" ||
             isAgentMenuItemAvailable(
               page.routeId ?? page.key,
               backendCapabilities,
@@ -548,20 +465,15 @@ export default function SettingsCenter({
     rawAgentMenu,
     rawSettingsMenu,
     routes,
-    pluginSearch,
     i18n.language,
     backendCapabilities,
   ]);
 
   const activeKey = pageKeyFromPath(location.pathname);
   const allPages = availableGroups.flatMap((group) => group.pages);
-  const matchedActivePage =
-    allPages.find((page) =>
-      routeId ? page.routeId === routeId : page.key === activeKey,
-    ) ??
-    (pluginContext
-      ? allPages.find((page) => page.routeId === pluginContext.routeId)
-      : undefined);
+  const matchedActivePage = allPages.find((page) =>
+    routeId ? page.routeId === routeId : page.key === activeKey,
+  );
   const activePage = matchedActivePage ?? allPages[0];
   const ActiveComponent = routeId
     ? componentByRouteId.get(routeId)
@@ -637,56 +549,18 @@ export default function SettingsCenter({
       if (page.key === "tools") {
         items.push(...searchToolNames(query, t, pageContext));
       }
-      if (query.trim())
-        for (const { pluginId, item } of pluginSearch) {
-          if (item.routeId !== page.routeId) continue;
-          const label = resolveLocalized(item.label, i18n.language) ?? item.id;
-          const path = resolveLocalized(item.groupPath, i18n.language) ?? [];
-          const keywords = resolveLocalized(item.keywords, i18n.language) ?? [];
-          const english = [
-            resolveLocalized(item.label, "en"),
-            ...(resolveLocalized(item.keywords, "en") ?? []),
-          ];
-          if (
-            !matchesSettingsSearch(
-              query,
-              [
-                pageContext,
-                label,
-                ...path,
-                ...keywords,
-                ...english,
-                resolveLocalized(item.description, i18n.language),
-              ].join(" "),
-            )
-          )
-            continue;
-          const availability = resolveLocalized(
-            item.availability,
-            i18n.language,
-          );
-          items.push({
-            id: JSON.stringify([pluginId, item.id]),
-            label,
-            path: path.join(" → "),
-            target: { ...item.target, page: page.key, label },
-            disabled: availability?.available === false,
-            reason: availability?.reason,
-          });
-        }
       return [page.key, items];
     }),
   );
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  const filterNavigation = normalizedQuery !== "" || !canImport;
+  const filterNavigation = normalizedQuery !== "";
   const visibleGroups = filterNavigation
     ? availableGroups
         .map((group) => ({
           ...group,
           pages: group.pages.filter(
             (page) =>
-              (page.routeId !== "core.import" || canImport) &&
               (!normalizedQuery ||
                 matchesSettingsSearch(
                   normalizedQuery,
@@ -702,33 +576,12 @@ export default function SettingsCenter({
     : availableGroups;
 
   const returnTo =
-    pluginContext?.returnTo ||
     (location.state as SettingsNavigationState | null)?.settingsReturnTo ||
     "/chat";
   const hasPluginRoute = Boolean(routeId && componentByRouteId.has(routeId));
-  const backToApp = () =>
-    navigate(returnTo, { state: { settingsPluginContext: null } });
+  const backToApp = () => navigate(returnTo);
 
   if (
-    pluginsLoading &&
-    !hasPluginRoute &&
-    !matchedActivePage &&
-    activeKey !== "general"
-  ) {
-    return (
-      <div
-        className={`${styles.root} ${isDark ? styles.rootDark : ""}`}
-        data-theme={isDark ? "dark" : "light"}
-      >
-        <div className={styles.loading}>
-          <Spin tip={t("common.loading")} />
-        </div>
-      </div>
-    );
-  }
-
-  if (
-    !pluginsLoading &&
     !hasPluginRoute &&
     !matchedActivePage &&
     activeKey !== "general"
@@ -762,21 +615,10 @@ export default function SettingsCenter({
       return;
     }
     if (destination.legacyPath) {
-      const destinationRoute = routes.find(
-        (route) => route.id === destination.routeId,
-      );
       navigate(withQuery(destination.legacyPath), {
         state: {
           settingsSearchTarget: target,
           settingsReturnTo: returnTo,
-          settingsPluginContext:
-            destinationRoute?.source && destinationRoute.source !== "core"
-              ? {
-                  source: destinationRoute.source,
-                  routeId: destinationRoute.id,
-                  returnTo,
-                }
-              : undefined,
         },
       });
       return;

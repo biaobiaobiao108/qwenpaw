@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import i18next, { i18nReady } from "../../i18n";
-import { resolveLocalized } from "../../plugins/registry/types";
+import { resolveLocalized } from "./types";
 import { BUILTIN_ROUTES } from "./builtinRoutes";
 
 const EXPECTED_ROUTES = [
@@ -17,8 +17,6 @@ const EXPECTED_ROUTES = [
   ["core.skill-pool", "/skill-pool"],
   ["core.tools", "/tools"],
   ["core.mcp", "/mcp"],
-  ["core.acp", "/acp"],
-  ["core.acp-alias", "/ACP"],
   ["core.checkpoints", "/checkpoints"],
   ["core.agents", "/agents"],
   ["core.models", "/models"],
@@ -28,13 +26,9 @@ const EXPECTED_ROUTES = [
   ["core.security", "/security"],
   ["core.token-usage", "/token-usage"],
   ["core.agent-stats", "/agent-stats"],
-  ["core.community", "/community-settings"],
   ["core.voice-transcription", "/voice-transcription"],
   ["core.debug", "/debug"],
   ["core.backups", "/backups"],
-  ["core.marketplace", "/market"],
-  ["core.import", "/imports"],
-  ["core.app-center.embed", "/apps/:appId"],
 ] as const;
 
 describe("BUILTIN_ROUTES", () => {
@@ -58,12 +52,6 @@ describe("BUILTIN_ROUTES", () => {
         ),
       });
     }
-  });
-
-  it("keeps the canonical ACP route case-sensitive", () => {
-    const canonicalRoute = BUILTIN_ROUTES.find(({ id }) => id === "core.acp");
-
-    expect(canonicalRoute?.caseSensitive).toBe(true);
   });
 
   it("resolves titles with the requested locale", async () => {

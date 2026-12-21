@@ -2,7 +2,6 @@ import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api, { type ChatHistory, type ChatSpec } from "../../../api";
 import { ApiError } from "../../../api/request";
-import { menuRegistry } from "../../../plugins/registry/store";
 import { useAgentStore } from "../../../stores/agentStore";
 import {
   syncSessionsGlobal,
@@ -50,7 +49,6 @@ beforeEach(() => {
   sessionApi.resetForTests();
   useSessionListStore.setState({ sessions: [], _setLibrarySessions: null });
   useAgentStore.setState({ selectedAgent: "a", lastChatIdByAgent: {} });
-  vi.spyOn(menuRegistry, "refresh").mockImplementation(() => {});
 });
 
 afterEach(() => {

@@ -22,7 +22,7 @@ describe("applyLanguagePreference", () => {
   beforeEach(() => {
     mockUpdateLanguage.mockReset();
     mockChangeLanguage.mockReset();
-    mockUpdateLanguage.mockResolvedValue({ language: "vi" });
+    mockUpdateLanguage.mockResolvedValue({ language: "zh" });
     localStorage.clear();
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -32,36 +32,36 @@ describe("applyLanguagePreference", () => {
   });
 
   it("switches i18next, stores locally and persists remotely", () => {
-    applyLanguagePreference(fakeI18n, "vi");
+    applyLanguagePreference(fakeI18n, "zh");
 
-    expect(mockChangeLanguage).toHaveBeenCalledWith("vi");
-    expect(localStorage.getItem("language")).toBe("vi");
-    expect(mockUpdateLanguage).toHaveBeenCalledWith("vi");
+    expect(mockChangeLanguage).toHaveBeenCalledWith("zh");
+    expect(localStorage.getItem("language")).toBe("zh");
+    expect(mockUpdateLanguage).toHaveBeenCalledWith("zh");
   });
 
   it("reports a rejected remote write instead of swallowing it", async () => {
     mockUpdateLanguage.mockRejectedValue(new Error("HTTP 400"));
     const onPersistError = vi.fn();
 
-    applyLanguagePreference(fakeI18n, "vi", { onPersistError });
+    applyLanguagePreference(fakeI18n, "zh", { onPersistError });
     await flush();
 
     expect(onPersistError).toHaveBeenCalledTimes(1);
     // The local switch still happened, which is exactly why the
     // rejection has to be surfaced: nothing else reveals the drift.
-    expect(localStorage.getItem("language")).toBe("vi");
+    expect(localStorage.getItem("language")).toBe("zh");
   });
 
   it("keeps the local switch when persistence is disabled", () => {
     const onPersistError = vi.fn();
 
-    applyLanguagePreference(fakeI18n, "ja", {
+    applyLanguagePreference(fakeI18n, "en", {
       persistRemotely: false,
       onPersistError,
     });
 
-    expect(mockChangeLanguage).toHaveBeenCalledWith("ja");
-    expect(localStorage.getItem("language")).toBe("ja");
+    expect(mockChangeLanguage).toHaveBeenCalledWith("en");
+    expect(localStorage.getItem("language")).toBe("en");
     expect(mockUpdateLanguage).not.toHaveBeenCalled();
     expect(onPersistError).not.toHaveBeenCalled();
   });

@@ -2182,7 +2182,7 @@ async def _spawn_forked_subagent(
         # ``fork_project_dir`` is the spawn-level key; also set the ACP
         # project-directory meta key so AgentBuilder / ContextVars rebind
         # tools/cwd to the worktree.
-        from ..acp.meta import ACP_PROJECT_DIR_META_KEY
+        from ...config.config import ACP_PROJECT_DIR_META_KEY
 
         workspace_dir = get_current_workspace_dir()
         registered = await asyncio.to_thread(

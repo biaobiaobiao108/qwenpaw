@@ -25,12 +25,8 @@ from ..utils.io_utils import (
     run_sync_io,
 )
 from .anthropic_provider import AnthropicProvider
-from .dashscope_provider import DashScopeProvider
-from .gemini_provider import GeminiProvider
-from .ollama_provider import OllamaProvider
 from .openai_provider import OpenAIProvider
 from .openai_response_provider import OpenAIResponseProvider
-from .openrouter_provider import OpenRouterProvider
 from .model_sync import invalidate_api_metadata
 from .provider import ModelInfo, Provider, ProviderInfo
 from .provider_manager_host import ProviderManagerHost
@@ -951,16 +947,8 @@ class ProviderManagerPersistenceMixin(
         ):
             return type(builtin).model_validate(data)
 
-        if provider_id == "openrouter":
-            provider_type = OpenRouterProvider
-        elif provider_id == "anthropic" or chat_model == "AnthropicChatModel":
+        if provider_id == "anthropic" or chat_model == "AnthropicChatModel":
             provider_type = AnthropicProvider
-        elif provider_id == "gemini" or chat_model == "GeminiChatModel":
-            provider_type = GeminiProvider
-        elif provider_id == "dashscope" or chat_model == "DashScopeChatModel":
-            provider_type = DashScopeProvider
-        elif provider_id == "ollama":
-            provider_type = OllamaProvider
         elif chat_model == "OpenAIResponseModel":
             provider_type = OpenAIResponseProvider
         else:

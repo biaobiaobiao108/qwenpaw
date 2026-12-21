@@ -138,7 +138,7 @@ async def test_capability_probe_targets_executing_model(models, media_type):
 
 
 @pytest.mark.parametrize("known", [False, True])
-async def test_hub_token_wrapper_preserves_executing_identity(
+async def test_token_wrapper_preserves_executing_identity(
     models,
     monkeypatch,
     known,
@@ -146,7 +146,7 @@ async def test_hub_token_wrapper_preserves_executing_identity(
     from qwenpaw.token_usage.model_wrapper import TokenRecordingModelWrapper
 
     _config, manager = models
-    slot = ModelSlotConfig(provider_id="hub-managed", model="selected:tag")
+    slot = ModelSlotConfig(provider_id="p1", model="selected:tag")
     info = ModelInfo(
         id=slot.model,
         name="Managed vision",
@@ -161,8 +161,7 @@ async def test_hub_token_wrapper_preserves_executing_identity(
         if pid == slot.provider_id
         else None,
     )
-    # This is the wrapper returned directly by the Hub model factory,
-    # without the RetryChatModel that exposes model_key on personal models.
+    # model_key is carried by the wrapper itself.
     model = TokenRecordingModelWrapper(
         slot.provider_id,
         SimpleNamespace(model=slot.model),

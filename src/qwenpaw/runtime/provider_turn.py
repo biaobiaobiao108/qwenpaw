@@ -4,7 +4,7 @@
 import asyncio
 from contextlib import ExitStack, contextmanager
 
-from ..plugins.errors import StaleContextError
+from ..sdk_errors import StaleContextError
 from .turn_context import current_provider_turn
 
 
@@ -45,7 +45,7 @@ class ProviderTurn:
             await run_async_to_completion(self._close_resources())
 
     async def _close_resources(self):
-        from ..plugins.custody import stop_task
+        from ..utils.custody import stop_task
 
         try:
             results = await asyncio.gather(

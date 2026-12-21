@@ -19,8 +19,7 @@ from urllib.parse import urlsplit
 import click
 import httpx
 
-from ..plugins.doctor import DOCTOR, DoctorContext, DoctorResult
-from ..plugins.errors import SDKError
+from ..sdk_errors import SDKError
 from ..utils.io_utils import run_sync_io
 from ..utils.runtime_api import async_api_client
 
@@ -28,6 +27,38 @@ if TYPE_CHECKING:
     from ..config.config import Config
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class DoctorResult:
+    """One observed check outcome; SKIP means the check was not performed."""
+
+    status: str
+    message: str
+
+    def __post_init__(self):
+        if self.status not in {"OK", "FAIL", "SKIP"}:
+            raise ValueError("Doctor status must be OK, FAIL or SKIP")
+        if not isinstance(self.message, str) or not self.message.strip():
+            raise ValueError("Doctor result must include a message")
+
+
+@dataclass(frozen=True)
+class DoctorContext:
+    """Configuration and target for doctor extension checks."""
+
+    config: dict | None
+    raw_config: dict | None
+    base_url: str
+    timeout: float
+    deep: bool
+    _get_runtime: Any = None
+    selected_providers: frozenset = frozenset()
+
+    async def get_runtime(self, path: str) -> Any:
+        if self._get_runtime is None:
+            raise SDKError("The consumer does not provide runtime API access")
+        return await self._get_runtime(path)
 
 
 @dataclass(frozen=True)
@@ -135,72 +166,9 @@ async def _run_doctor_check(contribution, call):
 
 
 def doctor_contributions(context):
-    """Report CLI discovery issues and run each enabled plugin's checks."""
-    from .doctor_checks import selected_provider_ids
-    from .plugin_cli import catalog_for, missing_cli_root_messages
-    from .plugin_session import session_for
-
-    ctx = click.get_current_context(silent=True)
-    if ctx is None:
-        return []
-    catalog = catalog_for(ctx)
-    result = [
-        (issue.source_path.name, [f"(discovery error) {issue.message}"])
-        for issue in catalog.issues
-    ]
-    for message in missing_cli_root_messages(ctx, catalog):
-        result.append(("cli", [message]))
-    for path, mounts in catalog.mounts.items():
-        if len(mounts) > 1:
-            result.append(("cli", [f"CLI path conflict: {' '.join(path)}"]))
-
-    selected = None
-    for manifest, source in catalog.enabled_plugins:
-        if not manifest.declares_extension(DOCTOR.id):
-            continue
-        session = session_for(ctx)
-        try:
-            session.load_registration(manifest, source)
-            if selected is None:
-                selected = session.run(
-                    run_sync_io(selected_provider_ids, context.cfg),
-                )
-            checks = session.loader.registry.get_extensions(
-                DOCTOR,
-                plugin_id=manifest.id,
-            )
-        except (click.Abort, click.exceptions.Exit):
-            raise
-        except Exception as exc:  # noqa: BLE001
-            reason = str(exc) or type(exc).__name__
-            result.append((manifest.id, [f"(extension error) {reason}"]))
-            continue
-        for check in checks:
-            try:
-                call = DoctorContext(
-                    config=context.cfg.model_dump(mode="json")
-                    if context.cfg is not None
-                    else None,
-                    raw_config=deepcopy(context.raw_cfg),
-                    base_url=context.cli_base_url,
-                    timeout=context.timeout,
-                    deep=context.deep,
-                    _get_runtime=partial(_get_runtime, context),
-                    selected_providers=selected,
-                )
-                notes = session.run(
-                    asyncio.wait_for(
-                        _run_doctor_check(check, call),
-                        timeout=call.timeout,
-                    ),
-                )
-            except (click.Abort, click.exceptions.Exit):
-                raise
-            except Exception as exc:  # noqa: BLE001
-                reason = str(exc) or type(exc).__name__
-                notes = [f"(extension error) {reason}"]
-            result.append((f"{manifest.id}:{check.id}", notes))
-    return result
+    """Plugin doctor contributions removed; manual checks still run."""
+    del context
+    return []
 
 
 def run_extension_contributions(

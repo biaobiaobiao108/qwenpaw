@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MenuItem } from "../../plugins/registry/types";
+import type { MenuItem } from "./types";
 import { filterMenuForAgentCapabilities } from "./capabilities";
 
 const items: MenuItem[] = [

@@ -17,12 +17,9 @@ import pytest
 from qwenpaw.agents.context.scroll.manager import ScrollContextManager
 import qwenpaw.providers.openai_provider as openai_provider_module
 from qwenpaw.providers.openai_provider import (
-    KiloProvider,
-    OpenCodeProvider,
     OpenAIProvider,
 )
 from qwenpaw.providers.provider import ModelInfo
-from qwenpaw.providers.services.azure import AzureOpenAIProvider
 from qwenpaw.providers.thinking import ThinkingControl
 
 
@@ -242,88 +239,6 @@ async def test_list_model_normalizes_and_deduplicates(monkeypatch) -> None:
     assert models[0].max_input_length_auto_detected == 128_000
     assert models[0].max_output_length == 16_384
     assert not provider.models  # should not update provider state
-    close.assert_awaited_once()
-
-
-async def test_kilo_uses_gateway_free_flag_for_non_suffix_routes(
-    monkeypatch,
-) -> None:
-    provider = KiloProvider(
-        id="kilo",
-        name="Kilo Code",
-        base_url="https://api.kilo.ai/api/gateway",
-        require_api_key=False,
-    )
-    rows = [
-        SimpleNamespace(id="kilo-auto/free", name="Auto Free", isFree=True),
-        SimpleNamespace(
-            id="nvidia/nemotron-3-ultra-550b-a55b:free",
-            name="Nemotron 3 Ultra",
-            isFree=True,
-        ),
-        SimpleNamespace(
-            id="nex-agi/nex-n2-pro:free",
-            name="Nex N2 Pro",
-            isFree=False,
-        ),
-        SimpleNamespace(
-            id="kilo-auto/frontier",
-            name="Frontier",
-            isFree=False,
-        ),
-    ]
-
-    class FakeModels:
-        async def list(self, timeout=None):
-            _ = timeout
-            return SimpleNamespace(data=rows)
-
-    close = AsyncMock()
-    fake_client = SimpleNamespace(models=FakeModels(), close=close)
-    monkeypatch.setattr(provider, "_client", lambda timeout=5: fake_client)
-
-    models = await provider.fetch_models()
-
-    assert [model.id for model in models if model.is_free] == [
-        "kilo-auto/free",
-        "nvidia/nemotron-3-ultra-550b-a55b:free",
-    ]
-    assert [model.id for model in models if not model.is_free] == [
-        "nex-agi/nex-n2-pro:free",
-        "kilo-auto/frontier",
-    ]
-    close.assert_awaited_once()
-
-
-async def test_opencode_accepts_current_inventory_without_stale_blocklist(
-    monkeypatch,
-) -> None:
-    provider = OpenCodeProvider(
-        id="opencode",
-        name="OpenCode",
-        base_url="https://opencode.ai/zen/v1",
-        require_api_key=False,
-    )
-    rows = [
-        SimpleNamespace(id="deepseek-v4-flash-free"),
-        SimpleNamespace(id="mimo-v2.5-free"),
-        SimpleNamespace(id="nemotron-3-super-free"),
-        SimpleNamespace(id="nemotron-3-ultra-free"),
-    ]
-
-    class FakeModels:
-        async def list(self, timeout=None):
-            _ = timeout
-            return SimpleNamespace(data=rows)
-
-    close = AsyncMock()
-    fake_client = SimpleNamespace(models=FakeModels(), close=close)
-    monkeypatch.setattr(provider, "_client", lambda timeout=5: fake_client)
-
-    models = await provider.fetch_models()
-
-    assert [model.id for model in models] == [row.id for row in rows]
-    assert all(model.is_free for model in models)
     close.assert_awaited_once()
 
 
@@ -608,51 +523,6 @@ async def test_output_limit_in_actual_request_body(
     assert limits == ({} if expected is None else {wire_param: expected})
 
 
-@pytest.mark.parametrize("summary", [False, True])
-async def test_custom_deployment_preserves_explicit_completion_limit(summary):
-    provider = AzureOpenAIProvider(
-        id="azure-openai",
-        name="Azure OpenAI",
-        base_url="https://mock-openai.local/v1",
-        api_key="sk-test",
-        is_custom=True,
-        chat_model="OpenAIChatModel",
-    )
-    configured = {"max_completion_tokens": 4096}
-    provider.models = [
-        ModelInfo(
-            id="production-reasoner",
-            name="Production reasoner",
-            generate_kwargs=configured,
-        ),
-    ]
-    model = provider.get_chat_model_instance("production-reasoner")
-    body = await _capture_output_limit_request(model, summary=summary)
-
-    assert body["max_completion_tokens"] == (4000 if summary else 4096)
-    assert "max_tokens" not in body
-    assert provider.get_effective_generate_kwargs("production-reasoner") == (
-        configured
-    )
-
-
-@pytest.mark.parametrize(
-    ("model_id", "configured", "call_kwargs", "expected"),
-    [
-        (
-            "production-reasoner",
-            {"max_tokens": 8192},
-            {"max_completion_tokens": 256},
-            256,
-        ),
-        (
-            "gpt-5-mini",
-            {"max_tokens": 8192, "max_completion_tokens": 4096},
-            {},
-            4096,
-        ),
-    ],
-)
 async def test_explicit_completion_limit_in_actual_request_body(
     model_id,
     configured,

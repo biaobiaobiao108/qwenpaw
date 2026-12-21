@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { SettingsSearchTarget } from "@/plugins/settingsSearch";
+import type { SettingsSearchTarget } from "./settingsSearchTypes";
 import { CHANNEL_LABELS, getChannelLabel } from "@/utils/channel";
 import { TOOL_PRESENTATION } from "@/pages/Agent/Tools/toolPresentation";
 import {
@@ -77,7 +77,6 @@ export const SETTINGS_SEARCH_KEYS: Record<string, string[]> = {
     "tools.webSearchProviderLabel",
   ],
   mcp: ["mcp.qwenpawManaged", "mcp.create", "mcp.tools"],
-  acp: ["acp.nodeSettings", "acp.nodePath", "acp.command", "acp.trusted"],
   import: [
     "portabilityImport.conversations",
     "portabilityImport.toolsSetup",
@@ -107,11 +106,6 @@ export const SETTINGS_SEARCH_KEYS: Record<string, string[]> = {
     "agentConfig.toolResultCompactTitle",
     "agentConfig.memoryAutoRecordTitle",
     "agentConfig.rerankerTitle",
-  ],
-  marketplace: [
-    "pluginManager.installed",
-    "pluginManager.installBtn",
-    "pluginManager.officialTitle",
   ],
   agents: [
     "agent.create",
@@ -338,13 +332,11 @@ const SETTINGS_SEARCH_ALIASES: Record<string, string> = {
   "environments.liveSettings":
     "QwenPaw 已知配置 QwenPaw settings known settings",
   "mcp.form.transport": "Stdio Streamable HTTP SSE",
-  "acp.env": "客户端环境变量 client environment variables",
   "cronJobs.scheduleTimezone": "调度时区 任务时区 schedule timezone",
   "modelSelector.subagentModel": "Sub-agent model",
   "cronJobs.runtimeMisfireGraceSeconds": "misfire grace",
   "channels.whitelist": "频道白名单 allowlist whitelist",
   "channels.blacklist": "频道黑名单 denylist blacklist",
-  "acp.nodePath": "Node.js 路径 Node path",
 };
 
 export function settingsSearchPath(
@@ -378,7 +370,6 @@ export function settingsSearchPath(
     ].includes(key)
   ) {
     keys.push("channels.advancedSettings");
-  } else if (key === "acp.nodePath") keys.push("acp.nodeSettings");
   else if (SETTINGS_SEARCH_TABS[key]) keys.push(SETTINGS_SEARCH_TABS[key]);
   return keys.map((part) => t(part, { lng }));
 }
@@ -414,9 +405,6 @@ export function settingsSearchTarget(
       tabId: key.split(".")[1],
       surface: "channel-acl",
     });
-  if (key === "acp.nodePath")
-    Object.assign(target, { targetId: key, surface: "node" });
-
   const group = settingsSearchGroup(page, key);
   if (group)
     Object.assign(target, {
@@ -452,13 +440,6 @@ export function settingsSearchTarget(
     "agentConfig.memorySummaryTitle": "remeLightMemory",
   };
   if (modules[key]) target.targetId = `runtime:${modules[key]}`;
-  if (page === "marketplace") {
-    target.query = {
-      tab: "plugins",
-      view: key === "pluginManager.officialTitle" ? "official" : "installed",
-    };
-    if (key !== "pluginManager.installBtn") target.tab = t(key);
-  }
   if (key === "models.localRuntimeSectionTitle") {
     target.tabId = "local";
     target.targetId = "models.localCustomGroup";
@@ -479,8 +460,6 @@ export function settingsSearchTarget(
   const surfaces: Record<string, string> = {
     "skills.preload": "skill",
     "tools.webSearchProviderLabel": "web-search",
-    "acp.command": "acp-client",
-    "acp.trusted": "acp-client",
     "agent.workspace": "agent",
     "agent.initialSkills": "agent",
     "agent.backend.typeTitle": "agent",
@@ -517,7 +496,6 @@ export function settingsSearchTarget(
   if (key === "tools.asyncExecution") target.targetId = key;
   if (key === "tools.asyncExecution")
     target.hint = t("settingsCenter.searchToolAvailability");
-  if (page === "mcp" && key === "acp.args") target.targetId = "mcp.args";
   if (key === "settingsCenter.mcpJsonConfig") {
     target.targetId = key;
     target.surface = "mcp-json";

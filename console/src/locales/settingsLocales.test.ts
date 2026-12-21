@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import en from "./en.json";
 import zh from "./zh.json";
-import ja from "./ja.json";
-import ru from "./ru.json";
-import pt from "./pt-BR.json";
-import id from "./id.json";
-import vi from "./vi.json";
 function flatten(value: object, prefix = ""): Record<string, string> {
   return Object.fromEntries(
     Object.entries(value).flatMap(([key, item]) =>
@@ -27,14 +22,7 @@ const navigationKeys = [
   "sidebarPreview",
 ] as const;
 describe("settings localization", () => {
-  for (const [language, resource] of Object.entries({
-    zh,
-    ja,
-    ru,
-    pt,
-    id,
-    vi,
-  })) {
+  for (const [language, resource] of Object.entries({ zh })) {
     it(`${language} covers settings strings and preserves interpolation placeholders`, () => {
       const source = {
         ...flatten(en.cronJobs, "cronJobs."),

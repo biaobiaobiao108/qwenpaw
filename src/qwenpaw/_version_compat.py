@@ -13,12 +13,9 @@ re-enabling full range checks.
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Tuple
+from typing import Any, Tuple
 
 from packaging.version import Version
-
-if TYPE_CHECKING:
-    from .plugins.architecture import PluginManifest
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +32,7 @@ def _derive_exclusive_max(min_str: str) -> Version:
 
 
 def check_plugin_version_compat(
-    manifest: "PluginManifest",
+    manifest: Any,
 ) -> Tuple[bool, str]:
     """Check whether a plugin is compatible with the running QwenPaw.
 

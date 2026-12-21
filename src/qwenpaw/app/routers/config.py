@@ -18,8 +18,8 @@ from fastapi import (
 )
 from pydantic import BaseModel, Field, ValidationError
 
-from ...agents.acp.core import ACPAgentConfig, ACPConfig
-from ...agents.acp.node_runtime import (
+from ...config.config import ACPAgentConfig, ACPConfig
+from ...utils.acp_node_runtime import (
     ACPNodeRuntimeStatus,
     get_node_runtime_status,
     resolve_node_runtime,
@@ -130,29 +130,20 @@ def _validated_channel_config(
     official_description=None,
 ):
     """Use trusted static schemas with or without installed channel code."""
-    from ...plugins.registry import PluginRegistry
-    from ...plugins.channel_config import validate_channel_config
-    from ...plugins.official_channel_catalog import official_channel_owners
-    from ...plugins.official_channels import bundled_channel_description
+    from ..channels.channel_config import validate_channel_config
+    from ..channels.inprocess import BUILTIN_CHANNEL_KEYS_TUPLE, builtin_descriptor
 
     if not isinstance(values, dict):
         raise HTTPException(
             status_code=422,
             detail="Channel configuration must be an object",
         )
-    if name == "slack" and values.get("allow_from") is None:
-        values = {**values, "allow_from": []}
-    row = PluginRegistry().get_channel_catalog_entry(name)
     try:
         schema = None
-        if row is not None and row.description_record is not None:
-            schema = row.description_record.descriptor.config_schema
-        elif name in official_channel_owners():
-            plugin_id = official_channel_owners()[name]
-            description = official_description or bundled_channel_description(
-                plugin_id,
-            )
-            schema = description.descriptor.config_schema
+        if official_description is not None:
+            schema = official_description.config_schema
+        elif name in BUILTIN_CHANNEL_KEYS_TUPLE:
+            schema = builtin_descriptor(name).config_schema
         if schema is not None:
             return validate_channel_config(
                 schema,
@@ -173,17 +164,15 @@ def _validated_channel_config(
 
 
 async def _validated_channel_config_async(name: str, values: dict):
-    """Prefetch official schemas without moving registry reads off-loop."""
-    from ...plugins.registry import PluginRegistry
-    from ...plugins.official_channel_catalog import official_channel_owners
-    from ...plugins.official_channels import bundled_channel_description
+    """Validate against the builtin descriptor schema."""
+    from ..channels.inprocess import BUILTIN_CHANNEL_KEYS_TUPLE
 
     description = None
-    owner = official_channel_owners().get(name)
-    row = PluginRegistry().get_channel_catalog_entry(name)
-    if owner is not None and (row is None or row.description_record is None):
+    if name in BUILTIN_CHANNEL_KEYS_TUPLE:
+        from ..channels.inprocess import builtin_descriptor
+
         try:
-            description = await run_sync_io(bundled_channel_description, owner)
+            description = await run_sync_io(builtin_descriptor, name)
         except (ValueError, OSError, KeyError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _validated_channel_config(
@@ -317,29 +306,10 @@ async def list_channel_schemas(request: Request) -> dict:
     agent = await get_agent_for_request(request)
     saved = agent.config.channels.model_dump() if agent.config.channels else {}
     result = await get_configurable_channel_catalog_async(saved)
-    loader = getattr(request.app.state, "plugin_loader", None)
-    ready = set()
-    if loader is not None:
-        for key, row in result.items():
-            record = loader.get_loaded_plugin(row.get("plugin_id", key))
-            if record is not None and record.status == "failed":
-                row.update(
-                    availability="failed",
-                    diagnostic="; ".join(record.diagnostics),
-                )
-            elif (
-                record is not None
-                and record.enabled
-                and "channel_validation_passed" in record.diagnostics
-            ):
-                row["availability"] = "validated"
-                ready.add(key)
     manager = getattr(agent, "channel_manager", None)
     if manager is not None:
         _attach_config_apply_statuses(result, manager)
         for key, row in result.items():
-            if row.get("process_mode") != "runner_process":
-                continue
             channel = await manager.get_channel(key)
             process = getattr(channel, "channel_process", None)
             if process is None:
@@ -356,33 +326,19 @@ async def list_channel_schemas(request: Request) -> dict:
                     availability="failed",
                     diagnostic=health["last_error"],
                 )
-    registry = getattr(loader, "registry", None)
     workspace_dir = getattr(agent, "workspace_dir", None)
-    if workspace_dir is not None:
-        workspace_dir = str(FilePath(workspace_dir).expanduser().resolve())
-    occupied = (
-        {
-            lease.key.name
-            for lease in registry.runtime_owners.leases()
-            if lease.key.kind == "channel"
-            and lease.key.scope_id == workspace_dir
-        }
-        if registry is not None
-        else set()
-    )
     for key, row in result.items():
-        entry = (
-            registry.get_channel_catalog_entry(key)
-            if registry is not None and key in ready
-            else None
-        )
-        description = entry.description_record if entry is not None else None
+        try:
+            from ..channels.inprocess import builtin_descriptor
+
+            descriptor = builtin_descriptor(key)
+        except Exception:
+            descriptor = None
         row["qrcode_available"] = bool(
             workspace_dir is not None
-            and description is not None
+            and descriptor is not None
             and MANAGEMENT_CAPABILITIES["qrcode.fetch"]
-            in description.descriptor.capabilities
-            and key not in occupied,
+            in descriptor.capabilities,
         )
         if row.get("availability") in {"running", "validated"}:
             row.pop("repair", None)
@@ -409,7 +365,7 @@ async def put_channels(
     agent = await get_agent_for_request(request)
     persisted = await run_sync_io(load_agent_config, agent.agent_id)
     current = persisted.channels.model_dump() if persisted.channels else {}
-    from ...plugins.channel_config import channel_config_dict
+    from ..channels.channel_config import channel_config_dict
 
     incoming = channel_config_dict(channels_config)
     keys = getattr(channels_config, "model_fields_set", incoming.keys())
@@ -561,29 +517,22 @@ def _management_http_error(error: ManagementError) -> HTTPException:
 
 
 async def _managed_qrcode_sessions(request, channel):
-    """Select QR descriptors, including offline official takeover metadata."""
+    """Select builtin QR descriptors."""
     from ...channel_protocol.management import MANAGEMENT_CAPABILITIES
-    from ...plugins.official_channel_catalog import official_channel_owners
-    from ...plugins.official_channels import bundled_channel_description
-
-    loader = getattr(request.app.state, "plugin_loader", None)
-    row = (
-        loader.registry.get_channel_catalog_entry(channel) if loader else None
+    from ..channels.inprocess import (
+        BUILTIN_CHANNEL_KEYS_TUPLE,
+        builtin_descriptor,
     )
-    description = row.description_record if row is not None else None
-    if description is None:
-        owner = official_channel_owners().get(channel)
-        if owner is not None:
-            try:
-                description = await run_sync_io(
-                    bundled_channel_description,
-                    owner,
-                )
-            except (OSError, ValueError, KeyError):
-                raise HTTPException(503, "CHANNEL_UNAVAILABLE") from None
+
+    description = None
+    if channel in BUILTIN_CHANNEL_KEYS_TUPLE:
+        try:
+            description = await run_sync_io(builtin_descriptor, channel)
+        except (OSError, ValueError, KeyError):
+            raise HTTPException(503, "CHANNEL_UNAVAILABLE") from None
     if description is None or (
         MANAGEMENT_CAPABILITIES["qrcode.fetch"]
-        not in description.descriptor.capabilities
+        not in description.capabilities
     ):
         raise HTTPException(
             status_code=404,

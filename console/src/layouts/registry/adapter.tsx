@@ -11,7 +11,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { createElement, isValidElement } from "react";
 import type { MenuProps } from "antd";
-import type { MenuItem } from "../../plugins/registry/types";
+import type { MenuItem } from "./types";
 
 /** ReactNode + the resolved navigation path for a leaf item (or undefined for groups). */
 export interface FlatMenuEntry {

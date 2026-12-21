@@ -11,11 +11,6 @@ import { reloadAfterChunkError } from "../utils/chunkRecovery";
 import { copyText } from "../utils/clipboard";
 import en from "../locales/en.json";
 import zh from "../locales/zh.json";
-import ja from "../locales/ja.json";
-import ru from "../locales/ru.json";
-import pt from "../locales/pt-BR.json";
-import id from "../locales/id.json";
-import viLocale from "../locales/vi.json";
 
 vi.mock("../utils/chunkRecovery", async (original) => ({
   ...(await original<typeof import("../utils/chunkRecovery")>()),
@@ -38,11 +33,6 @@ vi.mock("../utils/chunkServerReadiness", () => ({
 const translations = {
   en: en.chunkError,
   zh: zh.chunkError,
-  ja: ja.chunkError,
-  ru: ru.chunkError,
-  "pt-BR": pt.chunkError,
-  id: id.chunkError,
-  vi: viLocale.chunkError,
 };
 let stop: () => void;
 let entry: HTMLScriptElement;

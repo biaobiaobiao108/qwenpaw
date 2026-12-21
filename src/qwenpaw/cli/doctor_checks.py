@@ -790,15 +790,6 @@ def enabled_channel_notes(cfg: Config) -> list[str]:
                 notes.append(
                     f"{agent_id}: discord enabled but bot_token is empty",
                 )
-            elif name == "dingtalk":
-                if (
-                    not (sub.client_id or "").strip()
-                    or not (sub.client_secret or "").strip()
-                ):
-                    notes.append(
-                        f"{agent_id}: dingtalk enabled but "
-                        "client_id/client_secret incomplete",
-                    )
             elif name == "feishu":
                 if (
                     not (sub.app_id or "").strip()
@@ -821,56 +812,6 @@ def enabled_channel_notes(cfg: Config) -> list[str]:
                 notes.append(
                     f"{agent_id}: telegram enabled but bot_token is empty",
                 )
-            elif name == "mattermost":
-                if (
-                    not (sub.url or "").strip()
-                    or not (sub.bot_token or "").strip()
-                ):
-                    notes.append(
-                        f"{agent_id}: mattermost enabled but "
-                        "url/bot_token incomplete",
-                    )
-            elif name == "mqtt" and not (sub.host or "").strip():
-                notes.append(f"{agent_id}: mqtt enabled but host is empty")
-            elif name == "matrix":
-                if (
-                    not (sub.homeserver or "").strip()
-                    or not (sub.user_id or "").strip()
-                    or not (sub.access_token or "").strip()
-                ):
-                    notes.append(
-                        f"{agent_id}: matrix enabled but "
-                        "homeserver/user_id/access_token incomplete",
-                    )
-            elif name == "voice":
-                if (
-                    not (sub.twilio_account_sid or "").strip()
-                    or not (sub.twilio_auth_token or "").strip()
-                    or not (sub.phone_number or "").strip()
-                ):
-                    notes.append(
-                        f"{agent_id}: voice enabled but Twilio fields "
-                        "incomplete",
-                    )
-            elif name == "wecom":
-                if (
-                    not (sub.bot_id or "").strip()
-                    or not (sub.secret or "").strip()
-                ):
-                    notes.append(
-                        f"{agent_id}: wecom enabled but "
-                        "bot_id/secret incomplete",
-                    )
-            elif name == "xiaoyi":
-                if (
-                    not (sub.ak or "").strip()
-                    or not (sub.sk or "").strip()
-                    or not (sub.agent_id or "").strip()
-                ):
-                    notes.append(
-                        f"{agent_id}: xiaoyi enabled but "
-                        "ak/sk/agent_id incomplete",
-                    )
             elif name == "wechat":
                 tok = (sub.bot_token or "").strip()
                 fp = (sub.bot_token_file or "").strip()
@@ -887,13 +828,6 @@ def enabled_channel_notes(cfg: Config) -> list[str]:
                     notes.append(
                         f"{agent_id}: wechat enabled but bot_token and "
                         "bot_token_file unset",
-                    )
-            elif name == "imessage":
-                dbp = Path(sub.db_path).expanduser()
-                if not dbp.is_file():
-                    notes.append(
-                        f"{agent_id}: imessage enabled but chat.db not "
-                        f"found at {dbp}",
                     )
         extra = getattr(ch, "__pydantic_extra__", None) or {}
         for key, val in extra.items():

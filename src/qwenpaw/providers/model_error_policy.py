@@ -6,9 +6,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-import anthropic
 import httpx
 import openai
+
+try:
+    import anthropic
+except ImportError:  # anthropic SDK is not used by OpenAI-compatible providers.
+    anthropic = None  # type: ignore[assignment]
 
 from .error_utils import extract_status_code, is_request_body_too_large
 
@@ -27,9 +31,8 @@ ModelErrorKind = Literal[
     "unknown",
 ]
 
-_SDK_RATE_LIMIT_ERRORS = (
-    openai.RateLimitError,
-    anthropic.RateLimitError,
+_SDK_RATE_LIMIT_ERRORS = (openai.RateLimitError,) + (
+    ((anthropic.RateLimitError,) if anthropic is not None else ())
 )
 _SDK_TRANSIENT_ERRORS = (
     httpx.NetworkError,
@@ -38,9 +41,14 @@ _SDK_TRANSIENT_ERRORS = (
     openai.APIConnectionError,
     openai.APITimeoutError,
     openai.InternalServerError,
-    anthropic.APIConnectionError,
-    anthropic.APITimeoutError,
-    anthropic.InternalServerError,
+) + (
+    (
+        anthropic.APIConnectionError,
+        anthropic.APITimeoutError,
+        anthropic.InternalServerError,
+    )
+    if anthropic is not None
+    else ()
 )
 
 

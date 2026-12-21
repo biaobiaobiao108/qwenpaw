@@ -16,9 +16,9 @@ afterEach(() => {
 describe("UI locale loading", () => {
   it.each([
     ["zh-CN", "zh-cn"],
-    ["ja-JP", "ja"],
-    ["ru_RU", "ru"],
-    ["ID-id", "id"],
+    ["ja-JP", "en"],
+    ["ru_RU", "en"],
+    ["ID-id", "en"],
     ["en-US", "en"],
     ["pt-BR", "en"],
   ])(
@@ -68,12 +68,12 @@ describe("UI locale loading", () => {
       { initialProps: { language: "zh-CN" } },
     );
     rerender({ language: "ja-JP" });
-    await waitFor(() => expect(result.current.locale).toBe("ja"));
+    await waitFor(() => expect(result.current.locale).toBe("en"));
     await act(async () => {
       finishChinese({ locale: "zh-cn" });
     });
-    expect(result.current.locale).toBe("ja");
-    expect(dayjs.locale()).toBe("ja");
+    expect(result.current.locale).toBe("en");
+    expect(dayjs.locale()).toBe("en");
   });
 
   it("falls back visibly to English and permits retry after failure", async () => {
@@ -97,15 +97,15 @@ describe("UI locale loading", () => {
   it("does not update global locale after unmount", async () => {
     const { useUiLocale, uiLocaleLoaders } = await import("./useUiLocale");
     let finish!: (locale: Locale) => void;
-    vi.spyOn(uiLocaleLoaders, "ru").mockReturnValueOnce(
+    vi.spyOn(uiLocaleLoaders, "en").mockReturnValueOnce(
       new Promise<Locale>((resolve) => {
         finish = resolve;
       }),
     );
-    const { unmount } = renderHook(() => useUiLocale("ru"));
+    const { unmount } = renderHook(() => useUiLocale("en"));
     unmount();
     await act(async () => {
-      finish({ locale: "ru" });
+      finish({ locale: "en" });
     });
     expect(dayjs.locale()).toBe("en");
   });

@@ -15,10 +15,6 @@ vi.mock("../i18n", () => ({
   default: { t: (key: string) => key },
 }));
 
-vi.mock("../api/modules/hub", () => ({
-  hubApi: { restartOwnRuntime: vi.fn() },
-}));
-
 vi.mock("../utils/clipboard", () => ({
   copyText: vi.fn().mockResolvedValue(undefined),
 }));
@@ -38,7 +34,6 @@ vi.mock("../utils/chunkServerReadiness", () => ({
   }),
 }));
 
-import { hubApi } from "../api/modules/hub";
 import { ChunkErrorBoundary } from "./ChunkErrorBoundary";
 import { ChunkRecoverySuspense } from "./ChunkRecoverySuspense";
 import { waitForChunkServerReady } from "../utils/chunkServerReadiness";
@@ -367,28 +362,6 @@ describe("ChunkErrorBoundary runtime recovery", () => {
     await screen.findByText("chunkError.genericTitle");
     expect(factory).toHaveBeenCalledOnce();
     expect(reloadAfterChunkError).not.toHaveBeenCalled();
-  });
-
-  it("offers Hub users a runtime restart when a page fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.mocked(hubApi.restartOwnRuntime).mockRejectedValueOnce(
-      new Error("restart failed"),
-    );
-
-    render(
-      <ChunkErrorBoundary canRestartRuntime>
-        <BrokenPage />
-      </ChunkErrorBoundary>,
-    );
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "account.runtimeRestart" }),
-    );
-
-    await waitFor(() => {
-      expect(hubApi.restartOwnRuntime).toHaveBeenCalledOnce();
-      expect(screen.getByText("restart failed")).toBeInTheDocument();
-    });
   });
 
   it("does not expose Hub recovery in standalone mode", () => {

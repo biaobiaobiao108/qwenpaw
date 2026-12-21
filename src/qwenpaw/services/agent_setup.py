@@ -96,12 +96,6 @@ def _ensure_heartbeat_file(workspace_dir: Path, language: str) -> None:
 - Check tasks for blockers
 - Light check-in if quiet for 8h
 """,
-        "ru": """# Heartbeat checklist
-- Проверить входящие на срочные письма
-- Просмотреть календарь на ближайшие 2 часа
-- Проверить задачи на наличие блокировок
-- Лёгкая проверка при отсутствии активности более 8 часов
-""",
     }
     heartbeat_content = default_heartbeat_mds.get(
         language,

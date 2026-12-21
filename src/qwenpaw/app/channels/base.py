@@ -418,26 +418,15 @@ class BaseChannel(ABC):
         "blocked": {
             "zh": "您已被禁止访问此智能体。",
             "en": "You have been blocked from this agent.",
-            "ja": "このエージェントへのアクセスがブロックされています。",
-            "ru": "Вам заблокирован доступ к этому агенту.",
-            "pt-BR": "Você foi bloqueado deste agente.",
-            "id": "Anda telah diblokir dari agen ini.",
         },
         "pending": {
             "zh": "您目前没有访问此智能体的权限，需要审批。\n" "ID: {sender_id}",
             "en": "You do not have access to this agent. "
             "Approval required.\nID: {sender_id}",
-            "ja": "このエージェントへのアクセス権がありません。" "承認が必要です。\nID: {sender_id}",
-            "ru": "У вас нет доступа к этому агенту. "
-            "Требуется одобрение.\nID: {sender_id}",
-            "pt-BR": "Você não tem acesso a este agente. "
-            "Aprovação necessária.\nID: {sender_id}",
-            "id": "Anda tidak memiliki akses ke agen ini. "
-            "Persetujuan diperlukan.\nID: {sender_id}",
         },
     }
 
-    _ACL_LANG_FALLBACK = {"zh", "en", "ja", "ru", "pt-BR", "id"}
+    _ACL_LANG_FALLBACK = {"zh", "en"}
 
     def _acl_msg(self, key: str, **kwargs: str) -> str:
         """Return an access-control message in the agent's language."""
@@ -2118,7 +2107,7 @@ class BaseChannel(ABC):
             )
 
     async def _await_stream_flush(self, send_meta, stream_type) -> None:
-        from ...plugins.custody import TASK_STOP_SECONDS
+        from ...utils.custody import TASK_STOP_SECONDS
 
         flushes = send_meta.get("_stream_flush", {})
         state = flushes.get(stream_type, {})
@@ -2151,7 +2140,7 @@ class BaseChannel(ABC):
         *,
         cancel=True,
     ) -> None:
-        from ...plugins.custody import TASK_STOP_SECONDS
+        from ...utils.custody import TASK_STOP_SECONDS
 
         flushes = (send_meta or {}).get("_stream_flush", {})
         tasks = (

@@ -11,7 +11,7 @@ import time
 from typing import Any, Literal
 
 from ...config.config import BaseChannelConfig
-from ...plugins.official_channel_catalog import official_channel_owners
+from .registry import OFFICIAL_CHANNEL_KEYS
 
 # Maximum time to wait for a busy channel to become naturally idle before
 # forcibly interrupting its in-flight work and replacing the channel.
@@ -51,7 +51,7 @@ _BASE_CHANNEL_DEFAULTS: dict[str, Any] = BaseChannelConfig().model_dump(
 
 def is_official_hot_apply_channel(channel_key: str) -> bool:
     """Return True if *channel_key* is eligible for host-only hot-apply."""
-    return channel_key == "console" or channel_key in official_channel_owners()
+    return channel_key == "console" or channel_key in OFFICIAL_CHANNEL_KEYS
 
 
 def canonicalize_channel_config(ch_cfg: Any) -> dict[str, Any]:

@@ -2,18 +2,21 @@
 """Request ownership inherited by model calls and their streams."""
 
 from contextvars import Context, ContextVar, copy_context
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from ..plugins.sdk import _RunStreams
     from .provider_turn import ProviderTurn
 
 current_provider_turn: ContextVar["ProviderTurn | None"] = ContextVar(
     "provider_turn_usage",
     default=None,
 )
-current_run_streams: ContextVar["_RunStreams | None"] = ContextVar(
+current_run_streams: ContextVar[Any] = ContextVar(
     "sdk_run_stream_tasks",
+    default=None,
+)
+request_identity: ContextVar[Any] = ContextVar(
+    "request_identity",
     default=None,
 )
 current_acp_turn_token_counts: ContextVar[dict[str, int] | None] = ContextVar(

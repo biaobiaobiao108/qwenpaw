@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 import httpx
 import pytest
 from agentscope.agent import ReActConfig
-from agentscope.credential import DashScopeCredential, OpenAICredential
+from agentscope.credential import OpenAICredential
 from agentscope.event import ReplyEndEvent
 from agentscope.formatter import OpenAIChatFormatter
 from agentscope.message import (
@@ -34,7 +34,6 @@ from qwenpaw.app.chats.utils import (
 )
 from qwenpaw.loop.gates import StopAction, StopHandlerResult
 from qwenpaw.loop.gates.completion import CompletionRubricGate
-from qwenpaw.providers.dashscope_provider import _DashScopeChatModelCompat
 from qwenpaw.providers.fallback_chat_model import FallbackChatModel
 from qwenpaw.providers.openai_chat_model_compat import OpenAIChatModelCompat
 from qwenpaw.providers.retry_chat_model import RetryChatModel
@@ -102,11 +101,7 @@ async def model_response(provider, stream, replies, body=None):
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(respond),
     ) as client:
-        credential_type, model_type = (
-            (DashScopeCredential, _DashScopeChatModelCompat)
-            if provider == f"dashscope"
-            else (OpenAICredential, OpenAIChatModelCompat)
-        )
+        credential_type, model_type = (OpenAICredential, OpenAIChatModelCompat)
         model = model_type(
             credential=credential_type(
                 api_key=f"test-key",
@@ -145,7 +140,7 @@ def question():
     )
 
 
-@pytest.mark.parametrize(f"provider", [f"openai", f"dashscope"])
+@pytest.mark.parametrize(f"provider", [f"openai"])
 @pytest.mark.parametrize(f"stream", [False, True])
 @pytest.mark.parametrize(
     f"content",
@@ -174,7 +169,7 @@ async def test_empty_terminal_answer_is_not_completed(
         assert len(requests) == 1
 
 
-@pytest.mark.parametrize(f"provider", [f"openai", f"dashscope"])
+@pytest.mark.parametrize(f"provider", [f"openai"])
 @pytest.mark.parametrize(f"stream", [False, True])
 async def test_thinking_only_still_continues(provider, stream):
     replies = [(None, f"Thinking", f"stop"), (f"42", None, f"stop")]
@@ -194,7 +189,7 @@ async def test_thinking_only_still_continues(provider, stream):
         assert any(isinstance(e, ReplyEndEvent) for e in events)
 
 
-@pytest.mark.parametrize(f"provider", [f"openai", f"dashscope"])
+@pytest.mark.parametrize(f"provider", [f"openai"])
 @pytest.mark.parametrize(f"stream", [False, True])
 @pytest.mark.parametrize(f"reason", [f"stop", f"length"])
 async def test_finish_reason_survives_to_sse_and_history(
@@ -488,7 +483,7 @@ async def test_empty_answer_produces_a_failed_sse_response():
 
 async def test_later_success_does_not_inherit_earlier_truncation():
     replies = [(None, f"Thinking", f"length"), (f"42", None, f"stop")]
-    async with model_response(f"dashscope", True, replies) as (
+    async with model_response(f"openai", True, replies) as (
         model,
         requests,
     ):
@@ -506,7 +501,7 @@ async def test_later_success_does_not_inherit_earlier_truncation():
         }
 
 
-@pytest.mark.parametrize(f"provider", [f"openai", f"dashscope"])
+@pytest.mark.parametrize(f"provider", [f"openai"])
 @pytest.mark.parametrize(f"stream", [False, True])
 @pytest.mark.parametrize(
     f"headline",
@@ -540,7 +535,7 @@ def _reloaded_history_completion(agent):
     return metadata.get(f"qwenpaw_model_completion")
 
 
-@pytest.mark.parametrize(f"provider", [f"openai", f"dashscope"])
+@pytest.mark.parametrize(f"provider", [f"openai"])
 @pytest.mark.parametrize(f"stream", [False, True])
 @pytest.mark.parametrize(
     (f"candidate_reason", f"evaluation_reason"),
@@ -607,7 +602,7 @@ async def test_rubric_preserves_selected_candidate_completion(
         assert _reloaded_history_completion(agent) == completion
 
 
-@pytest.mark.parametrize(f"provider", [f"openai", f"dashscope"])
+@pytest.mark.parametrize(f"provider", [f"openai"])
 @pytest.mark.parametrize(f"stream", [False, True])
 async def test_unknown_final_reason_clears_old_history_warning(
     provider,
@@ -745,7 +740,7 @@ class _HangingBody(httpx.AsyncByteStream):
         self.closed = True
 
 
-@pytest.mark.parametrize(f"provider", [f"openai", f"dashscope"])
+@pytest.mark.parametrize(f"provider", [f"openai"])
 async def test_abandoned_provider_stream_closes_http_response(provider):
     body = _HangingBody()
     async with model_response(
@@ -760,7 +755,7 @@ async def test_abandoned_provider_stream_closes_http_response(provider):
         assert body.closed
 
 
-@pytest.mark.parametrize(f"provider", [f"openai", f"dashscope"])
+@pytest.mark.parametrize(f"provider", [f"openai"])
 async def test_cancelled_provider_stream_is_not_completed(provider):
     body = _HangingBody()
     async with model_response(
@@ -781,7 +776,7 @@ async def test_cancelled_provider_stream_is_not_completed(provider):
         assert body.closed
 
 
-@pytest.mark.parametrize(f"provider", [f"openai", f"dashscope"])
+@pytest.mark.parametrize(f"provider", [f"openai"])
 async def test_transport_failure_after_text_does_not_become_success(provider):
     failure = httpx.ReadError(f"Connection dropped after partial output")
     body = _HangingBody(failure)

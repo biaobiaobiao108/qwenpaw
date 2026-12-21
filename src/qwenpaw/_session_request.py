@@ -3,7 +3,7 @@
 
 from typing import Any
 
-from .agents.acp.meta import ACP_EPHEMERAL_META_KEY
+from .config.config import ACP_EPHEMERAL_META_KEY
 
 
 def is_ephemeral_request(request: Any) -> bool:

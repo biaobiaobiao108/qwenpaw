@@ -1937,33 +1937,10 @@ async def _fetch_bundle_from_aliyun_url(
             ),
         )
 
-    try:
-        from qwenpaw.market.providers.aliyun import (
-            call_aliyun_action_async,
-        )
-    except ImportError as exc:  # pragma: no cover
-        raise ConfigurationException(
-            config_key="skills_hub.aliyun.sdk",
-            message=(
-                "Aliyun SDK not installed — run "
-                "`uv add alibabacloud-tea-openapi alibabacloud-credentials "
-                "alibabacloud-tea-util`"
-            ),
-        ) from exc
-
-    try:
-        resp_body = await call_aliyun_action_async(
-            action="GetSkillContent",
-            pathname=f"/openapi/skills/{quote(skill_id, safe='')}",
-            method="GET",
-        )
-    except Exception as exc:
-        raise SkillsError(
-            message=f"Aliyun GetSkillContent failed: {exc}",
-        ) from exc
-
-    bundle = _aliyun_response_to_bundle(skill_id, resp_body)
-    return bundle, bundle_url
+    raise ConfigurationException(
+        config_key="skills_hub.aliyun.sdk",
+        message="Aliyun skill source was removed with the market integration",
+    )
 
 
 # ---------- Provider: ClawHub (slug-based detail API) ----------------------
@@ -2215,16 +2192,6 @@ def _match_provider(
     for name, matcher, fetcher in PROVIDERS:
         if matcher(bundle_url):
             return name, fetcher
-    from ...market.registry import market_registry
-
-    for key, provider in market_registry.snapshot().items():
-        if provider.matches_url(bundle_url):
-
-            async def fetch(url, requested_version, provider_key=key):
-                with market_registry.use(provider_key) as current:
-                    return await current.fetch_bundle(url, requested_version)
-
-            return key, fetch
     return "url", None
 
 
@@ -2368,14 +2335,12 @@ async def install_skill_from_hub(
     cancel_checker: Any | None = None,
     provider_key: str | None = None,
 ) -> HubInstallResult:
-    from ...market.registry import market_registry
-
-    lease = (
-        market_registry.use(provider_key)
-        if provider_key is not None
-        else nullcontext(None)
-    )
-    with _with_cancel_checker(cancel_checker), lease as provider:
+    if provider_key is not None:
+        raise ConfigurationException(
+            config_key="skills_hub.provider",
+            message="Market providers were removed with the market integration",
+        )
+    with _with_cancel_checker(cancel_checker), nullcontext(None) as provider:
         payload = await _prepare_install_payload(
             bundle_url,
             version,
@@ -2430,14 +2395,12 @@ async def import_pool_skill_from_hub(
     cancel_checker: Any | None = None,
     provider_key: str | None = None,
 ) -> HubInstallResult:
-    from ...market.registry import market_registry
-
-    lease = (
-        market_registry.use(provider_key)
-        if provider_key is not None
-        else nullcontext(None)
-    )
-    with _with_cancel_checker(cancel_checker), lease as provider:
+    if provider_key is not None:
+        raise ConfigurationException(
+            config_key="skills_hub.provider",
+            message="Market providers were removed with the market integration",
+        )
+    with _with_cancel_checker(cancel_checker), nullcontext(None) as provider:
         payload = await _prepare_install_payload(
             bundle_url,
             version,

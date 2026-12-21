@@ -35,7 +35,6 @@ export default defineConfig(({ command, mode }) => {
   // while `vite build --mode test` is a real build that needs real CSS.
   const isVitest = command === "serve" && mode === "test";
   const env = loadEnv(mode, process.cwd(), "");
-  const desktop = mode === "tauri";
   // Empty = same-origin; frontend and backend served together, no hardcoded host.
   // Use a dedicated Vite-prefixed key so unrelated shell BASE_URL values don't leak into the build.
   const apiBaseUrl = env.VITE_API_BASE_URL ?? "";
@@ -43,26 +42,23 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     // The server-injected document base resolves these relative entry assets.
-    base: desktop
-      ? "/"
-      : consoleBasename
+    base: consoleBasename
       ? `${normalizeConsoleBasename(consoleBasename)}/`
       : "./",
     define: {
-      VITE_API_BASE_URL: JSON.stringify(desktop ? "" : apiBaseUrl),
+      VITE_API_BASE_URL: JSON.stringify(apiBaseUrl),
       TOKEN: JSON.stringify(env.TOKEN || ""),
       MOBILE: false,
     },
     plugins: [
       react(),
-      startupMonitorPlugin(desktop ? "" : apiBaseUrl),
+      startupMonitorPlugin(apiBaseUrl),
       {
         name: "console-host-document",
         transformIndexHtml(html: string) {
-          const base =
-            !desktop && consoleBasename
-              ? `${normalizeConsoleBasename(consoleBasename)}/`
-              : "/";
+          const base = consoleBasename
+            ? `${normalizeConsoleBasename(consoleBasename)}/`
+            : "/";
           const baseTag =
             base === "/" ? '<base href="/" />' : `<base href="${base}">`;
           return html.replace(
@@ -73,24 +69,6 @@ export default defineConfig(({ command, mode }) => {
       } satisfies Plugin,
       chatScrollPolicyPlugin,
       chatSubmitGuardPlugin,
-      ...(desktop
-        ? [
-            {
-              name: "desktop-document",
-              configureServer(server) {
-                server.middlewares.use((req, _res, next) => {
-                  // Keep reloads and login redirects in the desktop client in dev.
-                  if (
-                    req.headers.accept?.includes("text/html") &&
-                    !req.url?.startsWith("/api/")
-                  )
-                    req.url = "/tauri.html";
-                  next();
-                });
-              },
-            } satisfies Plugin,
-          ]
-        : []),
       ...(isVitest ? [cssStubPlugin] : []),
     ],
     css: {
@@ -170,22 +148,12 @@ export default defineConfig(({ command, mode }) => {
           find: "@agentscope-ai/icons",
           replacement: path.resolve(__dirname, "src/test/icons-mock.ts"),
         },
-        {
-          find: "@tauri-apps/api/core",
-          replacement: path.resolve(__dirname, "src/test/tauri-mock.ts"),
-        },
-        {
-          find: "@tauri-apps/plugin-dialog",
-          replacement: path.resolve(__dirname, "src/test/tauri-mock.ts"),
-        },
       ],
       exclude: [
         "**/node_modules/**",
         "**/dist/**",
         // legacy tests use node:test, which is incompatible with vitest (pending migration)
         "**/testConnectionMessage.test.ts",
-        // Tauri modules require @tauri-apps/api which only exists in desktop builds
-        "**/src/tauri/**",
       ],
       coverage: {
         provider: "v8",
@@ -193,7 +161,6 @@ export default defineConfig(({ command, mode }) => {
         include: ["src/**/*.{ts,tsx}"],
         exclude: [
           "src/test/**",
-          "src/tauri/**",
           "src/**/*.d.ts",
           "src/main.tsx",
           "src/vite-env.d.ts",
@@ -213,23 +180,18 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     build: {
-      ...(desktop ? { outDir: "dist-tauri" } : {}),
       // Output to QwenPaw's console directory,
       // so we don't need to copy files manually after build.
       // outDir: path.resolve(__dirname, "../src/qwenpaw/console"),
       // emptyOutDir: true,
       cssCodeSplit: true,
-      manifest: !desktop,
-      sourcemap: mode !== "production" && !desktop,
+      manifest: true,
+      sourcemap: mode !== "production",
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
-        ...(desktop ? { input: path.resolve(__dirname, "tauri.html") } : {}),
         output: {
           onlyExplicitManualChunks: true,
           manualChunks(id) {
-            // Automatic splitting keeps the small desktop shell independent
-            // of the console's UI vendor bundle.
-            if (desktop) return;
             // Keep shared icons together to avoid a burst of tiny HTTP/2
             // requests when Console is served through Platform Relay.
             if (id.includes("node_modules/lucide-react/")) {

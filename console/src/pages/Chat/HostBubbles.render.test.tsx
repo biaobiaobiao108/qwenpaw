@@ -16,23 +16,11 @@ import { TurnForkAction } from "./TurnForkAction";
 import { getApiUrl } from "../../api/config";
 import { contentToRequestParts, type CopyableResponse } from "./utils";
 import * as assistantMarkdown from "./AssistantMarkdown";
-import { ChatScalar, ChatList } from "../../plugins/registry/slotKeys";
 import {
   setAssistantMessageDisplayPreference,
   setShowThinkingPreference,
 } from "../../utils/chatDisplayPreference";
 
-const extensions = vi.hoisted(() => ({
-  scalar: {} as Record<string, unknown>,
-  lists: {} as Record<string, unknown[]>,
-}));
-vi.mock("../../plugins/registry/useChatExtensions", () => ({
-  useChatScalarSnapshot: () => extensions.scalar,
-  useChatListSnapshot: () =>
-    new Proxy(extensions.lists, {
-      get: (target, key: string) => target[key] ?? [],
-    }),
-}));
 vi.mock("../../components/RenderableCodeBlock", () => ({
   renderableCodeComponents: {},
 }));
@@ -182,8 +170,6 @@ function provider(children: ReactNode, fork = false) {
 }
 
 beforeEach(() => {
-  extensions.scalar = {};
-  extensions.lists = {};
   localStorage.clear();
 });
 afterEach(() => {
@@ -662,56 +648,6 @@ describe("merged host bubbles behavior", () => {
     ).toHaveTextContent("reasoning first reasoning last");
   });
 
-  it("retains the original request card's content and ordered prepend/append fallback", () => {
-    extensions.lists[ChatList.requestPrepend] = [
-      {
-        pluginId: "test",
-        item: {
-          id: "late",
-          order: 20,
-          render: () => <span>prepend-late</span>,
-        },
-      },
-      {
-        pluginId: "test",
-        item: {
-          id: "early",
-          order: 10,
-          render: () => <span>prepend-early</span>,
-        },
-      },
-    ];
-    extensions.lists[ChatList.requestAppend] = [
-      {
-        pluginId: "test",
-        item: { id: "append", render: () => <span>append-content</span> },
-      },
-    ];
-    extensions.scalar[ChatScalar.requestRender] = {
-      pluginId: "test",
-      value: ({ fallback }: { fallback: () => ReactNode }) => (
-        <div data-testid="plugin-request">{fallback()}</div>
-      ),
-    };
-    const { container } = render(
-      provider(
-        <HostRequestCard
-          data={{
-            input: [
-              {
-                role: "user",
-                content: [{ type: "text", text: "original request content" }],
-              },
-            ],
-          }}
-        />,
-      ),
-    );
-    expect(screen.getByTestId("plugin-request")).toBeInTheDocument();
-    expect(container.textContent).toMatch(
-      /prepend-early[\s\S]*prepend-late[\s\S]*original request content[\s\S]*append-content[\s\S]*request-actions/,
-    );
-  });
 });
 
 it.each([false, true])(

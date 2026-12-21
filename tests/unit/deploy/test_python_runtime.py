@@ -21,7 +21,7 @@ def test_docker_uses_standalone_python_for_app_venv() -> None:
     install = "uv pip install --python /app/venv/bin/python"
 
     assert (
-        "COPY scripts/pack-tauri/stage_python_runtime.py "
+        "COPY scripts/container/stage_python_runtime.py "
         "/tmp/stage_python_runtime.py"
     ) in dockerfile
     assert "--dest /opt/qwenpaw-python --python-version 3.11" in dockerfile
@@ -38,10 +38,10 @@ def test_staging_supports_linux_image_architectures(
     monkeypatch: pytest.MonkeyPatch,
     machine: str,
 ) -> None:
-    """The shared desktop stager must select matching Linux install assets."""
+    """The shared container stager must select matching Linux install assets."""
     spec = importlib.util.spec_from_file_location(
         "stage_python_runtime",
-        REPO_ROOT / "scripts/pack-tauri/stage_python_runtime.py",
+        REPO_ROOT / "scripts/container/stage_python_runtime.py",
     )
     assert spec is not None and spec.loader is not None
     stager = importlib.util.module_from_spec(spec)

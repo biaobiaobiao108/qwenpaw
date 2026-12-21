@@ -19,8 +19,8 @@ _PLUGIN = (
 if str(_PLUGIN) not in sys.path:
     sys.path.insert(0, str(_PLUGIN))
 
-_platform = importlib.import_module("qwenpaw_channel_wechat.platform")
-_errors = importlib.import_module("qwenpaw_channel_wechat.errors")
+_platform = importlib.import_module("qwenpaw.app.channels.builtin.wechat.platform")
+_errors = importlib.import_module("qwenpaw.app.channels.builtin.wechat.errors")
 WeChatPlatform = _platform.WeChatPlatform
 WeChatDeliveryError = _errors.WeChatDeliveryError
 

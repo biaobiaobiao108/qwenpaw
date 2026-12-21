@@ -8,8 +8,6 @@ import type { LocalWhisperStatus } from "../../../../api/modules/agent";
 import styles from "../index.module.less";
 
 interface ProviderTypeCardProps {
-  onInstall?: () => void;
-  onEnable?: () => void;
   providerType: string;
   onProviderTypeChange: (value: string) => void;
   isLocalWhisper: boolean;
@@ -17,8 +15,6 @@ interface ProviderTypeCardProps {
 }
 
 export function ProviderTypeCard({
-  onInstall,
-  onEnable,
   providerType,
   onProviderTypeChange,
   isLocalWhisper,
@@ -61,11 +57,7 @@ export function ProviderTypeCard({
       />
 
       {isLocalWhisper && localWhisperStatus && (
-        <LocalWhisperCard
-          status={localWhisperStatus}
-          onInstall={onInstall}
-          onEnable={onEnable}
-        />
+        <LocalWhisperCard status={localWhisperStatus} />
       )}
     </Card>
   );

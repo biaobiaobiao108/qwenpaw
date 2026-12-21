@@ -21,11 +21,6 @@ import ChatRouteGate from "./ChatRouteGate";
 import { prefetchChatHistory } from "./chatRoutePrefetch";
 import sessionApi from "./sessionApi";
 import en from "../../locales/en.json";
-import id from "../../locales/id.json";
-import ja from "../../locales/ja.json";
-import ptBR from "../../locales/pt-BR.json";
-import ru from "../../locales/ru.json";
-import viLocale from "../../locales/vi.json";
 import zh from "../../locales/zh.json";
 
 vi.mock("react-i18next", () => ({
@@ -393,7 +388,7 @@ describe("ChatRouteGate", () => {
 });
 
 describe("missing-conversation translations", () => {
-  it.each(Object.entries({ en, id, ja, "pt-BR": ptBR, ru, vi: viLocale, zh }))(
+  it.each(Object.entries({ en, zh }))(
     "%s includes the empty-state and recovery copy",
     (_locale, messages) => {
       expect(messages.chat).toHaveProperty(

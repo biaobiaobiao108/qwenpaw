@@ -56,13 +56,13 @@ describe("GeneralSettings language persistence", () => {
     renderWithProviders(<GeneralSettings />);
 
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "语言" }));
-    fireEvent.click(await screen.findByText("Tiếng Việt"));
+    fireEvent.click(await screen.findByText("简体中文"));
 
-    expect(mocks.changeLanguage).toHaveBeenCalledWith("vi");
-    expect(mocks.updateLanguage).toHaveBeenCalledWith("vi");
+    expect(mocks.changeLanguage).toHaveBeenCalledWith("zh");
+    expect(mocks.updateLanguage).toHaveBeenCalledWith("zh");
     // The selector still switched locally, so without this toast the
     // user has no way to learn the server kept the old preference.
-    expect(localStorage.getItem("language")).toBe("vi");
+    expect(localStorage.getItem("language")).toBe("zh");
     // Assert on the rendered notice rather than spying on a message
     // instance: the component takes message from App.useApp(), so a
     // spy on the statically imported one would miss it.

@@ -94,7 +94,6 @@ const inboxStyles = readSource("src/pages/Inbox/index.module.less");
 const pushMessageStyles = readSource(
   "src/pages/Inbox/components/PushMessageCard.module.less",
 );
-const appCenterStyles = readSource("src/pages/AppCenter/index.module.less");
 const channelStyles = readSource(
   "src/pages/Control/Channels/index.module.less",
 );
@@ -193,7 +192,6 @@ describe("console font-size coverage", () => {
     expect(pushMessageStyles).toContain(
       "min-height: max(142px, calc(142px * var(--app-font-scale)))",
     );
-    expect(appCenterStyles).toContain(".scaled-control-typography();");
   });
 
   it("scales portalled editor titles and tags Models modals for the mixin", () => {

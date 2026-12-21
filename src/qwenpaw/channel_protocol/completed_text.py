@@ -4,9 +4,9 @@
 from dataclasses import dataclass
 import json
 
-from ..plugins.execution.models import _closed, _object, _string
+from .models import _closed, _object, _string
 from .errors import ProtocolValidationError
-from ..plugins.execution.framing import FramingLimits
+from .framing import FramingLimits
 
 
 def _capacity():

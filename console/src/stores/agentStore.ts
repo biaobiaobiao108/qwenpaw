@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { AgentSummary } from "../api/types/agents";
 import { agentsApi } from "../api/modules/agents";
-import { menuRegistry } from "../plugins/registry/store";
 
 /**
  * Storage key used by both sessionStorage (per-tab state) and localStorage
@@ -87,7 +86,6 @@ export const useAgentStore = create<AgentStore>()(
 
       setSelectedAgent: (agentId) => {
         set({ selectedAgent: agentId });
-        menuRegistry.refresh();
         // Persist to localStorage so new tabs inherit this choice
         try {
           localStorage.setItem(LAST_USED_AGENT_KEY, agentId);
@@ -119,7 +117,6 @@ export const useAgentStore = create<AgentStore>()(
         })),
 
       removeAgent: (agentId) => {
-        const shouldRefresh = get().selectedAgent === agentId;
         set((state) => {
           const remainingChatIds = { ...state.lastChatIdByAgent };
           delete remainingChatIds[agentId];
@@ -131,7 +128,6 @@ export const useAgentStore = create<AgentStore>()(
               : {}),
           };
         });
-        if (shouldRefresh) menuRegistry.refresh();
       },
 
       updateAgent: (agentId, updates) =>

@@ -37,10 +37,6 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from ..constant import SECRET_DIR, EnvVarLoader
-from ..plugins.browser_access import (
-    PAWAPP_SCOPE_HEADER,
-    browser_read_allowed,
-)
 from ..security.secret_store import (
     AUTH_SECRET_FIELDS,
     decrypt_dict_fields,
@@ -84,19 +80,14 @@ _PUBLIC_PATHS: frozenset[str] = frozenset(
         "/api/version",
         "/api/settings/language",
         "/api/settings/upload-limit",
-        "/api/frontend_plugin",
     },
 )
 
 # Prefixes that do NOT require authentication (static assets)
-# /api/frontend_plugin/ is safe: only read-only GET handlers are registered
-# under that prefix (list + static file serving).  All write operations
-# remain under /api/plugins/ which requires authentication.
 _PUBLIC_PREFIXES: tuple[str, ...] = (
     "/assets/",
     "/logo.png",
     "/qwenpaw-symbol.svg",
-    "/api/frontend_plugin/",
 )
 
 
@@ -938,10 +929,7 @@ class RuntimeBoundaryMiddleware:
             for key, value in scope.get("headers", [])
         }
         supplied = headers.get(_RUNTIME_TOKEN_HEADER, "")
-        app_id = headers.get(PAWAPP_SCOPE_HEADER.lower())
-        if runtime_token_matches(runtime_token, supplied) and (
-            app_id is None or browser_read_allowed(scope, unquote(app_id))
-        ):
+        if runtime_token_matches(runtime_token, supplied):
             await self.app(scope, receive, send)
             return
         if scope["type"] == "websocket":

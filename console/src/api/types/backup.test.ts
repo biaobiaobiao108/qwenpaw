@@ -14,9 +14,6 @@ import { describe, it, expect } from "vitest";
 import * as types from "./index";
 
 describe("api/types barrel exports", () => {
-  it("exports ACP types", () => {
-    expect(types.ACP_DEFAULT_STDIO_BUFFER_LIMIT_BYTES).toBeDefined();
-  });
 
   it("exports backup types", () => {
     expect(typeof types.isFullBackup).toBe("function");
@@ -29,13 +26,6 @@ describe("api/types barrel exports", () => {
 
   it("exports skill types", () => {
     expect(types).toBeDefined();
-  });
-});
-
-// --- ACP constants ---
-describe("ACP constants", () => {
-  it("ACP_DEFAULT_STDIO_BUFFER_LIMIT_BYTES is 50MB", () => {
-    expect(types.ACP_DEFAULT_STDIO_BUFFER_LIMIT_BYTES).toBe(50 * 1024 * 1024);
   });
 });
 

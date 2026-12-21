@@ -7,8 +7,6 @@ import {
   Form,
   Tooltip,
   Popover,
-  Popconfirm,
-  Divider,
 } from "antd";
 import {
   useState,
@@ -33,9 +31,7 @@ import {
   SlidersHorizontal,
   Puzzle,
   History,
-  RotateCw,
   Settings,
-  ShieldCheck,
 } from "lucide-react";
 import { useAppMessage } from "../hooks/useAppMessage";
 import AgentSelector from "../components/AgentSelector";
@@ -77,8 +73,7 @@ import { useInboxWobble } from "../hooks/useInboxWobble";
 import styles from "./index.module.less";
 import { useTheme } from "../contexts/ThemeContext";
 import { useApprovalContext } from "../contexts/ApprovalContext";
-import { useMenuItems, useRoutes } from "../plugins/registry/hooks";
-import { Slot } from "../plugins/registry/Slot";
+import { useMenuItems, useRoutes } from "./registry/hooks";
 import { flattenMenu } from "./registry/adapter";
 import type { FlatMenuEntry } from "./registry/adapter";
 import {
@@ -89,7 +84,6 @@ import {
   filterSidebarMenuItems,
   orderSidebarEntries,
 } from "./registry/sidebarEntries";
-import { hubApi } from "../api/modules/hub";
 import AppBrand from "./AppBrand";
 import { AgentStatusIndicator } from "../components/AgentStatusIndicator";
 import { getAgentDisplayName } from "../utils/agentDisplayName";
@@ -131,15 +125,11 @@ const INBOX_BADGE_POLLING_MS = 15000;
 interface SidebarProps {
   /** Route id of the currently active page (e.g. "core.workspace"). */
   selectedKey: string;
-  hubMode?: boolean;
 }
 
 // ── Sidebar ───────────────────────────────────────────────────────────────
 
-export default function Sidebar({
-  selectedKey,
-  hubMode = false,
-}: SidebarProps) {
+export default function Sidebar({ selectedKey }: SidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { t, i18n } = useTranslation();
@@ -167,13 +157,10 @@ export default function Sidebar({
   const { message } = useAppMessage();
   const { isDark } = useTheme();
   const [authEnabled, setAuthEnabled] = useState(false);
-  const [hubAdmin, setHubAdmin] = useState(false);
-  const [hubUsername, setHubUsername] = useState("");
   const [authUsername, setAuthUsername] = useState("");
-  usePlatformIdentity({ hubMode, localAccount: hubUsername || authUsername });
+  usePlatformIdentity({ localAccount: authUsername });
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [accountLoading, setAccountLoading] = useState(false);
-  const [runtimeRestarting, setRuntimeRestarting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsTriggerRef = useRef<HTMLButtonElement>(null);
   const [historyPopoverOpen, setHistoryPopoverOpen] = useState(false);
@@ -323,12 +310,7 @@ export default function Sidebar({
       .getStatus()
       .then(async (res) => {
         setAuthEnabled(res.enabled);
-        if (res.mode === "hub") {
-          const user = await hubApi.me();
-          setHubAdmin(user.role === "admin");
-          setHubUsername(user.username);
-          setAuthUsername(user.username);
-        } else if (res.enabled) {
+        if (res.enabled) {
           const user = await authApi.getCurrentUser();
           setAuthUsername(user.username);
         }
@@ -651,26 +633,18 @@ export default function Sidebar({
       return;
     }
 
-    if (!hubMode && !trimmedUsername && !trimmedPassword) {
+    if (!trimmedUsername && !trimmedPassword) {
       message.warning(t("account.nothingToUpdate"));
       return;
     }
 
     setAccountLoading(true);
     try {
-      if (hubMode) {
-        if (!trimmedPassword) {
-          message.warning(t("account.passwordRequired"));
-          return;
-        }
-        await hubApi.changePassword(trimmedPassword);
-      } else {
-        await authApi.updateProfile(
-          values.currentPassword || "",
-          trimmedUsername,
-          trimmedPassword,
-        );
-      }
+      await authApi.updateProfile(
+        values.currentPassword || "",
+        trimmedUsername,
+        trimmedPassword,
+      );
       message.success(t("account.updateSuccess"));
       setAccountModalOpen(false);
       accountForm.resetFields();
@@ -694,23 +668,6 @@ export default function Sidebar({
       message.error(msg);
     } finally {
       setAccountLoading(false);
-    }
-  };
-
-  const handleRestartRuntime = async () => {
-    setRuntimeRestarting(true);
-    try {
-      await hubApi.restartOwnRuntime();
-      message.success(t("account.runtimeRestartSuccess"));
-      window.location.reload();
-    } catch (error: unknown) {
-      message.error(
-        error instanceof Error
-          ? error.message
-          : t("account.runtimeRestartFailed"),
-      );
-    } finally {
-      setRuntimeRestarting(false);
     }
   };
 
@@ -1109,9 +1066,6 @@ export default function Sidebar({
               <SparkNewChatLine size={18} />
               <span>{t("chat.newTask", "New task")}</span>
             </button>
-            <div className={skin.pluginSlot}>
-              <Slot name="sider.top" kind="fill" />
-            </div>
 
             {/* Session list — fills the primary space. */}
             <div className={styles.sessionArea}>
@@ -1122,24 +1076,7 @@ export default function Sidebar({
                 onSessionClick={handleSidebarSessionClick}
               />
             </div>
-            <div className={skin.pluginSlot}>
-              <Slot name="sider.bottom" kind="fill" />
-            </div>
           </>
-        )}
-
-        {authEnabled && hubAdmin && !collapsed && (
-          <div className={styles.authActions}>
-            <Button
-              type="text"
-              icon={<ShieldCheck size={16} />}
-              onClick={() => navigate("/hub/admin")}
-              block
-              className={styles.authBtn}
-            >
-              {t("hub.brand.title")}
-            </Button>
-          </div>
         )}
 
         {!collapsed && (
@@ -1205,9 +1142,7 @@ export default function Sidebar({
                     </strong>
                     <small>
                       {cloudAccount?.display_name ||
-                        (hubUsername
-                          ? "QwenPaw Hub"
-                          : authEnabled
+                        (authEnabled
                           ? t("sidebar.consoleAccount")
                           : t("sidebar.localMode"))}
                     </small>
@@ -1232,13 +1167,8 @@ export default function Sidebar({
             layout="vertical"
             onFinish={handleUpdateProfile}
           >
-            {hubMode ? (
-              <div className={styles.accountIdentity}>
-                <span>{t("account.username")}</span>
-                <strong>{hubUsername}</strong>
-              </div>
-            ) : (
-              <>
+            <>
+
                 <Form.Item
                   name="currentPassword"
                   label={t("account.currentPassword")}
@@ -1254,29 +1184,14 @@ export default function Sidebar({
                 <Form.Item name="newUsername" label={t("account.newUsername")}>
                   <Input placeholder={t("account.newUsernamePlaceholder")} />
                 </Form.Item>
-              </>
-            )}
+            </>
             <Form.Item
               name="newPassword"
               label={t("account.newPassword")}
-              rules={
-                hubMode
-                  ? [
-                      {
-                        required: true,
-                        message: t("account.passwordRequired"),
-                      },
-                      { min: 8, message: t("hub.validation.passwordMin") },
-                    ]
-                  : undefined
-              }
+              rules={undefined}
             >
               <Input.Password
-                placeholder={t(
-                  hubMode
-                    ? "account.hubPasswordPlaceholder"
-                    : "account.newPasswordPlaceholder",
-                )}
+                placeholder={t("account.newPasswordPlaceholder")}
               />
             </Form.Item>
             <Form.Item
@@ -1313,28 +1228,6 @@ export default function Sidebar({
                 {t("account.save")}
               </Button>
             </Form.Item>
-            {hubMode && (
-              <div className={styles.runtimeRecovery}>
-                <Divider />
-                <strong>{t("account.runtimeTitle")}</strong>
-                <p>{t("account.runtimeDescription")}</p>
-                <Popconfirm
-                  title={t("account.runtimeRestartConfirmTitle")}
-                  description={t("account.runtimeRestartConfirmDescription")}
-                  onConfirm={handleRestartRuntime}
-                  okText={t("account.runtimeRestart")}
-                  cancelText={t("common.cancel")}
-                >
-                  <Button
-                    icon={<RotateCw size={16} />}
-                    loading={runtimeRestarting}
-                    block
-                  >
-                    {t("account.runtimeRestart")}
-                  </Button>
-                </Popconfirm>
-              </div>
-            )}
           </Form>
         </Modal>
       </Sider>

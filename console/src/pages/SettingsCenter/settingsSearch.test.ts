@@ -2,11 +2,6 @@ import { describe, expect, it } from "vitest";
 import i18next from "i18next";
 import en from "@/locales/en.json";
 import zh from "@/locales/zh.json";
-import ja from "@/locales/ja.json";
-import ru from "@/locales/ru.json";
-import pt from "@/locales/pt-BR.json";
-import id from "@/locales/id.json";
-import vi from "@/locales/vi.json";
 import {
   matchesSettingsSearch,
   searchSettingsItems,
@@ -19,7 +14,7 @@ import {
   settingsSearchUnavailableReason,
 } from "./settingsSearch";
 
-const resources = { en, zh, ja, ru, "pt-BR": pt, id, vi };
+const resources = { en, zh };
 
 describe("settings search", () => {
   it.each(Object.entries(resources))(
@@ -131,7 +126,6 @@ describe("settings search", () => {
       ],
       ["general", "控制台基准字号", "settingsCenter.uiFontSize", "通用"],
       ["mcp", "MCP 启动命令", "mcp.form.command", "MCP"],
-      ["acp", "ACP 环境变量", "acp.env", "ACP"],
       ["heartbeat", "开始时间", "heartbeat.activeStart", "心跳"],
       ["security", "扫描超时", "security.skillScanner.timeout", "安全"],
       [
@@ -145,10 +139,6 @@ describe("settings search", () => {
     expect(
       searchSettingsItems("agent-config", "最大输入长度", i18n.t),
     ).not.toContain("agentConfig.maxInputLength");
-    expect(
-      settingsSearchTarget("marketplace", "pluginManager.officialTitle", i18n.t)
-        .query,
-    ).toEqual({ tab: "plugins", view: "official" });
     expect(
       settingsSearchTarget(
         "agent-config",
@@ -184,7 +174,6 @@ describe("settings search", () => {
       ["cron-jobs", "执行模型", "cronJobs.executionModel", "定时任务"],
       ["cron-jobs", "定时任务 时区", "cronJobs.scheduleTimezone", "定时任务"],
       ["channels", "频道 白名单", "channels.whitelist", "频道"],
-      ["acp", "ACP Node 路径", "acp.nodePath", "ACP"],
     ])
       expect(searchSettingsItems(page, query, i18n.t, context)).toContain(key);
     expect(settingsSearchPath("cronJobs.scheduleTimezone", i18n.t)).toEqual([

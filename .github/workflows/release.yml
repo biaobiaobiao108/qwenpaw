@@ -344,19 +344,6 @@ jobs:
       docker_uv_image: ${{ inputs.dry_run && 'ghcr.io/astral-sh/uv:0.13.4' || '' }}
     secrets: inherit
 
-  build-desktop:
-    needs: [resolve]
-    uses: ./.github/workflows/desktop-build.yml
-    with:
-      ref: ${{ needs.resolve.outputs.sha }}
-    secrets: inherit
-
-  build-plugins:
-    needs: [resolve]
-    uses: ./.github/workflows/build-plugins.yml
-    with:
-      ref: ${{ needs.resolve.outputs.sha }}
-
   build-docker:
     needs: [resolve]
     runs-on: ubuntu-latest
@@ -417,37 +404,8 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-  preflight-plugin-versions:
-    needs: [resolve, build-wheel, build-plugins]
-    uses: ./.github/workflows/plugin-release-guard.yml
-    with:
-      ref: ${{ needs.resolve.outputs.sha }}
-      host-artifact: qwenpaw-dist
-      plugins-artifact: qwenpaw-plugins-dist
-      check-source: false
-      check-only: true
-      dry-run: ${{ inputs.dry_run }}
-    secrets:
-      OSS_ENDPOINT: ${{ secrets.OSS_ENDPOINT }}
-      OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
-      OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
-
-  # ── Gate: publish jobs below run only if every prepare job above is green ──
-
-  verify-plugin-versions:
-    name: Reserve plugin versions
-    needs: [resolve, build-wheel, verify-web, build-desktop, build-plugins, build-docker, full-test-gate, preflight-plugin-versions]
-    uses: ./.github/workflows/plugin-release-guard.yml
-    with:
-      ref: ${{ needs.resolve.outputs.sha }}
-      host-artifact: qwenpaw-dist
-      plugins-artifact: qwenpaw-plugins-dist
-      check-source: false
-      dry-run: ${{ inputs.dry_run }}
-    secrets: inherit
-
   publish-pypi:
-    needs: [resolve, build-wheel, verify-web, build-desktop, build-plugins, build-docker, full-test-gate, verify-plugin-versions]
+    needs: [resolve, build-wheel, verify-web, build-docker, full-test-gate]
     runs-on: ubuntu-latest
     steps:
       - name: Download dist artifacts
@@ -469,7 +427,7 @@ jobs:
           echo "DRY-RUN: would publish $(ls dist) to PyPI"
 
   push-docker:
-    needs: [resolve, build-wheel, verify-web, build-desktop, build-plugins, build-docker, full-test-gate, verify-plugin-versions]
+    needs: [resolve, build-wheel, verify-web, build-docker, full-test-gate]
     runs-on: ubuntu-latest
     env:
       ACR_REGISTRY: agentscope-registry.ap-southeast-1.cr.aliyuncs.com
@@ -550,169 +508,6 @@ jobs:
         run: |
           echo "DRY-RUN: would push the prebuilt Docker image for ${{ needs.resolve.outputs.tag }}"
 
-  publish-desktop:
-    needs: [resolve, build-wheel, verify-web, build-desktop, build-plugins, build-docker, full-test-gate, verify-plugin-versions]
-    uses: ./.github/workflows/desktop-publish.yml
-    with:
-      tag: ${{ needs.resolve.outputs.tag }}
-      ref: ${{ needs.resolve.outputs.sha }}
-      dry_run: ${{ inputs.dry_run }}
-    secrets: inherit
-
-  publish-plugins:
-    needs: [resolve, build-wheel, verify-web, build-desktop, build-plugins, build-docker, full-test-gate, verify-plugin-versions]
-    runs-on: ubuntu-latest
-    concurrency:
-      group: plugins-release
-      cancel-in-progress: false
-      queue: max
-    env:
-      OSS_BUCKET: ${{ vars.OSS_BUCKET || 'qwenpaw-download' }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.resolve.outputs.sha }}
-
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: .release-infra
-          sparse-checkout: |
-            .github/actions/check-plugin-release
-            scripts/pack
-          persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Secure Python certificate dependencies
-        shell: bash
-        run: |
-          python -m pip install --upgrade "pip>=26.2.2"
-          python -m pip install --upgrade "certifi>=2026.10.19"
-
-      - name: Download plugins dist
-        uses: actions/download-artifact@v4
-        with:
-          name: qwenpaw-plugins-dist
-          path: dist/plugins
-
-      - name: Dry-run notice
-        if: ${{ inputs.dry_run }}
-        run: |
-          echo "DRY-RUN: would sync $(find dist/plugins -name '*.zip' | wc -l) plugin zips + index to OSS"
-
-      - name: Install ossutil
-        if: ${{ !inputs.dry_run }}
-        run: |
-          wget -q https://gosspublic.alicdn.com/ossutil/1.7.18/ossutil-v1.7.18-linux-amd64.zip
-          unzip -q ossutil-v1.7.18-linux-amd64.zip
-          chmod +x ossutil-v1.7.18-linux-amd64/ossutil64
-          sudo mv ossutil-v1.7.18-linux-amd64/ossutil64 /usr/local/bin/ossutil
-          ossutil --version
-
-      - name: Configure ossutil
-        if: ${{ !inputs.dry_run }}
-        run: |
-          ossutil config -e ${{ secrets.OSS_ENDPOINT }} \
-            -i ${{ secrets.OSS_ACCESS_KEY_ID }} \
-            -k ${{ secrets.OSS_ACCESS_KEY_SECRET }} \
-            -L CH
-
-      - name: Verify and publish immutable plugin ZIPs
-        if: ${{ !inputs.dry_run }}
-        uses: ./.release-infra/.github/actions/check-plugin-release
-        with:
-          artifacts-root: dist/plugins
-          publish: "true"
-        env:
-          OSS_ENDPOINT: ${{ secrets.OSS_ENDPOINT }}
-          OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
-          OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
-          OSS_BUCKET: ${{ vars.OSS_BUCKET || 'qwenpaw-download' }}
-
-      - name: Merge historical versions into index
-        if: ${{ !inputs.dry_run }}
-        run: |
-          python3 scripts/pack/merge_plugin_index.py \
-            --new dist/plugins/index.json \
-            --old dist/plugins/.published-index.json \
-            --out dist/plugins/index.json \
-            --retire-plugin-id computer-use-tool \
-            --retire-plugin-id qwenpaw-hub \
-            --retire-plugin-id clawhub-hub \
-            --retire-plugin-id modelscope-hub \
-            --retire-plugin-id aliyun-hub
-
-      - name: Upload plugins index (short-cache)
-        if: ${{ !inputs.dry_run }}
-        run: |
-          ossutil cp dist/plugins/index.json \
-            "oss://${OSS_BUCKET}/metadata/plugins/index.json" \
-            --acl public-read \
-            --force \
-            --meta "Cache-Control:public, max-age=60, must-revalidate"
-
-      - name: Patch main metadata index to advertise plugins product
-        if: ${{ !inputs.dry_run }}
-        run: |
-          ossutil cp "oss://${OSS_BUCKET}/metadata/index.json" \
-            main-index.json 2>/dev/null || cat > main-index.json << 'EOF'
-          {
-            "version": "1.0",
-            "updated_at": "",
-            "products": {}
-          }
-          EOF
-          python3 scripts/pack/patch_main_index.py \
-            --index main-index.json \
-            --out   main-index.json
-          ossutil cp main-index.json \
-            "oss://${OSS_BUCKET}/metadata/index.json" \
-            --acl public-read \
-            --force \
-            --meta "Cache-Control:public, max-age=60, must-revalidate"
-
-  # ── Finalize: flip the draft to published LAST (pinned to the built SHA) ────
-  # ── Release-time full test gate (plan v1.6 item 1-6) ─────────────────────
-  # Runs the complete backend matrix (4 OS x unit/contract/integration p0-p2)
-  # plus the reviewed E2E blocking set against the exact SHA being released.
-  # Invokes full-tests-nightly.yml in its "release" form so no matrix is
-  # duplicated. finalize needs this job, so a red gate means the draft is
-  # never flipped to published.
-  #
-  # E2E scope in this form: the p0 set only, split into a reviewed blocking
-  # list (64 node ids) and a watch list (7 node ids) -- see
-  # .github/ci/e2e-release-gate-manifest.md. p1/p2 stay in the nightly form.
-  # Backend tiers are fully blocking here.
-  #
-  # BOTH E2E lists are blocking: the watch set was report-only from 2026-09-10
-  # until 2026-09-18, when it was promoted to blocking on maintainer
-  # instruction ("upgrade e2e to block level too, consistent with the other
-  # accumulated tests"). Attribution of the earlier report-only state: the
-  # p0-only scope was a maintainer decision on 2026-09-09 ("release e2e runs
-  # p0 only; p1/p2 can wait for the nightly run"), but splitting off the 7
-  # then-red cases as report-only was an implementation split proposed by Qin
-  # Qiong the same day and only tacitly accepted -- it was never an explicit
-  # maintainer decision, and the old comment claimed otherwise.
-  #
-  # NOTE on what each layer actually stops (learned from run 35204357591):
-  # - A red e2e-release-watch ALREADY blocked finalize before this change: that
-  #   job has no continue-on-error, so its failure reddens the whole reusable
-  #   workflow, which reddens full-test-gate, which skips finalize. In that run
-  #   finalize was skipped at 10:19:39 and the release stayed draft.
-  # - What that run leaked was the ARTIFACTS: the four publish-* jobs did not
-  #   list full-test-gate in their needs, so they shipped at 10:04-10:09 while
-  #   the gate was still running (Test Summary concluded at 10:19:38).
-  # So promoting the watch set to blocking only removes the false green in Test
-  # Summary; gating the publish jobs on full-test-gate (added below) is what
-  # stops artifacts. Both changes are needed for the gate to mean what it says.
-  #
-  # finalize keeps its explicit full-test-gate dependency even though it now
-  # also inherits it transitively through the publish jobs: an explicit edge
-  # documents the intent and survives later edits to the publish needs lists.
   full-test-gate:
     needs: [resolve]
     uses: ./.github/workflows/full-tests-nightly.yml
@@ -722,7 +517,7 @@ jobs:
     secrets: inherit
 
   finalize:
-    needs: [resolve, publish-pypi, push-docker, publish-desktop, publish-plugins, full-test-gate]
+    needs: [resolve, publish-pypi, push-docker, full-test-gate]
     runs-on: ubuntu-latest
     steps:
       - name: Publish the release
@@ -735,19 +530,6 @@ jobs:
           echo "Flipping draft $TAG -> published, pinned to $SHA"
           gh release edit "$TAG" --repo "$REPO" --draft=false --target "$SHA"
 
-  # ── Post-publish: promote desktop latest + updater manifest + index ─────────
-  # Runs only after the release is published, so the auto-updater is pointed at
-  # the new version only once the release actually exists.
-  promote-desktop:
-    needs: [resolve, finalize]
-    uses: ./.github/workflows/desktop-promote.yml
-    with:
-      tag: ${{ needs.resolve.outputs.tag }}
-      ref: ${{ needs.resolve.outputs.sha }}
-      dry_run: ${{ inputs.dry_run }}
-    secrets: inherit
-
-  # ── Post-publish: create the Release Duty verification issue (inline) ───────
   duty-issue:
     needs: [resolve, finalize]
     uses: ./.github/workflows/release-duty.yml
@@ -755,26 +537,3 @@ jobs:
       tag: ${{ needs.resolve.outputs.tag }}
     secrets: inherit
 
-  # ── Post-publish: deploy the public website (stable + post only) ────────────
-  # Skipped for pre-releases (beta/alpha/rc/dev) so the site advertises only
-  # GA/post versions. Invoked inline because the finalize job flips the draft
-  # with GITHUB_TOKEN, which suppresses deploy-website.yml's own release trigger.
-  deploy-website:
-    needs: [resolve, finalize]
-    if: needs.resolve.outputs.is_prerelease == 'false'
-    uses: ./.github/workflows/deploy-website.yml
-    with:
-      ref: ${{ needs.resolve.outputs.sha }}
-      dry_run: ${{ inputs.dry_run }}
-    secrets: inherit
-
-  # ── Merge unfreeze is NOT done here ─────────────────────────────────────────
-  # release-window-watchdog.yml is the sole unfreezer: it deletes the lock
-  # marker and re-stamps every open PR green only once NO release run is
-  # queued/in-progress anywhere in the repo. This removes the race surface of
-  # having two unfreezers, and correctly covers concurrent releases (different
-  # tags) and "Re-run failed jobs" windows (freeze-main is not re-run there,
-  # but the re-run keeps the run queued/in_progress). The label's description
-  # records this run's id, which the watchdog verifies completed. Residual
-  # cost: merges are re-opened minutes after release completion rather than
-  # seconds — an accepted trade-off at the release-end boundary.

@@ -68,14 +68,12 @@ from .migration import (
 from .routers.runtime import router as runtime_router
 from .routers import create_agent_scoped_router
 from .routers import router as api_router
-from .routers.advisor_mode import router as advisor_mode_router
 from .routers.agent_scoped import AgentContextMiddleware
 from .routers.approval import router as approval_router
 from .routers.coding_mode import router as coding_mode_router
 from .routers.healthz import router as healthz_router
 from .routers.loops import router as loops_router
 from .routers.tool_calls import router as tool_calls_router
-from .routers.voice import voice_router
 from .routers.remote_access import (
     callback_router as platform_callback_router,
     create_local_platform_connection,
@@ -108,72 +106,11 @@ _BASE_PATH = initialize_server_base_path()
 
 
 async def _shutdown_plugins(app: FastAPI) -> list[str]:
-    """Quiesce plugin resources and return deferred cleanup failures."""
-    plugin_loader = getattr(app.state, "plugin_loader", None)
-    if plugin_loader is not None:
-        await plugin_loader.stop_dependency_installs()
+    """No plugin system remains; kept for the shutdown call site."""
     whisper_install = getattr(app.state, "local_whisper_install", None)
     if whisper_install is not None:
         await whisper_install.close()
-    if plugin_loader is not None:
-        logger.info("Executing plugin shutdown (mode=shutdown)...")
-        from ..plugins.lifecycle import UnloadMode
-
-        reports = await plugin_loader.lifecycle.unload_all(UnloadMode.SHUTDOWN)
-        failed = [
-            report.plugin_id for report in reports if not report.quiescent
-        ]
-        if failed:
-            raise RuntimeError(
-                "Plugin shutdown incomplete: " + ", ".join(failed),
-            )
-        failed_hooks = [
-            f"{report.plugin_id}/{hook}"
-            for report in reports
-            for hook in report.failed_shutdown_hooks
-        ]
-        failures = [
-            f"Channel shutdown failed: {report.plugin_id}/{error}"
-            for report in reports
-            for error in report.failed_channel_stops
-        ]
-        if failed_hooks:
-            failures.append(
-                f"Plugin shutdown hooks failed: {', '.join(failed_hooks)}",
-            )
-        return failures
-    plugin_registry = getattr(app.state, "plugin_registry", None)
-    if plugin_registry is None:
-        return []
-    logger.info("Executing plugin shutdown hooks...")
-    failed_hooks = []
-    for hook in plugin_registry.get_shutdown_hooks():
-        try:
-            logger.info(
-                f"Executing shutdown hook '{hook.hook_name}' "
-                f"from plugin '{hook.plugin_id}' (priority"
-                f"={hook.priority})",
-            )
-            result = hook.callback()
-            if inspect.iscoroutine(result) or inspect.isawaitable(result):
-                await result
-            logger.info(
-                f"✓ Completed shutdown hook '{hook.hook_name}' "
-                f"from plugin '{hook.plugin_id}'",
-            )
-        except Exception as exc:
-            failed_hooks.append(f"{hook.plugin_id}/{hook.hook_name}")
-            logger.error(
-                f"✗ Failed to execute shutdown hook "
-                f"'{hook.hook_name}' "
-                f"from plugin '{hook.plugin_id}': {exc}",
-                exc_info=True,
-            )
-
-    if failed_hooks:
-        return [f"Plugin shutdown hooks failed: {', '.join(failed_hooks)}"]
     return []
-
 
 async def _browser_idle_watchdog(kernel: Any, interval: float) -> None:
     """Periodically reclaim idle browser workers for this app process."""
@@ -194,6 +131,16 @@ def _start_browser_runtime(app: FastAPI, kernel: Any, interval: float) -> None:
     app.state.browser_watchdog = asyncio.create_task(
         _browser_idle_watchdog(kernel, interval),
     )
+
+
+class _NoopImportJobs:
+    """Portability imports are gone; shutdown only drains workspaces."""
+
+    async def shutdown(self) -> bool:
+        return True
+
+    async def drain(self) -> bool:
+        return True
 
 
 async def _stop_workspaces_after_dependents(
@@ -317,10 +264,6 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
         logger.error(message, exc_info=True)
         raise RuntimeError(f"{message} Original error: {exc}") from exc
 
-    from .mcp_plugin_upgrade import read_startup_migration
-
-    mcp_startup = await run_sync_io(read_startup_migration)
-
     auto_register_from_env()
     check_proxy_config_sanity()
 
@@ -364,24 +307,6 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
     ensure_default_agent_exists()
     migrate_legacy_skills_to_skill_pool()
     ensure_qa_agent_exists()
-
-    from ..config.utils import get_agent_dirs
-    from ..portability.transaction_journal import recover_import_transactions
-
-    try:
-        recovered_transactions = await recover_import_transactions(
-            get_agent_dirs(),
-        )
-    except Exception:
-        logger.exception(
-            "PawPort transaction recovery failed; continuing startup",
-        )
-        recovered_transactions = []
-    if recovered_transactions:
-        logger.warning(
-            "Recovered %d interrupted PawPort import transaction(s)",
-            len(recovered_transactions),
-        )
 
     # Provider initialization scans and may migrate persisted configuration.
     provider_manager = await asyncio.to_thread(ProviderManager.get_instance)
@@ -516,9 +441,6 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
     app.state.multi_agent_manager = workspace_registry
     app.state.provider_manager = provider_manager
     app.state.backup_manager = backup_manager
-    app.state.plugin_loader = None
-    app.state.plugin_registry = None
-    app.state.pawapp_scan_pending = True
     app.state.channel_management = None
     app.state.channel_qrcode_sessions = None
 
@@ -532,8 +454,6 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
     app.state.get_agent_by_id = _get_agent_by_id
 
     app.state.startup_ready = asyncio.Event()
-    app.state.market_ready = asyncio.Event()
-    app.state.market_startup_failed = False
     app.state.startup_time = startup_start_time
     from ..browser.execution.kernel import get_default_kernel_manager
 
@@ -578,127 +498,19 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
 
     async def _background_startup():  # pylint: disable=too-many-statements
         try:
-            # ---- Plugin System (phase 1: startup-critical plugins) ----
-            # Channels, memory backends and Hubs register before readiness.
-            logger.debug("Initializing plugin system...")
-
-            from ..config.utils import get_plugins_dir
-            from ..plugins.loader import PluginLoader
-            from ..plugins.runtime import RuntimeHelpers
-
-            # PawApps install into the plugins dir alongside other plugins
-            # and load through the same pipeline as 'app'-type plugins
-            # (plugin.json carrying meta.pawapp); surfaced only in the App
-            # Center, hidden from the sidebar.
-            from ..market.builtin import seed_builtin_hub_plugins
-
-            try:
-                await asyncio.to_thread(
-                    seed_builtin_hub_plugins,
-                    get_plugins_dir(),
-                )
-            except (OSError, ValueError, TimeoutError):
-                logger.exception("Could not initialize default Hub plugins")
-
-            plugin_dirs = [get_plugins_dir()]
-
-            from ..plugins.official_channels import (
-                provision_bundled_channels,
-                resolve_default_channel_runtime,
-            )
-
-            try:
-                channel_runtime = await asyncio.to_thread(
-                    resolve_default_channel_runtime,
-                )
-            except (OSError, ValueError, KeyError, TypeError, RuntimeError):
-                logger.exception("Official channel runtime unavailable")
-                channel_runtime = None
-            plugin_loader = await PluginLoader.create(
-                plugin_dirs,
-                channel_runtime=channel_runtime,
-            )
-            from .server_context import dependency_restart
-
-            restart_plan = dependency_restart()
-            if restart_plan is not None:
-                import signal
-
-                plugin_loader.dependency_upgrade_restart = restart_plan
-                plugin_loader.dependency_upgrade_shutdown = (
-                    lambda: signal.raise_signal(signal.SIGINT)
-                )
+            # ---- Channel management services ----
             from .channels.management import ChannelManagementService
             from .channels.qrcode_sessions import ChannelQRCodeSessions
 
-            app.state.plugin_loader = plugin_loader
-            app.state.plugin_registry = plugin_loader.registry
-            from .channels.ingress import ChannelIngressService
-            from .server_context import server_port
-            from .auth import is_trusted_proxy
-
-            app.state.channel_ingress = ChannelIngressService(
-                plugin_loader.registry,
-                host_port=server_port(app),
-                trusted_proxy=is_trusted_proxy,
-                base_path=_BASE_PATH,
-            )
-            plugin_loader.registry.channel_ingress_service = (
-                app.state.channel_ingress
-            )
-            app.state.channel_management = ChannelManagementService(
-                plugin_loader,
-            )
+            app.state.channel_management = ChannelManagementService()
             app.state.channel_qrcode_sessions = ChannelQRCodeSessions(
-                plugin_loader,
                 app.state.channel_management,
             )
             workspace_registry.channel_qrcode_sessions = (
                 app.state.channel_qrcode_sessions
             )
-
-            plugin_loader.registry.set_workspace_manager(workspace_registry)
-            plugin_loader.registry.set_plugin_http_app(app)
-            app.state.plugin_registry = plugin_loader.registry
-
-            from ..plugins.local_model_legacy import (
-                load_upgraded_local_model,
-                prepare_startup_local_model,
-            )
-            from .mcp_plugin_upgrade import prepare_startup_plugins
-
-            await prepare_startup_plugins(
-                plugin_loader,
-                workspace_registry,
-                app=app,
-                startup=mcp_startup,
-            )
-            startup_plugins_ready.set_result(None)
-            try:
-                seed_errors = await provision_bundled_channels(plugin_loader)
-                for plugin_id, reason in seed_errors.items():
-                    logger.warning(
-                        "Official channel %s needs repair: %s",
-                        plugin_id,
-                        reason,
-                    )
-            except (OSError, ValueError, KeyError, TypeError, RuntimeError):
-                logger.exception("Official channel migration pending")
-            deferred_providers = await prepare_startup_local_model(
-                plugin_loader,
-                provider_manager,
-            )
-            plugin_configs = load_config(get_config_path()).plugins
-            await plugin_loader.load_all_plugins(
-                configs=plugin_configs,
-                types=["provider"],
-                activate=True,
-                exclude=deferred_providers,
-            )
-            logger.debug(
-                "Phase 1: workspace plugins registered and providers activated",
-            )
-            app.state.market_ready.set()
+            if not startup_plugins_ready.done():
+                startup_plugins_ready.set_result(None)
 
             def _mark_core_agents_ready(_results: dict[str, bool]) -> None:
                 """Publish readiness after the core agent phase."""
@@ -732,48 +544,6 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
                 name="qwenpaw-provider-catalog-sync",
             )
 
-            # Phase 2: load remaining plugins (channel plugins already
-            # loaded — load_plugin skips them automatically)
-            plugin_configs = load_config(get_config_path()).plugins
-            loaded_plugins = await plugin_loader.load_all_plugins(
-                configs=plugin_configs,
-                activate=False,
-                exclude=deferred_providers,
-            )
-            app.state.pawapp_scan_pending = False
-            logger.debug(
-                f"Loaded {len(loaded_plugins)} plugin(s) with "
-                f"{len(plugin_configs)} configured entries",
-            )
-
-            runtime_helpers = RuntimeHelpers(
-                provider_manager=provider_manager,
-            )
-            plugin_loader.registry.set_runtime_helpers(runtime_helpers)
-            plugin_loader.registry.set_workspace_manager(
-                workspace_registry,
-            )
-
-            app.state.plugin_loader = plugin_loader
-            app.state.plugin_registry = plugin_loader.registry
-
-            logger.debug("Activating loaded plugins...")
-            await plugin_loader.activate_all_loaded()
-            from ..plugins._providers import restore_selected_providers
-
-            restore_selected_providers(plugin_loader.registry)
-
-            from ..plugins.local_whisper import LocalWhisperInstallService
-
-            app.state.local_whisper_install = LocalWhisperInstallService(
-                plugin_loader,
-                WORKING_DIR
-                / "plugin_runtime"
-                / "migrations"
-                / "local-whisper.json",
-            )
-            await app.state.local_whisper_install.start()
-
             # ---- Approval Service ----
             try:
                 default_agent = await workspace_registry.get_agent(
@@ -804,8 +574,6 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
                 )
 
             # ---- Orphan skill staging dirs ----
-            # Best-effort housekeeping: a leaked stage dir is harmless, so
-            # cleanup must never gate startup on temp-dir I/O.
             try:
                 from ..agents.skill_system import (
                     cleanup_orphan_skill_stages,
@@ -833,9 +601,6 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
             if app.state.startup_ready.is_set():
                 startup_display.complete(startup_elapsed)
 
-            if deferred_providers:
-                await load_upgraded_local_model(plugin_loader)
-
         except Exception:
             logger.error(
                 "Background startup encountered an error",
@@ -845,21 +610,12 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
             if not startup_plugins_ready.done():
                 startup_plugins_ready.set_exception(
                     RuntimeError(
-                        "Startup plugin registration did not complete",
+                        "Channel services startup did not complete",
                     ),
                 )
                 # Observe failure even when no request is waiting for it.
                 startup_plugins_ready.exception()
-            app.state.pawapp_scan_pending = False
-            if not app.state.market_ready.is_set():
-                app.state.market_startup_failed = True
-                app.state.market_ready.set()
 
-    from .community_connection import CommunityConnectionService
-
-    community_service = CommunityConnectionService()
-    app.state.community_connection_service = community_service
-    community_task = asyncio.create_task(community_service.poll_loop())
     # Background-task completion notices: wake idle callers (see
     # task_notification_delivery). One process-wide loop is enough while
     # the server runs a single uvicorn worker.
@@ -908,27 +664,23 @@ async def _application_lifespan(  # pylint: disable=too-many-statements,too-many
                 app.state.platform_connection.close,
             )
         await stop("daily telemetry", daily_telemetry.close)
-        await stop("community polling", cancel_task, community_task)
         await stop(
             "task notification sweep",
             cancel_task,
             notification_task,
         )
         await stop("task retention", cancel_task, retention_task)
-        await stop("community connection", community_service.close)
 
         if not _bg_task.done():
             await stop("background startup", cancel_task, _bg_task)
 
         # Workspace dependents must quiesce before their workspaces stop.
         # An error in that stage still allows independent services to close.
-        from .routers.portability_imports import PORTABILITY_IMPORT_JOBS
-
         await stop(
             "workspaces",
             _stop_workspaces_after_dependents,
             app,
-            PORTABILITY_IMPORT_JOBS,
+            _NoopImportJobs(),
         )
         await stop("BackupManager", backup_manager.shutdown)
         await stop("browser workers", _stop_browser_runtime, app)
@@ -1130,7 +882,6 @@ app.include_router(approval_router, prefix="/api")
 app.include_router(coding_mode_router, prefix="/api")
 
 # Advisor Mode router: /api/advisor-mode
-app.include_router(advisor_mode_router, prefix="/api")
 
 # Loops router: /api/loops
 app.include_router(loops_router, prefix="/api")
@@ -1140,8 +891,6 @@ agent_scoped_router = create_agent_scoped_router()
 app.include_router(agent_scoped_router, prefix="/api")
 
 # Voice channel: Twilio-facing endpoints at root level (not under /api/).
-# POST /voice/incoming, WS /voice/ws, POST /voice/status-callback
-app.include_router(voice_router, tags=["voice"])
 app.include_router(channel_callbacks_router)
 
 

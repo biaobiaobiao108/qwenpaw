@@ -59,14 +59,6 @@ def normalize_channel_config(
             values[key] = values.get(key) or "open"
         values["allow_from"] = values.get("allow_from") or []
         values["deny_message"] = values.get("deny_message") or ""
-    elif channel_key == "slack":
-        values["allow_from"] = values.get("allow_from") or []
-        for key in ("bot_token", "app_token", "bot_prefix", "deny_message"):
-            values[key] = values.get(key) or ""
-        for key in ("dm_policy", "group_policy"):
-            values[key] = values.get(key) or "open"
-        for key in ("access_control_dm", "access_control_group"):
-            values[key] = bool(values.get(key, False))
     elif channel_key == "discord":
         if values.get("http_proxy") is None:
             values["http_proxy"] = ""
@@ -84,91 +76,6 @@ def normalize_channel_config(
             values["media_dir"] = ""
         for key in ("access_control_dm", "access_control_group"):
             values[key] = bool(values.get(key, False))
-    elif channel_key == "mqtt":
-        values["enabled"] = bool(values.get("enabled", False))
-        if dictionary:
-            for key, default, fallback in (
-                ("port", 1883, 1883),
-                ("qos", 2, 0),
-            ):
-                raw = values.get(key, default)
-                values[key] = (
-                    int(raw)
-                    if isinstance(raw, (str, int)) and str(raw).isdigit()
-                    else fallback
-                )
-            for key in (
-                "host",
-                "username",
-                "password",
-                "subscribe_topic",
-                "publish_topic",
-                "bot_prefix",
-            ):
-                values[key] = (values.get(key) or "").strip()
-            values.setdefault("transport", "tcp")
-            for key, default in (
-                ("clean_session", True),
-                ("tls_enabled", False),
-                ("access_control_dm", False),
-                ("access_control_group", False),
-            ):
-                values[key] = bool(values.get(key, default))
-        else:
-            values["port"] = (
-                int(values["port"]) if values.get("port") else 1883
-            )
-            for key in (
-                "host",
-                "username",
-                "password",
-                "subscribe_topic",
-                "publish_topic",
-                "bot_prefix",
-            ):
-                values[key] = values.get(key) or ""
-    elif channel_key == "mattermost":
-        values["enabled"] = bool(values.get("enabled", False))
-        for key in ("url", "bot_token", "bot_prefix", "media_dir"):
-            values[key] = (values.get(key) or "").strip()
-        values["url"] = values["url"].rstrip("/")
-        for key in ("dm_policy", "group_policy"):
-            values[key] = values.get(key) or "open"
-        values["allow_from"] = values.get("allow_from") or []
-        values["deny_message"] = values.get("deny_message") or ""
-        for key in (
-            "thread_follow_without_mention",
-            "access_control_dm",
-            "access_control_group",
-        ):
-            values[key] = bool(values.get(key, False))
-        if not values["url"] or not values["bot_token"]:
-            values["enabled"] = False
-    elif channel_key == "wecom":
-        for key in (
-            "bot_id",
-            "secret",
-            "bot_prefix",
-            "media_dir",
-            "welcome_text",
-            "deny_message",
-            "ws_url",
-        ):
-            values[key] = values.get(key) or ""
-        for key in ("dm_policy", "group_policy"):
-            values[key] = values.get(key) or "open"
-        values["allow_from"] = values.get("allow_from") or []
-        for key, default in (
-            ("share_session_in_group", True),
-            ("streaming_enabled", False),
-            ("access_control_dm", False),
-            ("access_control_group", False),
-        ):
-            values[key] = bool(values.get(key, default))
-        reconnect = values.get("max_reconnect_attempts")
-        values["max_reconnect_attempts"] = (
-            -1 if reconnect is None else int(reconnect)
-        )
     elif channel_key == "wechat":
         for key in (
             "bot_token",

@@ -62,8 +62,6 @@ from ...agents.skill_system import (
     get_workspace_skills_dir,
     is_installer_owned_skills_entry,
 )
-from ...plugins._harness_http import backend_catalog
-from ...plugins.registry import PluginRegistry
 from ..agent_startup import AgentStartupStatus
 from ..multi_agent_manager import MultiAgentManager
 from ...services.agent_setup import (
@@ -82,9 +80,20 @@ router = APIRouter(prefix="/agents", tags=["agents"])
 
 @router.get("/backends")
 async def list_backends(request: Request) -> dict:
-    """Describe registered backends using metadata only."""
-    registry = getattr(request.app.state, "plugin_registry", None)
-    return {"backends": backend_catalog(registry or PluginRegistry())}
+    """Builtin backend only; external harness backends were removed."""
+    del request
+    return {
+        "backends": [
+            {
+                "id": "qwenpaw",
+                "label": "QwenPaw",
+                "plugin_id": None,
+                "status": "available",
+                "capabilities": {},
+                "config_fields": [],
+            }
+        ]
+    }
 
 
 @router.get("/memory/backends")
@@ -405,20 +414,20 @@ _COPYABLE_MD_FILES = (
 
 
 def _backend_metadata(backend: str) -> dict[str, Any]:
-    """Read the existing declaration snapshot without probing vendors."""
-    return next(
-        (
-            row
-            for row in backend_catalog(PluginRegistry())
-            if row["id"] == backend
-        ),
-        {
-            "id": backend,
-            "status": "missing",
+    """Only the builtin backend exists; other stored values are missing."""
+    if backend == "qwenpaw":
+        return {
+            "id": "qwenpaw",
+            "status": "available",
             "plugin_id": None,
             "capabilities": {},
-        },
-    )
+        }
+    return {
+        "id": backend,
+        "status": "missing",
+        "plugin_id": None,
+        "capabilities": {},
+    }
 
 
 def _get_available_third_party_provider(

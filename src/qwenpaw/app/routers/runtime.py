@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from ..computer_use.runtime import HostRuntimeProvider
-from ...tauri.env import RUNTIME_CONTROL_TOKEN_ENV
+from ...runtime_env import RUNTIME_CONTROL_TOKEN_ENV
 
 router = APIRouter(prefix="/api/runtime")
 

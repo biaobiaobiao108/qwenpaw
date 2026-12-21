@@ -12,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import { useAppMessage } from "../../../../../hooks/useAppMessage";
 import { getIsConfigured } from "../../utils";
 import styles from "../../index.module.less";
-import HubProviderUsage from "./HubProviderUsage";
 import { ProviderIcon } from "../ProviderIconComponent";
 import { OAuthConfirmModal } from "../../../../Chat/ModelSelector/OAuthConfirmModal";
 
@@ -37,7 +36,6 @@ export const RemoteProviderCard = React.memo(function RemoteProviderCard({
     provider.id === "openai-chatgpt"
       ? t("models.providerVariants.chatgpt")
       : provider.name;
-  const isManaged = provider.id === "hub-managed";
   const needsOAuth =
     provider.supports_oauth && !provider.api_key && !provider.oauth_connected;
 
@@ -72,11 +70,7 @@ export const RemoteProviderCard = React.memo(function RemoteProviderCard({
   ).size;
   const isConfigured = getIsConfigured(provider);
 
-  const providerTag = isManaged ? (
-    <span className={styles.customTag}>
-      {t("hub.governance.provider.organization")}
-    </span>
-  ) : provider.is_custom ? (
+  const providerTag = provider.is_custom ? (
     <span className={styles.customTag}>{t("models.custom")}</span>
   ) : null;
 
@@ -86,14 +80,14 @@ export const RemoteProviderCard = React.memo(function RemoteProviderCard({
       className={styles.groupCardGlass}
       tilt={2}
     >
-      {!isManaged && (
+      {
         <ProviderCloseButton
           ids={[provider.id]}
           providerName={providerName}
           onSaved={onSaved}
           onConfigure={() => onOpenConfig(provider)}
         />
-      )}
+      }
       {/* Header - same layout as GroupCard */}
       <div className={styles.groupCardHeader}>
         <ProviderIcon providerId={provider.id} size={36} decorative />
@@ -109,7 +103,7 @@ export const RemoteProviderCard = React.memo(function RemoteProviderCard({
 
       {/* Content - same layout as GroupCard */}
       <div className={styles.groupCardContent}>
-        {!isManaged && (
+        {
           <>
             <div className={styles.groupCardField}>
               <span className={styles.groupCardFieldLabel}>
@@ -133,7 +127,7 @@ export const RemoteProviderCard = React.memo(function RemoteProviderCard({
               />
             )}
           </>
-        )}
+        }
         <button
           type="button"
           className={styles.selectedModelsLink}
@@ -153,7 +147,6 @@ export const RemoteProviderCard = React.memo(function RemoteProviderCard({
           </span>
           <ChevronRight size={16} />
         </button>
-        {isManaged && <HubProviderUsage />}
       </div>
 
       {/* Actions - same layout as GroupCard */}
@@ -166,7 +159,7 @@ export const RemoteProviderCard = React.memo(function RemoteProviderCard({
             {t("models.connect")}
           </button>
         )}
-        {!isManaged && provider.is_custom && (
+        {provider.is_custom && (
           <button
             className={`${styles.groupCardActBtn} ${styles.groupCardActBtnDanger}`}
             onClick={handleDeleteProvider}

@@ -12,7 +12,7 @@ from qwenpaw.exceptions import ProviderError
 from qwenpaw.providers.model_info import ModelInfo
 from qwenpaw.providers.model_sync import sync_due
 from qwenpaw.providers.openai_provider import OpenAIProvider
-from qwenpaw.providers.openrouter_provider import OpenRouterProvider
+from qwenpaw.providers.openai_provider import OpenAIProvider
 from qwenpaw.providers.provider_manager import ProviderManager
 
 
@@ -21,7 +21,7 @@ async def test_free_discovery_paid_transition_and_explicit_enable(
     monkeypatch,
 ):
     manager = ProviderManager()
-    provider = manager.get_provider(f"openrouter")
+    provider = manager.get_provider(f"openai")
     provider.api_key = f"test-key"
     provider.models = []
     provider.api_key = f"test-key"
@@ -34,7 +34,7 @@ async def test_free_discovery_paid_transition_and_explicit_enable(
         supports_tool_calling=True,
     )
     fetch = AsyncMock(return_value=[remote])
-    monkeypatch.setattr(OpenRouterProvider, f"fetch_models", fetch)
+    monkeypatch.setattr(OpenAIProvider, f"fetch_models", fetch)
     assert (await manager.discover_provider_models(provider.id)).success
     provider = manager.get_provider(provider.id)
     assert provider.get_model_info(remote.id) is None
@@ -70,7 +70,7 @@ async def test_removed_free_model_does_not_return_after_sync_or_restart(
     monkeypatch,
 ):
     manager = ProviderManager()
-    provider = manager.get_provider(f"openrouter")
+    provider = manager.get_provider(f"openai")
     provider.api_key = f"test-key"
     remote = ModelInfo(
         id=f"vendor/free",
@@ -81,7 +81,7 @@ async def test_removed_free_model_does_not_return_after_sync_or_restart(
         supports_tool_calling=True,
     )
     monkeypatch.setattr(
-        OpenRouterProvider,
+        OpenAIProvider,
         f"fetch_models",
         AsyncMock(return_value=[remote]),
     )
@@ -101,7 +101,7 @@ async def test_failed_sync_preserves_cache_but_complete_sync_marks_missing(
     monkeypatch,
 ):
     manager = ProviderManager()
-    provider = manager.get_provider(f"openrouter")
+    provider = manager.get_provider(f"openai")
     provider.api_key = f"test-key"
     remote = ModelInfo(
         id=f"vendor/free",
@@ -112,7 +112,7 @@ async def test_failed_sync_preserves_cache_but_complete_sync_marks_missing(
         supports_tool_calling=True,
     )
     fetch = AsyncMock(return_value=[remote])
-    monkeypatch.setattr(OpenRouterProvider, f"fetch_models", fetch)
+    monkeypatch.setattr(OpenAIProvider, f"fetch_models", fetch)
     await manager.discover_provider_models(provider.id)
     fetch.side_effect = TimeoutError(f"timeout")
     assert not (await manager.discover_provider_models(provider.id)).success
@@ -146,12 +146,9 @@ def test_ttl_separates_free_inventory_and_paid_candidates():
         {f"prompt": f"0", f"completion": f"invalid"},
     ],
 )
-def test_incomplete_prices_never_claim_free(pricing):
-    assert not OpenRouterProvider._is_free_model(pricing)
-
-
 async def test_connection_change_invalidates_api_metadata(
     isolated_secret_dir,
+    pricing,
 ):
     manager = ProviderManager()
     provider = manager.get_provider(f"openai")
@@ -175,7 +172,7 @@ async def test_curated_free_model_cannot_silently_become_paid(
     monkeypatch,
 ):
     manager = ProviderManager()
-    provider = manager.get_provider(f"openrouter")
+    provider = manager.get_provider(f"openai")
     provider.api_key = f"test-key"
     provider.models = [
         ModelInfo(
@@ -194,7 +191,7 @@ async def test_curated_free_model_cannot_silently_become_paid(
         billing=f"paid",
     )
     monkeypatch.setattr(
-        OpenRouterProvider,
+        OpenAIProvider,
         f"fetch_models",
         AsyncMock(return_value=[remote]),
     )

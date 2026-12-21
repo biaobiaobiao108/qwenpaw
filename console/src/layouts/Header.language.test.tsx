@@ -28,7 +28,6 @@ vi.mock("react-i18next", () => ({
 vi.mock("../contexts/ThemeContext", () => ({
   useTheme: () => ({ themeMode: "light", setThemeMode: vi.fn() }),
 }));
-vi.mock("../plugins/registry/Slot", () => ({ Slot: () => null }));
 vi.mock("../utils/openExternalLink", () => ({
   openExternalLink: vi.fn(),
 }));
@@ -48,7 +47,7 @@ async function openMobileLanguageMenu() {
   await userEvent.hover(trigger);
   const languageGroup = await screen.findByText("sidebar.settings.language");
   await userEvent.hover(languageGroup);
-  return screen.findByText("Tiếng Việt");
+  return screen.findByText("简体中文");
 }
 
 describe("Header mobile language menu persistence", () => {
@@ -58,15 +57,15 @@ describe("Header mobile language menu persistence", () => {
   });
 
   it("persists the choice remotely, which it previously never did", async () => {
-    mocks.updateLanguage.mockResolvedValue({ language: "vi" });
+    mocks.updateLanguage.mockResolvedValue({ language: "zh" });
 
     renderWithProviders(<Header showBrand />);
     const option = await openMobileLanguageMenu();
     await userEvent.click(option);
 
-    expect(mocks.changeLanguage).toHaveBeenCalledWith("vi");
-    expect(localStorage.getItem("language")).toBe("vi");
-    expect(mocks.updateLanguage).toHaveBeenCalledWith("vi");
+    expect(mocks.changeLanguage).toHaveBeenCalledWith("zh");
+    expect(localStorage.getItem("language")).toBe("zh");
+    expect(mocks.updateLanguage).toHaveBeenCalledWith("zh");
   });
 
   it("surfaces a rejected remote write to the user", async () => {
@@ -80,7 +79,7 @@ describe("Header mobile language menu persistence", () => {
     const option = await openMobileLanguageMenu();
     await userEvent.click(option);
 
-    expect(localStorage.getItem("language")).toBe("vi");
+    expect(localStorage.getItem("language")).toBe("zh");
     await waitFor(() =>
       expect(errorSpy).toHaveBeenCalledWith("agentConfig.languageSaveFailed"),
     );

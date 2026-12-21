@@ -36,31 +36,22 @@ def is_complete_model_slot(slot: Any) -> bool:
     return bool(slot and slot.provider_id and slot.model)
 
 
-def global_default_model_slot(manager: Any, *, is_hub: bool) -> Any:
-    """Read the global default slot without double-fetching the Hub catalog."""
-    if is_hub and hasattr(manager, f"active_model"):
-        return manager.active_model
+def global_default_model_slot(manager: Any) -> Any:
+    """Read the global default slot."""
     return manager.get_active_model()
 
 
 def resolve_disabled_provider_fallback(
     manager: Any,
-    *,
-    is_hub: bool,
-    hub_provider_id: str,
 ) -> tuple[Any, Any]:
     """Resolve an enabled global default slot when an agent provider is off.
 
-    Returns ``(fallback_slot, None)`` when Hub-managed routing should use the
-    Hub-specific catalog path, ``(fallback_slot, fallback_provider)`` for an
-    enabled personal global default, or ``(None, None)`` when no usable global
-    default exists.
+    Returns ``(fallback_slot, fallback_provider)`` for an enabled global
+    default, or ``(None, None)`` when no usable global default exists.
     """
-    fallback_slot = global_default_model_slot(manager, is_hub=is_hub)
+    fallback_slot = global_default_model_slot(manager)
     if not is_complete_model_slot(fallback_slot):
         return None, None
-    if is_hub and fallback_slot.provider_id == hub_provider_id:
-        return fallback_slot, None
     fallback_provider = manager.get_provider(fallback_slot.provider_id)
     if fallback_provider is None or not fallback_provider.enabled:
         return None, None

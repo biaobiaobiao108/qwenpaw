@@ -1,6 +1,6 @@
 import { createContext, useContext, useRef } from "react";
 import type { AgentsRunningConfig } from "@/api/types";
-import type { SettingsSearchTarget } from "@/plugins/settingsSearch";
+import type { SettingsSearchTarget } from "./settingsSearchTypes";
 import { useSettingsSearchTarget } from "./useSettingsSearchTarget";
 
 export const SettingsSearchRequest = createContext<SettingsSearchTarget | null>(

@@ -17,7 +17,7 @@ from qwenpaw.config.config import AgentProfileConfig, ModelSlotConfig
 from qwenpaw.exceptions import ConfigurationException, ProviderError
 from qwenpaw.providers.fallback_chat_model import FallbackChatModel
 from qwenpaw.providers.model_info import ModelInfo
-from qwenpaw.providers.ollama_provider import OllamaProvider
+from qwenpaw.providers.openai_provider import OpenAIProvider
 from qwenpaw.providers.plugin_provider_registry import PluginProviderRegistry
 from qwenpaw.providers.provider_manager import ProviderManager
 from qwenpaw.providers.retry_chat_model import RetryChatModel
@@ -289,7 +289,7 @@ async def test_memory_routing_preserves_policy_and_metadata(
 def fixture_local_models(monkeypatch):
     """Real local model construction, without live model-service requests."""
     monkeypatch.delenv("QWENPAW_HUB_MODEL_TOKEN", raising=False)
-    provider = OllamaProvider(
+    provider = OpenAIProvider(
         id="ollama",
         name="Ollama",
         api_key="ollama",
