@@ -3,40 +3,37 @@ repos:
     rev: v4.3.0
     hooks:
       - id: check-ast
-        exclude: '(?x)(.*/skills/.*|^scripts/pack/|^e2e/)'
+        exclude: '(?x)(.*/skills/.*)'
       - id: sort-simple-yaml
-        exclude: '(?x)(.*/skills/.*|^scripts/pack/|^e2e/)'
+        exclude: '(?x)(.*/skills/.*)'
       - id: check-yaml
         exclude: |
           (?x)^(
               meta.yaml|
-              console/src-tauri/linux/qwenpaw-desktop.yml
           )$
       - id: check-xml
-        exclude: '(?x)(.*/skills/.*|^scripts/pack/|^e2e/)'
+        exclude: '(?x)(.*/skills/.*)'
       - id: check-toml
       - id: check-docstring-first
-        exclude: '(?x)(.*/skills/.*|^scripts/pack/|^e2e/)'
+        exclude: '(?x)(.*/skills/.*)'
       - id: check-json
-        exclude: '(?x)(.*/skills/.*|^scripts/pack/|^e2e/)'
+        exclude: '(?x)(.*/skills/.*)'
       - id: fix-encoding-pragma
-        exclude: '(?x)(.*/skills/.*|^scripts/pack/|^e2e/)'
+        exclude: '(?x)(.*/skills/.*)'
       - id: detect-private-key
       - id: trailing-whitespace
         # Preserve unified-diff context markers and checksummed patch bytes.
         exclude_types: [diff]
-        exclude: '(?x)(.*/skills/.*|^scripts/pack/|^e2e/)'
+        exclude: '(?x)(.*/skills/.*)'
   - repo: https://github.com/asottile/add-trailing-comma
     rev: v3.1.0
     hooks:
       - id: add-trailing-comma
-        exclude: '(?x)(.*/skills/.*|^scripts/pack/|^e2e/)'
+        exclude: '(?x)(.*/skills/.*)'
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v1.7.0
     hooks:
       - id: mypy
-        # The author fixture is checked strictly against the installed SDK by
-        # scripts/check_plugin_sdk_artifacts.py during CI artifact validation.
         exclude:
           (?x)(
           pb2\.py$
@@ -44,9 +41,6 @@ repos:
           | ^docs
           | \.html$
           | .*/skills/.*
-          | ^e2e/
-          | ^plugins/
-          | ^tests/typing/plugin_sdk_author\.py$
           )
         args: [
           --ignore-missing-imports,
@@ -64,13 +58,13 @@ repos:
     hooks:
       - id: black
         args: [ --line-length=79 ]
-        exclude: '(?x)(.*/skills/.*|^scripts/pack/|^e2e/)'
+        exclude: '(?x)(.*/skills/.*)'
   - repo: https://github.com/PyCQA/flake8
     rev: 6.1.0
     hooks:
       - id: flake8
         args: [ "--extend-ignore=E203", "--max-line-length=120"]
-        exclude: '(?x)(.*/skills/.*|^scripts/pack/|^e2e/)'
+        exclude: '(?x)(.*/skills/.*)'
   - repo: https://github.com/pylint-dev/pylint
     rev: v3.0.2
     hooks:
@@ -85,8 +79,6 @@ repos:
           | \.md$
           | \.html$
           | .*/skills/.*
-          | ^e2e/
-          | ^plugins/apps/qwenpaw-creator/e2e/
           )
         args: [
           --disable=W0511,
@@ -117,7 +109,7 @@ repos:
           --disable=W0201,
           --disable=C0302,
           --disable=W1203,
-          --disable=W1309,  # AGENTS.md requires f-strings, including literals.
+          --disable=W1309,  # logging-fstring left disabled: %-args and f-string logging both exist; see AGENTS.md
           --disable=C2801,
           --disable=C0114,  # Disable missing module docstring for quick dev
           --disable=C0115,  # Disable missing class docstring for quick dev
@@ -131,7 +123,7 @@ repos:
       - id: prettier
         additional_dependencies: [ 'prettier@3.0.0' ]
         files: \.(tsx?)$
-        exclude: '(?x)(^web/|^console/|/dist/|.*/skills/.*|^scripts/pack/)'
+        exclude: '(?x)(^console/|/dist/|.*/skills/.*)'
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.7
     hooks:

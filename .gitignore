@@ -39,8 +39,9 @@ console/.wiki/
 src/qwenpaw/console/dist/
 src/qwenpaw/console/
 
-# Docs bundled at build time (copied from website/public/docs/)
-src/qwenpaw/docs/
+# Docs bundled at build time (copied from repo-root docs/ by deploy/Dockerfile)
+src/qwenpaw/docs/*
+!/docs/*.md
 
 # Official channel bundles generated for editable installs
 src/qwenpaw/official_channels/
@@ -110,8 +111,7 @@ providers.json
 logs/
 *.log
 
-# vibe coding
-AGENTS.md
+# vibe coding (AGENTS.md is versioned; see repo root)
 .claude
 openspec
 CLAUDE.md
@@ -157,7 +157,8 @@ local-docs/
 docs-site/
 
 # Local review notes
-/docs/
+/docs/*
+!/docs/*.md
 .local-review/
 docs/reviews/
 tmp/
