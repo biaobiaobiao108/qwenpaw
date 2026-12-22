@@ -314,4 +314,23 @@ describe("auth routes and middleware", () => {
     const verify = await call(handler, "/api/auth/verify");
     expect(await verify.json()).toEqual({ valid: true, username: "" });
   });
+
+  test("healthz stays public with auth on and a registered user", async () => {
+    const { handler, store } = await setup();
+    try {
+      store.registerUser("alice", "pw-one");
+      const health = await call(
+        handler,
+        "/api/healthz",
+        undefined,
+        "203.0.113.5",
+      );
+      expect(health.status).toBe(200);
+      expect(((await health.json()) as Record<string, unknown>).status).toBe(
+        "ok",
+      );
+    } finally {
+      delete process.env.QWENPAW_AUTH_ENABLED;
+    }
+  });
 });

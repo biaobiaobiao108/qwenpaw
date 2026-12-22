@@ -33,6 +33,9 @@ export const PUBLIC_PATHS = new Set([
   "/api/auth/status",
   "/api/auth/register",
   "/api/version",
+  // Docker HEALTHCHECK, compose healthcheck and probes run without a
+  // token; the body only exposes startup state, agent ids and uptime.
+  "/api/healthz",
   "/api/settings/language",
   "/api/settings/upload-limit",
 ]);
