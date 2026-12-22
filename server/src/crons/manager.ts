@@ -309,7 +309,7 @@ export class CronManager {
       next_run_at:
         entry && !entry.paused && entry.fireAt !== null
           ? new Date(entry.fireAt).toISOString().replace(/Z$/, "+00:00")
-          : state.next_run_at,
+          : null,
     };
   }
   getHistory(jobId: string): CronExecutionRecord[] {
@@ -451,12 +451,6 @@ export class CronManager {
     };
     this.timers.set(spec.id, entry);
     if (!paused) this.arm(spec, entry, new Date());
-    const state = this.states.get(spec.id) ?? emptyJobState();
-    state.next_run_at =
-      entry.fireAt !== null
-        ? new Date(entry.fireAt).toISOString().replace(/Z$/, "+00:00")
-        : null;
-    this.states.set(spec.id, state);
   }
   private arm(spec: CronJobSpec, entry: TimerEntry, after: Date): void {
     const next = nextJobFire(spec, after);
@@ -465,55 +459,49 @@ export class CronManager {
       return;
     }
     entry.fireAt = next.getTime();
-    const delay = Math.max(0, next.getTime() - Date.now());
-    entry.timer = setTimeout(() => {
-      entry.timer = null;
-      void this.onFire(spec.id!, next);
-    }, delay);
-    entry.timer.unref?.();
+    const wait = () => {
+      entry.timer = setTimeout(
+        () => {
+          entry.timer = null;
+          if (this.timers.get(entry.jobId) !== entry || entry.paused) return;
+          if (Date.now() < next.getTime()) {
+            wait();
+            return;
+          }
+          void this.onFire(entry, next).catch((error) =>
+            console.error("Scheduled job failed", entry.jobId, error),
+          );
+        },
+        Math.min(2_147_483_647, Math.max(0, next.getTime() - Date.now())),
+      );
+      entry.timer.unref?.();
+    };
+    wait();
   }
-  private async onFire(jobId: string, scheduledAt: Date): Promise<void> {
+  private async onFire(entry: TimerEntry, scheduledAt: Date): Promise<void> {
+    const { jobId } = entry;
     const job = this.store.getJob(jobId);
-    if (!job) return;
-    if (!job.enabled) return;
-    if (requiresPortabilityReview(job)) {
-      await this.recordSkipped(
-        job,
-        "Imported cron job is awaiting explicit promotion",
+    if (!job?.enabled || requiresPortabilityReview(job)) return;
+    try {
+      const now = Date.now();
+      const lateSeconds = Math.max(
+        0,
+        Math.floor((now - scheduledAt.getTime()) / 1000),
       );
-      return;
-    }
-    const now = Date.now();
-    const lateSeconds = Math.max(
-      0,
-      Math.floor((now - scheduledAt.getTime()) / 1000),
-    );
-    const grace = job.runtime.misfire_grace_seconds;
-    if (lateSeconds > grace) {
-      await this.recordSkipped(
-        job,
-        `missed scheduled run at ${scheduledAt.toISOString().replace(/Z$/, "+00:00")}: late by ${lateSeconds}s, grace=${grace}s`,
-      );
-      const entry = this.timers.get(jobId);
-      if (entry && !entry.paused) this.arm(job, entry, scheduledAt);
-      return;
-    }
-    await this.executeOnce(job, "scheduled");
-    const entry = this.timers.get(jobId);
-    const refreshed = this.store.getJob(jobId);
-    if (
-      entry &&
-      refreshed &&
-      refreshed.enabled &&
-      !requiresPortabilityReview(refreshed)
-    ) {
-      this.arm(refreshed, entry, scheduledAt);
-      const state = this.states.get(jobId) ?? emptyJobState();
-      state.next_run_at =
-        entry.fireAt !== null
-          ? new Date(entry.fireAt).toISOString().replace(/Z$/, "+00:00")
-          : null;
-      this.states.set(jobId, state);
+      const grace = job.runtime.misfire_grace_seconds;
+      if (lateSeconds > grace) {
+        await this.recordSkipped(
+          job,
+          `missed scheduled run at ${scheduledAt.toISOString().replace(/Z$/, "+00:00")}: late by ${lateSeconds}s, grace=${grace}s`,
+        );
+        return;
+      }
+      await this.executeOnce(job, "scheduled");
+    } finally {
+      // Editing or resuming installs a new entry which owns its own timer.
+      if (this.timers.get(jobId) === entry && !entry.paused) {
+        this.arm(job, entry, scheduledAt);
+      }
     }
   }
   private async recordSkipped(

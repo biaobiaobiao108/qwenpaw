@@ -1,3 +1,4 @@
+import { scheduleTime } from "./once.ts";
 import type { CronJobSpec } from "./models.ts";
 // Next-fire computation for cron/once schedules. Field matching mirrors
 // APScheduler CronTrigger: month, day-of-month, day-of-week (all must
@@ -224,23 +225,34 @@ export function nextJobFire(spec: CronJobSafe, after: Date): Date | null {
   if (schedule.type === "once") {
     if (!schedule.run_at) return null;
     const tz = schedule.timezone || "UTC";
-    if (!schedule.repeat_every_days) {
-      const at = new Date(schedule.run_at);
-      return at.getTime() > after.getTime() ? at : null;
+    const start = scheduleTime(schedule.run_at, tz);
+    if (!start) return null;
+    if (start.epochMilliseconds > after.getTime())
+      return new Date(start.epochMilliseconds);
+    const every = schedule.repeat_every_days;
+    if (!every) return null;
+    const today = Temporal.Instant.fromEpochMilliseconds(after.getTime())
+      .toZonedDateTimeISO(tz)
+      .toPlainDate();
+    const elapsed = start.toPlainDate().until(today).days;
+    let k = Math.max(0, Math.floor(elapsed / every));
+    let candidate = start.add({ days: k * every });
+    if (candidate.epochMilliseconds <= after.getTime()) {
+      k++;
+      candidate = start.add({ days: k * every });
     }
-    const start = new Date(schedule.run_at);
-    const stepMs = schedule.repeat_every_days * 86_400_000;
-    if (after.getTime() < start.getTime()) return start;
-    const k = Math.floor((after.getTime() - start.getTime()) / stepMs) + 1;
-    const candidate = new Date(start.getTime() + k * stepMs);
+    if (
+      schedule.repeat_end_type === "count" &&
+      schedule.repeat_count &&
+      k >= schedule.repeat_count
+    )
+      return null;
     if (schedule.repeat_end_type === "until" && schedule.repeat_until) {
-      if (candidate.getTime() > Date.parse(schedule.repeat_until)) return null;
+      const until = scheduleTime(schedule.repeat_until, tz);
+      if (!until || candidate.epochMilliseconds > until.epochMilliseconds)
+        return null;
     }
-    if (schedule.repeat_end_type === "count" && schedule.repeat_count) {
-      if (k > schedule.repeat_count - 1) return null;
-    }
-    void tz;
-    return candidate;
+    return new Date(candidate.epochMilliseconds);
   }
   if (!schedule.cron) return null;
   return nextCronFire(schedule.cron, schedule.timezone || "UTC", after);

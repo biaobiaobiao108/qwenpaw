@@ -1,5 +1,7 @@
 # Scheduled Tasks
 
+One-time tasks interpret local times in the selected time zone. Daily repeats keep the same local time, so runs can be 23 or 25 hours apart across daylight saving changes. A failed run leaves the next scheduled run in place.
+
 In QwenPaw, scheduled tasks (cron jobs) let the system run actions automatically at specific times, for example:
 
 - Remind you to stand up every 25 minutes during work hours.

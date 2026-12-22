@@ -1,3 +1,4 @@
+import { scheduleTime } from "./once.ts";
 // Port of app/crons/models.py validation. Normalization mirrors the
 // pydantic model validators: cron day-of-week numbers become weekday
 // abbreviations, once schedules drop irrelevant fields, agent tasks
@@ -151,7 +152,10 @@ export function normalizeSchedule(raw: unknown): ScheduleSpec {
   }
   const runAt = strOrNull(doc.run_at);
   if (!runAt) throw new Error("schedule.type is once but run_at is missing");
-  if (Number.isNaN(Date.parse(runAt)))
+  if (!isValidTimezone(timezone))
+    throw new Error("Invalid timezone: " + timezone);
+  const startMs = scheduleTime(runAt, timezone)?.epochMilliseconds;
+  if (startMs === undefined)
     throw new Error("schedule.run_at is not a valid datetime");
   const repeatEvery = intOrNull(doc.repeat_every_days);
   if (repeatEvery !== null && repeatEvery < 1)
@@ -192,11 +196,8 @@ export function normalizeSchedule(raw: unknown): ScheduleSpec {
     const repeatUntil = strOrNull(doc.repeat_until);
     if (!repeatUntil)
       throw new Error("repeat_end_type is until but repeat_until is missing");
-    if (!isValidTimezone(timezone))
-      throw new Error(`Invalid timezone: '${timezone}'`);
-    const startMs = Date.parse(runAt);
-    const untilMs = Date.parse(repeatUntil);
-    if (Number.isNaN(untilMs) || untilMs <= startMs)
+    const untilMs = scheduleTime(repeatUntil, timezone)?.epochMilliseconds;
+    if (untilMs === undefined || untilMs <= startMs)
       throw new Error(
         "repeat_until must be later than run_at (deadline must be after execution time)",
       );
