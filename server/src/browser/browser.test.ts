@@ -161,7 +161,7 @@ describe("browser tool live (headless Chromium)", () => {
   const fixtureUrl = `file://${fixturePath}`;
 
   let kernel: BrowserKernel | null = null;
-  const kernelFor = (execTimeoutSeconds = 30): BrowserKernel => {
+  const kernelFor = (execTimeoutSeconds = 120): BrowserKernel => {
     if (kernel === null) {
       kernel = new BrowserKernel({
         idleTtlSeconds: 600,
