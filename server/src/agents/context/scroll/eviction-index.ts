@@ -219,8 +219,8 @@ export class EvictionIndex {
       "Re-expand a span with the recall_history tool: " +
         'recall_history(op="expand", lo, hi) for the full turns (seq is ' +
         "a globally-unique address, so a span needs no other filter); " +
-        'op="search" finds a seq by keywords. For advanced recall ' +
-        "(sessions, custom SQL) use a more advanced Python recall tool " +
+        'op="search" finds a seq by keywords. ' +
+        "For anything beyond these ops, use another recall tool " +
         "if one is available to you.",
       "",
       ...this.tierLines(opts.detailCharBudget ?? null),

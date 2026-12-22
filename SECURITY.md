@@ -16,7 +16,7 @@ If you discover a security issue in QwenPaw, please report it to us through the 
 4. **Affected component** (e.g. channel adapter, skill, config loading)
 5. **Technical reproduction steps**
 6. **Demonstrated impact** (how it crosses a trust boundary, not just theoretical)
-7. **Environment** (Python version, OS, how QwenPaw is run)
+7. **Environment** (Bun version, OS, how QwenPaw is run)
 8. **Remediation advice** (if you have suggestions)
 
 Reports without reproduction steps, demonstrated impact, and remediation advice will be deprioritized. Given the volume of scanner or AI-generated findings, we need vetted reports from researchers who understand the issues.
@@ -153,5 +153,5 @@ For more operational and hardening guidance, see the [documentation](https://qwe
 
 ## Runtime Requirements
 
-- **Python**: QwenPaw requires a supported Python version (see [README](README.md)). Use a version with current security updates.
+- **Bun**: QwenPaw runs on Bun (see [README](README.md) and `deploy/Dockerfile` for the pinned version). Use a version with current security updates.
 - **Docker or restricted environments**: When running in containers, run as a non-root user when possible. Use read-only mounts where feasible and limit capabilities to what is needed.

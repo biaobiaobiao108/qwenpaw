@@ -13,7 +13,7 @@ QwenPaw organizes memory into three complementary systems, loosely mirroring hum
 | System              | What it is                                                                                                                               | Documented in                   |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | **Working memory**  | The live prompt window. Older turns evict into an expandable index plus a compact task-state summary; raw turns remain durable.          | [Context Management](./context) |
-| **Episodic memory** | A durable, verbatim record of every turn across sessions, recalled on demand via `recall_history` (or the `recall_history_python` REPL). | [Context Management](./context) |
+| **Episodic memory** | A durable, verbatim record of every turn across sessions, recalled on demand via the structured `recall_history` tool. | [Context Management](./context) |
 | **Semantic memory** | Distilled facts, preferences, and knowledge; ReMe consolidates daily notes into `digest/`, searched by `memory_search`.                  | [Long-term Memory](./memory)    |
 
 Two of these — **working** and **episodic** memory — are implemented by the **scroll** context manager (`ScrollContextManager`). The third — **semantic** memory — is implemented by **ReMe**. They are deliberately orthogonal: scroll keeps raw history verbatim and uses a source-linked continuation summary only to route current task state, while ReMe distills reusable knowledge and never touches the live window or the verbatim history store.
@@ -51,7 +51,7 @@ Key properties:
 - **Durable first**: `ScrollContextManager` persists live turns to `{working_dir}/history.db` before any eviction.
 - **Active turn protected**: the latest user request and its in-progress tool chain are never evicted mid-task. Only at the effective hard limit may old tool results already acknowledged by a successful model call fold to exact recall pointers; pending, unread, and the five newest results remain verbatim.
 - **No lossy-summary dependency**: raw evicted content remains authoritative in `history.db` and the `EvictionIndex`. A continuation summary is only a compact task-state cache; a failed update preserves the previous valid summary and never blocks eviction.
-- **Recallable raw history**: each index line carries a `seq` span. The agent can call `recall_history(op="expand", lo, hi)` to read the full original rows (or `ms.expand(lo, hi)` in the `recall_history_python` REPL).
+- **Recallable raw history**: each index line carries a `seq` span. The agent can call `recall_history(op="expand", lo, hi)` to read the full original rows.
 - **Cross-session memory**: history rows include `session_id` and `agent_id`, so recall can search this agent's past sessions and, when explicitly widened, other agents in the same workspace.
 - **Fallback-safe**: if scroll cannot be wired or its recall tools cannot run safely, QwenPaw falls back to native context management instead of evicting history that cannot be recalled.
 
@@ -148,7 +148,7 @@ A long tool-running turn (a `/heartbeat` cron run, a multi-search task) can exce
    [scroll folded] old tool result content cleared; recover with recall_history(op="recall_tool", tool_call_id='call_abc')
    ```
 
-   The request text, tool calls, reasoning, active turn, and recent result tail stay verbatim under normal pressure. Every folded output is recoverable by its exact tool-call ID (it was persisted before folding, like everything else). `recall_tool` returns bounded pages; follow `next_cursor` when present. If it reports a saved full-output `file_path`, use `read_file` to read that artifact in bounded chunks. The stub points at the structured tool on purpose: it runs in-process without a sandbox, so the re-read works even on platforms where the Python REPL cannot run.
+   The request text, tool calls, reasoning, active turn, and recent result tail stay verbatim under normal pressure. Every folded output is recoverable by its exact tool-call ID (it was persisted before folding, like everything else). `recall_tool` returns bounded pages; follow `next_cursor` when present. If it reports a saved full-output `file_path`, use `read_file` to read that artifact in bounded chunks. The stub points at the structured tool on purpose: it runs in-process without a sandbox or code execution.
 
 4. **Active-turn hard-limit fold** — Scroll reserves `min(4096, 5% of context_size)` tokens for the next model output. If the input still exceeds the resulting effective hard limit, it batch-replaces old active-turn tool results already included in a successful model request with exact `recall_tool` pointers, then recounts once. The current request, pending calls, unread results, and five newest results remain verbatim. A failed or interrupted model request never acknowledges its inputs. If the protected contents still cannot fit, Scroll raises `CONTEXT_UNFIT` instead of changing unread evidence, resetting the session, or retrying forever.
 
@@ -187,7 +187,7 @@ Each `⟦ … ⟧` leaf in the index is a model-written task-state headline. The
 
 ### Recall API
 
-The recall API is the interface to episodic memory: it reads back the durable, verbatim history that working-memory eviction left behind. When scroll is active, QwenPaw injects two tools:
+The recall API is the interface to episodic memory: it reads back the durable, verbatim history that working-memory eviction left behind. When scroll is active, QwenPaw injects one tool:
 
 - **`recall_history`** — the structured front door for the common reads. Each call is a bound, read-only query executed in-process, so it needs no sandbox and no approval on any platform:
 
@@ -197,42 +197,17 @@ The recall API is the interface to episodic memory: it reads back the durable, v
   recall_history(op="recall_tool", tool_call_id="tool-call-id")
   ```
 
-- **`recall_history_python`** — the sandboxed Python REPL for everything beyond those reads (listing sessions, custom SQL aggregation, scratch tables). The cell already defines `ms`, a `MemorySpace` object.
-
-Common `ms` helpers in the REPL:
-
-```python
-# Re-expand an indexed span.
-print(ms.expand(81, 96))
-
-# Search this agent's durable history across sessions.
-hits = ms.search("deployment decision", k=20)
-for row in hits:
-    print(row["seq"], row["session_id"], row["content"][:500])
-
-# Read a specific tool call and result.
-print(ms.recall_tool("tool-call-id"))
-
-# Discover and read sessions.
-print(ms.sessions())
-print(ms.session("cron:nightly-report"))
-
-# Workspace-wide discovery when explicitly needed.
-print(ms.agents())
-```
-
-Recall is read-only for durable history: `history.db` is attached as SQLite schema `hist` in read-only mode. The model can write only to its scratch `main` database.
-
-A failed cell is unmistakable: the observation leads with a `RECALL FAILED — the history was NOT read` banner, and an exit-0 cell that printed nothing says explicitly that silence is not evidence of an empty history — so an execution error can never be misread as "there is no such history".
-
-Search (both `recall_history(op="search")` and `ms.search`) also never echoes the agent back at itself: the recall tool's own source/output rows are kept out of the results, and so is the current **active turn** (the latest user request and the reply being written) — otherwise a multi-round recall would top-k-match the previous round's quoted findings instead of the real history. Earlier evicted turns of the same session remain searchable, and `ms.expand` / `ms.recall_tool` stay unfiltered (verbatim replay is their point).
-
-Security note: `recall_history_python` runs model-authored Python. It normally requires sandbox injection from the governance layer. (`recall_history` is unaffected: it never executes model-authored code, so it still runs when no sandbox backend is available or sandboxing is disabled. QwenPaw supports native Windows sandbox backends; WSL2 itself is not a prerequisite for sandboxing.) If no sandbox is available, the REPL fails closed unless both are true:
-
-- environment variable `QWENPAW_ALLOW_UNSANDBOXED_RECALL` is truthy
-- `running.light_context_config.scroll_config.allow_unsandboxed = true`
-
-Unsandboxed recall executes arbitrary host Python as the agent user and should only be used in trusted local development.
+Recall is read-only: queries run in-process against the durable
+history store, bound and parameterized. `recall_history` never
+executes model-authored code, so it runs without a sandbox on any
+platform. Search also never echoes the agent back at itself: the
+recall tool's own source/output rows are kept out of the results,
+and so is the current **active turn** (the latest user request and
+the reply being written) — otherwise a multi-round recall would
+top-k-match the previous round's quoted findings instead of the
+real history. Earlier evicted turns of the same session remain
+searchable; `expand` / `recall_tool` stay unfiltered (verbatim
+replay is their point).
 
 ### Tool Results
 
@@ -307,7 +282,6 @@ Important fields:
 | `context_compact_config.reserve_threshold_ratio` | `0.1`          | Recent tail budget kept after eviction.                                                                                                                                                                                                                                                                                                 |
 | `scroll_config.db_filename`                      | `"history.db"` | SQLite file path: relative to the agent workspace, or absolute (including outside the workspace). Supports `..`, `~`, and symlinks. Backslashes are normalized to `/`. Upgrades do not move the database. Backups include a SQLite snapshot; restore places it inside the destination workspace and updates the restored configuration. |
 | `scroll_config.tool_output_token_cap`            | `3000`         | Deprecated and ignored; explicit values log a warning. Use `pruning_recent_msg_max_bytes`.                                                                                                                                                                                                                                              |
-| `scroll_config.repl_timeout_s`                   | `300`          | Per-call timeout for `recall_history_python`.                                                                                                                                                                                                                                                                                           |
 | `scroll_config.summary_timeout_seconds`          | `300`          | Total continuation-summary budget in seconds, including preparation, generation, validation and one quality retry. Must be positive and finite. Increase for slow reasoning models or long conversations.                                                                                                                               |
 | `scroll_config.history_retention_days`           | `30`           | Auto-purge rows older than this many days. Set `0` to keep forever.                                                                                                                                                                                                                                                                     |
 | `scroll_config.offload_dialog`                   | `false`        | Also write legacy `dialog/*.jsonl` archive. `history.db` remains the source of truth.                                                                                                                                                                                                                                                   |
