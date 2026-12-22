@@ -17,7 +17,10 @@
 
 import * as monaco from "monaco-editor";
 import { loader } from "@monaco-editor/react";
-import "monaco-editor/min/vs/editor/editor.main.css";
+// Monaco styles ship through the ESM entry's own CSS imports (bundled
+// and injected by the build's css plugin). The prebuilt
+// min/vs/editor/editor.main.css subpath is no longer exported by
+// monaco-editor >= 0.58 (wildcard exports map it to a missing .js).
 import { registerRobotFramework } from "./monaco/robotframework";
 // Workers are separate Bun.build entries emitted to assets/*.worker.js
 // (see scripts/bun-build.ts); Bun.build does not resolve `?worker`

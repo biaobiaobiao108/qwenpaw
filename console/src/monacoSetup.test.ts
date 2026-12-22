@@ -51,8 +51,6 @@ vi.mock("monaco-editor", () => ({
   languages: workers.monacoStub.languages,
 }));
 
-vi.mock("monaco-editor/min/vs/editor/editor.main.css", () => ({}));
-
 // Workers are addressed by URL now (Bun.build entries), so stub the
 // global Worker constructor and tag instances with the requested file.
 const WorkerStub = vi.hoisted(() => {

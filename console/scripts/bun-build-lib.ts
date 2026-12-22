@@ -28,8 +28,15 @@ function basenameOf(raw: string | undefined): string {
 }
 
 async function buildWorkers(outdir: string, minify: boolean): Promise<void> {
+  // Resolve monaco-editor from the install that actually serves the
+  // build (repo root in CI/Docker; a stale console/node_modules copy
+  // on maintainer machines must not shadow it).
+  const monacoPkg = Bun.resolveSync("monaco-editor/package.json", consoleDir);
+  const monacoRoot = dirname(monacoPkg);
   const result = await Bun.build({
-    entrypoints: workers.map((w) => join(consoleDir, "node_modules", w)),
+    entrypoints: workers.map((w) =>
+      join(monacoRoot, w.slice("monaco-editor/".length)),
+    ),
     target: "browser",
     format: "esm",
     naming: "[name].js",
