@@ -36,33 +36,36 @@ interface SecuritySettings {
 
 const securityCache = new Map<
   string,
-  { mtimeMs: number; settings: SecuritySettings }
+  { key: string; settings: SecuritySettings }
 >();
 const warnedUntrustedIps = new Set<string>();
 
 async function securitySettings(workingDir: string): Promise<SecuritySettings> {
   const path = configPath(workingDir);
-  let mtimeMs: number;
+  let key: string;
   try {
-    mtimeMs = statSync(path).mtimeMs;
+    const st = statSync(path);
+    key = `${st.mtimeMs}:${st.size}`;
   } catch {
-    mtimeMs = 0;
+    key = "missing";
   }
   const cached = securityCache.get(path);
-  if (cached && cached.mtimeMs === mtimeMs) return cached.settings;
+  if (cached && cached.key === key) return cached.settings;
   const root = await loadRootConfig(path);
   const security = (root.security ?? {}) as Record<string, unknown>;
   const allowRaw = security.allow_no_auth_hosts;
   const trustedRaw = security.trusted_proxies;
   const settings: SecuritySettings = {
     allowNoAuthHosts: Array.isArray(allowRaw)
-      ? allowRaw.filter((v): v is string => typeof v === "string")
+      ? allowRaw
+          .filter((v): v is string => typeof v === "string")
+          .map((v) => normalizeIp(v) ?? v)
       : ["127.0.0.1", "::1"],
     trustedProxies: Array.isArray(trustedRaw)
       ? trustedRaw.filter((v): v is string => typeof v === "string")
       : [],
   };
-  securityCache.set(path, { mtimeMs, settings });
+  securityCache.set(path, { key, settings });
   return settings;
 }
 
@@ -120,7 +123,13 @@ export async function checkAuth(
 ): Promise<Response | null> {
   const store = deps.authStore;
   if (!store || !deps.workingDir) return null;
-  if (!isAuthEnabled() || !store.hasRegisteredUsers()) return null;
+  if (!isAuthEnabled()) return null;
+  if (store.hasLoadError()) {
+    // Fail closed: a corrupt auth.json must not silently disable
+    // authentication or let anyone re-register as the owner.
+    return detail("Authentication data is unavailable", 503);
+  }
+  if (!store.hasRegisteredUsers()) return null;
   if (pathname === "/api/config/theme" && req.method === "GET") return null;
   if (
     req.method === "OPTIONS" ||

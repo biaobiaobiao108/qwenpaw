@@ -9,6 +9,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { isIP } from "node:net";
@@ -89,6 +90,15 @@ type AuthData = {
   [k: string]: unknown;
 };
 
+function authFileCacheKey(path: string): string | null {
+  try {
+    const st = statSync(path);
+    return `${st.mtimeMs}:${st.size}`;
+  } catch {
+    return null;
+  }
+}
+
 export class AuthStore {
   readonly file: string;
   private secrets: SecretStore;
@@ -100,6 +110,10 @@ export class AuthStore {
 
   private load(): AuthData {
     if (!existsSync(this.file)) return {};
+    const cacheKey = authFileCacheKey(this.file);
+    if (cacheKey !== null && this.cached?.key === cacheKey) {
+      return structuredClone(this.cached.data) as AuthData;
+    }
     try {
       const text = readFileSync(this.file, "utf8");
       const parsed = JSON.parse(text) as Record<string, unknown>;
@@ -127,14 +141,32 @@ export class AuthStore {
           // Deferred migration; Python logs at debug level.
         }
       }
+      const key = authFileCacheKey(this.file);
+      if (key !== null) {
+        this.cached = { key, data: structuredClone(data) as AuthData };
+      }
       return data;
     } catch (exc) {
       console.error(`Failed to load auth file ${this.file}: ${String(exc)}`);
+      if (cacheKey !== null) {
+        this.cached = { key: cacheKey, data: { _auth_load_error: true } };
+      }
       return { _auth_load_error: true };
     }
   }
 
+  private cached: { key: string; data: AuthData } | null = null;
+
+  hasLoadError(): boolean {
+    return this.load()._auth_load_error === true;
+  }
+
   private save(data: AuthData): void {
+    if (data._auth_load_error) {
+      throw new Error(
+        "Refusing to overwrite unreadable auth data. Repair auth.json first.",
+      );
+    }
     mkdirSync(dirname(this.file), { recursive: true });
     try {
       chmodSync(dirname(this.file), 0o700);
@@ -146,6 +178,9 @@ export class AuthStore {
       AUTH_SECRET_FIELDS,
     );
     writeFileSync(this.file, JSON.stringify(encrypted, null, 2), "utf8");
+    const key = authFileCacheKey(this.file);
+    this.cached =
+      key !== null ? { key, data: structuredClone(data) as AuthData } : null;
     try {
       chmodSync(this.file, 0o600);
     } catch {
@@ -169,6 +204,14 @@ export class AuthStore {
 
   private jwtSecret(): string {
     const data = this.load();
+    if (data._auth_load_error) {
+      // Never mint a fresh secret over a corrupt file: that would
+      // silently destroy the registered user. Callers must fail
+      // closed until auth.json is repaired.
+      throw new Error(
+        "Failed to read auth data. Check auth.json for corruption.",
+      );
+    }
     let secret = typeof data.jwt_secret === "string" ? data.jwt_secret : "";
     if (!secret) {
       secret = randomBytes(32).toString("hex");
@@ -403,6 +446,15 @@ export class AuthStore {
   }
 }
 
+export function unmapV4(ip: string): string {
+  const lower = ip.toLowerCase();
+  if (lower.startsWith("::ffff:")) {
+    const rest = ip.slice(7);
+    if (isIP(rest) === 4) return rest;
+  }
+  return ip;
+}
+
 export function normalizeIp(raw: string | null | undefined): string | null {
   if (!raw) return null;
   let s = raw.trim();
@@ -412,7 +464,11 @@ export function normalizeIp(raw: string | null | undefined): string | null {
   else if (v4Port) s = v4Port[1]!;
   const pct = s.indexOf("%");
   if (pct >= 0) s = s.slice(0, pct);
-  return isIP(s) ? s : null;
+  if (!isIP(s)) return null;
+  // A dual-stack bind (::) reports IPv4 peers as ::ffff:a.b.c.d.
+  // Normalize so loopback checks, allowlists and limiter keys do
+  // not split one peer into two identities.
+  return unmapV4(s);
 }
 
 function ipv4ToBigInt(ip: string): bigint {
@@ -446,14 +502,25 @@ function ipv6ToBigInt(ip: string): bigint {
 }
 
 export function ipInNetwork(ip: string, cidr: string): boolean {
-  const version = isIP(ip);
+  const unmappedIp = unmapV4(ip.trim());
+  const version = isIP(unmappedIp);
   if (!version) return false;
   const slash = cidr.indexOf("/");
-  const network = slash >= 0 ? cidr.slice(0, slash) : cidr;
+  const rawNetwork = (slash >= 0 ? cidr.slice(0, slash) : cidr).trim();
+  const network = unmapV4(rawNetwork);
   const prefixLenRaw =
     slash >= 0 ? Number(cidr.slice(slash + 1)) : version === 4 ? 32 : 128;
   if (!Number.isInteger(prefixLenRaw)) return false;
   const netVersion = isIP(network);
+  if (network !== rawNetwork && version === 4 && netVersion === 4) {
+    // IPv4-mapped IPv6 CIDR (e.g. ::ffff:127.0.0.0/120) with an IPv4
+    // address: fold the prefix by the 96-bit mapped offset.
+    const effective = prefixLenRaw - 96;
+    if (effective < 0 || effective > 32) return false;
+    if (effective === 0) return true;
+    const shift = BigInt(32 - effective);
+    return ipv4ToBigInt(unmappedIp) >> shift === ipv4ToBigInt(network) >> shift;
+  }
   if (netVersion !== version) {
     // Python ipaddress rejects cross-version membership.
     return false;
@@ -463,7 +530,7 @@ export function ipInNetwork(ip: string, cidr: string): boolean {
   const toInt = version === 4 ? ipv4ToBigInt : ipv6ToBigInt;
   if (prefixLenRaw === 0) return true;
   const shift = BigInt(bits - prefixLenRaw);
-  return toInt(ip) >> shift === toInt(network) >> shift;
+  return toInt(unmappedIp) >> shift === toInt(network) >> shift;
 }
 
 export function parseNetworks(entries: string[]): string[] {
@@ -568,6 +635,7 @@ export class LoginRateLimiter {
   }
 
   recordLoginAttempt(ip: string, username: string, success: boolean): void {
+    this.sweep();
     const ts = this.now();
     const ipList = this.ipAttempts.get(ip) ?? [];
     ipList.push({ ts, success, username });
@@ -593,6 +661,35 @@ export class LoginRateLimiter {
     }
     if (this.isIpRateLimited(ip)) {
       this.lockedIps.set(ip, ts + this.ipLockSeconds);
+    }
+  }
+
+  private lastSweep = 0;
+
+  // Attempt/lock entries are keyed by attacker-controlled strings
+  // (rotating usernames) and are otherwise only touched on access,
+  // so without a sweep the maps grow for the life of the process.
+  sweep(): void {
+    const now = this.now();
+    if (now - this.lastSweep < 60) return;
+    this.lastSweep = now;
+    for (const [ip, attempts] of this.ipAttempts) {
+      this.cleanupOld(attempts);
+      if (attempts.length === 0) this.ipAttempts.delete(ip);
+      else if (attempts.length > 1000)
+        attempts.splice(0, attempts.length - 1000);
+    }
+    for (const [username, attempts] of this.userAttempts) {
+      this.cleanupOld(attempts);
+      if (attempts.length === 0) this.userAttempts.delete(username);
+      else if (attempts.length > 1000)
+        attempts.splice(0, attempts.length - 1000);
+    }
+    for (const [ip, until] of this.lockedIps) {
+      if (now >= until) this.lockedIps.delete(ip);
+    }
+    for (const [username, until] of this.lockedUsers) {
+      if (now >= until) this.lockedUsers.delete(username);
     }
   }
 }

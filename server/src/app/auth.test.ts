@@ -99,6 +99,18 @@ describe("ip helpers", () => {
     expect(normalizeIp("")).toBeNull();
   });
 
+  test("normalizeIp unmaps IPv4-mapped IPv6 addresses", () => {
+    expect(normalizeIp("::ffff:127.0.0.1")).toBe("127.0.0.1");
+    expect(normalizeIp("::ffff:10.1.2.3")).toBe("10.1.2.3");
+    expect(normalizeIp("::ffff:cb00:7101")).toBe("::ffff:cb00:7101");
+  });
+
+  test("ipInNetwork folds IPv4-mapped CIDR prefixes", () => {
+    expect(ipInNetwork("127.0.0.1", "::ffff:127.0.0.0/120")).toBe(true);
+    expect(ipInNetwork("127.0.1.1", "::ffff:127.0.0.0/120")).toBe(false);
+    expect(ipInNetwork("::ffff:10.0.0.5", "10.0.0.0/8")).toBe(true);
+  });
+
   test("ipInNetwork handles v4/v6 CIDR and rejects cross-version", () => {
     expect(ipInNetwork("10.1.2.3", "10.0.0.0/8")).toBe(true);
     expect(ipInNetwork("192.168.1.1", "10.0.0.0/8")).toBe(false);
@@ -144,6 +156,25 @@ describe("rate limiter", () => {
     expect(limiter.isUserLocked("alice")).toBe(true);
     now += 16 * 60;
     expect(limiter.isUserLocked("alice")).toBe(false);
+  });
+
+  test("sweep evicts stale ips, users and locks", () => {
+    let now = 1000;
+    const limiter = new LoginRateLimiter(() => now);
+    for (let i = 0; i < 5; i++)
+      limiter.recordLoginAttempt("9.9.9.9", "bob", false);
+    expect(limiter.isUserLocked("bob")).toBe(true);
+    now += 20 * 60;
+    limiter.recordLoginAttempt("8.8.8.8", "carol", false);
+    const internals = limiter as unknown as {
+      ipAttempts: Map<string, unknown[]>;
+      userAttempts: Map<string, unknown[]>;
+      lockedIps: Map<string, number>;
+      lockedUsers: Map<string, number>;
+    };
+    expect(internals.ipAttempts.has("9.9.9.9")).toBe(false);
+    expect(internals.userAttempts.has("bob")).toBe(false);
+    expect(internals.lockedUsers.has("bob")).toBe(false);
   });
 
   test("success clears failed attempts for the user", () => {
@@ -332,5 +363,39 @@ describe("auth routes and middleware", () => {
     } finally {
       delete process.env.QWENPAW_AUTH_ENABLED;
     }
+  });
+
+  test("corrupt auth.json fails closed with 503", async () => {
+    const { handler, store } = await setup();
+    try {
+      await Bun.write(store.file, "{ not json");
+      const res = await call(handler, "/api/models", undefined, "203.0.113.5");
+      expect(res.status).toBe(503);
+      const login = await call(
+        handler,
+        "/api/auth/login",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: "x", password: "y" }),
+        },
+        "203.0.113.5",
+      );
+      // Login also fails closed while the auth data is corrupt.
+      expect(login.status).toBe(503);
+      // The corrupt file must not be overwritten by a fresh secret.
+      expect(await Bun.file(store.file).text()).toBe("{ not json");
+    } finally {
+      delete process.env.QWENPAW_AUTH_ENABLED;
+    }
+  });
+
+  test("malformed percent-encoding returns JSON 400", async () => {
+    const { handler } = await setup(false);
+    const res = await call(handler, "/api/models/%E0%A4%A/model-info");
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as Record<string, unknown>).detail).toContain(
+      "Malformed",
+    );
   });
 });
