@@ -1,8 +1,10 @@
 # 仓库指南
 
+QwenPaw 是部署在用户自己环境中的个人 AI 助理，容器部署是唯一生产形态。用户在 Console 或内置频道（微信、Discord、飞书、Telegram、QQ）里对话，用 Skills、定时任务、MCP 工具和记忆完成工作。全栈 TypeScript + Bun 运行在单个容器中，不使用 Python，也不做插件系统。
+
 ## 项目结构
 
-QwenPaw 是 Bun/TypeScript 单体仓库，工作区见根 `package.json`：
+工作区见根 `package.json`：
 
 - `server/src/`：Bun 后端，入口为 `server/src/index.ts`，领域目录包括 `agents/`、`channels/`、`providers/`、`chats/`、`mcp/`。内置频道在进程内运行，位于 `server/src/channels/builtin/<key>/`，现有频道为 `wechat`、`discord`、`feishu`、`telegram`、`qq`。
 - `console/src/`：`console/` 下的 React 19 + Vite 前端。修改 UI 前先读 `design.md`，样式 token 以 `console/src/styles/tokens.css` 为准。
