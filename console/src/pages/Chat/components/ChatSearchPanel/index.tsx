@@ -308,10 +308,10 @@ const ChatSearchPanel: React.FC<ChatSearchPanelProps> = ({ open, onClose }) => {
                   progress: searchProgress,
                 })
               : loading
-              ? t("chat.search.loading")
-              : t("chat.search.resultsCount", {
-                  count: searchResults.length,
-                })}
+                ? t("chat.search.loading")
+                : t("chat.search.resultsCount", {
+                    count: searchResults.length,
+                  })}
           </Typography.Text>
         </div>
       )}

@@ -137,9 +137,9 @@ Find `channels.feishu` in your agent's `agent.json` (e.g., `~/.qwenpaw/workspace
 
 > **Tip:** Other fields (encrypt_key, verification_token, media_dir) are optional; with WebSocket mode you can omit them (defaults apply).
 
-**Dependencies:** `pip install lark-oapi`
+**Dependencies:** none extra; the Feishu client is implemented in the server with the bundled `ws` dependency.
 
-If your environment uses a SOCKS proxy, also install `python-socks` (for example, `pip install python-socks`), otherwise you may see: `python-socks is required to use a SOCKS proxy`.
+No extra package is required for SOCKS proxies; configure the proxy in the channel settings.
 
 > **Note:** You can also fill in **App ID** and **App Secret** in the Console UI, but you must restart the qwenpaw service before continuing with the long-connection configuration.
 > ![Feishu channel configuration form](https://img.alicdn.com/imgextra/i2/O1CN01I0r1qKzD1EJ3FPfU_!!6000000003063-2-tps-1600-1000.png)

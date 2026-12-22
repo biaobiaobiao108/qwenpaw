@@ -40,8 +40,8 @@ export function ModelCapabilitiesFields({
           field in changes
             ? changes[field]
             : model.config_overrides?.includes(field)
-            ? model[field]
-            : null;
+              ? model[field]
+              : null;
         const effective = override ?? model[field];
         const Icon = icons[index];
         const Status =
@@ -50,8 +50,8 @@ export function ModelCapabilitiesFields({
           effective == null
             ? "models.capabilities.unknown"
             : effective
-            ? "models.capabilities.supported"
-            : "models.capabilities.unsupported",
+              ? "models.capabilities.supported"
+              : "models.capabilities.unsupported",
         );
         const automatic = override == null;
         const label = t(`models.capabilities.${field}`);

@@ -429,9 +429,8 @@ vi.mock("@/hooks/useAgentRunningConfigApprovalLevel", () => ({
 }));
 
 vi.mock("@/stores/messageQueueStore", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("@/stores/messageQueueStore")
-  >();
+  const actual =
+    await importOriginal<typeof import("@/stores/messageQueueStore")>();
   return {
     ...actual,
     withSendLock: vi.fn(async (_key: string, fn: () => unknown) => fn()),
@@ -444,8 +443,6 @@ vi.mock("@/utils/agentBackend", () => ({
   supportsAgentAttachments: vi.fn(() => true),
   useBackendCapabilities: vi.fn(() => undefined),
 }));
-
-
 
 vi.mock("./components/ContextUsageIndicator", () => ({
   default: ({ onCompact }: { onCompact: () => void }) => (
@@ -561,8 +558,6 @@ vi.mock("./HostBubbles", () => ({
   HostRequestCard: () => null,
   HostResponseCard: () => null,
 }));
-
-
 
 vi.mock("../../stores/filesSurfaceStore", () => ({
   useFilesSurfaceStore: Object.assign(
@@ -902,9 +897,8 @@ describe("ChatPage coverage", () => {
   ])(
     "background attach uses visible position after refresh: %s -> %s newer=%s",
     async (before, after, newer, follows, terminalStatus) => {
-      const { historyMessageWindow } = await import(
-        "./historyMessageWindowStore"
-      );
+      const { historyMessageWindow } =
+        await import("./historyMessageWindowStore");
       const storedReply = {
         id: "stored-reply",
         role: "assistant" as const,
@@ -981,9 +975,8 @@ describe("ChatPage coverage", () => {
           "function",
         );
         expect(portal.scrollTop).toBe(after);
-        const { captureResumedTurn, hasPendingLiveTurn } = await import(
-          "./chatHistoryRefresh"
-        );
+        const { captureResumedTurn, hasPendingLiveTurn } =
+          await import("./chatHistoryRefresh");
         const live = {
           ...storedReply,
           id: "live-reply",
@@ -1048,9 +1041,8 @@ describe("ChatPage coverage", () => {
   )(
     "idle sync retries unconfirmed $status after $pending snapshot noTurn=$noTurn",
     async ({ status, pending, noTurn }) => {
-      const { historyMessageWindow } = await import(
-        "./historyMessageWindowStore"
-      );
+      const { historyMessageWindow } =
+        await import("./historyMessageWindowStore");
       const { captureResumedTurn, captureLiveTurn, hasPendingLiveTurn } =
         await import("./chatHistoryRefresh");
       const response = {
@@ -1068,9 +1060,8 @@ describe("ChatPage coverage", () => {
           },
         ],
       };
-      const sdk = await import(
-        "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission"
-      );
+      const sdk =
+        await import("@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission");
       const request = sdk.createChatRequestMessage({ query: "no first event" });
       const responseCard = response.cards[0];
       if (noTurn) response.cards = [];
@@ -1242,8 +1233,8 @@ describe("ChatPage coverage", () => {
           pending === "missing"
             ? []
             : pending === "in_progress"
-            ? [JSON.parse(JSON.stringify(response))]
-            : [terminal],
+              ? [JSON.parse(JSON.stringify(response))]
+              : [terminal],
         ),
       );
       await act(async () => poll());
@@ -1376,9 +1367,8 @@ describe("ChatPage coverage", () => {
     "uses stored paging IDs after refresh (receipt=%s, projected=%s)",
     async (matches, projected) => {
       queueFeature.MESSAGE_QUEUE_ENABLED = false;
-      const { historyMessageWindow } = await import(
-        "./historyMessageWindowStore"
-      );
+      const { historyMessageWindow } =
+        await import("./historyMessageWindowStore");
       const setIntervalSpy = vi.spyOn(window, "setInterval");
       const clientId = "5e7cf0d5-9f5c-49e5-8104-28624ff79e3a";
       const savedId = "msg_0a03680f3f164dec8af6b6fb7e4164ff";
@@ -1551,9 +1541,8 @@ describe("ChatPage coverage", () => {
           });
           for (let index = 0; index < 8; index++) await act(async () => poll());
           expect(mockRuntimeResume).toHaveBeenCalledTimes(6);
-          await act(
-            async () =>
-              listener?.({ sessionId: "test-session", state: "streaming" }),
+          await act(async () =>
+            listener?.({ sessionId: "test-session", state: "streaming" }),
           );
           for (let index = 0; index < 8; index++) await act(async () => poll());
           expect(mockRuntimeResume).toHaveBeenCalledTimes(9);
@@ -1718,8 +1707,7 @@ describe("ChatPage coverage", () => {
   it("does not resume after the active run check is aborted", async () => {
     const setIntervalSpy = vi.spyOn(window, "setInterval");
     let resolveActiveRun:
-      | ((value: { getState: () => string }) => void)
-      | undefined;
+      ((value: { getState: () => string }) => void) | undefined;
     mockGetChatStatus.mockResolvedValue({ status: "running" });
     mockRuntimeGetActiveRun.mockImplementationOnce(
       () =>
@@ -2890,9 +2878,8 @@ describe("ChatPage coverage", () => {
   it.each([false, true])(
     "opens contiguous history while running=%s",
     async (running) => {
-      const { historyMessageWindow } = await import(
-        "./historyMessageWindowStore"
-      );
+      const { historyMessageWindow } =
+        await import("./historyMessageWindowStore");
       const target = storedUser("first-user");
       vi.mocked(sessionApi.loadHistoryAtAnchor).mockResolvedValueOnce({
         messages: [target],
@@ -3056,9 +3043,8 @@ describe("ChatPage coverage", () => {
   );
 
   it("carries a detached live viewport into completed history", async () => {
-    const { historyMessageWindow } = await import(
-      "./historyMessageWindowStore"
-    );
+    const { historyMessageWindow } =
+      await import("./historyMessageWindowStore");
     const source = sessionApi.bindToOwner();
     const getSession = vi.fn<typeof source.getSession>(async (id: string) => ({
       id,
@@ -3123,12 +3109,10 @@ describe("ChatPage coverage", () => {
   ])(
     "preserves submission reading intent: %s (%s)",
     async (mode, terminalStatus) => {
-      const { historyMessageWindow } = await import(
-        "./historyMessageWindowStore"
-      );
-      const sdk = await import(
-        "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission"
-      );
+      const { historyMessageWindow } =
+        await import("./historyMessageWindowStore");
+      const sdk =
+        await import("@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission");
       const source = sessionApi.bindToOwner();
       const getSession = vi.fn(async (id: string) => ({
         id,
@@ -3224,13 +3208,11 @@ describe("ChatPage coverage", () => {
   it.each(["idle snapshot", "model rejection"])(
     "R1: pending failed pair retains a return route after %s",
     async (path) => {
-      const { historyMessageWindow } = await import(
-        "./historyMessageWindowStore"
-      );
+      const { historyMessageWindow } =
+        await import("./historyMessageWindowStore");
       const { captureLiveTurn } = await import("./chatHistoryRefresh");
-      const sdk = await import(
-        "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission"
-      );
+      const sdk =
+        await import("@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission");
       const request = sdk.createChatRequestMessage({
         query: "local failed input",
       });
@@ -3311,9 +3293,8 @@ describe("ChatPage coverage", () => {
       loaded = await capturedOptions.session.api.getSession("test-session");
     });
     expect(loaded.messages[0].id).toBe("stored-user");
-    const sdk = await import(
-      "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission"
-    );
+    const sdk =
+      await import("@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission");
     const request = sdk.createChatRequestMessage({ query: "keep SDK reading" });
     const response = sdk.createChatResponseMessage();
     mockGetSessionMessages.mockReturnValue([request, response]);
@@ -3344,9 +3325,8 @@ describe("ChatPage coverage", () => {
   it.each([false, true])(
     "issue 9071 phase2: session reload generating=%s and display ownership",
     async (generating) => {
-      const { historyMessageWindow } = await import(
-        "./historyMessageWindowStore"
-      );
+      const { historyMessageWindow } =
+        await import("./historyMessageWindowStore");
       const source = sessionApi.bindToOwner();
       let running = false;
       vi.mocked(sessionApi.bindToOwner).mockReturnValueOnce({
@@ -3380,9 +3360,8 @@ describe("ChatPage coverage", () => {
   );
 
   it("pauses automatic older history loads after failure until manual retry", async () => {
-    const { historyMessageWindow } = await import(
-      "./historyMessageWindowStore"
-    );
+    const { historyMessageWindow } =
+      await import("./historyMessageWindowStore");
     const source = sessionApi.bindToOwner();
     vi.mocked(sessionApi.bindToOwner).mockReturnValueOnce({
       ...source,
@@ -3425,9 +3404,8 @@ describe("ChatPage coverage", () => {
   });
 
   it("compact command uses execution.execute with current session identity", async () => {
-    const { historyMessageWindow } = await import(
-      "./historyMessageWindowStore"
-    );
+    const { historyMessageWindow } =
+      await import("./historyMessageWindowStore");
     const source = sessionApi.bindToOwner();
     vi.mocked(sessionApi.bindToOwner).mockReturnValueOnce({
       ...source,

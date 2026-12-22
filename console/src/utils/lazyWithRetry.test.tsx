@@ -28,8 +28,7 @@ function renderLazy(Comp: React.ComponentType<unknown>) {
 }
 
 describe("lazyWithRetry", () => {
-  beforeEach(() => {
-  });
+  beforeEach(() => {});
 
   it("loads the module through React.lazy", async () => {
     const factory = vi.fn(() => Promise.resolve({ default: Dummy }));
@@ -48,15 +47,13 @@ describe("lazyWithRetry", () => {
 });
 
 describe("lazyImportWithRetry", () => {
-  beforeEach(() => {
-  });
+  beforeEach(() => {});
 
   it("throws a helpful error listing available keys for unknown paths", () => {
     expect(() => lazyImportWithRetry("../../pages/Nope/Missing")).toThrow(
       /No glob entry found/,
     );
   });
-
 });
 
 describe("reload allowance after a healthy page", () => {

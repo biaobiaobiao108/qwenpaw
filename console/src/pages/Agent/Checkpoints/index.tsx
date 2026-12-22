@@ -103,8 +103,8 @@ export default function CheckpointsPage() {
       setGraph(nextGraph);
       setSelected((current) =>
         current
-          ? nextGraph.nodes.find((node) => node.commit === current.commit) ??
-            null
+          ? (nextGraph.nodes.find((node) => node.commit === current.commit) ??
+            null)
           : null,
       );
     } catch (caught) {
@@ -514,8 +514,8 @@ export default function CheckpointsPage() {
                     selected.kind === "snap"
                       ? "snapshot"
                       : selected.kind === "pre-restore"
-                      ? "safety"
-                      : selected.kind
+                        ? "safety"
+                        : selected.kind
                   }`,
                 )}
               </Descriptions.Item>

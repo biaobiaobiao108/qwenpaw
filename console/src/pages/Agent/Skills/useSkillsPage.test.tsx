@@ -75,8 +75,8 @@ vi.mock("react-i18next", () => ({
       typeof opts?.defaultValue === "string"
         ? opts.defaultValue
         : opts
-        ? `${key}:${JSON.stringify(opts)}`
-        : key,
+          ? `${key}:${JSON.stringify(opts)}`
+          : key,
     i18n: { language: "en" },
   }),
 }));

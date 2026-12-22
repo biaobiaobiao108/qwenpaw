@@ -8,12 +8,7 @@ export interface InstallationOrigin {
 }
 
 export type SkillSyncStatus =
-  | "-"
-  | "synced"
-  | "outdated"
-  | "removed"
-  | "not_synced"
-  | "conflict";
+  "-" | "synced" | "outdated" | "removed" | "not_synced" | "conflict";
 
 export interface SkillSpec {
   installation_origin?: InstallationOrigin | null;
@@ -196,11 +191,7 @@ export interface SkillPoolDownloadRequest {
 }
 
 export type PoolDownloadState =
-  | "running"
-  | "cancelling"
-  | "completed"
-  | "failed"
-  | "cancelled";
+  "running" | "cancelling" | "completed" | "failed" | "cancelled";
 
 export interface PoolDownloadJob {
   job_id: string;

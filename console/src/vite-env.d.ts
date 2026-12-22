@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+/// <reference types="bun-types/vitest" />
+/// <reference types="@testing-library/jest-dom/vitest" />
 
 declare module "dayjs" {
   interface Dayjs {

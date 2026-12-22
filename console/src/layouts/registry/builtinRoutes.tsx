@@ -325,7 +325,6 @@ export const BUILTIN_ROUTES: Route[] = [
   },
 ];
 
-
 // Suspense imported above is used by lazyImportWithRetry consumers; ref keeps
 // TS from tree-shaking the import in older bundler configs.
 void Suspense;

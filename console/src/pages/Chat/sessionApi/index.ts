@@ -556,8 +556,8 @@ const buildResponseCard = (
       terminal?.status === "running"
         ? "generating"
         : terminal?.status === "canceled"
-        ? "interrupted"
-        : "finished",
+          ? "interrupted"
+          : "finished",
   };
 };
 
@@ -569,8 +569,7 @@ function getTurnState(message: Message) {
       ? (nested as Record<string, unknown>)
       : meta;
   return stateMetadata?.qwenpaw_turn_state as
-    | { status?: string; error?: unknown; finished_at?: string }
-    | undefined;
+    { status?: string; error?: unknown; finished_at?: string } | undefined;
 }
 
 /**
@@ -612,8 +611,7 @@ const convertMessages = (
 
   while (i < len) {
     let terminal:
-      | { status?: string; error?: unknown; finished_at?: string }
-      | undefined;
+      { status?: string; error?: unknown; finished_at?: string } | undefined;
     let userTimestamp = 0;
     let turnId: string | undefined;
     let userId: string | undefined;
@@ -660,8 +658,8 @@ const convertMessages = (
       const replyId = userId
         ? `reply-to-${userId}`
         : firstOutputId
-        ? `reply-from-${firstOutputId}`
-        : undefined;
+          ? `reply-from-${firstOutputId}`
+          : undefined;
       result.push(
         buildResponseCard(
           outputMsgs,
@@ -693,8 +691,7 @@ const responseCardData = (
   message: IAgentScopeRuntimeWebUIMessage,
 ): ResponseCardData | undefined => {
   const cards = message.cards as
-    | Array<{ code?: string; data?: ResponseCardData }>
-    | undefined;
+    Array<{ code?: string; data?: ResponseCardData }> | undefined;
   return cards?.find((card) => card.code === CARD_RESPONSE)?.data;
 };
 
@@ -706,8 +703,7 @@ const requestCardData = (
   message: IAgentScopeRuntimeWebUIMessage,
 ): RequestCardData | undefined => {
   const cards = message.cards as
-    | Array<{ code?: string; data?: RequestCardData }>
-    | undefined;
+    Array<{ code?: string; data?: RequestCardData }> | undefined;
   return cards?.find((card) => card.code === "AgentScopeRuntimeRequestCard")
     ?.data;
 };
@@ -825,7 +821,7 @@ const mergeResponseMessages = (
               steer_receipts: [...receipts.values()],
               steer_receipts_loaded: Boolean(
                 olderMetadata.steer_receipts_loaded &&
-                  newerMetadata.steer_receipts_loaded,
+                newerMetadata.steer_receipts_loaded,
               ),
             },
             output: sortedOutput,
@@ -850,8 +846,8 @@ const mergeResponseMessages = (
       status === "in_progress"
         ? "generating"
         : status === "canceled"
-        ? "interrupted"
-        : "finished",
+          ? "interrupted"
+          : "finished",
     history: olderHistory || newerHistory,
   } as IAgentScopeRuntimeWebUIMessage & { history?: boolean };
 };
@@ -1094,7 +1090,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
           const position = getTranscriptPosition(item);
           if (position && pending.delete(id)) turns.set(id, position.turn_id);
         }
-        before = page.has_more ? page.next_before ?? undefined : undefined;
+        before = page.has_more ? (page.next_before ?? undefined) : undefined;
       } while (pending.size && before);
       return turns;
     })().catch((error) => {
@@ -1406,7 +1402,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
         anchor: item.anchor,
       })),
       total: page.total ?? page.items.length,
-      before: page.has_more ? page.next_before ?? undefined : undefined,
+      before: page.has_more ? (page.next_before ?? undefined) : undefined,
     };
   }
 
@@ -1427,8 +1423,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
       pages: [[]],
       activeIndex: 0,
       forwardFragment: undefined as
-        | { boundary: string; before: string }
-        | undefined,
+        { boundary: string; before: string } | undefined,
     };
     const continuation =
       mode === "append-newer" &&
@@ -1440,8 +1435,8 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
       ...(continuation
         ? { before: continuation }
         : mode === "append-newer"
-        ? { after_message_id: targetMessageId }
-        : { before: anchor }),
+          ? { after_message_id: targetMessageId }
+          : { before: anchor }),
       limit: mode === "append-newer" ? 1 : HISTORY_PAGE_TURN_LIMIT,
       signal,
       include_app_owned: false,
@@ -1457,9 +1452,9 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
         : undefined;
       const userFragmentHasEarlierContent = Boolean(
         firstFragment &&
-          (firstFragment.content_start > 0 ||
-            (firstFragment.text_start ?? 0) > 0 ||
-            (firstFragment.serialized_start ?? 0) > 0),
+        (firstFragment.content_start > 0 ||
+          (firstFragment.text_start ?? 0) > 0 ||
+          (firstFragment.serialized_start ?? 0) > 0),
       );
       // The API returns the suffix of a split turn. Read its preceding
       // fragments before advancing to another turn; never skip the gap.

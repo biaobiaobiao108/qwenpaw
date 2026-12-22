@@ -83,12 +83,12 @@ export function UsageActivity({
                       {index === 0
                         ? startDate.format("MMM")
                         : dayjs(day.date).month() !==
-                          (index === 7
-                            ? startDate
-                            : dayjs(days[index - 7].date)
-                          ).month()
-                        ? dayjs(day.date).format("MMM")
-                        : ""}
+                            (index === 7
+                              ? startDate
+                              : dayjs(days[index - 7].date)
+                            ).month()
+                          ? dayjs(day.date).format("MMM")
+                          : ""}
                     </span>
                   )}
                   {day.inRange ? (

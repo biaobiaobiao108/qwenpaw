@@ -52,8 +52,7 @@ export function ReMeLightMemoryCard() {
   );
 
   const remeConfig = Form.useWatch(["reme_light_memory_config"], form) as
-    | ReMeLightMemoryConfig
-    | undefined;
+    ReMeLightMemoryConfig | undefined;
   const rerankerEnabled = remeConfig?.reranker_config?.enabled ?? false;
 
   // Reset to the default expansion state whenever the enable/disable signal,
@@ -170,10 +169,10 @@ export function ReMeLightMemoryCard() {
     backendStatus === "error"
       ? "error"
       : backendStatus === "busy" ||
-        backendStatus === "stopping" ||
-        runtime?.reindexing
-      ? "checking"
-      : runtimeStatus.type;
+          backendStatus === "stopping" ||
+          runtime?.reindexing
+        ? "checking"
+        : runtimeStatus.type;
   const statusBadge = {
     unknown: {
       className: styles.memoryStatusUnknown,
@@ -196,10 +195,10 @@ export function ReMeLightMemoryCard() {
     backendStatus === "error"
       ? t("agentConfig.memoryStatusNeedsAttention")
       : backendStatus === "busy" || runtime?.reindexing
-      ? t("agentConfig.memoryStatusBusy")
-      : backendStatus === "stopping"
-      ? t("agentConfig.memoryStatusStopping")
-      : statusBadge.label;
+        ? t("agentConfig.memoryStatusBusy")
+        : backendStatus === "stopping"
+          ? t("agentConfig.memoryStatusStopping")
+          : statusBadge.label;
 
   const workerStatusLabel = backendStatus
     ? t(`agentConfig.memoryWorkerStatus.${backendStatus}`)

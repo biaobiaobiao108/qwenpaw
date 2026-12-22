@@ -4,8 +4,10 @@ import { MessageWindowStateContext } from "./messageWindowState";
 
 type AccordionProps = React.ComponentProps<typeof Accordion>;
 
-interface LazyAccordionProps
-  extends Omit<AccordionProps, "children" | "defaultOpen" | "open"> {
+interface LazyAccordionProps extends Omit<
+  AccordionProps,
+  "children" | "defaultOpen" | "open"
+> {
   className?: string;
   stateKey?: string;
   defaultOpen?: boolean;

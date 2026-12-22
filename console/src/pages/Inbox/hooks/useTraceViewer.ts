@@ -19,7 +19,7 @@ export interface TraceViewerState {
   traceLoading: boolean;
   traceEvents: TraceDisplayItem[];
   expandedTraceMap: Record<string, boolean>;
-  traceContainerRef: React.RefObject<HTMLDivElement>;
+  traceContainerRef: React.RefObject<HTMLDivElement | null>;
   openMessageDetail: (messageItem: PushMessage) => void;
   closeDetail: () => void;
   toggleTracePanel: (key: string, active: boolean) => void;

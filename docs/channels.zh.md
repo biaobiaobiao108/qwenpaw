@@ -135,9 +135,9 @@
 
 > **提示：** 其他字段（encrypt_key、verification_token、media_dir）可选，WebSocket 模式可不填，有默认值。
 
-**依赖：** `pip install lark-oapi`
+**依赖：** 无额外依赖；飞书客户端已在服务端以内置 `ws` 依赖实现。
 
-如果你使用 SOCKS 代理联网，还需安装 `python-socks`（例如 `pip install python-socks`），否则可能报错：`python-socks is required to use a SOCKS proxy`。
+SOCKS 代理无需额外安装任何包，在频道设置中配置代理即可。
 
 > 注: **App ID** 和 **App Secret** 信息也可以在Console前端填写，但需重启 QwenPaw 服务，才能继续配置长链接的操作。
 > ![飞书 频道配置表单](https://img.alicdn.com/imgextra/i4/O1CN01bDowJoZWrUD3FPfU_!!6000000001100-2-tps-1600-1000.png)

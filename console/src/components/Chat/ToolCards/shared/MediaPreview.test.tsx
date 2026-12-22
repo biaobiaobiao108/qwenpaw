@@ -40,7 +40,7 @@ vi.mock("@agentscope-ai/design", () => ({
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, opts?: { defaultValue?: string }) =>
-      opts && "defaultValue" in opts ? opts.defaultValue ?? "" : key,
+      opts && "defaultValue" in opts ? (opts.defaultValue ?? "") : key,
   }),
 }));
 

@@ -31,10 +31,10 @@ function replaceSdkCode(source: string, needle: string, replacement: string) {
   return source.replace(needle, replacement);
 }
 
-function loadSdkScrollPatch(id: string) {
+export function patchSdkScroll(id: string, source: string): string | undefined {
+  if (!sdkScrollPaths.test(id)) return undefined;
   if (sdkPolicyPath.test(id)) return policy;
   if (sdkMessageListPath.test(id)) {
-    const source = readFileSync(id, "utf8");
     // An anchor-directory jump can move both ends of the pagination window.
     // Returning to latest must restore the newest page, not just scroll.
     return replaceSdkCode(
@@ -78,6 +78,11 @@ function loadSdkScrollPatch(id: string) {
         }`,
     );
   }
+}
+
+function loadSdkScrollPatch(id: string) {
+  if (!sdkScrollPaths.test(id)) return undefined;
+  return patchSdkScroll(id, readFileSync(id, "utf8"));
 }
 
 export const chatScrollPolicyPlugin: Plugin = {

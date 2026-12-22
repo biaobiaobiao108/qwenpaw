@@ -83,16 +83,25 @@ export function extractTranscriptTurnId(
 }
 
 /** Extract plain text from user message content. */
-export function extractUserMessageText(m: any): string {
-  if (typeof m.content === "string") return m.content;
-  if (!Array.isArray(m.content)) return "";
-  return m.content
-    .filter((p: any) => p.type === "text")
-    .map((p: any) => p.text || "")
+export function extractUserMessageText(m: unknown): string {
+  if (typeof m !== "object" || m === null) return "";
+  const content = (m as { content?: unknown }).content;
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter(
+      (p): p is { type: "text"; text?: string } =>
+        typeof p === "object" &&
+        p !== null &&
+        (p as { type?: unknown }).type === "text",
+    )
+    .map((p) => p.text || "")
     .join("\n");
 }
 
-export function extractTextFromMessage(msg: any): string {
+export function extractTextFromMessage(msg: {
+  cards?: Array<{ data?: { input?: unknown[] } }>;
+}): string {
   const innerMessage = msg?.cards?.[0]?.data?.input?.[0];
   if (!innerMessage) return "";
   return extractUserMessageText(innerMessage);
@@ -170,8 +179,10 @@ export function toStoredName(v: string): string {
 }
 
 /** Convert content part URLs to stored name format. */
-export function normalizeContentUrls(part: any): any {
-  const p = { ...part };
+export function normalizeContentUrls(
+  part: Record<string, unknown>,
+): Record<string, unknown> {
+  const p: Record<string, unknown> = { ...part };
   if (p.type === "image" && typeof p.image_url === "string")
     p.image_url = toStoredName(p.image_url);
   if (p.type === "file" && typeof p.file_url === "string")

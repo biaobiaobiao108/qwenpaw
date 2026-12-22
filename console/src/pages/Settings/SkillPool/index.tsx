@@ -9,9 +9,8 @@ import {
   RefreshCw as SyncOutlined,
 } from "lucide-react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { useId, useCallback } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import { ImportHubModal } from "../../Agent/Skills/components/ImportHubModal";
 import { SkillsToolbar } from "../../Agent/Skills/components/SkillsToolbar";
 import { AddSkillDropdown } from "../../Agent/Skills/components/AddSkillDropdown";
@@ -40,8 +39,6 @@ function SkillPoolPage() {
     hasMore,
     sentinelRef,
   } = useProgressiveRender(pool.sortedSkills);
-
-  const navigate = useNavigate();
 
   return (
     <LayoutGroup id={transferId}>

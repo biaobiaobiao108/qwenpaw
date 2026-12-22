@@ -1108,7 +1108,7 @@ Decompose large tasks into user stories and complete them through a **master →
 
 ```
 /mission <task description>
-/mission <task> --max-iterations 30 --verify "pytest tests/"
+/mission <task> --max-iterations 30 --verify "bun test"
 /mission status             # check progress
 /mission list               # list all missions
 ```

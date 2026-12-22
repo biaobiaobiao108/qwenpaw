@@ -1,0 +1,23 @@
+[test]
+preload = ["./src/test/bun-setup.ts"]
+
+[lint.rules]
+"@typescript-eslint/no-explicit-any" = "error"
+"@typescript-eslint/no-unused-vars" = [
+  "error",
+  { argsIgnorePattern = "a^", varsIgnorePattern = "a^", caughtErrorsIgnorePattern = "a^", destructuredArrayIgnorePattern = "a^", ignoreRestSiblings = false },
+]
+"no-useless-assignment" = "off"
+"react-hooks/rules-of-hooks" = "error"
+"react-hooks/exhaustive-deps" = "warn"
+"react/only-export-components" = ["warn", { allowConstantExport = true }]
+"no-restricted-syntax" = [
+  "error",
+  { selector = "CallExpression[callee.object.name='window'][callee.property.name='open']", message = "Use openExternalLink, or keep popup/blob handling in its dedicated utility." },
+]
+
+[[lint.overrides]]
+files = ["**/*.test.ts", "**/*.test.tsx", "**/test/**"]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-explicit-any" = "off"

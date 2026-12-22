@@ -20,7 +20,7 @@ export default function TerminalView({
 }) {
   const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
-  const instance = useRef<Terminal>();
+  const instance = useRef<Terminal | undefined>(undefined);
   const [error, setError] = useState("");
   const [exited, setExited] = useState(false);
   const [attempt, setAttempt] = useState(0);

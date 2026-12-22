@@ -71,14 +71,17 @@ export function useChannelQrcode(
   const [qrcodeImg, setQrcodeImg] = useState("");
   const [loading, setLoading] = useState(false);
   const generation = useRef(0);
-  const pollRef = useRef<ReturnType<typeof setTimeout>>();
-  const flight = useRef<{
-    controller: AbortController;
-    agentId: string;
-    channel: string;
-    token?: string;
-    custodyTaken: boolean;
-  }>();
+  const pollRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const flight = useRef<
+    | {
+        controller: AbortController;
+        agentId: string;
+        channel: string;
+        token?: string;
+        custodyTaken: boolean;
+      }
+    | undefined
+  >(undefined);
 
   const revoke = (channel: string, token: string, agentId: string) => {
     // Cancellation has its own request signal; the poll signal is already aborted.

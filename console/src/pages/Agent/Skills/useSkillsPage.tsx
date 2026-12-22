@@ -20,7 +20,7 @@ import { getChannelLabel } from "../../../utils/channel";
 import { useUploadLimitStore } from "../../../stores/uploadLimitStore";
 import { invalidateSkillCache } from "../../../api/modules/skill";
 import type { SecurityScanErrorResponse } from "../../../api/modules/security";
-import { parseErrorDetail } from "../../../utils/error";
+import { isErrorDetailObject, parseErrorDetail } from "../../../utils/error";
 import {
   checkScanWarnings as checkScanWarningsShared,
   showScanErrorModal,
@@ -539,7 +539,8 @@ export function useSkillsPage() {
         await saveEditedSkill();
       } catch (error) {
         const detail = parseErrorDetail(error);
-        if (detail?.reason !== "conflict") throw error;
+        if (!isErrorDetailObject(detail) || detail.reason !== "conflict")
+          throw error;
         const confirmed = await confirmOverwrite(
           t("skillPool.overwriteConfirm"),
           t("confirmation.overwriteSkill"),
@@ -606,7 +607,7 @@ export function useSkillsPage() {
           });
         } catch (error) {
           const detail = parseErrorDetail(error);
-          if (detail?.reason === "conflict") {
+          if (isErrorDetailObject(detail) && detail.reason === "conflict") {
             conflictingNames.push(skillName);
             continue;
           }
@@ -660,9 +661,10 @@ export function useSkillsPage() {
           });
         } catch (error) {
           const detail = parseErrorDetail(error);
-          const returnedConflicts = Array.isArray(detail?.conflicts)
-            ? detail.conflicts
-            : [];
+          const returnedConflicts =
+            isErrorDetailObject(detail) && Array.isArray(detail.conflicts)
+              ? detail.conflicts
+              : [];
           if (!returnedConflicts.length) throw error;
           conflicts.push(
             ...returnedConflicts.map((conflict): DownloadConflict => {
@@ -700,21 +702,21 @@ export function useSkillsPage() {
         const title = allBuiltinUpgrades
           ? t("skills.builtinUpgradeTitle")
           : allLanguageSwitch
-          ? t("skills.languageSwitchTitle")
-          : t("skillPool.overwriteConfirm");
+            ? t("skills.languageSwitchTitle")
+            : t("skillPool.overwriteConfirm");
         const subtitle = allBuiltinUpgrades
           ? t("skillPool.builtinOverwriteTargetsContent")
           : allLanguageSwitch
-          ? t("skills.languageSwitchContent")
-          : t("skills.overwriteExistingList");
+            ? t("skills.languageSwitchContent")
+            : t("skills.overwriteExistingList");
         const confirmed = await confirmOverwrite(
           title,
           t(
             allBuiltinUpgrades
               ? "confirmation.updateSkills"
               : allLanguageSwitch
-              ? "confirmation.changeSkillLanguage"
-              : "confirmation.overwriteSkills",
+                ? "confirmation.changeSkillLanguage"
+                : "confirmation.overwriteSkills",
           ),
           <div style={{ display: "grid", gap: 8 }}>
             <div>{subtitle}</div>

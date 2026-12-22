@@ -54,8 +54,8 @@ export function DecisionCompactSettings() {
           field.name === "drop_threshold"
             ? 2
             : field.name === "total_timeout_seconds"
-            ? 1
-            : 0
+              ? 1
+              : 0
         }
         style={{ width: "100%" }}
       />

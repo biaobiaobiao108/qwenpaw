@@ -58,11 +58,7 @@ export interface PendingApproval {
   exact_target?: string;
   similar_target?: string;
   approval_behavior?:
-    | "once"
-    | "session_rule"
-    | "strict"
-    | "session_app"
-    | "unknown";
+    "once" | "session_rule" | "strict" | "session_app" | "unknown";
   source_type: string;
 }
 

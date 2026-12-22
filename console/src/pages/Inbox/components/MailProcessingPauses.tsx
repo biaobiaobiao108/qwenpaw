@@ -43,13 +43,12 @@ export function MailProcessingPauses() {
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 409) {
         setSelected(null);
-        mutate(
-          (current) =>
-            current?.filter(
-              (pause) =>
-                pause.agent_id !== selected.agent_id ||
-                pause.pause_id !== selected.pause_id,
-            ),
+        mutate((current) =>
+          current?.filter(
+            (pause) =>
+              pause.agent_id !== selected.agent_id ||
+              pause.pause_id !== selected.pause_id,
+          ),
         );
       }
       if (

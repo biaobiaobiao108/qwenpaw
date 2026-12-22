@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, waitFor, act } from "@testing-library/react";
 import { renderWithProviders } from "@/test/common_setup";
@@ -112,9 +112,8 @@ describe("Language switch tag update (A#85241570)", () => {
 
     // Re-import the component after mock setup
     vi.resetModules();
-    const { useTranslation: mockedUseTranslation } = await import(
-      "react-i18next"
-    );
+    const { useTranslation: mockedUseTranslation } =
+      await import("react-i18next");
 
     // Render the component inline using the mocked hook
     function TestComponent() {
@@ -186,9 +185,8 @@ describe("Language switch tag update (A#85241570)", () => {
     }));
 
     vi.resetModules();
-    const { useTranslation: mockedUseTranslation } = await import(
-      "react-i18next"
-    );
+    const { useTranslation: mockedUseTranslation } =
+      await import("react-i18next");
 
     function TestComponent() {
       const { t } = mockedUseTranslation();

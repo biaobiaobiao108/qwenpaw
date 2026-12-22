@@ -64,11 +64,14 @@ export function ChannelFormDrawer({
     () => normalizeChannelFormValues(initialValues),
     [initialValues],
   );
-  const previous = useRef<{
-    ownerKey: string;
-    open: boolean;
-    values: Record<string, unknown>;
-  }>();
+  const previous = useRef<
+    | {
+        ownerKey: string;
+        open: boolean;
+        values: Record<string, unknown>;
+      }
+    | undefined
+  >(undefined);
 
   useLayoutEffect(() => {
     const previousSession = previous.current;

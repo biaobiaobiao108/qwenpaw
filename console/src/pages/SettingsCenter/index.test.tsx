@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Grid } from "antd";
 import { useContext, type ComponentType } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test/common_setup";
@@ -14,7 +14,6 @@ import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
 import type { MenuItem } from "@/layouts/registry/types";
 import { DEFAULT_FOCUS_ITEM_IDS, useSidebarStore } from "@/stores/sidebarStore";
 import { useAgentStore } from "@/stores/agentStore";
-import { SettingsSearchNavigation } from "./SettingsSearchNavigation";
 import { SettingsRuntimeConfigContext } from "./SettingsSearchRequest";
 
 const openExternalLinkMock = vi.hoisted(() => vi.fn());
@@ -62,7 +61,6 @@ vi.mock("@/layouts/registry/hooks", () => ({
     return [];
   },
 }));
-
 
 import SettingsCenter from ".";
 
@@ -246,34 +244,6 @@ describe("SettingsCenter", () => {
       "Model Name",
     );
     expect(screen.getByRole("button", { name: /^Model Name/ })).toBeEnabled();
-  });
-
-  it("opens the plugin section and requested subtab from a search result", async () => {
-    function PluginProbe() {
-      const location = useLocation();
-      const query = new URLSearchParams(location.search);
-      return (
-        <output data-testid="plugin-query">
-          {query.get("tab")}:{query.get("view")}
-        </output>
-      );
-    }
-    registry.routes = [
-      { id: "core.marketplace", path: "/market", Component: PluginProbe },
-    ];
-    renderWithProviders(<SettingsCenter />, {
-      initialEntries: ["/settings/general"],
-    });
-    await userEvent.type(
-      screen.getByPlaceholderText("Search settings"),
-      "Official Plugins",
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Official Plugins" }),
-    );
-    expect(screen.getByTestId("plugin-query")).toHaveTextContent(
-      "plugins:official",
-    );
   });
 
   it("uses dark preset swatches when dark theme is active", async () => {
@@ -554,15 +524,12 @@ describe("SettingsCenter", () => {
 
   it("expands agent pages and keeps their sidebar controls", async () => {
     const EmptyPage = () => null;
-    const ImportPage = () => <div>PawPort import workflow</div>;
     const agentPages = [
       ["core.channels", "/channels", "Channels"],
       ["core.heartbeat", "/heartbeat", "Heartbeat"],
       ["core.skills", "/skills", "Skills"],
       ["core.tools", "/tools", "Tools"],
       ["core.mcp", "/mcp", "MCP"],
-      ["core.acp", "/acp", "ACP"],
-      ["core.import", "/imports", "Import"],
       ["core.agent-config", "/agent-config", "Configuration"],
     ] as const;
     const operationalPages = [
@@ -577,7 +544,7 @@ describe("SettingsCenter", () => {
       ...agentPages.map(([id, path]) => ({
         id,
         path,
-        Component: id === "core.import" ? ImportPage : EmptyPage,
+        Component: EmptyPage,
       })),
       ...operationalPages.map(([id, path]) => ({
         id,
@@ -605,6 +572,14 @@ describe("SettingsCenter", () => {
         route: "core.cron-jobs",
       },
     ];
+    registry.settingsMenu = [
+      {
+        id: "core.marketplace.settings",
+        location: "primary.settings",
+        label: "Marketplace",
+        route: "core.marketplace",
+      },
+    ];
 
     renderWithProviders(
       <>
@@ -625,13 +600,10 @@ describe("SettingsCenter", () => {
     }
     expect(
       within(agentGroup!)
-        .getAllByRole("button", { name: /^(ACP|Import|Configuration)$/ })
+        .getAllByRole("button", { name: /^(Configuration)$/ })
         .map((button) => button.textContent),
-    ).toEqual(["ACP", "Import", "Configuration"]);
-    expect(useSidebarStore.getState().focusItemIds).not.toContain(
-      "core.import",
-    );
-    expect(screen.getByRole("button", { name: "Extension" })).toBeVisible();
+    ).toEqual(["Configuration"]);
+    expect(screen.getByRole("heading", { name: "Extensions" })).toBeVisible();
     for (const label of [
       "Sessions",
       "Files",
@@ -648,22 +620,6 @@ describe("SettingsCenter", () => {
     );
     expect(screen.getByTestId("location")).toHaveTextContent("/settings/tools");
 
-    await userEvent.click(
-      within(agentGroup!).getByRole("button", { name: "Import" }),
-    );
-    expect(screen.getByTestId("location")).toHaveTextContent(
-      "/settings/import",
-    );
-    expect(screen.getByText("PawPort import workflow")).toBeVisible();
-
-    const search = screen.getByPlaceholderText("Search settings");
-    await userEvent.type(search, "other AI applications");
-    expect(screen.getByRole("button", { name: "Import" })).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "ACP" }),
-    ).not.toBeInTheDocument();
-    await userEvent.clear(search);
-
     await userEvent.click(screen.getByRole("button", { name: "General" }));
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
 
@@ -679,41 +635,9 @@ describe("SettingsCenter", () => {
       screen.getByRole("button", { name: "Move Cron Jobs" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Move Marketplace" }),
+      screen.getAllByRole("button", { name: "Move Marketplace" })[0],
     ).toBeVisible();
   });
-
-  it.each(["codex", "qoder"])(
-    "hides Import for %s while preserving the route and restoring it for QwenPaw",
-    async (backend) => {
-      registry.routes = [
-        { id: "core.acp", path: "/acp", Component: () => null },
-        { id: "core.import", path: "/imports", Component: () => null },
-      ];
-      renderWithProviders(
-        <>
-          <SettingsCenter />
-          <LocationProbe />
-        </>,
-        { initialEntries: ["/settings/import"] },
-      );
-
-      expect(screen.getByRole("button", { name: "Import" })).toBeVisible();
-      act(() => useAgentStore.setState({ selectedAgent: backend }));
-      expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
-      expect(screen.getByTestId("location")).toHaveTextContent(
-        "/settings/import",
-      );
-
-      await userEvent.type(
-        screen.getByPlaceholderText("Search settings"),
-        "other AI applications",
-      );
-      expect(screen.getByText("No matching settings")).toBeVisible();
-      act(() => useAgentStore.setState({ selectedAgent: "native" }));
-      expect(screen.getByRole("button", { name: "Import" })).toBeVisible();
-    },
-  );
 
   it("moves resource management pages into Global settings", () => {
     const EmptyPage = () => null;

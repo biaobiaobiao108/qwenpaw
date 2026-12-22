@@ -122,7 +122,7 @@ export function AgentModelSettings({
   const agentIdRef = useRef(agentId);
   agentIdRef.current = agentId;
   const bodyId = useId();
-  const draftTokenRef = useRef<number | undefined>();
+  const draftTokenRef = useRef<number | undefined>(undefined);
 
   const options = useMemo<ModelOption[]>(
     () =>

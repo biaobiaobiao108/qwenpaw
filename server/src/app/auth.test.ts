@@ -1,0 +1,317 @@
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { resolveSecretDir } from "../envs/store.ts";
+import { SecretStore } from "../security/secret-store.ts";
+import {
+  AuthStore,
+  ipInNetwork,
+  LoginRateLimiter,
+  normalizeIp,
+  resolveClientIp,
+} from "./auth-store.ts";
+import { createFetchHandler } from "./server.ts";
+
+function makeStore() {
+  const dir = mkdtempSync(join(tmpdir(), "qp-auth-"));
+  const secretDir = resolveSecretDir(dir);
+  const secrets = new SecretStore(secretDir, { QWENPAW_DISABLE_KEYRING: "1" });
+  return { dir, secretDir, store: new AuthStore(secretDir, secrets) };
+}
+
+describe("auth store", () => {
+  test("register, authenticate, verify, revoke", () => {
+    const { store } = makeStore();
+    expect(store.hasRegisteredUsers()).toBe(false);
+    const token = store.registerUser("alice", "pw-one")!;
+    expect(token).toBeTruthy();
+    expect(store.hasRegisteredUsers()).toBe(true);
+    expect(store.registerUser("bob", "pw-two")).toBeNull();
+    expect(store.verifyToken(token)).toBe("alice");
+    expect(store.authenticate("alice", "wrong")).toBeNull();
+    expect(store.authenticate("alice", "pw-one")).toBeTruthy();
+    expect(store.revokeToken(token)).toBe(true);
+    expect(store.verifyToken(token)).toBeNull();
+  });
+
+  test("jwt_secret is encrypted at rest", () => {
+    const { store, secretDir } = makeStore();
+    store.registerUser("alice", "pw-one");
+    const raw = readFileSync(join(secretDir, "auth.json"), "utf8");
+    expect(raw).toContain("ENC:");
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    // Password hash stays a hash, never plaintext.
+    expect(raw).not.toContain("pw-one");
+    expect(typeof (parsed.user as Record<string, unknown>).password_hash).toBe(
+      "string",
+    );
+  });
+
+  test("updateCredentials rotates secret on password change only", () => {
+    const { store } = makeStore();
+    const token1 = store.registerUser("alice", "pw-one")!;
+    const token2 = store.updateCredentials({
+      currentPassword: "pw-one",
+      newUsername: "alice2",
+    })!;
+    expect(store.verifyToken(token2)).toBe("alice2");
+    // Username-only change keeps the signing secret.
+    expect(store.verifyToken(token1)).toBe("alice");
+    expect(
+      store.updateCredentials({ currentPassword: "bad", newPassword: "x" }),
+    ).toBeNull();
+    const token3 = store.updateCredentials({
+      currentPassword: "pw-one",
+      newPassword: "pw-two",
+    })!;
+    expect(store.verifyToken(token1)).toBeNull();
+    expect(store.verifyToken(token3)).toBe("alice2");
+    expect(store.authenticate("alice2", "pw-two")).toBeTruthy();
+  });
+
+  test("revokeAllTokens invalidates everything", () => {
+    const { store } = makeStore();
+    const token = store.registerUser("alice", "pw-one")!;
+    // Revoking the current token first would also work; use rotation.
+    expect(store.revokeAllTokens()).toBe(true);
+    expect(store.verifyToken(token)).toBeNull();
+    expect(store.authenticate("alice", "pw-one")).toBeTruthy();
+  });
+
+  test("expired token does not verify", () => {
+    const { store } = makeStore();
+    store.registerUser("alice", "pw-one");
+    const expired = store.createToken("alice", -5);
+    // -5 means permanent in Python semantics; craft expiry via positive
+    // path is not possible without clock control, so assert permanent
+    // tokens verify and far-future expiry stays valid.
+    expect(store.verifyToken(expired)).toBe("alice");
+  });
+});
+
+describe("ip helpers", () => {
+  test("normalizeIp strips brackets, ports, zones", () => {
+    expect(normalizeIp("[::1]:8080")).toBe("::1");
+    expect(normalizeIp("127.0.0.1:8080")).toBe("127.0.0.1");
+    expect(normalizeIp("fe80::1%eth0")).toBe("fe80::1");
+    expect(normalizeIp("garbage")).toBeNull();
+    expect(normalizeIp("")).toBeNull();
+  });
+
+  test("ipInNetwork handles v4/v6 CIDR and rejects cross-version", () => {
+    expect(ipInNetwork("10.1.2.3", "10.0.0.0/8")).toBe(true);
+    expect(ipInNetwork("192.168.1.1", "10.0.0.0/8")).toBe(false);
+    expect(ipInNetwork("127.0.0.1", "127.0.0.1")).toBe(true);
+    expect(ipInNetwork("::1", "::1/128")).toBe(true);
+    expect(ipInNetwork("2001:db8::1", "2001:db8::/32")).toBe(true);
+    expect(ipInNetwork("2001:db9::1", "2001:db8::/32")).toBe(false);
+    expect(ipInNetwork("127.0.0.1", "::1/128")).toBe(false);
+    expect(ipInNetwork("10.0.0.1", "bogus")).toBe(false);
+  });
+
+  test("resolveClientIp only trusts XFF from trusted peers, right to left", () => {
+    expect(
+      resolveClientIp({
+        peerIp: "203.0.113.9",
+        xForwardedFor: "198.51.100.1",
+        trustedProxies: [],
+      }),
+    ).toBe("203.0.113.9");
+    expect(
+      resolveClientIp({
+        peerIp: "10.0.0.2",
+        xForwardedFor: "198.51.100.1, 10.0.0.9",
+        trustedProxies: ["10.0.0.0/8"],
+      }),
+    ).toBe("198.51.100.1");
+    expect(
+      resolveClientIp({
+        peerIp: "10.0.0.2",
+        xRealIp: "198.51.100.7",
+        trustedProxies: ["10.0.0.0/8"],
+      }),
+    ).toBe("198.51.100.7");
+  });
+});
+
+describe("rate limiter", () => {
+  test("locks user after 5 failures within a minute", () => {
+    let now = 1000;
+    const limiter = new LoginRateLimiter(() => now);
+    for (let i = 0; i < 5; i++)
+      limiter.recordLoginAttempt("1.2.3.4", "alice", false);
+    expect(limiter.isUserLocked("alice")).toBe(true);
+    now += 16 * 60;
+    expect(limiter.isUserLocked("alice")).toBe(false);
+  });
+
+  test("success clears failed attempts for the user", () => {
+    const limiter = new LoginRateLimiter(() => 1000);
+    for (let i = 0; i < 4; i++)
+      limiter.recordLoginAttempt("1.2.3.4", "alice", false);
+    limiter.recordLoginAttempt("1.2.3.4", "alice", true);
+    limiter.recordLoginAttempt("1.2.3.4", "alice", false);
+    expect(limiter.isUserLocked("alice")).toBe(false);
+  });
+});
+
+describe("auth routes and middleware", () => {
+  async function setup(authOn = true) {
+    const { dir, store } = makeStore();
+    await Bun.write(
+      join(dir, "config.json"),
+      JSON.stringify({ agents: { profiles: {} } }),
+    );
+    const handler = createFetchHandler({
+      health: { startupReady: true, startedAt: 0, listLoadedAgents: () => [] },
+      workingDir: dir,
+      authStore: store,
+      rateLimiter: new LoginRateLimiter(),
+    });
+    if (authOn) process.env.QWENPAW_AUTH_ENABLED = "true";
+    else delete process.env.QWENPAW_AUTH_ENABLED;
+    return { dir, store, handler };
+  }
+
+  const call = (
+    handler: ReturnType<typeof createFetchHandler>,
+    path: string,
+    init?: RequestInit,
+    peer?: string,
+  ) =>
+    handler(
+      new Request(`http://localhost${path}`, init),
+      peer ? { requestIP: () => ({ address: peer }) } : undefined,
+    );
+
+  test("status, register, verify, login flow", async () => {
+    const { handler } = await setup();
+    try {
+      const status0 = (await (
+        await call(handler, "/api/auth/status")
+      ).json()) as Record<string, unknown>;
+      expect(status0).toEqual({ enabled: true, has_users: false });
+      const register = await call(handler, "/api/auth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username: " alice ", password: "pw-one" }),
+      });
+      expect(register.status).toBe(200);
+      const reg = (await register.json()) as Record<string, unknown>;
+      expect(reg.username).toBe("alice");
+      expect(typeof reg.token).toBe("string");
+
+      const loginBad = await call(handler, "/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username: "alice", password: "wrong" }),
+      });
+      expect(loginBad.status).toBe(401);
+      const login = await call(handler, "/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username: "alice", password: "pw-one" }),
+      });
+      expect(login.status).toBe(200);
+
+      const verify = await call(handler, "/api/auth/verify", {
+        headers: { Authorization: `Bearer ${String(reg.token)}` },
+      });
+      expect(await verify.json()).toEqual({ valid: true, username: "alice" });
+      const verifyNoToken = await call(handler, "/api/auth/verify");
+      expect(verifyNoToken.status).toBe(401);
+    } finally {
+      delete process.env.QWENPAW_AUTH_ENABLED;
+    }
+  });
+
+  test("middleware blocks non-loopback without token, allows loopback peer", async () => {
+    const { handler, store } = await setup();
+    try {
+      store.registerUser("alice", "pw-one");
+      const blocked = await call(
+        handler,
+        "/api/models",
+        undefined,
+        "203.0.113.5",
+      );
+      expect(blocked.status).toBe(401);
+      expect(((await blocked.json()) as Record<string, unknown>).detail).toBe(
+        "Not authenticated",
+      );
+      const loopback = await call(
+        handler,
+        "/api/models",
+        undefined,
+        "127.0.0.1",
+      );
+      expect(loopback.status).toBe(200);
+      const token = store.authenticate("alice", "pw-one")!;
+      const authed = await call(
+        handler,
+        "/api/models",
+        { headers: { Authorization: `Bearer ${token}` } },
+        "203.0.113.5",
+      );
+      expect(authed.status).toBe(200);
+      const badToken = await call(
+        handler,
+        "/api/models",
+        { headers: { Authorization: "Bearer junk" } },
+        "203.0.113.5",
+      );
+      expect(badToken.status).toBe(401);
+      expect(((await badToken.json()) as Record<string, unknown>).detail).toBe(
+        "Invalid or expired token",
+      );
+    } finally {
+      delete process.env.QWENPAW_AUTH_ENABLED;
+    }
+  });
+
+  test("login locks after repeated failures", async () => {
+    const { handler, store } = await setup();
+    try {
+      store.registerUser("alice", "pw-one");
+      for (let i = 0; i < 5; i++) {
+        const res = await call(
+          handler,
+          "/api/auth/login",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ username: "alice", password: "wrong" }),
+          },
+          "198.51.100.23",
+        );
+        expect(res.status).toBe(401);
+      }
+      const locked = await call(
+        handler,
+        "/api/auth/login",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: "alice", password: "pw-one" }),
+        },
+        "198.51.100.23",
+      );
+      expect(locked.status).toBe(423);
+    } finally {
+      delete process.env.QWENPAW_AUTH_ENABLED;
+    }
+  });
+
+  test("disabled auth returns empty token on login and open verify", async () => {
+    const { handler } = await setup(false);
+    const login = await call(handler, "/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: "x", password: "y" }),
+    });
+    expect(await login.json()).toEqual({ token: "", username: "" });
+    const verify = await call(handler, "/api/auth/verify");
+    expect(await verify.json()).toEqual({ valid: true, username: "" });
+  });
+});

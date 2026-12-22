@@ -265,13 +265,15 @@ export default function ModelSelector({
   }, [open]);
 
   const activeProviderId = onPick
-    ? selectedSlot?.provider_id ??
-      (modelType === "chat" ? activeModels?.active_llm?.provider_id : undefined)
+    ? (selectedSlot?.provider_id ??
+      (modelType === "chat"
+        ? activeModels?.active_llm?.provider_id
+        : undefined))
     : activeModels?.active_llm?.provider_id;
   const activeModelId = onPick
     ? selectedSlot?.model
     : activeModels?.active_llm?.model;
-  const expansionSession = useRef<string>();
+  const expansionSession = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!open) {
       expansionSession.current = undefined;

@@ -58,14 +58,14 @@ export function ChatUserMessageNavigation({
   const [active, setActive] = useState<string>();
   const [open, setOpen] = useState(false);
   const [openVersion, setOpenVersion] = useState(0);
-  const pending = useRef<HistoryUserMessage>();
-  const locatedMessage = useRef<string>();
+  const pending = useRef<HistoryUserMessage | undefined>(undefined);
+  const locatedMessage = useRef<string | undefined>(undefined);
   const navigationIntent = useRef(0);
   const currentWindow = window?.sessionId === sessionId ? window : null;
   const persisted =
     directory && directory.sessionId === sessionId
       ? directory.items
-      : currentWindow?.userMessages ?? [];
+      : (currentWindow?.userMessages ?? []);
   const historyUsers = useMemo(
     () => getNavigationUsers(currentWindow?.turnRows.flat() ?? []),
     [currentWindow?.turnRows],
@@ -318,7 +318,7 @@ export function ChatUserMessageNavigation({
     }
     const entry =
       position >= 0
-        ? entries[position + direction] ?? items[index + direction]
+        ? (entries[position + direction] ?? items[index + direction])
         : items[index + direction];
     if (entry) {
       onCancel();

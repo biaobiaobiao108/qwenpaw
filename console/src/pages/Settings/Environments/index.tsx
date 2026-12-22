@@ -53,8 +53,8 @@ function ValueText({
         {value === ""
           ? t("environments.emptyValue")
           : secret && !visible
-          ? "••••••••"
-          : value}
+            ? "••••••••"
+            : value}
       </code>
       {secret && value !== "" && (
         <button

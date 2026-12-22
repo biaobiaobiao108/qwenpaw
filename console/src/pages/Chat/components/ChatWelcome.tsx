@@ -13,8 +13,7 @@ export function ChatWelcome({
   description?: ReactNode;
   avatar?: ReactNode;
   prompts?: (
-    | string
-    | { label?: ReactNode; value: string; icon?: ReactElement }
+    string | { label?: ReactNode; value: string; icon?: ReactElement }
   )[];
   onSubmit: (data: { query: string }) => void;
 }) {

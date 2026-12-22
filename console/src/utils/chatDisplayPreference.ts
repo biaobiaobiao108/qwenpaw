@@ -7,9 +7,7 @@ const CHAT_DISPLAY_PREFERENCE_CHANGE_EVENT =
   "qwenpaw:chat-display-preference-change";
 
 export type AssistantMessageDisplayPreference =
-  | "expanded"
-  | "process-collapsed"
-  | "result-collapsed";
+  "expanded" | "process-collapsed" | "result-collapsed";
 
 export type ToolDisplayPreference = "current" | "raw-input-output";
 

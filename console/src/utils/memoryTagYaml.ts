@@ -13,8 +13,8 @@ const integer: ScalarTag = {
     const result = value.includes(":")
       ? value.split(":").reduce((total, part) => total * 60n + BigInt(part), 0n)
       : /^0[0-7]+$/.test(value)
-      ? BigInt(`0o${value}`)
-      : BigInt(value);
+        ? BigInt(`0o${value}`)
+        : BigInt(value);
     return negative ? -result : result;
   },
 };

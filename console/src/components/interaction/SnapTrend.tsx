@@ -42,7 +42,7 @@ export function SnapTrend({
   const seriesField =
     typeof config.colorField === "string" ? config.colorField : "model";
   const selectedPoints = points.filter((p) => p.date === date);
-  const lastSelected = useRef<string>();
+  const lastSelected = useRef<string | undefined>(undefined);
   const select = (next: number) => {
     const value = dates[Math.max(0, Math.min(dates.length - 1, next))];
     if (!value || lastSelected.current === value) return;

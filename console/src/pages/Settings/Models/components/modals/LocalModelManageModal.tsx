@@ -554,7 +554,7 @@ export function LocalModelManageModal({
   }, [message, serverPort, t]);
 
   const handleSaveGenerateKwargs = useCallback(async () => {
-    let parsed: Record<string, unknown> = {};
+    let parsed: Record<string, unknown>;
 
     try {
       parsed = parseGenerateConfig(generateKwargsText) ?? {};

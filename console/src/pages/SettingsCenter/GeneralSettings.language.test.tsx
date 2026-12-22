@@ -17,6 +17,7 @@ vi.mock("@/hooks/useIsMobile", () => ({
 }));
 
 vi.mock("react-i18next", () => ({
+  initReactI18next: { type: "3rdParty", init: () => {} },
   useTranslation: () => ({
     i18n: {
       language: "en",

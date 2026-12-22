@@ -69,11 +69,7 @@ export interface AutoMemorySearchConfig {
 
 export interface EmbeddingModelConfig {
   backend:
-    | "openai"
-    | "dashscope"
-    | "dashscope_multimodal"
-    | "gemini"
-    | "ollama";
+    "openai" | "dashscope" | "dashscope_multimodal" | "gemini" | "ollama";
   api_key: string;
   base_url: string;
   model_name: string;

@@ -1,5 +1,5 @@
 import { StrictMode, type PropsWithChildren } from "react";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDirectoryListing } from "./useDirectoryListing";
 import type { DirectoryPage, WorkspaceRoot } from "./types";
@@ -123,6 +123,9 @@ describe("directory listing request lifecycle", () => {
     const { result, rerender } = renderListing();
     rerender({ ...initialProps, revision: 1 });
     await waitFor(() =>
+      expect(listDirectory.mock.calls.length).toBeGreaterThan(0),
+    );
+    await waitFor(() =>
       expect(result.current.entries[0]?.name).toBe("fresh.txt"),
     );
     await act(async () => old.resolve(page("stale.txt", "stale-cursor")));
@@ -222,14 +225,27 @@ describe("directory listing request lifecycle", () => {
     listDirectory
       .mockReturnValueOnce(old.promise)
       .mockResolvedValueOnce(page("fresh.txt"));
-    const { result } = renderListing(({ children }) => (
-      <StrictMode>{children}</StrictMode>
-    ));
-    await waitFor(() =>
-      expect(result.current.entries[0]?.name).toBe("fresh.txt"),
+    let latest: ReturnType<typeof useDirectoryListing> | undefined;
+    function Probe() {
+      latest = useDirectoryListing(
+        "",
+        "project",
+        undefined,
+        undefined,
+        "agent:default",
+        0,
+        true,
+      );
+      return null;
+    }
+    render(
+      <StrictMode>
+        <Probe />
+      </StrictMode>,
     );
+    await waitFor(() => expect(latest?.entries[0]?.name).toBe("fresh.txt"));
     await act(async () => old.resolve(page("stale.txt")));
-    expect(result.current.entries[0].name).toBe("fresh.txt");
+    expect(latest?.entries[0]?.name).toBe("fresh.txt");
   });
 
   it("reuses unchanged entry identities across a refresh", async () => {

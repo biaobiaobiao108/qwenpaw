@@ -1,0 +1,304 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  parseChannelDescriptor,
+  DescriptorValidationError,
+} from "../channel-protocol/descriptor.ts";
+import {
+  BUILTIN_CHANNEL_KEYS,
+  builtinCatalogRow,
+  createBuiltinDriver,
+  loadBuiltinDescriptor,
+} from "./registry.ts";
+import { splitText } from "./utils.ts";
+import {
+  markdownToTelegramHtml,
+  stripMarkdown,
+} from "./builtin/telegram/format-html.ts";
+import {
+  TelegramChannel,
+  chunkTextByUtf16,
+  messageMeta,
+  telegramSessionId,
+  utf16Units,
+} from "./builtin/telegram/platform.ts";
+
+describe("channel descriptors", () => {
+  test("all five builtin descriptors load and validate", () => {
+    expect(BUILTIN_CHANNEL_KEYS).toEqual([
+      "telegram",
+      "discord",
+      "feishu",
+      "qq",
+      "wechat",
+    ]);
+    for (const key of BUILTIN_CHANNEL_KEYS) {
+      const descriptor = loadBuiltinDescriptor(key);
+      expect(descriptor.channel_key).toBe(key);
+      expect(descriptor.label.en).toBeTruthy();
+      expect(descriptor.label.zh).toBeTruthy();
+      expect(descriptor.capabilities.length).toBeGreaterThan(0);
+      const properties = Object.keys(descriptor.config_schema.properties);
+      expect(new Set(descriptor.config_fields)).toEqual(new Set(properties));
+    }
+  });
+
+  test("catalog rows carry defaults and adapted fields", () => {
+    const telegram = builtinCatalogRow("telegram");
+    expect(telegram.label).toBe("Telegram");
+    expect(telegram.defaults.enabled).toBe(false);
+    expect(telegram.defaults.bot_token).toBe("");
+    const botToken = telegram.config_fields.find((f) => f.name === "bot_token");
+    expect(botToken?.type).toBe("password");
+    const dmPolicy = telegram.config_fields.find((f) => f.name === "dm_policy");
+    expect(dmPolicy?.type).toBe("select");
+    expect(dmPolicy?.options).toEqual(["open", "allowlist"]);
+    const wechat = builtinCatalogRow("wechat");
+    expect(wechat.defaults.message_merge_enabled).toBe(false);
+    expect(wechat.plugin_id).toBe("wechat");
+    expect(wechat.owner).toBe("builtin");
+  });
+
+  test("invalid descriptors are rejected", () => {
+    const valid = loadBuiltinDescriptor("telegram");
+    expect(() => parseChannelDescriptor({ ...valid, bogus: 1 })).toThrow(
+      DescriptorValidationError,
+    );
+    expect(() =>
+      parseChannelDescriptor({
+        ...valid,
+        label: { en: "Telegram" },
+      }),
+    ).toThrow("label requires en and zh");
+    expect(() =>
+      parseChannelDescriptor({
+        ...valid,
+        config_fields: ["enabled"],
+      }),
+    ).toThrow("config_fields must match schema properties exactly");
+    expect(() =>
+      parseChannelDescriptor({ ...valid, schema_version: 9 }),
+    ).toThrow("schema_version must be integer 2 or 3");
+  });
+
+  test("driver factory covers all five builtin keys", () => {
+    const ws = mkdtempSync(join(tmpdir(), "qp-chan-"));
+    expect(createBuiltinDriver("wechat", { workspace_dir: ws }).key).toBe(
+      "wechat",
+    );
+    expect(createBuiltinDriver("telegram", { bot_token: "t" }).key).toBe(
+      "telegram",
+    );
+    expect(createBuiltinDriver("discord", { bot_token: "t" }).key).toBe(
+      "discord",
+    );
+    expect(
+      createBuiltinDriver("feishu", {
+        app_id: "cli_x",
+        app_secret: "s",
+        workspace_dir: ws,
+      }).key,
+    ).toBe("feishu");
+    expect(
+      createBuiltinDriver("qq", {
+        app_id: "111",
+        client_secret: "s",
+        workspace_dir: ws,
+      }).key,
+    ).toBe("qq");
+    expect(() => createBuiltinDriver("bogus", {})).toThrow(
+      "not implemented yet",
+    );
+  });
+});
+
+describe("splitText", () => {
+  test("short text passes through", () => {
+    expect(splitText("hello")).toEqual(["hello"]);
+  });
+
+  test("long single line hard-splits losslessly", () => {
+    const text = "a".repeat(7000);
+    const chunks = splitText(text, 3000);
+    expect(chunks.join("")).toBe(text);
+    for (const chunk of chunks) expect(chunk.length).toBeLessThanOrEqual(3000);
+  });
+
+  test("code fences are closed and reopened across chunks", () => {
+    const body = Array.from({ length: 200 }, (_, i) => `line ${i}`).join("\n");
+    const text = "```ts\n" + body + "\n```";
+    const chunks = splitText(text, 500);
+    expect(chunks.length).toBeGreaterThan(1);
+    for (const chunk of chunks.slice(0, -1)) {
+      expect(chunk.endsWith("```")).toBe(true);
+    }
+    for (const chunk of chunks.slice(1)) {
+      expect(chunk.startsWith("```ts")).toBe(true);
+    }
+  });
+
+  test("tables repeat header in every chunk", () => {
+    const rows = Array.from(
+      { length: 50 },
+      (_, i) => `| name-${i} | value-${i} |`,
+    );
+    const text = ["| Name | Value |", "| --- | --- |", ...rows].join("\n");
+    const chunks = splitText(text, 300);
+    expect(chunks.length).toBeGreaterThan(1);
+    for (const chunk of chunks) {
+      expect(chunk).toContain("| Name | Value |");
+      expect(chunk).toContain("| --- | --- |");
+    }
+    const joinedRows = chunks
+      .join("\n")
+      .split("\n")
+      .filter((line) => line.startsWith("| name-"));
+    expect(new Set(joinedRows).size).toBe(50);
+  });
+});
+
+describe("telegram formatting", () => {
+  test("markdown to html conversions", () => {
+    expect(markdownToTelegramHtml("**bold**")).toBe("<b>bold</b>");
+    expect(markdownToTelegramHtml("*it*")).toBe("<i>it</i>");
+    expect(markdownToTelegramHtml("`code<`")).toBe("<code>code&lt;</code>");
+    expect(markdownToTelegramHtml("[site](https://example.com?a=1&b=2)")).toBe(
+      '<a href="https://example.com?a=1&b=2">site</a>',
+    );
+    expect(markdownToTelegramHtml("# Title")).toBe("<b>Title</b>");
+    expect(markdownToTelegramHtml("> quoted")).toBe(
+      "<blockquote>quoted</blockquote>",
+    );
+    expect(markdownToTelegramHtml("||secret||")).toBe(
+      "<tg-spoiler>secret</tg-spoiler>",
+    );
+    expect(markdownToTelegramHtml("```ts\nconst x = 1;\n```")).toBe(
+      '<pre><code class="language-ts">const x = 1;\n</code></pre>',
+    );
+    expect(markdownToTelegramHtml("- item")).toBe("• item");
+    expect(markdownToTelegramHtml("a < b & c > d")).toBe(
+      "a &lt; b &amp; c &gt; d",
+    );
+  });
+
+  test("stripMarkdown for plain fallback", () => {
+    expect(stripMarkdown("**bold** and [x](https://e.com)")).toBe(
+      "bold and x (https://e.com)",
+    );
+    expect(stripMarkdown("# Head")).toBe("Head");
+  });
+
+  test("utf16 chunking respects surrogate pairs", () => {
+    const text = "😀".repeat(3000);
+    expect(utf16Units(text)).toBe(6000);
+    const chunks = chunkTextByUtf16(text);
+    expect(chunks.length).toBe(2);
+    for (const chunk of chunks) {
+      expect(utf16Units(chunk)).toBeLessThanOrEqual(4096);
+      expect([...chunk].join("")).toBe(chunk);
+    }
+    expect(chunks.join("")).toBe(text);
+  });
+
+  test("session id splits per forum topic", () => {
+    const meta = messageMeta({
+      update_id: 1,
+      message: {
+        message_id: 9,
+        chat: { id: 123, type: "supergroup", is_forum: true },
+        from: { id: 7 },
+        text: "hi",
+        is_topic_message: true,
+        message_thread_id: 5,
+      },
+    });
+    expect(telegramSessionId(meta)).toBe("telegram:123:5");
+    const general = messageMeta({
+      update_id: 1,
+      message: {
+        message_id: 9,
+        chat: { id: 123, type: "supergroup", is_forum: true },
+        from: { id: 7 },
+        text: "hi",
+        is_topic_message: true,
+        message_thread_id: 1,
+      },
+    });
+    expect(telegramSessionId(general)).toBe("telegram:123");
+  });
+});
+
+describe("telegram platform media and fallback", () => {
+  test("photo inbound downloads via getFile", async () => {
+    const mediaDir = mkdtempSync(join(tmpdir(), "qp-tg-media-"));
+    const calls: string[] = [];
+    const fetchFn = (async (url: string | URL | Request) => {
+      const u = String(url);
+      calls.push(u);
+      if (u.includes("/getFile")) {
+        return Response.json({
+          ok: true,
+          result: { file_path: "photos/file_1.jpg" },
+        });
+      }
+      if (u.includes("/file/bot")) {
+        return new Response(new Uint8Array([1, 2, 3, 4]));
+      }
+      return Response.json({ ok: true, result: {} });
+    }) as unknown as typeof fetch;
+    const channel = new TelegramChannel("123:abc", fetchFn, { mediaDir });
+    const normalized = await channel.normalizeWithMedia({
+      update_id: 5,
+      message: {
+        message_id: 3,
+        chat: { id: 42, type: "private" },
+        from: { id: 9 },
+        caption: "look",
+        photo: [{ file_id: "small" }, { file_id: "big" }],
+      },
+    });
+    expect(normalized?.content_parts[0]).toEqual({
+      type: "text",
+      text: "look",
+    });
+    expect(normalized?.content_parts[1]?.type).toBe("image");
+    const imageUrl = String(
+      (normalized?.content_parts[1] as { image_url?: string }).image_url ?? "",
+    );
+    expect(imageUrl.startsWith("file://")).toBe(true);
+    expect(existsSync(imageUrl.slice("file://".length))).toBe(true);
+    expect(calls.some((u) => u.includes("file_id=big"))).toBe(false);
+    expect(calls.some((u) => u.includes("getFile"))).toBe(true);
+  });
+
+  test("html send falls back to plain on 400", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    let first = true;
+    const fetchFn = (async (
+      url: string | URL | Request,
+      init: RequestInit = {},
+    ) => {
+      bodies.push(
+        JSON.parse(String(init.body ?? "{}")) as Record<string, unknown>,
+      );
+      if (first) {
+        first = false;
+        return Response.json(
+          { ok: false, description: "Bad Request: parse entities" },
+          { status: 400 },
+        );
+      }
+      return Response.json({ ok: true, result: { message_id: 1 } });
+    }) as unknown as typeof fetch;
+    const channel = new TelegramChannel("123:abc", fetchFn);
+    await channel.sendParts({ telegram_chat_id: "42" }, [
+      { type: "text", text: "**bold** text" },
+    ]);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0]?.parse_mode).toBe("HTML");
+    expect(bodies[1]?.parse_mode).toBeUndefined();
+    expect(bodies[1]?.text).toBe("bold text");
+  });
+});

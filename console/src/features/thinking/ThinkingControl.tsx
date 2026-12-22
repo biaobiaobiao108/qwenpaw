@@ -37,7 +37,7 @@ export function ThinkingControl({
   tone?: "default" | "quiet";
 }) {
   const { t } = useTranslation();
-  const displayed = value.level === "inherit" ? effective ?? value : value;
+  const displayed = value.level === "inherit" ? (effective ?? value) : value;
   const efforts = useMemo(
     () =>
       control.supports_off
@@ -79,10 +79,10 @@ export function ThinkingControl({
     ratio < 0.25
       ? "light"
       : ratio < 0.6
-      ? "balanced"
-      : ratio < 0.85
-      ? "deep"
-      : "intensive";
+        ? "balanced"
+        : ratio < 0.85
+          ? "deep"
+          : "intensive";
   const label = unsupported
     ? t(
         control.kind === "unknown"
@@ -90,14 +90,14 @@ export function ThinkingControl({
           : "thinkingControl.unsupported",
       )
     : unresolved
-    ? t("thinkingControl.default")
-    : isBudget && adjusting && budget < low
-    ? t("thinkingControl.off")
-    : displayed.level === "budget" || (isBudget && adjusting)
-    ? t(`thinkingControl.${band}`)
-    : t(
-        `thinkingControl.${adjusting ? efforts[effortIndex] : displayed.level}`,
-      );
+      ? t("thinkingControl.default")
+      : isBudget && adjusting && budget < low
+        ? t("thinkingControl.off")
+        : displayed.level === "budget" || (isBudget && adjusting)
+          ? t(`thinkingControl.${band}`)
+          : t(
+              `thinkingControl.${adjusting ? efforts[effortIndex] : displayed.level}`,
+            );
   function commitBudget(next: number) {
     const bounded = Math.min(high, Math.max(low, Math.round(next)));
     setBudget(bounded);
@@ -302,10 +302,10 @@ export function ThinkingControl({
               unresolved
                 ? t("thinkingControl.default")
                 : isBudget
-                ? next < low
-                  ? t("thinkingControl.off")
-                  : `${next.toLocaleString()} tokens`
-                : t(`thinkingControl.${efforts[next]}`)
+                  ? next < low
+                    ? t("thinkingControl.off")
+                    : `${next.toLocaleString()} tokens`
+                  : t(`thinkingControl.${efforts[next]}`)
             }
             min={isBudget ? (control.supports_off ? offPosition : low) : 0}
             max={isBudget ? high : Math.max(1, efforts.length - 1)}
@@ -327,13 +327,13 @@ export function ThinkingControl({
                     ]),
                   ])
                 : isBudget
-                ? Object.fromEntries(
-                    Array.from({ length: 5 }, (_, index) => [
-                      Math.round(low + ((high - low) * index) / 4),
-                      " ",
-                    ]),
-                  )
-                : Object.fromEntries(efforts.map((_, index) => [index, " "]))
+                  ? Object.fromEntries(
+                      Array.from({ length: 5 }, (_, index) => [
+                        Math.round(low + ((high - low) * index) / 4),
+                        " ",
+                      ]),
+                    )
+                  : Object.fromEntries(efforts.map((_, index) => [index, " "]))
             }
             tooltip={{ open: false }}
             onChange={(next) => {

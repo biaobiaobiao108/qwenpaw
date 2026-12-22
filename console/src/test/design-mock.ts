@@ -114,3 +114,26 @@ export default {
   Spin,
   Tabs,
 };
+
+// Named-import stubs for bun test linking (vitest tolerates missing exports).
+export const Alert = passThrough;
+export const Audio = passThrough;
+export const Card = passThrough;
+export const Checkbox = passThrough;
+export const Collapse = passThrough;
+export const ConfigProvider = passThrough;
+export const Drawer = passThrough;
+export const Empty = passThrough;
+export const Popconfirm = passThrough;
+export const Popover = passThrough;
+export const Radio = passThrough;
+export const Select = passThrough;
+export const Table = passThrough;
+export const Video = passThrough;
+export const bailianDarkTheme = passThrough;
+export const bailianTheme = passThrough;
+export const CodeBlock = passThrough;
+export const Image = passThrough;
+export const generateTheme = passThrough;
+export const generateThemeByToken = passThrough;
+export const message = passThrough;

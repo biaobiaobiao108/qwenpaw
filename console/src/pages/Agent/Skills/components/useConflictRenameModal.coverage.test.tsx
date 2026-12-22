@@ -17,7 +17,7 @@
  *    alias to that same shared stub (it is not the real component library),
  *    which is enough here: the hook only needs Modal and a plain Input.
  *
- * 2. src/test/setup.ts does not initialise i18next, so t(key) returns the key
+ * 2. src/test/bun-setup.ts does not initialise i18next, so t(key) returns the key
  *    itself and t(key, options) drops the interpolation options. The row label
  *    therefore carries no observable text, and these tests deliberately do not
  *    assert on it: that string belongs to the i18n layer, not to this hook's

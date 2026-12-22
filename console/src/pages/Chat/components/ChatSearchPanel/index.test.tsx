@@ -56,8 +56,8 @@ const tFn = (key: string, opts?: Record<string, unknown>) =>
   opts?.progress
     ? `${key}:${opts.progress}`
     : opts?.count !== undefined
-    ? `${key}:${opts.count}`
-    : key;
+      ? `${key}:${opts.count}`
+      : key;
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({

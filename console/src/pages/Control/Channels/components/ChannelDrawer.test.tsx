@@ -273,7 +273,6 @@ describe("ChannelDrawer builtin channel rendering", () => {
     const u3 = renderDrawer({ activeKey: "telegram" });
     expect(screen.getByText("channels.fieldAPIBaseURL")).toBeTruthy();
     u3.unmount();
-
   });
 
   it("renders wechat fields", () => {

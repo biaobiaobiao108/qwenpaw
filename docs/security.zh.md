@@ -669,7 +669,7 @@ governance decision: tool=Bash target="..." action=sandbox_fallback sandbox=bubb
 
 对于需要深度定制的场景,扫描器支持编程方式配置:
 
-扫描器使用 `src/qwenpaw/security/skill_scanner/rules/signatures/` 中的 YAML 规则文件。你可以通过 YAML 策略文件自定义扫描策略:
+扫描器使用 `server/assets/skill-scanner/rules/signatures/` 中的 YAML 规则文件。你可以通过 YAML 策略文件自定义扫描策略:
 
 ```python
 from qwenpaw.security.skill_scanner import SkillScanner
@@ -973,7 +973,7 @@ QwenPaw 支持可选的 Web 登录认证,保护控制台免受未授权访问。
    - 设置 `QWENPAW_AUTH_USERNAME` 和 `QWENPAW_AUTH_PASSWORD` 环境变量
    - QwenPaw 启动时自动创建管理员账户,跳过网页注册
    - 适用于 Docker、Kubernetes、服务器管理面板等自动化部署场景
-5. **本地免认证** — 来自本地(`127.0.0.1` / `::1`)的请求自动跳过认证,CLI 命令(`qwenpaw app`、`qwenpaw chat` 等)无需令牌即可正常工作
+5. **本地免认证** — 来自本地(`127.0.0.1` / `::1`)的请求自动跳过认证,CLI 命令(`bun run server/src/cli/main.ts app`、`qwenpaw chat` 等)无需令牌即可正常工作
 
 **安全特性**:
 
@@ -1020,7 +1020,7 @@ QwenPaw 支持可选的 Web 登录认证,保护控制台免受未授权访问。
 
 ### 启用认证
 
-#### 脚本安装 / pip 安装
+#### 本地开发
 
 在启动前设置环境变量:
 
@@ -1029,13 +1029,13 @@ QwenPaw 支持可选的 Web 登录认证,保护控制台免受未授权访问。
 ```bash
 # 基础启用(网页注册)
 export QWENPAW_AUTH_ENABLED=true
-qwenpaw app
+bun run server/src/cli/main.ts app
 
 # 或: 自动注册模式
 export QWENPAW_AUTH_ENABLED=true
 export QWENPAW_AUTH_USERNAME=admin
 export QWENPAW_AUTH_PASSWORD=mypassword
-qwenpaw app
+bun run server/src/cli/main.ts app
 ```
 
 如需永久生效,将 `export` 行添加到 `~/.bashrc`、`~/.zshrc` 或等效文件中。
@@ -1047,7 +1047,7 @@ set QWENPAW_AUTH_ENABLED=true
 rem 可选: 自动注册
 rem set QWENPAW_AUTH_USERNAME=admin
 rem set QWENPAW_AUTH_PASSWORD=mypassword
-qwenpaw app
+bun run server/src/cli/main.ts app
 ```
 
 **Windows (PowerShell):**
@@ -1057,7 +1057,7 @@ $env:QWENPAW_AUTH_ENABLED = "true"
 # 可选: 自动注册
 # $env:QWENPAW_AUTH_USERNAME = "admin"
 # $env:QWENPAW_AUTH_PASSWORD = "mypassword"
-qwenpaw app
+bun run server/src/cli/main.ts app
 ```
 
 #### Docker
@@ -1105,7 +1105,7 @@ QWENPAW_AUTH_USERNAME=admin
 QWENPAW_AUTH_PASSWORD=mypassword
 ```
 
-然后通过 `--env-file .env` 传递给 Docker，或在运行 `qwenpaw app` 前在 shell 中 source 该文件。
+然后通过 `--env-file .env` 传递给 Docker，或在运行 `bun run server/src/cli/main.ts app` 前在 shell 中 source 该文件。
 
 ### 关闭认证
 
@@ -1114,7 +1114,7 @@ QWENPAW_AUTH_PASSWORD=mypassword
 ```bash
 # Linux / macOS
 unset QWENPAW_AUTH_ENABLED
-qwenpaw app
+bun run server/src/cli/main.ts app
 
 # Docker — 移除 -e 参数即可。以下示例包含用于持久化的卷。
 docker run -p 127.0.0.1:8088:8088 -v qwenpaw-data:/app/working -v qwenpaw-secrets:/app/working.secret -v qwenpaw-backups:/app/working.backups agentscope/qwenpaw:latest
@@ -1148,7 +1148,7 @@ docker exec -it <容器名> qwenpaw auth reset-password
 # 删除认证文件
 rm ~/.qwenpaw.secret/auth.json  # 或 $WORKING_DIR.secret/auth.json
 # 重启 QwenPaw,下次访问时重新注册
-qwenpaw app
+bun run server/src/cli/main.ts app
 ```
 
 ### 退出登录

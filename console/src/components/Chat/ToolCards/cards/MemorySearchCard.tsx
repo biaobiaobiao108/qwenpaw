@@ -48,8 +48,8 @@ const MemorySearchCard: React.FC<MemorySearchCardProps> = ({
     typeof content.result === "string"
       ? content.result
       : content.result != null
-      ? JSON.stringify(content.result)
-      : "";
+        ? JSON.stringify(content.result)
+        : "";
   const formattedResult = rawResult ? formatMemorySearch(rawResult, t) : "";
 
   return (

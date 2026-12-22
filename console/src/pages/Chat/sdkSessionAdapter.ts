@@ -54,7 +54,7 @@ export function createSdkSessionAdapter(
       try {
         const loadedSession = await source.getSession(id);
         const session = loadedSession
-          ? transformSession?.(id, loadedSession) ?? loadedSession
+          ? (transformSession?.(id, loadedSession) ?? loadedSession)
           : loadedSession;
         if (pending.get(id) === token && session) {
           // A restored route can be an opaque runtime session_id while the

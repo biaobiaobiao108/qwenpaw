@@ -35,13 +35,13 @@ export default function BackendLoadingPage({
     (status === "error"
       ? t("startup.error", "Backend failed to start.")
       : status === "checking"
-      ? elapsed === 0
-        ? t("startup.starting", "Starting backend...")
-        : t("startup.checking", "Connecting to backend...")
-      : t("startup.timeout", {
-          seconds: elapsed,
-          defaultValue: "Backend failed to start within {{seconds}} seconds.",
-        }));
+        ? elapsed === 0
+          ? t("startup.starting", "Starting backend...")
+          : t("startup.checking", "Connecting to backend...")
+        : t("startup.timeout", {
+            seconds: elapsed,
+            defaultValue: "Backend failed to start within {{seconds}} seconds.",
+          }));
 
   const percent = Math.min(Math.round((elapsed / totalSec) * 100), 100);
 

@@ -120,8 +120,7 @@ function getResponseCardData(
 ): Record<string, unknown> | null {
   const card = (
     cards as
-      | Array<{ code?: string; data?: Record<string, unknown> }>
-      | undefined
+      Array<{ code?: string; data?: Record<string, unknown> }> | undefined
   )?.find((c) => c?.code === "AgentScopeRuntimeResponseCard");
   return card?.data ?? null;
 }

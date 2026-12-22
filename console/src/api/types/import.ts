@@ -1,12 +1,7 @@
 export type ImportSource = "codex" | "qoder";
 export type ImportAssetType = "memory" | "cron" | "skill" | "mcp" | "plugin";
 export type ImportAssetState =
-  | "pending"
-  | "repairing"
-  | "ready"
-  | "failed"
-  | "succeeded"
-  | "existing";
+  "pending" | "repairing" | "ready" | "failed" | "succeeded" | "existing";
 
 export interface ImportSourceProbe {
   source: ImportSource;

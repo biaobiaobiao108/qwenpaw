@@ -392,7 +392,7 @@ function CronJobsPage() {
 
   const handleSubmit = async (values: JobFormValues) => {
     const sessionId = drawerSession.current;
-    let schedule: CronJob["schedule"] = values.schedule;
+    let schedule: CronJob["schedule"];
     if ((values.scheduleType || "cron") === "once") {
       const onceRepeatEnabled = Boolean(values.onceRepeatEnabled);
       const repeatEndType = values.onceRepeatEndType || "never";
@@ -498,7 +498,7 @@ function CronJobsPage() {
       }
     }
 
-    let success = false;
+    let success: boolean;
     setSaving(true);
     try {
       if (editingJob) {
@@ -602,7 +602,7 @@ function CronJobsPage() {
 
       const countLimit =
         job.schedule.repeat_end_type === "count"
-          ? job.schedule.repeat_count ?? 0
+          ? (job.schedule.repeat_count ?? 0)
           : null;
       if (countLimit !== null && countLimit <= 0) return;
 
@@ -769,8 +769,8 @@ function CronJobsPage() {
                         requiresCronImportReview(job)
                           ? styles.importReview
                           : job.enabled
-                          ? styles.enabled
-                          : ""
+                            ? styles.enabled
+                            : ""
                       }`}
                     >
                       <span
@@ -781,8 +781,8 @@ function CronJobsPage() {
                       {requiresCronImportReview(job)
                         ? t("cronJobs.importReviewBadge")
                         : job.enabled
-                        ? t("common.enabled")
-                        : t("common.disabled")}
+                          ? t("common.enabled")
+                          : t("common.disabled")}
                     </span>
                   </div>
                   <div className={styles.mobileJobSchedule}>
@@ -1069,10 +1069,10 @@ function CronJobsPage() {
                     {record.status === "success"
                       ? t("cronJobs.historyStatusSuccess")
                       : record.status === "running"
-                      ? t("cronJobs.historyStatusRunning")
-                      : record.status === "cancelled"
-                      ? t("cronJobs.historyStatusCancelled")
-                      : t("cronJobs.historyStatusFailed")}
+                        ? t("cronJobs.historyStatusRunning")
+                        : record.status === "cancelled"
+                          ? t("cronJobs.historyStatusCancelled")
+                          : t("cronJobs.historyStatusFailed")}
                   </span>
                 </div>
                 <div className={styles.historyItemMeta}>

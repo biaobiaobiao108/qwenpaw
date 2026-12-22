@@ -272,8 +272,8 @@ export default function AgentSelector({
         agent.id === "default"
           ? t("agent.defaultPinned")
           : agent.pinned
-          ? t("agent.longPressToUnpin")
-          : t("agent.longPressToPin")
+            ? t("agent.longPressToUnpin")
+            : t("agent.longPressToPin")
       }
       {...getLongPressProps(agent)}
       onClick={onClick}
@@ -444,8 +444,8 @@ export default function AgentSelector({
             dropdownOpen
               ? undefined
               : currentAgentInfo
-              ? getAgentDisplayName(currentAgentInfo, t)
-              : selectedAgent
+                ? getAgentDisplayName(currentAgentInfo, t)
+                : selectedAgent
           }
           placement="right"
           overlayInnerStyle={{ background: "rgba(0,0,0,0.75)", color: "#fff" }}

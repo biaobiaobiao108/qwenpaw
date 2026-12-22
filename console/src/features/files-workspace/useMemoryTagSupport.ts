@@ -12,11 +12,14 @@ export function useMemoryFileConfig(agentId: string) {
     agentId: string;
     config: MemoryFileConfig | null;
   } | null>(null);
-  const pending = useRef<{
-    agentId: string;
-    controller: AbortController;
-    promise: Promise<MemoryFileConfig | null>;
-  }>();
+  const pending = useRef<
+    | {
+        agentId: string;
+        controller: AbortController;
+        promise: Promise<MemoryFileConfig | null>;
+      }
+    | undefined
+  >(undefined);
   const refresh = useCallback(() => {
     pending.current?.controller.abort();
     const controller = new AbortController();

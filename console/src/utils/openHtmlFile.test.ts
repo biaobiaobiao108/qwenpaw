@@ -99,7 +99,6 @@ describe("openHtmlFile", () => {
     expect(headers).not.toHaveProperty("X-Chat-Id");
   });
 
-
   it("honors the workspace root option", () => {
     openHtmlFile({ ...baseOptions, root: "workspace" });
     expect(workspaceApi.getHtmlFileUriUrl).toHaveBeenCalledWith(

@@ -271,9 +271,8 @@ describe("FilesDrawer", () => {
   });
 
   it("keeps file actions working in fullscreen", async () => {
-    const { downloadFileFromUrl } = await import(
-      "../../utils/downloadFileFromUrl"
-    );
+    const { downloadFileFromUrl } =
+      await import("../../utils/downloadFileFromUrl");
     const dispatch = vi.fn();
     vi.mocked(workspaceApi.loadFileText).mockResolvedValueOnce({
       content: "# Fullscreen document",
@@ -718,9 +717,8 @@ describe("FilesDrawer", () => {
   // Clicking the download button in the preview header must trigger the
   // downloadFileFromUrl helper with the correct URL and filename.
   it("download button triggers downloadFileFromUrl on click (#4670)", async () => {
-    const { downloadFileFromUrl } = await import(
-      "../../utils/downloadFileFromUrl"
-    );
+    const { downloadFileFromUrl } =
+      await import("../../utils/downloadFileFromUrl");
     const user = userEvent.setup();
 
     renderWithProviders(

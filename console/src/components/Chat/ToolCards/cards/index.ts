@@ -21,7 +21,6 @@ export { default as GrepSearchCard } from "./GrepSearchCard";
 export { default as GlobSearchCard } from "./GlobSearchCard";
 export { default as ViewImageCard } from "./ViewImageCard";
 export { default as ViewVideoCard } from "./ViewVideoCard";
-export { default as DesktopScreenshotCard } from "./DesktopScreenshotCard";
 export { default as SendFileCard } from "./SendFileCard";
 export { default as BrowserCard } from "./BrowserCard";
 // DEPRECATED BROWSER (remove together with backend deprecated_browser/)
@@ -50,7 +49,6 @@ import GrepSearchCard from "./GrepSearchCard";
 import GlobSearchCard from "./GlobSearchCard";
 import ViewImageCard from "./ViewImageCard";
 import ViewVideoCard from "./ViewVideoCard";
-import DesktopScreenshotCard from "./DesktopScreenshotCard";
 import SendFileCard from "./SendFileCard";
 import BrowserCard from "./BrowserCard";
 // DEPRECATED BROWSER (remove together with backend deprecated_browser/)
@@ -94,7 +92,6 @@ export const BUILTIN_CARD_REGISTRY: Record<string, BuiltinCardComponent> = {
   // Media
   view_image: ViewImageCard,
   view_video: ViewVideoCard,
-  desktop_screenshot: DesktopScreenshotCard,
   send_file_to_user: SendFileCard,
 
   // Unified Browser SDK

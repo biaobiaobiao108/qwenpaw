@@ -20,13 +20,13 @@ export function MemoryModelChoice({
   const label = !value
     ? t("agentConfig.memoryModelUseMain")
     : !value.provider_id
-    ? t("agentConfig.memoryModelInheritedProvider", { model: value.model })
-    : provider && model
-    ? `${provider.name} / ${model.name || model.id}`
-    : t("agentConfig.memoryModelUnavailable", {
-        provider: value.provider_id,
-        model: value.model,
-      });
+      ? t("agentConfig.memoryModelInheritedProvider", { model: value.model })
+      : provider && model
+        ? `${provider.name} / ${model.name || model.id}`
+        : t("agentConfig.memoryModelUnavailable", {
+            provider: value.provider_id,
+            model: value.model,
+          });
 
   return (
     <ModelChoice

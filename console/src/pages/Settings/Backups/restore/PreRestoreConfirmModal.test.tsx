@@ -253,9 +253,8 @@ describe("PreRestoreConfirmModal copy", () => {
 
 describe("PreRestoreConfirmModal outcomes", () => {
   it("routes the footer cancel button to onCancel and leaves the other two silent", () => {
-    const { baseElement, onCancel, onNoBackup, onYesBackup } = setup(
-      makeMeta(),
-    );
+    const { baseElement, onCancel, onNoBackup, onYesBackup } =
+      setup(makeMeta());
 
     fireEvent.click(footerButtons(baseElement)[0]);
 
@@ -291,9 +290,8 @@ describe("PreRestoreConfirmModal outcomes", () => {
   });
 
   it("routes the dialog's own close control to onCancel too", () => {
-    const { baseElement, onCancel, onNoBackup, onYesBackup } = setup(
-      makeMeta(),
-    );
+    const { baseElement, onCancel, onNoBackup, onYesBackup } =
+      setup(makeMeta());
 
     const close = baseElement.querySelector(".ant-modal-close");
     expect(close).not.toBeNull();

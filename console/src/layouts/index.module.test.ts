@@ -32,17 +32,16 @@ const sessionListStylesSource = readFileSync(
 );
 
 describe("Sidebar overflow layout", () => {
-  it("owns the application brand while preserving plugin header slots", () => {
+  it("owns the application brand in the header brand slot", () => {
     expect(sidebarSource).toContain("<AppBrand");
     expect(sidebarSource).toContain("className={styles.brandCollapseToggle}");
     expect(stylesSource).toMatch(
       /\.appBrand\s*\{[\s\S]*?&\[hidden\]\s*\{\s*display:\s*none;/,
     );
-    expect(appBrandSource).toContain(
-      '<Slot name="header.logo" kind="replace">',
-    );
-    expect(headerSource).toContain('<Slot name="header.left" kind="fill" />');
-    expect(headerSource).toContain('<Slot name="header.right" kind="fill" />');
+    expect(appBrandSource).toContain("getConsoleAssetUrl(");
+    expect(appBrandSource).toContain('alt="QwenPaw"');
+    expect(headerSource).toContain("styles.headerPluginLeft");
+    expect(headerSource).toContain("styles.headerActions");
     expect(headerSource).toContain("showBrand && <AppBrand />");
     expect(mainLayoutSource).toContain(
       "<Header showBrand={settingsCenterActive} />",

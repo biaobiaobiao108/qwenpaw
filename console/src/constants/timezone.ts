@@ -29,8 +29,7 @@ export interface TimezoneOption {
 }
 
 function getLocalizedName(tzName: string, lang: string): string {
-  const locale =
-    { zh: "zh-CN", en: "en" }[lang] || "en";
+  const locale = { zh: "zh-CN", en: "en" }[lang] || "en";
   try {
     const parts = new Intl.DateTimeFormat(locale, {
       timeZone: tzName,

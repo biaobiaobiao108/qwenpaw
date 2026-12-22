@@ -13,7 +13,7 @@ export function startupMonitorPlugin(apiBaseUrl = ""): Plugin {
       async handler(_html, context) {
         if (basename(context.filename) !== "index.html") return;
         const directory = new URL("../src/", import.meta.url);
-        const languages = ["en", "zh", "ja", "ru", "pt-BR", "id", "vi"];
+        const languages = ["en", "zh"];
         const messages = Object.fromEntries(
           await Promise.all(
             languages.map(async (language) => {

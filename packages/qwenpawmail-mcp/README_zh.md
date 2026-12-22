@@ -46,21 +46,14 @@ qwenpawmail-mcp 是纯 Python（>= 3.10）实现的 MCP server，基于 FastMCP 
 
 ## 安装
 
-**方式一：随 QwenPaw 一起安装**（主项目 + 本子包）：
+server 运行在 Bun 上，零依赖（IMAP/SMTP/MIME 均在树内实现）。在仓库根目录执行：
 
 ```bash
-make install-dev
+bun install
+bun run packages/qwenpawmail-mcp/src/index.ts
 ```
 
-**方式二：单独安装本子包**（在仓库根目录执行）：
-
-```bash
-make install-mail-mcp
-# 或等价的：
-pip install -e packages/qwenpawmail-mcp
-```
-
-**Docker**：主项目 Dockerfile 已自动 COPY 并安装本包，无需额外步骤。
+作为 QwenPaw 的 MCP stdio server，它通过 driver 卡以 command `bun`、args `["<repo>/packages/qwenpawmail-mcp/src/index.ts"]` 启动。
 
 ## 配置
 

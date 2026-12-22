@@ -8,12 +8,7 @@
  */
 
 export type CronType =
-  | "minutes"
-  | "hourly"
-  | "daily"
-  | "weekly"
-  | "monthly"
-  | "custom";
+  "minutes" | "hourly" | "daily" | "weekly" | "monthly" | "custom";
 
 export interface CronParts {
   type: CronType;
@@ -83,8 +78,8 @@ export function parseCron(cron: string): CronParts {
       minute === "*"
         ? 1
         : /^\*\/\d+$/.test(minute)
-        ? Number(minute.slice(2))
-        : 0;
+          ? Number(minute.slice(2))
+          : 0;
     if ([1, 2, 3, 5, 10, 15, 20, 30].includes(interval)) {
       return { type: "minutes", intervalMinutes: interval };
     }

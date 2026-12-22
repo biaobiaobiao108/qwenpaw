@@ -1,0 +1,18 @@
+{
+  "name": "qwenpaw",
+  "private": true,
+  "packageManager": "bun@1.5.0",
+  "workspaces": [
+    "console",
+    "server",
+    "packages/qwenpawmail-mcp"
+  ],
+  "scripts": {
+    "dev:server": "bun run --filter qwenpaw-server dev",
+    "start:server": "bun run --filter qwenpaw-server start",
+    "check": "bun check",
+    "lint": "bun lint --no-script console/src server/src packages/qwenpawmail-mcp/src",
+    "fmt:check": "bun fmt --no-script --check --ignore-pattern \"server/src/providers/catalog/**\" --ignore-pattern \"server/src/providers/model-*.json\" --ignore-pattern \"server/src/providers/catalog-index.json\" --ignore-pattern \"server/src/agents/md-files/**\" --ignore-pattern \"server/src/agents/skills/**\" --ignore-pattern \"server/src/channels/builtin/*/channel.json\" server/src packages/qwenpawmail-mcp/src",
+    "test:server": "bun run --filter qwenpaw-server test"
+  }
+}

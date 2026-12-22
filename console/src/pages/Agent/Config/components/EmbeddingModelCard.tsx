@@ -262,8 +262,8 @@ export function EmbeddingModelCard() {
                 !embeddingEnabled
                   ? "agentConfig.embeddingSearchModeBm25"
                   : needsReindex
-                  ? "agentConfig.embeddingSearchModeBm25Pending"
-                  : "agentConfig.embeddingSearchModeHybrid",
+                    ? "agentConfig.embeddingSearchModeBm25Pending"
+                    : "agentConfig.embeddingSearchModeHybrid",
               )}
             </small>
           </div>
@@ -321,10 +321,10 @@ export function EmbeddingModelCard() {
               !embeddingEnabled
                 ? styles.embeddingIndexDisabled
                 : reindexing || hasUnsavedEmbeddingChanges
-                ? styles.embeddingIndexRebuildRequired
-                : needsReindex
-                ? styles.embeddingIndexRebuildRequired
-                : styles.embeddingIndexReady
+                  ? styles.embeddingIndexRebuildRequired
+                  : needsReindex
+                    ? styles.embeddingIndexRebuildRequired
+                    : styles.embeddingIndexReady
             }`}
           >
             <button
@@ -346,22 +346,22 @@ export function EmbeddingModelCard() {
                   !embeddingEnabled
                     ? styles.embeddingStatusValueDisabled
                     : reindexing || hasUnsavedEmbeddingChanges
-                    ? styles.embeddingStatusValuePending
-                    : needsReindex
-                    ? styles.embeddingStatusValuePending
-                    : styles.embeddingStatusValueVerified
+                      ? styles.embeddingStatusValuePending
+                      : needsReindex
+                        ? styles.embeddingStatusValuePending
+                        : styles.embeddingStatusValueVerified
                 }
               >
                 {t(
                   !embeddingEnabled
                     ? "agentConfig.embeddingIndexDisabled"
                     : reindexing
-                    ? "agentConfig.embeddingIndexRebuilding"
-                    : hasUnsavedEmbeddingChanges
-                    ? "agentConfig.embeddingIndexSaveFirst"
-                    : needsReindex
-                    ? "agentConfig.embeddingIndexNeedsRebuild"
-                    : "agentConfig.embeddingIndexAvailable",
+                      ? "agentConfig.embeddingIndexRebuilding"
+                      : hasUnsavedEmbeddingChanges
+                        ? "agentConfig.embeddingIndexSaveFirst"
+                        : needsReindex
+                          ? "agentConfig.embeddingIndexNeedsRebuild"
+                          : "agentConfig.embeddingIndexAvailable",
                 )}
               </strong>
               <small
@@ -369,24 +369,24 @@ export function EmbeddingModelCard() {
                   !embeddingEnabled
                     ? "agentConfig.embeddingIndexEnableFirst"
                     : reindexing
-                    ? "agentConfig.embeddingIndexRebuildingHint"
-                    : hasUnsavedEmbeddingChanges
-                    ? "agentConfig.embeddingIndexUnsavedHint"
-                    : needsReindex
-                    ? "agentConfig.rebuildMemoryIndexRequired"
-                    : "agentConfig.embeddingIndexReady",
+                      ? "agentConfig.embeddingIndexRebuildingHint"
+                      : hasUnsavedEmbeddingChanges
+                        ? "agentConfig.embeddingIndexUnsavedHint"
+                        : needsReindex
+                          ? "agentConfig.rebuildMemoryIndexRequired"
+                          : "agentConfig.embeddingIndexReady",
                 )}
               >
                 {t(
                   !embeddingEnabled
                     ? "agentConfig.embeddingIndexEnableFirst"
                     : reindexing
-                    ? "agentConfig.embeddingIndexRebuildingHint"
-                    : hasUnsavedEmbeddingChanges
-                    ? "agentConfig.embeddingIndexUnsavedHint"
-                    : needsReindex
-                    ? "agentConfig.embeddingIndexBm25Fallback"
-                    : "agentConfig.embeddingIndexMatchesConfig",
+                      ? "agentConfig.embeddingIndexRebuildingHint"
+                      : hasUnsavedEmbeddingChanges
+                        ? "agentConfig.embeddingIndexUnsavedHint"
+                        : needsReindex
+                          ? "agentConfig.embeddingIndexBm25Fallback"
+                          : "agentConfig.embeddingIndexMatchesConfig",
                 )}
               </small>
               <ChevronRight size={16} aria-hidden="true" />

@@ -120,8 +120,8 @@ const ChatHeaderTitle: React.FC<{ actions?: React.ReactNode }> = ({
     Math.abs(minutes) >= 1440
       ? "day"
       : Math.abs(minutes) >= 60
-      ? "hour"
-      : "minute";
+        ? "hour"
+        : "minute";
   const relative = new Intl.RelativeTimeFormat(i18n.language, {
     numeric: "auto",
   }).format(

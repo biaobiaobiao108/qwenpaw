@@ -88,8 +88,8 @@ function CapabilityTag({
         ...(tone === "free"
           ? colors.free
           : tone === "neutral"
-          ? colors.text
-          : colors.multimodal),
+            ? colors.text
+            : colors.multimodal),
       }}
     >
       <Icon size={14} strokeWidth={1.8} aria-hidden />
@@ -130,25 +130,25 @@ export function CapabilityTags({
   const icon = multiple
     ? Boxes
     : model.supports_image
-    ? Eye
-    : model.supports_video
-    ? Video
-    : model.supports_audio
-    ? AudioLines
-    : model.supports_multimodal === false
-    ? FileText
-    : CircleHelp;
+      ? Eye
+      : model.supports_video
+        ? Video
+        : model.supports_audio
+          ? AudioLines
+          : model.supports_multimodal === false
+            ? FileText
+            : CircleHelp;
   const label = multiple
     ? "models.tagMultimodal"
     : model.supports_image
-    ? "models.tagVision"
-    : model.supports_video
-    ? "models.tagVideo"
-    : model.supports_audio
-    ? "models.pool.capabilityOptions.audio"
-    : model.supports_multimodal === false
-    ? "models.tagText"
-    : "models.tagNotProbed";
+      ? "models.tagVision"
+      : model.supports_video
+        ? "models.tagVideo"
+        : model.supports_audio
+          ? "models.pool.capabilityOptions.audio"
+          : model.supports_multimodal === false
+            ? "models.tagText"
+            : "models.tagNotProbed";
   return (
     <>
       {isDecision && (

@@ -258,8 +258,8 @@ export default function MessageQueuePanel({
           item.status === "failed"
             ? "var(--app-error-text)"
             : item.status === "sending"
-            ? "var(--app-accent-text)"
-            : "var(--app-success-text)";
+              ? "var(--app-accent-text)"
+              : "var(--app-success-text)";
         const isHovered = hoveredId === item.id;
         const isEditing = editingId === item.id;
 
@@ -286,8 +286,8 @@ export default function MessageQueuePanel({
                 dragOverId === item.id
                   ? dragOverBg
                   : isHovered
-                  ? hoverBg
-                  : rowBg,
+                    ? hoverBg
+                    : rowBg,
               cursor: isEditing ? "default" : "grab",
               transition: "background 0.15s ease",
               position: "relative",
@@ -351,8 +351,8 @@ export default function MessageQueuePanel({
                       item.status === "failed"
                         ? "var(--app-error-text)"
                         : item.status === "sending"
-                        ? "var(--app-accent-text)"
-                        : "var(--app-text)",
+                          ? "var(--app-accent-text)"
+                          : "var(--app-text)",
                     fontWeight: item.status === "sending" ? 500 : 400,
                   }}
                 >

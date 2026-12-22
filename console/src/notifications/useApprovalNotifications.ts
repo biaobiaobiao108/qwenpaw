@@ -14,7 +14,7 @@ export function useApprovalNotifications(
   const { t } = useTranslation();
   const latest = useRef({ t, openApproval });
   latest.current = { t, openApproval };
-  const notifier = useRef<BrowserApprovalNotifier>();
+  const notifier = useRef<BrowserApprovalNotifier | undefined>(undefined);
 
   useEffect(() => {
     const browser = new BrowserApprovalNotifier(

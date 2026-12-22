@@ -100,8 +100,7 @@ function parseV1Props(
   // v1Props = { data: { content: [...], status: ... } }
   const data = (v1Props?.data ?? v1Props) as Record<string, unknown>;
   const contentArray = data?.content as
-    | Array<Record<string, unknown>>
-    | undefined;
+    Array<Record<string, unknown>> | undefined;
 
   // content[0].data = tool call info (name, arguments)
   const callItem = contentArray?.[0];

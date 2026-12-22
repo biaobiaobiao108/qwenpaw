@@ -1,0 +1,751 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { textMsg } from "../agentscope/message.ts";
+import type { StoredProvider } from "../providers/store.ts";
+import { HookContext } from "./hooks.ts";
+import {
+  AgentBuilder,
+  ConfigurationException,
+  parseModelSlot,
+  resolveConfiguredIterations,
+  resolveReactIterations,
+  selectPrimaryModel,
+  type BuilderModelSource,
+} from "./builder.ts";
+import { buildEnvContext } from "./env-context.ts";
+
+let dir: string;
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "qp-builder-"));
+});
+
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+function fakeSource(
+  records: StoredProvider[],
+  active: { provider_id: string; model: string } | null,
+): BuilderModelSource {
+  return {
+    loadAll: () => records,
+    loadActiveModel: () => active,
+  };
+}
+
+const openaiRecord: StoredProvider = {
+  id: "openai",
+  name: "OpenAI",
+  base_url: "https://api.openai.com/v1",
+  api_key: "sk-test",
+  chat_model: "OpenAIChatModel",
+  generate_kwargs: {},
+};
+
+const textSse = [
+  'data: {"choices":[{"delta":{"content":"done"}}]}',
+  "data: [DONE]",
+  "",
+].join("\n\n");
+
+interface CapturedRequest {
+  url: string;
+  body: Record<string, unknown>;
+}
+
+function capturingFetch(captured: CapturedRequest[]): typeof fetch {
+  return (async (url: unknown, init?: { body?: string }) => {
+    captured.push({
+      url: String(url),
+      body: JSON.parse(init?.body ?? "{}") as Record<string, unknown>,
+    });
+    return new Response(textSse, {
+      headers: { "content-type": "text/event-stream" },
+    });
+  }) as unknown as typeof fetch;
+}
+
+async function runOnce(agent: {
+  replyStream: (msgs: ReturnType<typeof textMsg>[]) => AsyncGenerator<unknown>;
+}): Promise<void> {
+  for await (const _ev of agent.replyStream([textMsg("user", "hi")])) {
+    void _ev;
+  }
+}
+
+function makeCtx(
+  overrides: Partial<{
+    agentConfig: Record<string, unknown>;
+    request: Record<string, unknown>;
+    sessionState: Record<string, unknown> | null;
+  }> = {},
+): HookContext {
+  const ctx = new HookContext({
+    request: overrides.request ?? {
+      channel: "console",
+      user_id: "u1",
+    },
+    sessionId: "sess-1",
+    agentId: "default",
+    rootSessionId: "",
+    rootAgentId: "",
+    workspaceDir: dir,
+  });
+  if (overrides.agentConfig) ctx.agent_config = overrides.agentConfig;
+  if (overrides.sessionState) ctx.session_state = overrides.sessionState;
+  return ctx;
+}
+
+function profile(
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    id: "default",
+    name: "Tester",
+    workspace_dir: dir,
+    active_model: { provider_id: "openai", model: "gpt-4o-mini" },
+    ...overrides,
+  };
+}
+
+describe("model slot selection (model_selection.py)", () => {
+  test("request override beats agent slot; string form parses at first colon", () => {
+    expect(
+      selectPrimaryModel(
+        { provider_id: "openai", model: "a" },
+        {
+          requestModel: { provider_id: "anthropic", model: "claude:x" },
+          defaultModel: { provider_id: "deepseek", model: "d" },
+        },
+      ),
+    ).toEqual({ provider_id: "anthropic", model: "claude:x" });
+    expect(parseModelSlot("openai:gpt-4o:extra")).toEqual({
+      provider_id: "openai",
+      model: "gpt-4o:extra",
+    });
+    expect(parseModelSlot("nocolon")).toBeNull();
+    expect(parseModelSlot(null)).toBeNull();
+    expect(parseModelSlot(42)).toBeNull();
+  });
+
+  test("incomplete saved slot stays selected instead of default", () => {
+    expect(
+      selectPrimaryModel(
+        { provider_id: "openai", model: "" },
+        { defaultModel: { provider_id: "deepseek", model: "d" } },
+      ),
+    ).toEqual({ provider_id: "openai", model: "" });
+  });
+});
+
+describe("iteration resolution", () => {
+  test("loop iteration wins over max_iters; default 100", () => {
+    expect(
+      resolveConfiguredIterations({
+        running: {
+          max_iters: 10,
+          loop: { iteration: { max_iterations: 7 } },
+        },
+      }),
+    ).toBe(7);
+    expect(resolveConfiguredIterations({ running: { max_iters: 10 } })).toBe(
+      10,
+    );
+    expect(resolveConfiguredIterations({})).toBe(100);
+  });
+
+  test("portability source can raise iterations capped at 4000", () => {
+    expect(
+      resolveReactIterations(10, {
+        source: "portability_adaptation",
+        max_react_iterations: 5000,
+      }),
+    ).toBe(4000);
+    expect(resolveReactIterations(10, { max_react_iterations: 5000 })).toBe(10);
+    expect(
+      resolveReactIterations(10, {
+        source: "portability_adaptation",
+        max_react_iterations: true,
+      }),
+    ).toBe(10);
+  });
+});
+
+describe("AgentBuilder.build", () => {
+  test("no active model anywhere throws ConfigurationException", async () => {
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([], null),
+      workingDir: dir,
+    });
+    const ctx = makeCtx({ agentConfig: profile({ active_model: null }) });
+    let caught: unknown = null;
+    try {
+      await builder.build(ctx);
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(ConfigurationException);
+    expect((caught as Error).message).toBe(
+      "No active model configured; pick one in the UI",
+    );
+    expect((caught as ConfigurationException).errorCode).toBe(
+      "MODEL_NOT_CONFIGURED",
+    );
+  });
+
+  test("global default slot used when agent slot missing; unknown provider throws", async () => {
+    const captured: CapturedRequest[] = [];
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], {
+        provider_id: "openai",
+        model: "gpt-global",
+      }),
+      workingDir: dir,
+      fetchFn: capturingFetch(captured),
+    });
+    const ctx = makeCtx({ agentConfig: profile({ active_model: null }) });
+    const agent = await builder.build(ctx);
+    expect(agent.name).toBe("Tester");
+    expect(agent.reactConfig.max_iters).toBe(100);
+    await runOnce(agent);
+    expect(captured[0]?.body.model).toBe("gpt-global");
+
+    const ctx2 = makeCtx({
+      agentConfig: profile({
+        active_model: { provider_id: "missing", model: "m" },
+      }),
+    });
+    let caught: unknown = null;
+    try {
+      await builder.build(ctx2);
+    } catch (err) {
+      caught = err;
+    }
+    expect((caught as Error).message).toContain("missing");
+  });
+
+  test("request_context model_slot_override string wins over agent slot", async () => {
+    const captured: CapturedRequest[] = [];
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+      workingDir: dir,
+      fetchFn: capturingFetch(captured),
+    });
+    const ctx = makeCtx({
+      agentConfig: profile(),
+      request: {
+        channel: "console",
+        user_id: "u1",
+        request_context: { model_slot_override: "openai:gpt-request" },
+      },
+    });
+    const agent = await builder.build(ctx);
+    await runOnce(agent);
+    expect(captured[0]?.body.model).toBe("gpt-request");
+    expect(captured[0]?.url).toBe("https://api.openai.com/v1/chat/completions");
+  });
+
+  test("builds toolkit with builtin gates, subagent whitelist and session state", async () => {
+    const captured: CapturedRequest[] = [];
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+      workingDir: dir,
+      fetchFn: capturingFetch(captured),
+    });
+    const ctx = makeCtx({
+      agentConfig: profile({
+        tools: {
+          builtin_tools: {
+            execute_shell_command: { enabled: false },
+            migration_compat_inspect: { enabled: true },
+          },
+        },
+      }),
+      request: {
+        channel: "console",
+        user_id: "u1",
+        request_context: {
+          subagent_allowed_tools: ["read_file", "migration_compat_inspect"],
+        },
+      },
+      sessionState: {
+        context: [
+          {
+            id: "m1",
+            role: "user",
+            content: [{ type: "text", text: "earlier" }],
+            timestamp: "2026-01-01T00:00:00Z",
+          },
+        ],
+      },
+    });
+    const agent = await builder.build(ctx);
+    await runOnce(agent);
+    const tools = captured[0]?.body.tools as Array<{
+      function: { name: string };
+    }>;
+    const names = (tools ?? []).map((t) => t.function.name);
+    expect(names).toContain("read_file");
+    expect(names).toContain("migration_compat_inspect");
+    expect(names).not.toContain("execute_shell_command");
+    expect(names).not.toContain("write_file");
+    expect(agent.state.context.length).toBeGreaterThanOrEqual(1);
+    expect(agent.state.context[0]?.role).toBe("user");
+  });
+
+  test("system prompt contains env context and portability rules when sourced", async () => {
+    const captured: CapturedRequest[] = [];
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+      workingDir: dir,
+      fetchFn: capturingFetch(captured),
+    });
+    const ctx = makeCtx({
+      agentConfig: profile(),
+      request: {
+        channel: "console",
+        user_id: "u1",
+        request_context: { source: "portability_adaptation" },
+      },
+    });
+    const agent = await builder.build(ctx);
+    await runOnce(agent);
+    const messages = captured[0]?.body.messages as Array<{
+      content: string;
+    }>;
+    const system = String(messages[0]?.content ?? "");
+    expect(system).toContain("You are a personal AI assistant");
+    expect(system).toContain("portability_adaptation_security");
+    expect(system).toContain("Session ID: sess-1");
+  });
+
+  test("temperature from provider generate_kwargs reaches the request", async () => {
+    const captured: CapturedRequest[] = [];
+    const rec: StoredProvider = {
+      ...openaiRecord,
+      generate_kwargs: { temperature: 0.3 },
+    };
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([rec], null),
+      workingDir: dir,
+      fetchFn: capturingFetch(captured),
+    });
+    const agent = await builder.build(makeCtx({ agentConfig: profile() }));
+    await runOnce(agent);
+    expect(captured[0]?.body.temperature).toBe(0.3);
+  });
+});
+
+describe("buildEnvContext", () => {
+  test("renders identity, shell, dirs, ids and date lines", () => {
+    const text = buildEnvContext({
+      agentId: "default",
+      sessionId: "s1",
+      userId: "u1",
+      channel: "console",
+      workingDir: "/ws",
+      defaultShell: "/bin/bash",
+      projectDir: "/proj",
+      activeModelName: "gpt-4o",
+      userTimezone: "Asia/Shanghai",
+      now: new Date("2026-01-05T00:00:00Z"),
+    });
+    expect(text.startsWith("====================\n")).toBe(true);
+    expect(text.endsWith("\n====================")).toBe(true);
+    expect(text).toContain("powered by gpt-4o");
+    expect(text).toContain("- Default Shell: /bin/bash");
+    expect(text).toContain(
+      "- Project directory (relative files and commands resolve here): /proj",
+    );
+    expect(text).toContain("- Agent workspace (internal");
+    expect(text).toContain('- Agent Identity: Your agent id is "default".');
+    expect(text).toContain("- Channel: console");
+    expect(text).toContain("- User ID: u1");
+    expect(text).toContain("- Session ID: s1");
+    // 2026-01-05 00:00Z is 08:00 in Shanghai, still Jan 5 (Monday).
+    expect(text).toContain("- Current date: 2026-01-05 Asia/Shanghai (Monday)");
+  });
+
+  test("workspace omitted when project equals workspace; invalid tz falls back", () => {
+    const text = buildEnvContext({
+      workingDir: "/same",
+      projectDir: "/same",
+      userTimezone: "Not/AZone",
+      now: new Date("2026-01-05T12:00:00Z"),
+    });
+    expect(text).not.toContain("Agent workspace (internal");
+    expect(text).toContain("- Current date: 2026-01-05 UTC (Monday)");
+  });
+});
+
+describe("buildModel contextSize (light-context)", () => {
+  test("record models[] max_input_length wins; unknown model yields none", () => {
+    const rec: StoredProvider = {
+      ...openaiRecord,
+      models: [
+        { id: "gpt-4o-mini", max_input_length: 12345 },
+      ] as StoredProvider["models"],
+    };
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([rec], null),
+    });
+    const withSize = builder.buildModel(profile(), {
+      provider_id: "openai",
+      model: "gpt-4o-mini",
+    });
+    expect(withSize.contextSize).toBe(12345);
+    const without = builder.buildModel(profile(), {
+      provider_id: "openai",
+      model: "no-such-model-xyz",
+    });
+    expect(without.contextSize).toBeUndefined();
+  });
+
+  test("preset model max_input_length used when record has no models entry", () => {
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+    });
+    const built = builder.buildModel(profile(), {
+      provider_id: "openai",
+      model: "gpt-4o-mini",
+    });
+    expect(built.contextSize).toBe(128000);
+  });
+
+  test("supportsImage requires explicit supports_image true on the record entry", () => {
+    const rec: StoredProvider = {
+      ...openaiRecord,
+      models: [
+        { id: "gpt-4o-mini", supports_image: true },
+        { id: "text-only-model", supports_image: null },
+      ] as StoredProvider["models"],
+    };
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([rec], null),
+    });
+    const withImage = builder.buildModel(profile(), {
+      provider_id: "openai",
+      model: "gpt-4o-mini",
+    });
+    expect(withImage.supportsImage).toBe(true);
+    expect(withImage.modelKey).toBe("openai:gpt-4o-mini");
+    const unknown = builder.buildModel(profile(), {
+      provider_id: "openai",
+      model: "text-only-model",
+    });
+    expect(unknown.supportsImage).toBe(false);
+  });
+});
+
+describe("ContextVarsSetup resolved dirs consumption", () => {
+  test("extras resolved dirs win over profile and deps projectDirs", async () => {
+    const { PROJECT_DIRS_RESOLVED_KEY } = await import("./contextvars-hook.ts");
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+      workingDir: dir,
+    });
+    const ctx = makeCtx({ agentConfig: profile() });
+    ctx.extras[PROJECT_DIRS_RESOLVED_KEY] = {
+      dirs: [{ path: dir, label: "L", exists: true, key: "" }],
+      primaryPath: dir,
+      source: "session",
+      isWorkspaceFallback: false,
+    };
+    const agent = await builder.build(ctx);
+    const context = (
+      agent as unknown as {
+        context: {
+          workingDir?: string;
+          projectDirs?: string[];
+          agentContext?: {
+            projectDirs?: Array<{ path: string; label?: string }>;
+          };
+        };
+      }
+    ).context;
+    expect(context.workingDir).toBe(dir);
+    expect(context.projectDirs).toEqual([dir]);
+    expect(context.agentContext?.projectDirs).toEqual([
+      { path: dir, label: "L" },
+    ]);
+  });
+});
+
+describe("fork project validation in builder (builder.py _apply_request_project)", () => {
+  function builderContext(agent: unknown): {
+    workingDir?: string;
+    projectDirs?: string[];
+  } {
+    return (
+      agent as unknown as {
+        context: { workingDir?: string; projectDirs?: string[] };
+      }
+    ).context;
+  }
+
+  test("valid fork worktree under profile project is stamped and becomes tool workingDir", async () => {
+    const worktree = join(dir, ".qwenpaw", "worktrees", "fork-1");
+    mkdirSync(worktree, { recursive: true });
+    const prof = profile({ project_dir: dir });
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+      workingDir: dir,
+    });
+    const ctx = makeCtx({
+      agentConfig: prof,
+      request: {
+        channel: "console",
+        user_id: "u1",
+        request_context: { fork_project_dir: worktree },
+      },
+    });
+    const agent = await builder.build(ctx);
+    expect(prof.project_dir).toBe(worktree);
+    expect(builderContext(agent).workingDir).toBe(worktree);
+    expect(builderContext(agent).projectDirs).toEqual([worktree]);
+  });
+
+  test("fork outside subtree is rejected even when ACP key is also set", async () => {
+    const outside = mkdtempSync(join(tmpdir(), "qp-fork-outside-"));
+    try {
+      const prof = profile({ project_dir: dir });
+      const builder = new AgentBuilder({
+        modelSource: fakeSource([openaiRecord], null),
+        workingDir: dir,
+      });
+      const ctx = makeCtx({
+        agentConfig: prof,
+        request: {
+          channel: "console",
+          user_id: "u1",
+          request_context: {
+            fork_project_dir: outside,
+            "qwenpaw.project_dir": outside,
+          },
+        },
+      });
+      const agent = await builder.build(ctx);
+      expect(prof.project_dir).toBe(dir);
+      expect(builderContext(agent).workingDir).toBe(dir);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  test("fork key alone (no project_dir or ACP key) resolves via workspace base", async () => {
+    const worktree = join(dir, ".qwenpaw", "worktrees", "fork-2");
+    mkdirSync(worktree, { recursive: true });
+    const prof = profile();
+    delete prof.project_dir;
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+      workingDir: dir,
+    });
+    const ctx = makeCtx({
+      agentConfig: prof,
+      request: {
+        channel: "console",
+        user_id: "u1",
+        request_context: { fork_project_dir: worktree },
+      },
+    });
+    const agent = await builder.build(ctx);
+    expect(prof.project_dir).toBe(worktree);
+    expect(builderContext(agent).workingDir).toBe(worktree);
+  });
+});
+
+describe("AgentBuilder scroll wiring", () => {
+  function scrollProfile(allowUnsandboxed = false): Record<string, unknown> {
+    return profile({
+      running: {
+        light_context_config: {
+          strategy: "scroll",
+          scroll_config: { allow_unsandboxed: allowUnsandboxed },
+        },
+      },
+    });
+  }
+
+  function toolNames(agent: unknown): string[] {
+    const toolkit = (agent as { toolkit?: { list(): Array<{ name: string }> } })
+      .toolkit;
+    return toolkit ? toolkit.list().map((t) => t.name) : [];
+  }
+
+  test("scroll + governor registers recall tools and persists ephemeral history", async () => {
+    const { existsSync } = await import("node:fs");
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], {
+        provider_id: "openai",
+        model: "gpt-4o-mini",
+      }),
+      workingDir: dir,
+      governor: { sandboxUsable: true },
+      scrollEphemeral: true,
+      fetchFn: capturingFetch([]),
+    });
+    const agent = await builder.build(
+      makeCtx({ agentConfig: scrollProfile() }),
+    );
+    const names = toolNames(agent);
+    expect(names).toContain("recall_history");
+    expect(names).not.toContain("recall_history_python");
+    await runOnce(agent);
+    expect(existsSync(join(dir, "history.db"))).toBe(true);
+  });
+
+  test("scroll without governor or unsandboxed opt-in falls back to native", async () => {
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], {
+        provider_id: "openai",
+        model: "gpt-4o-mini",
+      }),
+      workingDir: dir,
+      scrollEphemeral: true,
+      fetchFn: capturingFetch([]),
+    });
+    const agent = await builder.build(
+      makeCtx({ agentConfig: scrollProfile() }),
+    );
+    expect(toolNames(agent)).not.toContain("recall_history");
+  });
+
+  test("env + config opt-in enables scroll without governor", async () => {
+    const prev = process.env["QWENPAW_ALLOW_UNSANDBOXED_RECALL"];
+    process.env["QWENPAW_ALLOW_UNSANDBOXED_RECALL"] = "1";
+    try {
+      const builder = new AgentBuilder({
+        modelSource: fakeSource([openaiRecord], {
+          provider_id: "openai",
+          model: "gpt-4o-mini",
+        }),
+        workingDir: dir,
+        scrollEphemeral: true,
+        fetchFn: capturingFetch([]),
+      });
+      const agent = await builder.build(
+        makeCtx({ agentConfig: scrollProfile(true) }),
+      );
+      const names = toolNames(agent);
+      expect(names).toContain("recall_history");
+      expect(names).not.toContain("recall_history_python");
+    } finally {
+      if (prev === undefined)
+        delete process.env["QWENPAW_ALLOW_UNSANDBOXED_RECALL"];
+      else process.env["QWENPAW_ALLOW_UNSANDBOXED_RECALL"] = prev;
+    }
+  });
+
+  test("visual compact enabled registers recall_context bound to live state", async () => {
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], {
+        provider_id: "openai",
+        model: "gpt-4o-mini",
+      }),
+      workingDir: dir,
+      fetchFn: capturingFetch([]),
+    });
+    const agent = await builder.build(
+      makeCtx({
+        agentConfig: profile({
+          running: {
+            light_context_config: {
+              strategy: "native",
+              visual_compact_config: { enabled: true, effort: "high" },
+            },
+          },
+        }),
+      }),
+    );
+    expect(toolNames(agent)).toContain("recall_context");
+    const tool = (
+      agent as unknown as {
+        toolkit: {
+          get(name: string):
+            | {
+                execute(
+                  input: Record<string, unknown>,
+                  ctx: unknown,
+                ): Promise<unknown>;
+              }
+            | undefined;
+        };
+        state: { context: unknown[] };
+      }
+    ).toolkit.get("recall_context");
+    expect(tool).toBeDefined();
+    (agent as unknown as { state: { context: unknown[] } }).state.context.push({
+      id: "live-1",
+      role: "user",
+      content: [
+        { type: "text", text: "the release port manifest is documented here" },
+      ],
+    });
+    const out = await tool?.execute(
+      { queries: [{ query: "release port" }] },
+      {},
+    );
+    expect(typeof out).toBe("string");
+    expect(out as string).toContain("release port manifest");
+  });
+
+  test("visual compact disabled does not register recall_context", async () => {
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], {
+        provider_id: "openai",
+        model: "gpt-4o-mini",
+      }),
+      workingDir: dir,
+      fetchFn: capturingFetch([]),
+    });
+    const agent = await builder.build(
+      makeCtx({
+        agentConfig: profile({
+          running: {
+            light_context_config: {
+              strategy: "native",
+              visual_compact_config: { enabled: false },
+            },
+          },
+        }),
+      }),
+    );
+    expect(toolNames(agent)).not.toContain("recall_context");
+  });
+});
+
+describe("AgentBuilder default skill resolution and preload", () => {
+  test("resolves effective skills from the workspace manifest and injects preloads into the system prompt", async () => {
+    const { SkillService } =
+      await import("../agents/skill-system/workspace-service.ts");
+    const svc = new SkillService(dir);
+    svc.createSkill(
+      "alpha",
+      "---\nname: alpha\ndescription: Alpha skill\n---\n\nAlpha preload body.\n",
+      { enable: true },
+    );
+    expect(svc.setSkillPreload("alpha", true)).toBe(true);
+
+    const captured: CapturedRequest[] = [];
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+      workingDir: dir,
+      fetchFn: capturingFetch(captured),
+    });
+    const ctx = makeCtx({ agentConfig: profile() });
+    const agent = await builder.build(ctx);
+    await runOnce(agent);
+    const messages = captured[0]?.body["messages"] as Array<{
+      role: string;
+      content: string;
+    }>;
+    const system = messages.find((m) => m.role === "system")?.content ?? "";
+    expect(system).toContain("<preloaded-skills>");
+    expect(system).toContain("Alpha preload body.");
+    expect(ctx.extras["preloaded_skills"]).toBeUndefined();
+  });
+});

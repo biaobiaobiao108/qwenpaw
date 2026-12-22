@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- popup/blob handling lives here by design */
 /** Open raw HTML in a new browser context across browser and desktop shells. */
 import { buildAuthHeaders } from "../api/authHeaders";
 import { workspaceApi } from "../api/modules/workspace";

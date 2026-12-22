@@ -10,13 +10,15 @@ export function ChatBottomFollow({
   sessionId,
   disabled,
 }: {
-  rootRef: RefObject<HTMLDivElement>;
+  rootRef: RefObject<HTMLDivElement | null>;
   sessionId?: string;
   disabled: boolean;
 }) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const [away, setAway] = useState(false);
-  const controller = useRef<ReturnType<typeof attachBottomFollow>>();
+  const controller = useRef<ReturnType<typeof attachBottomFollow> | undefined>(
+    undefined,
+  );
   useEffect(() => {
     const root = rootRef.current;
     if (!root || disabled) return;

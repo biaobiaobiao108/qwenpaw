@@ -73,7 +73,7 @@ function stubFetch(options: {
     headers: {
       get: (name: string) =>
         name.toLowerCase() === "content-disposition"
-          ? options.disposition ?? null
+          ? (options.disposition ?? null)
           : null,
     },
     blob: async () => new Blob([options.body ?? "payload"]),
@@ -167,7 +167,7 @@ describe("downloadFileFromUrl - pywebview bridge", () => {
   });
 
   it("prefers pywebview over the browser path", async () => {
-      stubFetch({ ok: true });
+    stubFetch({ ok: true });
     await downloadFileFromUrl(URL_OK, "report.bin");
     expect(h.saveFile).toHaveBeenCalledTimes(1);
     expect(h.fetchMock).not.toHaveBeenCalled();
@@ -202,7 +202,6 @@ describe("downloadFileFromUrl - pywebview bridge", () => {
     ).rejects.toBeInstanceOf(DownloadCancelledError);
   });
 });
-
 
 describe("downloadFileFromUrl - filename normalisation", () => {
   beforeEach(() => {

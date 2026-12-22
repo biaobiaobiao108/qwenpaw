@@ -72,7 +72,7 @@ function ProjectDirectorySetting() {
         selectedAgent,
         defaults.source === "workspace_fallback"
           ? null
-          : defaults.project_dirs[0]?.path ?? null,
+          : (defaults.project_dirs[0]?.path ?? null),
       );
     } finally {
       setLoading(false);

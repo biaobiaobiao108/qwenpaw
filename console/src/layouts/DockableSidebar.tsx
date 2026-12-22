@@ -268,14 +268,14 @@ export default function DockableSidebar({
           (event.key === "ArrowRight"
             ? step
             : event.key === "ArrowLeft"
-            ? -step
-            : 0),
+              ? -step
+              : 0),
         y.get() +
           (event.key === "ArrowDown"
             ? step
             : event.key === "ArrowUp"
-            ? -step
-            : 0),
+              ? -step
+              : 0),
       );
     }
   };

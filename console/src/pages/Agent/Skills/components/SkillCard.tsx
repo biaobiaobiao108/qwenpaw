@@ -129,8 +129,8 @@ export const SkillCard = React.memo(function SkillCard({
                   getChannelName
                     ? getChannelName(ch)
                     : ch === "all"
-                    ? t("skills.allChannels")
-                    : ch,
+                      ? t("skills.allChannels")
+                      : ch,
                 )
                 .join(", ")}
             </span>

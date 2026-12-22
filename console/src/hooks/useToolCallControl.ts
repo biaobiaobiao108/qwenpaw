@@ -57,7 +57,9 @@ export function useToolCallControl(
     managed: true,
   });
 
-  const timerRef = useRef<ReturnType<typeof setInterval>>();
+  const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(
+    undefined,
+  );
   const serverOffloadRef = useRef<number | null>(null);
   const serverKillRef = useRef<number | null>(null);
   const serverElapsedRef = useRef(0);

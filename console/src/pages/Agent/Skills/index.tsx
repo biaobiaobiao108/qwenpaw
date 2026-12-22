@@ -1,7 +1,6 @@
 import { LayoutGroup } from "motion/react";
 import { Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import { Plus as PlusOutlined } from "lucide-react";
 import { Button } from "@agentscope-ai/design";
 import { Alert } from "antd";
@@ -88,7 +87,6 @@ function SkillsPage() {
     cancelImport,
   } = useSkillsPage();
 
-  const navigate = useNavigate();
   const [selectedProviderSkill, setSelectedProviderSkill] =
     useState<HarnessDiscoveredSkill | null>(null);
 

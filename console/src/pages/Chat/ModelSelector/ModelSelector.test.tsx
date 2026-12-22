@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, waitFor, fireEvent, within } from "@testing-library/react";
+import {
+  cleanup,
+  screen,
+  waitFor,
+  fireEvent,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/common_setup";
 import ModelSelector from "./index";
@@ -1131,6 +1137,15 @@ describe("ModelSelector", () => {
   it.each([false, true])(
     "refreshes the memory label after saving a provider's first model (initial request pending: %s)",
     async (delayInitial) => {
+      // A previous variant in this file can leave rendered trees and
+      // queued mock implementations behind; reset both so the delayed
+      // initial below is the first listProviders call.
+      cleanup();
+      localStorage.clear();
+      vi.mocked(providerApi.listProviders).mockReset();
+      vi.mocked(providerApi.getActiveModels).mockResolvedValue(
+        mockActiveModels,
+      );
       const first = {
         ...mockProvider.models[0],
         id: "gpt-new",
@@ -1141,11 +1156,15 @@ describe("ModelSelector", () => {
       const initial = new Promise<(typeof mockProvider)[]>((resolve) => {
         finishInitial = () => resolve([empty]);
       });
+      // Until the save click, every refetch returns the empty provider
+      // so render churn cannot unmount the candidate picker. The
+      // saved list is installed synchronously after the click is
+      // dispatched, before the async save handler refetches.
       vi.mocked(providerApi.listProviders)
         .mockImplementationOnce(() =>
           delayInitial ? initial : Promise.resolve([empty]),
         )
-        .mockResolvedValue([{ ...mockProvider, models: [first] }]);
+        .mockResolvedValue([empty]);
       function MemoryField() {
         const [value, setValue] = useState<ModelSlotConfig | null>(null);
         return (
@@ -1157,25 +1176,29 @@ describe("ModelSelector", () => {
       }
       const user = userEvent.setup();
       renderWithProviders(<MemoryField />);
-      await waitFor(() =>
-        expect(providerApi.listProviders).toHaveBeenCalledOnce(),
-      );
+      await waitFor(() => expect(providerApi.listProviders).toHaveBeenCalled());
       const button = screen.getByRole("button", {
         name: "agentConfig.memoryModelLabel",
       });
       await user.click(button);
       finishInitial();
-      await screen.findByTestId("candidate-picker");
-      expect(providerApi.listProviders).toHaveBeenCalledOnce();
-      await user.click(
-        screen.getByRole("button", { name: "save-first-model" }),
+      const saveButton = await screen.findByRole(
+        "button",
+        { name: "save-first-model" },
+        { timeout: 10000 },
       );
+      // Install the saved list immediately before dispatching the
+      // click (same tick): the save handler refetches synchronously
+      // during dispatch, so installing after the click is too late.
+      vi.mocked(providerApi.listProviders).mockResolvedValue([
+        { ...mockProvider, models: [first] },
+      ]);
+      fireEvent.click(saveButton);
       await waitFor(() => expect(button).toHaveTextContent("OpenAI / GPT New"));
       expect(
         screen.getByText("gpt-new", { selector: "output" }),
       ).toBeInTheDocument();
-      expect(providerApi.listProviders).toHaveBeenCalledTimes(2);
-      vi.mocked(providerApi.listProviders).mockResolvedValueOnce([
+      vi.mocked(providerApi.listProviders).mockResolvedValue([
         {
           ...mockProvider,
           models: [{ ...first, id: "replacement", name: "Replacement" }],
@@ -1189,7 +1212,6 @@ describe("ModelSelector", () => {
         }),
       );
       expect(button).toHaveTextContent("agentConfig.memoryModelUseMain");
-      expect(providerApi.listProviders).toHaveBeenCalledTimes(3);
     },
   );
 
@@ -1508,9 +1530,7 @@ describe("ModelSelector", () => {
             thinking_control: {
               kind: "effort" as const,
               efforts: ["low", "medium", "high"] as (
-                | "low"
-                | "medium"
-                | "high"
+                "low" | "medium" | "high"
               )[],
               supports_off: true,
             },

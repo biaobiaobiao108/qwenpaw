@@ -1,4 +1,35 @@
-export function parseErrorDetail(error: unknown): Record<string, any> | null {
+export interface ErrorDetailObject {
+  code?: string;
+  reason?: string;
+  suggested_name?: string;
+  conflicts?: Array<
+    Record<string, unknown> & {
+      reason?: string;
+      skill_name?: string;
+      workspace_id?: string;
+      workspace_name?: string;
+      language?: string;
+      status?: string;
+      current_version_text?: string;
+      source_version_text?: string;
+      source_language?: string;
+      current_language?: string;
+    }
+  >;
+  locked_paths?: string[];
+  skill_name?: string;
+  [key: string]: unknown;
+}
+
+export type ErrorDetail = string | ErrorDetailObject | null;
+
+export function isErrorDetailObject(
+  detail: ErrorDetail,
+): detail is ErrorDetailObject {
+  return typeof detail === "object" && detail !== null;
+}
+
+export function parseErrorDetail(error: unknown): ErrorDetail {
   if (!(error instanceof Error)) return null;
   const msg = error.message;
   // Try " - " separator first (from request.ts formatted errors)

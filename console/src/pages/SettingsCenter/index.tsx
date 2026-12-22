@@ -16,7 +16,6 @@ import {
   Bot,
   Bug,
   Cpu,
-  Download,
   Gauge,
   Globe,
   HeartPulse,
@@ -315,7 +314,7 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
   );
   const canConfigureRuntime = Boolean(
     currentAgent &&
-      isAgentMenuItemAvailable("core.agent-config", backendCapabilities),
+    isAgentMenuItemAvailable("core.agent-config", backendCapabilities),
   );
   const rawAgentMenu = useMenuItems("primary.agentScoped");
   const rawSettingsMenu = useMenuItems("primary.settings");
@@ -451,15 +450,15 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
     return groups
       .map((group) => ({
         ...group,
-        pages: group.pages.filter(
-          (page) =>
-            isAgentMenuItemAvailable(
-              page.routeId ?? page.key,
-              backendCapabilities,
-            ),
+        pages: group.pages.filter((page) =>
+          isAgentMenuItemAvailable(
+            page.routeId ?? page.key,
+            backendCapabilities,
+          ),
         ),
       }))
       .filter((group) => group.pages.length > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language re-runs the memo so translated labels refresh
   }, [
     componentByRouteId,
     rawAgentMenu,
@@ -478,10 +477,10 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
   const ActiveComponent = routeId
     ? componentByRouteId.get(routeId)
     : activePage?.Component
-    ? activePage.Component
-    : activePage?.routeId
-    ? componentByRouteId.get(activePage.routeId)
-    : undefined;
+      ? activePage.Component
+      : activePage?.routeId
+        ? componentByRouteId.get(activePage.routeId)
+        : undefined;
 
   const pageLabel = (page: SettingsPageDefinition): ReactNode =>
     page.label ?? t(page.labelKey ?? page.key, page.fallback);
@@ -534,7 +533,7 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
                 "settingsCenter.searchUnsupportedBackend",
                 "Model routing is available for QwenPaw agents.",
               )
-            : unavailableReason ?? target.hint,
+            : (unavailableReason ?? target.hint),
         };
       });
       if (page.key === "channels")
@@ -561,15 +560,15 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
           ...group,
           pages: group.pages.filter(
             (page) =>
-              (!normalizedQuery ||
-                matchesSettingsSearch(
-                  normalizedQuery,
-                  `${searchablePageLabel(page)} ${t(
-                    page.descriptionKey,
-                    page.descriptionFallback,
-                  )} ${page.fallback}`,
-                ) ||
-                (matchingItems.get(page.key)?.length ?? 0) > 0),
+              !normalizedQuery ||
+              matchesSettingsSearch(
+                normalizedQuery,
+                `${searchablePageLabel(page)} ${t(
+                  page.descriptionKey,
+                  page.descriptionFallback,
+                )} ${page.fallback}`,
+              ) ||
+              (matchingItems.get(page.key)?.length ?? 0) > 0,
           ),
         }))
         .filter((group) => group.pages.length > 0)
@@ -581,11 +580,7 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
   const hasPluginRoute = Boolean(routeId && componentByRouteId.has(routeId));
   const backToApp = () => navigate(returnTo);
 
-  if (
-    !hasPluginRoute &&
-    !matchedActivePage &&
-    activeKey !== "general"
-  ) {
+  if (!hasPluginRoute && !matchedActivePage && activeKey !== "general") {
     return (
       <Navigate
         to="/settings/general"
@@ -600,7 +595,7 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
     target?: SettingsSearchTarget,
   ) => {
     const destination = target?.page
-      ? allPages.find((candidate) => candidate.key === target.page) ?? page
+      ? (allPages.find((candidate) => candidate.key === target.page) ?? page)
       : page;
     const withQuery = (path: string) => {
       if (!target?.query) return path;
@@ -640,11 +635,11 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
           "Choose a task to edit, or create one, to locate this setting.",
         )
       : activeSearchTarget?.surface === "channel"
-      ? t(
-          "settingsCenter.searchSelectChannel",
-          "Choose a channel to locate this setting.",
-        )
-      : undefined);
+        ? t(
+            "settingsCenter.searchSelectChannel",
+            "Choose a channel to locate this setting.",
+          )
+        : undefined);
 
   return (
     <div

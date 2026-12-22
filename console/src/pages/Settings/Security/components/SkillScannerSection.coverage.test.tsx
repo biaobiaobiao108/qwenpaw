@@ -207,8 +207,8 @@ vi.mock("@agentscope-ai/design", () => {
                     index,
                   )
                 : col.dataIndex
-                ? record[col.dataIndex]
-                : null,
+                  ? record[col.dataIndex]
+                  : null,
             ),
           ),
         );

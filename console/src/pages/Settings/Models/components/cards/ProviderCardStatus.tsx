@@ -29,10 +29,10 @@ export function ProviderCardStatus({
           (disabled
             ? t("models.cardStatus.disabled")
             : configured
-            ? count != null
-              ? t("models.cardStatus.configuredCount", { count })
-              : t("models.cardStatus.configured")
-            : t("models.cardStatus.unconfigured"))}
+              ? count != null
+                ? t("models.cardStatus.configuredCount", { count })
+                : t("models.cardStatus.configured")
+              : t("models.cardStatus.unconfigured"))}
       </span>
       {free && (
         <span className={styles.freeTag}>{t("models.includesFreeModels")}</span>

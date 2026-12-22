@@ -75,7 +75,12 @@ export default function MemoryTagsNavigator({
         if (controller.signal.aborted) return;
         // The tag index is optional: say why the pane is empty instead of
         // reporting a generic failure the user cannot act on.
-        if (parseErrorDetail(error)?.code === "tag_index_unavailable") {
+        const detail = parseErrorDetail(error);
+        if (
+          typeof detail === "object" &&
+          detail !== null &&
+          detail.code === "tag_index_unavailable"
+        ) {
           setViewState("unavailable");
           return;
         }

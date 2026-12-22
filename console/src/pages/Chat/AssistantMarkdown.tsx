@@ -13,8 +13,6 @@ import {
 } from "./historyMarkdownChunks";
 import { MeasuredMessageWindow } from "./MeasuredMessageWindow";
 
-import type { ComponentProps } from "@ant-design/x-markdown";
-
 const chatCodeComponents = {
   table: WindowedMarkdownTable,
   tbody: WindowedMarkdownTableBody,
@@ -53,7 +51,7 @@ export function AssistantMarkdown(props: {
   isStreaming?: boolean;
   messageId: string;
 }) {
-  const previous = useRef<MarkdownSegments>();
+  const previous = useRef<MarkdownSegments | undefined>(undefined);
   const segments = useMemo(() => {
     const next = segmentMarkdown(props.content, 32 * 1024, previous.current);
     previous.current = next;

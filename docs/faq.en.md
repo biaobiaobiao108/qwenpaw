@@ -11,105 +11,32 @@ Please check the [Comparison](/docs/comparison) page for detailed feature compar
 
 ### How to install QwenPaw
 
-QwenPaw supports multiple installation methods. See
-[Quick Start](https://qwenpaw.agentscope.io/docs/quickstart) for details:
+Production runs as a Docker image. Build it and start the container (see [Quick Start](https://qwenpaw.agentscope.io/docs/quickstart) for details):
 
-1. One-line installer (sets up Python automatically)
-
-```
-# macOS / Linux:
-curl -fsSL https://qwenpaw.agentscope.io/install.sh | bash
-# Windows (PowerShell):
-irm https://qwenpaw.agentscope.io/install.ps1 | iex
-# For latest instructions, refer to docs and prefer pip if needed.
+```bash
+bash scripts/docker_build.sh qwenpaw:latest
+docker compose up -d
 ```
 
-2. Install with pip
-
-Python version requirement: >= 3.11, < 3.14
-
-```
-pip install qwenpaw
-```
-
-3. Install with Docker
-
-If Docker is installed, run the following commands and then open
-`http://127.0.0.1:8088/` in your browser:
-
-```
-docker pull agentscope/qwenpaw:latest
-docker run -p 127.0.0.1:8088:8088 \
-  -v qwenpaw-data:/app/working \
-  -v qwenpaw-secrets:/app/working.secret \
-  -v qwenpaw-backups:/app/working.backups \
-  agentscope/qwenpaw:latest
-```
-
-> **⚠️ Special Notice for Windows Enterprise LTSC Users**
->
-> If you are using Windows LTSC or an enterprise environment governed by strict security policies, PowerShell may run in **Constrained Language Mode**, potentially causing the following issue:
->
-> 1. **If using CMD (.bat): Script executes successfully but fails to write to `Path`**
->
->    The script completes file installation. Due to **Constrained Language Mode**, it cannot automatically update environment variables. Manually configure as follows:
->
->    - **Locate the installation directory**:
->      - Check if `uv` is available: Enter `uv --version` in CMD. If a version number appears, **only configure the QwenPaw path**. If you receive the prompt `'uv' is not recognized as an internal or external command, operable program or batch file,` configure both paths.
->      - uv path (choose one based on installation location; use if step 1 fails): Typically `%USERPROFILE%\.local\bin`, `%USERPROFILE%\AppData\Local\uv`, or the `Scripts` folder within your Python installation directory
->      - QwenPaw path: Typically located at `%USERPROFILE%\.qwenpaw\bin`.
->    - **Manually add to the system's Path environment variable**:
->      - Press `Win + R`, type `sysdm.cpl` and press Enter to open System Properties.
->      - Click “Advanced” -> “Environment Variables”.
->      - Under “System variables”, locate and select `Path`, then click “Edit”.
->      - Click “New”, enter both directory paths sequentially, then click OK to save.
->
-> 2. **If using PowerShell (.ps1): Script execution interrupted**
->
-> Due to **Constrained Language Mode**, the script may fail to automatically download `uv`.
->
-> - **Manually install uv**: Refer to the [GitHub Release](https://github.com/astral-sh/uv/releases) to download `uv.exe` and place it in `%USERPROFILE%\.local\bin` or `%USERPROFILE%\AppData\Local\uv`; or ensure Python is installed and run `python -m pip install -U uv`.
-> - **Configure `uv` environment variables**: Add the `uv` directory and `%USERPROFILE%\.qwenpaw\bin` to your system's `Path` variable.
-> - **Re-run the installation**: Open a new terminal and execute the installation script again to complete the `QwenPaw` installation.
-> - **Configure the `QwenPaw` environment variable**: Add `%USERPROFILE%\.qwenpaw\bin` to your system's `Path` variable.
+Then open `http://127.0.0.1:8088/` in your browser. For local development from source (Bun 1.5+): `bun install`, `bun run start:server`, and `bun run --cwd console dev` in a second terminal.
 
 ### How to update QwenPaw
 
-To update QwenPaw, use the method matching your installation type:
+Production runs as a Docker image, so updating means rebuilding the image and restarting the container. Data in the `qwenpaw-data`, `qwenpaw-secrets`, and `qwenpaw-backups` volumes is preserved.
 
-1. If installed via one-line script, re-run the installer to upgrade.
-
-2. If installed via pip, run:
-
-```
-qwenpaw update
+```bash
+bash scripts/docker_build.sh qwenpaw:latest
+docker compose up -d --force-recreate
 ```
 
-3. If installed from source, pull the latest code and reinstall:
+For local development (from source):
 
-```
-cd QwenPaw
-git pull origin main
-cd console && npm ci && npm run build
-cd .. && mkdir -p src/qwenpaw/console
-cp -R console/dist/. src/qwenpaw/console/
-pip install -e .
+```bash
+git pull
+bun install
 ```
 
-4. If using Docker, pull the latest image and restart the container:
-
-```
-docker pull agentscope/qwenpaw:latest
-docker run -p 127.0.0.1:8088:8088 \
-  -v qwenpaw-data:/app/working \
-  -v qwenpaw-secrets:/app/working.secret \
-  -v qwenpaw-backups:/app/working.backups \
-  agentscope/qwenpaw:latest
-```
-
-5. If using the Desktop app (Tauri build), it ships with a built-in in-app updater: on startup it automatically checks for new versions and prompts you in the UI, where you can choose "Install and Restart" to update now or "Update Later" to download in the background. You can also grab the latest build manually from the download page: https://qwenpaw.agentscope.io/downloads
-
-After upgrading, restart the service with `qwenpaw app`.
+Then restart the server (`bun run start:server`) and the console dev server. The version reported by `GET /api/version` should show the new version.
 
 If you previously used CoPaw, upgrading to QwenPaw only requires downloading the latest QwenPaw. No extra migration is needed; your configuration, memory, skills, and other data from the CoPaw era continue to work.
 
@@ -134,12 +61,11 @@ open Console and customize settings. See
 ### Port 8088 conflict on Windows
 
 On Windows, Hyper-V and WSL2 may reserve certain port ranges, which can conflict
-with QwenPaw's default port **8088**. This affects all installation methods
-(pip, script, Docker, desktop app).
+with QwenPaw's default port **8088**.
 
 **Symptoms:**
 
-- Error: `Address already in use` or `OSError: [Errno 98] Address already in use`
+- Error: `Address already in use`
 - Error: `An attempt was made to access a socket in a way forbidden by its access permissions`
 - QwenPaw fails to start, or browser cannot connect to `http://127.0.0.1:8088/`
 
@@ -155,10 +81,10 @@ If 8088 appears in the excluded ranges, it's reserved by the system.
 
 **Solution: Use a different port**
 
-**For pip / script installation:**
+**For local development:**
 
 ```bash
-qwenpaw app --port 8090
+bun run server/src/cli/main.ts app --port 8090
 ```
 
 Then open `http://127.0.0.1:8090/` in your browser.

@@ -541,8 +541,8 @@ describe("FilesNavigator interactions", () => {
         !path
           ? entry("folder", "directory")
           : path === "folder"
-          ? entry("folder/nested", "directory")
-          : entry("folder/nested/before.txt"),
+            ? entry("folder/nested", "directory")
+            : entry("folder/nested/before.txt"),
       ]),
     );
     renderNavigator();

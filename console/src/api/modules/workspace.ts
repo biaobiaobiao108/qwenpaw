@@ -117,7 +117,7 @@ export const workspaceApi = {
       const chunks: string[] = [];
       let offset = 0;
       let etag = "";
-      let versionChanged = false;
+      let versionChanged: boolean;
       for (;;) {
         let chunk: WorkspaceFileChunk;
         try {

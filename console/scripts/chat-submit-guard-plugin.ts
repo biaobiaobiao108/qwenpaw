@@ -5,9 +5,11 @@ import type { Plugin } from "vite";
 const sdkInputPath =
   /[\\/]@agentscope-ai[\\/]chat[\\/]lib[\\/]AgentScopeRuntimeWebUI[\\/]core[\\/]Chat[\\/]Input[\\/]index\.js$/;
 
-function loadSdkSubmitGuard(id: string) {
-  if (!sdkInputPath.test(id)) return;
-  const source = readFileSync(id, "utf8");
+export function patchSdkSubmitGuard(
+  id: string,
+  source: string,
+): string | undefined {
+  if (!sdkInputPath.test(id)) return undefined;
   const submit = "  var handleSubmit = useCallback(";
   const keyDown = "  var handleKeyDownCapture = useCallback(";
   const revision = "  var contentRevisionRef = useRef(0);";
@@ -92,6 +94,11 @@ function loadSdkSubmitGuard(id: string) {
   }, [getContent, getFileList, senderOptions, submitPreparedInput]);
 ${keyDown}`,
     );
+}
+
+function loadSdkSubmitGuard(id: string) {
+  if (!sdkInputPath.test(id)) return undefined;
+  return patchSdkSubmitGuard(id, readFileSync(id, "utf8"));
 }
 
 export const chatSubmitGuardPlugin: Plugin = {

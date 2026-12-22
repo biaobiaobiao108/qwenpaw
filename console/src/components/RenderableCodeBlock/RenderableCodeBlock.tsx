@@ -79,7 +79,7 @@ function BlockActions({
 }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
-  const copyTimer = useRef<number>();
+  const copyTimer = useRef<number | undefined>(undefined);
 
   const handleCopy = async () => {
     try {

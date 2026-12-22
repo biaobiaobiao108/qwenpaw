@@ -20,30 +20,32 @@ fix(skills): correct SKILL.md front matter parsing
 ## 本地门禁
 
 ```bash
-pip install -e ".[dev,test,full]"
-pre-commit install
-pre-commit run --all-files
-pytest
+bun install                       # 根工作区：server、console、packages
+bun run check                     # 类型检查（bun check）
+bun run lint                      # lint（允许 warning，不允许 error）
+bun run fmt:check                 # 格式检查（bun fmt）
+bun run test:server               # 后端测试
+bun run --cwd console test        # 前端测试
 ```
 
-若 pre-commit 修改了文件，提交这些修改并重跑至干净。pre-commit 或 CI 失败的 PR 不可合并。`console/` 前端改动运行 `npm run format`（仓库已无 `website/` 目录）。用户可见行为变化须同步 `docs/` 下成对的中英文文档（`*.en.md` 与 `*.zh.md`）。
+用 `bun fmt --write <文件>` 格式化（`console/` 用 `bun run --cwd console format`）。格式化改文件后把修改一并提交并重跑至干净。用户可见行为变化须同步 `docs/` 下成对的中英文文档（`*.en.md` 与 `*.zh.md`）。
 
 ## 新增模型提供商
 
 1. 强制要求：原生兼容 OpenAI `chat.completions` API 或 Anthropic `messages` API，否则先开 Issue 讨论。
 2. 建议支持 `/model/list` 自动发现模型列表。
-3. 在 `src/qwenpaw/providers/` 下实现提供商（参考 `provider_catalog.py` 的预设与 `ProviderManager`），至少包含一个已测试的模型与连接测试，并预设能力标签（如是否支持图片/视频）。
+3. 在 `server/src/providers/` 下实现提供商（参考 `provider-catalog.ts` 的预设与 `ProviderManager`），至少包含一个已测试的模型与连接测试，并预设能力标签（如是否支持图片/视频）。
 4. 在 `docs/models.en.md` 与 `docs/models.zh.md` 的提供商列表中增加该提供商；配置与众不同时单独成节。
 
 ## 新增内置频道
 
-- 内置频道为进程内运行：`telegram`、`discord`、`feishu`、`qq`、`wechat`（见 `src/qwenpaw/app/channels/inprocess.py` 的 `BUILTIN_CHANNEL_KEYS_TUPLE`）。在 `src/qwenpaw/app/channels/builtin/<key>/` 下按统一契约实现：原生载荷 → `content_parts` → `AgentRequest` → 频道发送路径。
-- 在 `BUILTIN_CHANNEL_KEYS_TUPLE` 与频道目录中注册，使其出现在 Console 与 CLI（`qwenpaw channels config|list`）。运行 `scripts/check_channel_contracts.py`，并在 `docs/channels.en.md` / `docs/channels.zh.md` 记录鉴权与 webhook。
+- 内置频道为进程内运行：`telegram`、`discord`、`feishu`、`qq`、`wechat`（见 `server/src/channels/registry.ts` 的 `BUILTIN_CHANNEL_KEYS`）。在 `server/src/channels/builtin/<key>/` 下按统一契约实现：原生载荷 → `content_parts` → `AgentRequest` → 频道发送路径。
+- 在 `BUILTIN_CHANNEL_KEYS` 与频道目录中注册，使其出现在 Console。契约由 `server/src/channels/channels.test.ts` 强制（`bun run test:server`），并在 `docs/channels.en.md` / `docs/channels.zh.md` 记录鉴权与 webhook。
 - 插件系统已随自托管精简删除；不要通过插件注册频道或提供商，也不要重新引入插件/市场/社区代码路径。
 
 ## 新增基础 Skill
 
-- 一个 Skill 是 `src/qwenpaw/agents/skills/<name>-en/` 与 `<name>-zh/` 双目录（两者必填，文件集须一致，`scripts/` 须逐字一致）。`SKILL.md` 需带 YAML 头，至少含 `name` 与 `description`；`references/`、`scripts/` 可选。无需额外注册。
+- 一个 Skill 是 `server/src/agents/skills/<name>-en/` 与 `<name>-zh/` 双目录（两者必填，文件集须一致，`scripts/` 须逐字一致，由 `server/src/agents/skills-parity.test.ts` 强制）。`SKILL.md` 需带 YAML 头，至少含 `name` 与 `description`；`references/`、`scripts/` 可选。无需额外注册。
 - 应用会把内置技能与工作区 `customized_skills` 合并为 `active_skills`。
 - `description` 要让模型能正确触发：写清使用时机、触发关键词与范围边界。优先写「用户要求读取或总结本地文本文件时使用；PDF 与 Office 文档不在范围内」，不要写「读文件」。
 - 面向多数人的通用能力（效率、文档、沟通、自动化）适合入库；小众或个人工作流做自定义 Skill。在 `docs/skills.en.md` / `docs/skills.zh.md` 的表格中加一行。

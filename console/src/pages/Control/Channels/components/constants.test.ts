@@ -3,10 +3,14 @@ import { describe, it, expect, vi } from "vitest";
 import { CHANNEL_LABELS, getChannelLabel, isLoopbackHost } from "./constants";
 
 describe("CHANNEL_LABELS", () => {
-  it("contains known channels: discord, dingtalk, console", () => {
+  it("contains the builtin channels: discord, feishu, qq, telegram, wechat, console", () => {
     expect(CHANNEL_LABELS["discord"]).toBe("Discord");
-    expect(CHANNEL_LABELS["dingtalk"]).toBe("DingTalk");
+    expect(CHANNEL_LABELS["feishu"]).toBe("Feishu");
+    expect(CHANNEL_LABELS["qq"]).toBe("QQ");
+    expect(CHANNEL_LABELS["telegram"]).toBe("Telegram");
+    expect(CHANNEL_LABELS["wechat"]).toBe("WeChat");
     expect(CHANNEL_LABELS["console"]).toBe("Console");
+    expect(CHANNEL_LABELS["dingtalk"]).toBeUndefined();
   });
 });
 

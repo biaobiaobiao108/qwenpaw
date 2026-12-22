@@ -1,10 +1,5 @@
 export type FileSource =
-  | "workspace"
-  | "attachment"
-  | "profile"
-  | "memory"
-  | "daily"
-  | "digest";
+  "workspace" | "attachment" | "profile" | "memory" | "daily" | "digest";
 /**
  * Which directory a Files API path is relative to.
  *

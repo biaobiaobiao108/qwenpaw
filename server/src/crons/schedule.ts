@@ -1,0 +1,305 @@
+import type { CronJobSpec } from "./models.ts";
+// Next-fire computation for cron/once schedules. Field matching mirrors
+// APScheduler CronTrigger: month, day-of-month, day-of-week (all must
+// match), hour, minute. Seconds are always 0 (89 cron fields have no
+// seconds). All arithmetic happens in the schedule timezone by shifting
+// the instant with the zone offset at that instant.
+const DOW_NAMES: Record<string, number> = {
+  mon: 1,
+  tue: 2,
+  wed: 3,
+  thu: 4,
+  fri: 5,
+  sat: 6,
+  sun: 7,
+};
+interface ParsedField {
+  matches: (value: number) => boolean;
+}
+function parseField(
+  raw: string,
+  min: number,
+  max: number,
+  names?: Record<string, number>,
+): ParsedField {
+  const values = new Set<number>();
+  const norm = (v: string): number | null => {
+    const lower = v.trim().toLowerCase();
+    if (names && lower in names) return names[lower]!;
+    const n = Number(lower);
+    return Number.isInteger(n) ? n : null;
+  };
+  for (const partRaw of raw.split(",")) {
+    const part = partRaw.trim();
+    if (!part) throw new Error(`Invalid cron field: ${raw}`);
+    let base = part;
+    let step = 1;
+    if (part.includes("/")) {
+      const [b, s] = part.split("/");
+      base = b!;
+      step = Number(s);
+      if (!Number.isInteger(step) || step < 1)
+        throw new Error(`Invalid cron step: ${part}`);
+    }
+    let lo: number;
+    let hi: number;
+    if (base === "*") {
+      lo = min;
+      hi = max;
+    } else if (base.includes("-")) {
+      const [a, b] = base.split("-");
+      const av = norm(a ?? "");
+      const bv = norm(b ?? "");
+      if (av === null || bv === null)
+        throw new Error(`Invalid cron range: ${part}`);
+      lo = av;
+      hi = bv;
+      if (hi < lo) [lo, hi] = [hi, lo];
+    } else {
+      const v = norm(base);
+      if (v === null) throw new Error(`Invalid cron value: ${part}`);
+      lo = v;
+      hi = step > 1 ? max : v;
+    }
+    for (let v = lo; v <= hi; v += step) {
+      if (v < min || v > max)
+        throw new Error(`Cron value out of range: ${part}`);
+      values.add(v);
+    }
+  }
+  return { matches: (v: number) => values.has(v) };
+}
+export interface ParsedCron {
+  minute: ParsedField;
+  hour: ParsedField;
+  day: ParsedField;
+  month: ParsedField;
+  dow: ParsedField;
+}
+export function parseCronExpression(cron: string): ParsedCron {
+  const parts = cron.trim().split(/\s+/).filter(Boolean);
+  if (parts.length !== 5)
+    throw new Error(`cron must have 5 fields, got ${parts.length}: ${cron}`);
+  return {
+    minute: parseField(parts[0]!, 0, 59),
+    hour: parseField(parts[1]!, 0, 23),
+    day: parseField(parts[2]!, 1, 31),
+    month: parseField(parts[3]!, 1, 12),
+    dow: parseField(parts[4]!, 1, 7, DOW_NAMES),
+  };
+}
+function zoneOffsetMs(timeZone: string, date: Date): number {
+  const dtf = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+  const parts = dtf.formatToParts(date);
+  const get = (t: string) =>
+    Number(parts.find((p) => p.type === t)?.value ?? 0);
+  const asUtc = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour") % 24,
+    get("minute"),
+    get("second"),
+  );
+  return asUtc - Math.floor(date.getTime() / 1000) * 1000;
+}
+function zonedParts(
+  timeZone: string,
+  date: Date,
+): {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+  weekday: number;
+} {
+  const shifted = new Date(date.getTime() + zoneOffsetMs(timeZone, date));
+  const dow = shifted.getUTCDay();
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+    hour: shifted.getUTCHours(),
+    minute: shifted.getUTCMinutes(),
+    second: shifted.getUTCSeconds(),
+    weekday: dow === 0 ? 7 : dow,
+  };
+}
+function zonedToUtc(
+  timeZone: string,
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+): Date {
+  const guess = Date.UTC(year, month - 1, day, hour, minute, second);
+  const offset = zoneOffsetMs(timeZone, new Date(guess));
+  let utc = guess - offset;
+  const offset2 = zoneOffsetMs(timeZone, new Date(utc));
+  if (offset2 !== offset) utc = guess - offset2;
+  return new Date(utc);
+}
+export function nextCronFire(
+  cron: string,
+  timeZone: string,
+  after: Date,
+): Date | null {
+  const parsed = parseCronExpression(cron);
+  const tz = timeZone || "UTC";
+  const startParts = zonedParts(tz, after);
+  let year = startParts.year;
+  let month = startParts.month;
+  let day = startParts.day;
+  let hour = startParts.hour;
+  let minute = startParts.minute + 1;
+  for (let guard = 0; guard < 600_000; guard++) {
+    if (minute > 59) {
+      minute = 0;
+      hour += 1;
+      continue;
+    }
+    if (hour > 23) {
+      hour = 0;
+      day += 1;
+      continue;
+    }
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    if (day > daysInMonth) {
+      day = 1;
+      month += 1;
+      continue;
+    }
+    if (month > 12) {
+      month = 1;
+      year += 1;
+      continue;
+    }
+    const weekday = (() => {
+      const d = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+      return d === 0 ? 7 : d;
+    })();
+    if (!parsed.month.matches(month)) {
+      month += 1;
+      day = 1;
+      hour = 0;
+      minute = 0;
+      continue;
+    }
+    if (!parsed.day.matches(day) || !parsed.dow.matches(weekday)) {
+      day += 1;
+      hour = 0;
+      minute = 0;
+      continue;
+    }
+    if (!parsed.hour.matches(hour)) {
+      hour += 1;
+      minute = 0;
+      continue;
+    }
+    if (!parsed.minute.matches(minute)) {
+      minute += 1;
+      continue;
+    }
+    const candidate = zonedToUtc(tz, year, month, day, hour, minute, 0);
+    if (candidate.getTime() > after.getTime()) return candidate;
+    minute += 1;
+  }
+  return null;
+}
+export function nextJobFire(spec: CronJobSafe, after: Date): Date | null {
+  const schedule = spec.schedule;
+  if (schedule.type === "once") {
+    if (!schedule.run_at) return null;
+    const tz = schedule.timezone || "UTC";
+    if (!schedule.repeat_every_days) {
+      const at = new Date(schedule.run_at);
+      return at.getTime() > after.getTime() ? at : null;
+    }
+    const start = new Date(schedule.run_at);
+    const stepMs = schedule.repeat_every_days * 86_400_000;
+    if (after.getTime() < start.getTime()) return start;
+    const k = Math.floor((after.getTime() - start.getTime()) / stepMs) + 1;
+    const candidate = new Date(start.getTime() + k * stepMs);
+    if (schedule.repeat_end_type === "until" && schedule.repeat_until) {
+      if (candidate.getTime() > Date.parse(schedule.repeat_until)) return null;
+    }
+    if (schedule.repeat_end_type === "count" && schedule.repeat_count) {
+      if (k > schedule.repeat_count - 1) return null;
+    }
+    void tz;
+    return candidate;
+  }
+  if (!schedule.cron) return null;
+  return nextCronFire(schedule.cron, schedule.timezone || "UTC", after);
+}
+type CronJobSafe = Pick<CronJobSpec, "schedule">;
+const EVERY_RE = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i;
+const CRON_FIELD_RE = /^[\d*\-/,]+$/;
+const DOW_FIELD_RE =
+  /^(?:[\d*\-/,]+|(?:mon|tue|wed|thu|fri|sat|sun)(?:-(?:mon|tue|wed|thu|fri|sat|sun))?(?:\/[\d]+)?)$/i;
+export function isCronExpression(every: string): boolean {
+  const parts = (every ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length !== 5) return false;
+  if (!parts.slice(0, 4).every((p) => CRON_FIELD_RE.test(p))) return false;
+  return DOW_FIELD_RE.test(parts[4]!);
+}
+export function parseHeartbeatEvery(every: string): number {
+  const trimmed = (every ?? "").trim();
+  if (!trimmed) return 30 * 60;
+  const m = EVERY_RE.exec(trimmed);
+  if (!m) return 30 * 60;
+  const total =
+    Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
+  return total <= 0 ? 30 * 60 : total;
+}
+export function nextIntervalFire(
+  every: string,
+  timeZone: string,
+  after: Date,
+): Date | null {
+  if (isCronExpression(every)) {
+    const parts = every.trim().split(/\s+/);
+    parts[4] = toDowName(parts[4]!);
+    return nextCronFire(parts.join(" "), timeZone || "UTC", after);
+  }
+  const seconds = parseHeartbeatEvery(every);
+  return new Date(after.getTime() + seconds * 1000);
+}
+function toDowName(field: string): string {
+  const map: Record<string, string> = {
+    "0": "sun",
+    "1": "mon",
+    "2": "tue",
+    "3": "wed",
+    "4": "thu",
+    "5": "fri",
+    "6": "sat",
+    "7": "sun",
+  };
+  const convert = (tok: string): string => {
+    if (tok.includes("/")) {
+      const i = tok.lastIndexOf("/");
+      return convert(tok.slice(0, i)) + "/" + tok.slice(i + 1);
+    }
+    if (tok.includes("-"))
+      return tok
+        .split("-")
+        .map((p) => map[p] ?? p)
+        .join("-");
+    return map[tok] ?? tok;
+  };
+  return field === "*" ? field : field.split(",").map(convert).join(",");
+}

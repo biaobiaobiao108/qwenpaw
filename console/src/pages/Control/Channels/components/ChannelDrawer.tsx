@@ -156,8 +156,8 @@ export function ChannelDrawer({
         searchRequest?.surface === "channel"
           ? ["advanced"]
           : activeKey === "console"
-          ? ["presentation"]
-          : [],
+            ? ["presentation"]
+            : [],
       );
   }, [open, activeKey, searchRequest]);
   const disclosureProps = {
@@ -169,13 +169,16 @@ export function ChannelDrawer({
   const agentId = selectedAgent || "default";
   const formRevision = useRef(0);
   const scopeGeneration = useRef(0);
-  const authorization = useRef<{
-    provenance: ChannelAuthProvenance;
-    fields: string[];
-    receipt: { credentials?: Record<string, unknown> };
-    custody: ChannelQrcodeCustody;
-  }>();
-  const pendingValidation = useRef<Promise<boolean>>();
+  const authorization = useRef<
+    | {
+        provenance: ChannelAuthProvenance;
+        fields: string[];
+        receipt: { credentials?: Record<string, unknown> };
+        custody: ChannelQrcodeCustody;
+      }
+    | undefined
+  >(undefined);
+  const pendingValidation = useRef<Promise<boolean> | undefined>(undefined);
   const invalidateScope = useCallback(() => {
     scopeGeneration.current += 1;
     formRevision.current += 1;
@@ -986,7 +989,7 @@ export function ChannelDrawer({
       const submittedJob = alreadyCommitted
         ? captureChannelSaveJob({ ...job, authSession: undefined })
         : job;
-      let saved: void | boolean = undefined;
+      let saved: void | boolean;
       if (onSubmitSnapshot) saved = await onSubmitSnapshot(submittedJob);
       else {
         if (job.authSession)
@@ -1212,8 +1215,8 @@ export function ChannelDrawer({
                             activeKey === "feishu"
                               ? t("channels.streamingEnabledFeishuHint")
                               : activeKey === "qq"
-                              ? t("channels.streamingEnabledQQHint")
-                              : undefined
+                                ? t("channels.streamingEnabledQQHint")
+                                : undefined
                           }
                         >
                           <Switch />

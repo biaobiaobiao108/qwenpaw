@@ -183,8 +183,8 @@ function DurationColumn({
           event.key === "Home"
             ? 0
             : event.key === "End"
-            ? count - 1
-            : wrap(value + offset);
+              ? count - 1
+              : wrap(value + offset);
         onChange(next);
       }}
     >

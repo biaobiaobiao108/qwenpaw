@@ -16,18 +16,14 @@ TAG="${1:-qwenpaw:latest}"
 shift || true
 
 ENABLED_CHANNELS="${QWENPAW_ENABLED_CHANNELS:-wechat,discord,feishu,telegram,qq}"
-QWENPAW_VERSION=$(sed -n \
-    's/^__version__[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
-    src/qwenpaw/__version__.py)
+QWENPAW_VERSION=$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' server/package.json | head -n 1)
 if [ -z "$QWENPAW_VERSION" ]; then
-    echo "[docker_build] Failed to read src/qwenpaw/__version__.py" >&2
+    echo "[docker_build] Failed to read version from server/package.json" >&2
     exit 1
 fi
 
 echo "[docker_build] Building image: $TAG (Dockerfile: $DOCKERFILE)"
 docker build --pull --no-cache -f "$DOCKERFILE" \
-    --build-arg \
-    QWENPAW_MANAGED_RUNTIME_BOUNDARY_VERSION="$QWENPAW_VERSION" \
     --build-arg QWENPAW_ENABLED_CHANNELS="$ENABLED_CHANNELS" \
     -t "$TAG" "$@" .
 echo "[docker_build] Done."

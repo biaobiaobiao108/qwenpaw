@@ -1645,7 +1645,8 @@
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: radial-gradient(
+  background:
+    radial-gradient(
       ellipse at 0% 18%,
       color-mix(in srgb, var(--app-accent) 12%, transparent),
       transparent 36%
@@ -1657,11 +1658,8 @@
     );
 }
 :global(.dark-mode) .ambientLight {
-  background: radial-gradient(
-      ellipse at 0% 18%,
-      rgb(255 127 22 / 13%),
-      transparent 38%
-    ),
+  background:
+    radial-gradient(ellipse at 0% 18%, rgb(255 127 22 / 13%), transparent 38%),
     radial-gradient(ellipse at 100% 100%, rgb(255 157 77 / 7%), transparent 42%);
 }
 .mainContentLayout .headerPluginOnly {

@@ -1104,7 +1104,7 @@ qwenpaw daemon version --agent-id abc123
 
 ```
 /mission <任务描述>
-/mission <任务> --max-iterations 30 --verify "pytest tests/"
+/mission <任务> --max-iterations 30 --verify "bun test"
 /mission status             # 查看进度
 /mission list               # 列出所有 mission
 ```

@@ -40,12 +40,7 @@ interface MCPOAuthSectionProps {
 }
 
 type OAuthPhase =
-  | "idle"
-  | "starting"
-  | "waiting"
-  | "success"
-  | "error"
-  | "revoking";
+  "idle" | "starting" | "waiting" | "success" | "error" | "revoking";
 
 export const MCPOAuthSection: React.FC<MCPOAuthSectionProps> = ({
   url,

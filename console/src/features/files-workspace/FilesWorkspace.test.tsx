@@ -210,13 +210,12 @@ describe("FilesWorkspace directory changes", () => {
         }}
       />,
     );
-    await act(
-      async () =>
-        lifecycle.editorProps?.onOpenFile?.({
-          source: "workspace",
-          path: "docs/b.md",
-          root: "project:C:/Projects/secondary",
-        }),
+    await act(async () =>
+      lifecycle.editorProps?.onOpenFile?.({
+        source: "workspace",
+        path: "docs/b.md",
+        root: "project:C:/Projects/secondary",
+      }),
     );
     expect(lifecycle.loadFileText).toHaveBeenCalledWith(
       "docs/b.md",
@@ -273,13 +272,12 @@ describe("FilesWorkspace directory changes", () => {
       ];
       lifecycle.activeTabPath = lifecycle.tabs[0].path;
       render(<FilesWorkspace scope={{ kind: "agent", agentId: "agent-a" }} />);
-      act(
-        () =>
-          lifecycle.navigatorProps?.onSelect({
-            source: "workspace",
-            path: `${directory}/note.md`,
-            root: "workspace",
-          }),
+      act(() =>
+        lifecycle.navigatorProps?.onSelect({
+          source: "workspace",
+          path: `${directory}/note.md`,
+          root: "workspace",
+        }),
       );
       await waitFor(() =>
         expect(lifecycle.setActiveTab).toHaveBeenCalledWith(
@@ -336,13 +334,12 @@ describe("FilesWorkspace directory changes", () => {
     ];
     render(<FilesWorkspace scope={{ kind: "agent", agentId: "agent-a" }} />);
     await act(async () => {});
-    await act(
-      async () =>
-        lifecycle.navigatorProps?.onSelect({
-          source: "workspace",
-          root: "workspace",
-          path: "notes.md",
-        }),
+    await act(async () =>
+      lifecycle.navigatorProps?.onSelect({
+        source: "workspace",
+        root: "workspace",
+        path: "notes.md",
+      }),
     );
     expect(lifecycle.setActiveTab).toHaveBeenCalledWith(
       "agent:agent-a",
@@ -405,13 +402,12 @@ describe("FilesWorkspace directory changes", () => {
     ];
     lifecycle.activeTabPath = lifecycle.tabs[0].path;
     render(<FilesWorkspace scope={{ kind: "agent", agentId: "agent-a" }} />);
-    await act(
-      async () =>
-        lifecycle.navigatorProps?.onSelect({
-          source: "workspace",
-          root: "workspace",
-          path: "notes/daily/knowledge/note.md",
-        }),
+    await act(async () =>
+      lifecycle.navigatorProps?.onSelect({
+        source: "workspace",
+        root: "workspace",
+        path: "notes/daily/knowledge/note.md",
+      }),
     );
     expect(lifecycle.openTab).toHaveBeenCalledWith(
       "agent:agent-a",
@@ -466,21 +462,19 @@ describe("FilesWorkspace directory changes", () => {
       ];
       lifecycle.activeTabPath = lifecycle.tabs[0].path;
       render(<FilesWorkspace scope={{ kind: "agent", agentId: "agent-a" }} />);
-      await act(
-        async () =>
-          lifecycle.navigatorProps?.onSelect({
-            source: "workspace",
-            root: "workspace",
-            path: config.workspacePath,
-          }),
+      await act(async () =>
+        lifecycle.navigatorProps?.onSelect({
+          source: "workspace",
+          root: "workspace",
+          path: config.workspacePath,
+        }),
       );
       expect(lifecycle.setActiveTab).toHaveBeenCalledWith(
         "agent:agent-a",
         tabPath,
       );
-      await act(
-        async () =>
-          lifecycle.editorProps?.onSaveFile(tabPath, "Updated digest"),
+      await act(async () =>
+        lifecycle.editorProps?.onSaveFile(tabPath, "Updated digest"),
       );
       expect(lifecycle.saveDailyMemory).toHaveBeenCalledWith(
         config.legacyPath,
@@ -497,13 +491,12 @@ describe("FilesWorkspace directory changes", () => {
     ];
     lifecycle.activeTabPath = "memory::note.md";
     render(<FilesWorkspace scope={{ kind: "agent", agentId: "agent-a" }} />);
-    act(
-      () =>
-        lifecycle.navigatorProps?.onSelect({
-          source: "workspace",
-          root: "workspace",
-          path: "memory/note.md",
-        }),
+    act(() =>
+      lifecycle.navigatorProps?.onSelect({
+        source: "workspace",
+        root: "workspace",
+        path: "memory/note.md",
+      }),
     );
     await waitFor(() =>
       expect(lifecycle.setActiveTab).toHaveBeenCalledWith(
@@ -585,13 +578,12 @@ describe("FilesWorkspace directory changes", () => {
     ];
     lifecycle.activeTabPath = "daily::note.md";
     render(<FilesWorkspace scope={{ kind: "agent", agentId: "agent-a" }} />);
-    act(
-      () =>
-        lifecycle.navigatorProps?.onSelect({
-          source: "workspace",
-          path: "memory/note.md",
-          root: "workspace",
-        }),
+    act(() =>
+      lifecycle.navigatorProps?.onSelect({
+        source: "workspace",
+        path: "memory/note.md",
+        root: "workspace",
+      }),
     );
     await waitFor(() =>
       expect(lifecycle.setActiveTab).toHaveBeenCalledWith(
@@ -1005,8 +997,7 @@ describe("FilesWorkspace directory changes", () => {
 
   it("does not overwrite a tab that becomes dirty during revalidation", async () => {
     let finishLoad:
-      | ((value: { content: string; etag: string }) => void)
-      | null = null;
+      ((value: { content: string; etag: string }) => void) | null = null;
     lifecycle.tabs = [
       {
         path: "notes.md",

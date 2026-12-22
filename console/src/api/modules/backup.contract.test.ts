@@ -559,9 +559,8 @@ describe("backupApi.exportBackup", () => {
   });
 
   it("resolves cleanly when a cancelled download is reported", async () => {
-    const { DownloadCancelledError } = await import(
-      "../../utils/downloadFileFromUrl"
-    );
+    const { DownloadCancelledError } =
+      await import("../../utils/downloadFileFromUrl");
     mocks.downloadFileFromUrl.mockRejectedValueOnce(
       new DownloadCancelledError(),
     );

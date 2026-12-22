@@ -23,14 +23,16 @@ describe("useConflictRenameModal", () => {
       ]);
     });
     expect(
-      (result.current.conflictRenameModal as ReactElement).props.open,
+      (result.current.conflictRenameModal as ReactElement<{ open: boolean }>)
+        .props.open,
     ).toBe(true);
 
     act(() => result.current.cancelConflictRenameModal());
 
     await expect(pending).resolves.toBeNull();
     expect(
-      (result.current.conflictRenameModal as ReactElement).props.open,
+      (result.current.conflictRenameModal as ReactElement<{ open: boolean }>)
+        .props.open,
     ).toBe(false);
   });
 });

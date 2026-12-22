@@ -150,8 +150,8 @@ export default function ChatSenderTabsPanel({
       ? "rgba(250,173,20,0.2)"
       : "rgba(250,173,20,0.15)"
     : isDark
-    ? "rgba(114,46,209,0.25)"
-    : "rgba(114,46,209,0.12)";
+      ? "rgba(114,46,209,0.25)"
+      : "rgba(114,46,209,0.12)";
   const bgBadgeColor = hasRunningBg ? "#d48806" : "#722ed1";
 
   const chipBtnStyle = {
@@ -186,8 +186,8 @@ export default function ChatSenderTabsPanel({
   const bgBadgeCount = hasRunningBg
     ? runningTasks.length
     : showFinished && finishedTasks.length > 0
-    ? finishedTasks.length
-    : null;
+      ? finishedTasks.length
+      : null;
 
   const renderTab = (
     key: TabKey,

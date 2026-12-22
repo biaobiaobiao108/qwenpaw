@@ -140,13 +140,16 @@ const ApprovalLevelToggle: React.FC<ApprovalLevelToggleProps> = ({
             </div>
           </Tooltip>
         ),
-        icon: React.cloneElement(m.icon as React.ReactElement, {
-          style: {
-            color: m.color,
-            marginTop: desc ? 4 : 0,
-            opacity: unavailable ? 0.45 : 1,
+        icon: React.cloneElement(
+          m.icon as React.ReactElement<{ style?: React.CSSProperties }>,
+          {
+            style: {
+              color: m.color,
+              marginTop: desc ? 4 : 0,
+              opacity: unavailable ? 0.45 : 1,
+            },
           },
-        }),
+        ),
         onClick: () => handleSelect(lv),
       });
     }

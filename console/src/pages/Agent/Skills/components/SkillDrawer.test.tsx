@@ -592,7 +592,9 @@ describe("SkillDrawer submit", () => {
     fireEvent.change(screen.getByTestId("config-editor"), {
       target: { value: "{not json" },
     });
-    await h.onFinishRef.current?.({ name: "demo", content: VALID_CONTENT });
+    await act(async () => {
+      await h.onFinishRef.current?.({ name: "demo", content: VALID_CONTENT });
+    });
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByTestId("form-item-skills.config")).toHaveTextContent(
       "skills.configInvalidJson",

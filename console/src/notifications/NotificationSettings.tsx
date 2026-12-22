@@ -156,9 +156,7 @@ export default function NotificationSettings() {
                 onOpenChange={setHelpOpen}
                 content={
                   <div className={styles.helpContent}>
-                    <p>
-                      {t("systemNotifications.browserHelp")}
-                    </p>
+                    <p>{t("systemNotifications.browserHelp")}</p>
                   </div>
                 }
               >
@@ -193,10 +191,7 @@ export default function NotificationSettings() {
               {permissionMessage}
             </span>
             {permission === "denied" && (
-              <Button
-                type="link"
-                onClick={() => setHelpOpen(true)}
-              >
+              <Button type="link" onClick={() => setHelpOpen(true)}>
                 {t("systemNotifications.showBrowserHelp")}
               </Button>
             )}

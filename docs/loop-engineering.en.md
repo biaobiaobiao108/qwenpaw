@@ -170,7 +170,7 @@ Decomposes large tasks into multiple user stories, completed automatically throu
 Optional parameters:
 
 ```
-/mission Create Web API --max-iterations 30 --verify "pytest tests/"
+/mission Create Web API --max-iterations 30 --verify "bun test"
 ```
 
 Check progress and history:

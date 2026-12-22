@@ -895,11 +895,21 @@ describe("AccessControlDrawer", () => {
   it("saves an edited username", async () => {
     renderDrawer();
     await waitFor(() => expect(mocks.getAclAll).toHaveBeenCalled());
-    const row = screen.getByText("boss").closest("[data-row-key]");
+    const row = await screen
+      .findByText("boss", {}, { timeout: 10000 })
+      .then((el) => el.closest("[data-row-key]"));
     const usernameCell = row!.querySelector("[data-col='username']");
-    fireEvent.click(
-      usernameCell!.querySelector("[data-testid='editable-trigger']")!,
+    const trigger = await waitFor(
+      () => {
+        const found = usernameCell!.querySelector(
+          "[data-testid='editable-trigger']",
+        );
+        expect(found).toBeTruthy();
+        return found!;
+      },
+      { timeout: 10000 },
     );
+    fireEvent.click(trigger);
     await waitFor(() =>
       expect(mocks.updateUsername).toHaveBeenCalledWith(
         "dingtalk",

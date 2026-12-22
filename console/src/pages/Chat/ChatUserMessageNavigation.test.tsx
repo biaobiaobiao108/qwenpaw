@@ -228,8 +228,8 @@ describe("unified navigation across history and live rendering", () => {
             route === "directory"
               ? "select-live-2"
               : route === "previous"
-              ? "Previous user message"
-              : "Next user message",
+                ? "Previous user message"
+                : "Next user message",
         }),
       );
       expect(onReturnToLatest).toHaveBeenCalledOnce();

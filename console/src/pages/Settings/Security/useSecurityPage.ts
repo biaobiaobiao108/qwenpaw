@@ -11,7 +11,6 @@ const BUILTIN_TOOLS = [
   "execute_shell_command",
   "execute_python_code",
   "browser",
-  "desktop_screenshot",
   "view_image",
   "read_file",
   "write_file",

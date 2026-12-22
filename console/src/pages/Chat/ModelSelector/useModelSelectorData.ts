@@ -78,6 +78,7 @@ export function useModelSelectorData({
         }
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- narrow deps session?.sessionId/session?.chatId by design
     [
       agentId,
       session?.sessionId,
@@ -92,6 +93,7 @@ export function useModelSelectorData({
     const requestId = ++activeRequestRef.current;
     const value = await modelSelectorApi.loadActiveModels(agentId, session);
     if (requestId === activeRequestRef.current) applyActiveModels(value);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- narrow deps session?.sessionId/session?.chatId by design
   }, [agentId, session?.sessionId, session?.chatId, applyActiveModels]);
 
   useEffect(() => {

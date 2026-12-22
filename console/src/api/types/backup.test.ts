@@ -14,7 +14,6 @@ import { describe, it, expect } from "vitest";
 import * as types from "./index";
 
 describe("api/types barrel exports", () => {
-
   it("exports backup types", () => {
     expect(typeof types.isFullBackup).toBe("function");
   });

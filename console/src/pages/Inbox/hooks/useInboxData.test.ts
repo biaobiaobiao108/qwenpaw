@@ -251,7 +251,7 @@ describe("useInboxData", () => {
     await waitFor(() => {
       expect(result.current.pushMessages.length).toBe(1);
     });
-    expect(result.current.pushMessages[0].content).toBe("All good");
+    expect(result.current.pushMessages[0].content).toBe("All good.");
   });
 
   it("marks error severity as high priority and error body text too", async () => {

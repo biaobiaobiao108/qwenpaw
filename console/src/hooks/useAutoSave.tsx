@@ -15,10 +15,10 @@ export function useAutoSave(save: Save, delay = 1000, enabled = true) {
   const latest = useRef(save);
   const feedback = useRef({ message, modal, t });
   const pending = useRef(false);
-  const pendingJob = useRef<Save>();
+  const pendingJob = useRef<Save | undefined>(undefined);
   const running = useRef<Promise<boolean> | null>(null);
   const closing = useRef<Promise<void> | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useLayoutEffect(() => {
     latest.current = save;
     feedback.current = { message, modal, t };

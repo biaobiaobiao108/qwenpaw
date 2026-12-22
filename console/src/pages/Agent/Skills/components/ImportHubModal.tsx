@@ -21,8 +21,7 @@ interface ImportHubModalProps {
 }
 
 type ValidationResult =
-  | { ok: true; source: string }
-  | { ok: false; messageKey: string };
+  { ok: true; source: string } | { ok: false; messageKey: string };
 
 function normalizeHost(host: string): string {
   return host.toLowerCase().replace(/^www\./, "");
@@ -91,8 +90,8 @@ export function ImportHubModal({
   const inputStateClass = validation.ok
     ? styles.valid
     : validation.messageKey
-    ? styles.invalid
-    : "";
+      ? styles.invalid
+      : "";
 
   return (
     <Modal

@@ -1,13 +1,5 @@
 import { NotificationBell } from "@/components/interaction/NotificationBell";
-import {
-  Layout,
-  Button,
-  Modal,
-  Input,
-  Form,
-  Tooltip,
-  Popover,
-} from "antd";
+import { Layout, Button, Modal, Input, Form, Tooltip, Popover } from "antd";
 import {
   useState,
   useEffect,
@@ -207,8 +199,8 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
   const headerToggleLabel = toolsOpen
     ? t("sidebar.foldTools", "Collapse tools")
     : lastOpenToolsModeRef.current === 2
-    ? t("sidebar.toolsDetailed", "Detailed tools")
-    : t("sidebar.toolsCompact", "Compact tools");
+      ? t("sidebar.toolsDetailed", "Detailed tools")
+      : t("sidebar.toolsCompact", "Compact tools");
   const [unreadCount, setUnreadCount] = useState(0);
   const [hasPendingApprovals, setHasPendingApprovals] = useState(false);
   const [shakeInbox, setShakeInbox] = useState(false);
@@ -275,6 +267,7 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
       ...new Map(entries.map((entry) => [entry.key, entry])).values(),
     ];
     return orderSidebarEntries(uniqueEntries, focusItemIds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- language re-runs the memo so translated labels refresh
   }, [agentMenu, focusItemIds, routes, selectedSettingsMenu, language]);
   // Effects
 
@@ -442,6 +435,7 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
           }
         : entry,
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- language re-runs the memo so translated labels refresh
   }, [
     agentMenu,
     focusItemIds,
@@ -749,7 +743,7 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
                 ring={effectiveShake}
               />
             ) : (
-              entry.icon ?? <Puzzle size={18} />
+              (entry.icon ?? <Puzzle size={18} />)
             )}
           </span>
           <motion.span
@@ -1168,22 +1162,21 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
             onFinish={handleUpdateProfile}
           >
             <>
-
-                <Form.Item
-                  name="currentPassword"
-                  label={t("account.currentPassword")}
-                  rules={[
-                    {
-                      required: true,
-                      message: t("account.currentPasswordRequired"),
-                    },
-                  ]}
-                >
-                  <Input.Password />
-                </Form.Item>
-                <Form.Item name="newUsername" label={t("account.newUsername")}>
-                  <Input placeholder={t("account.newUsernamePlaceholder")} />
-                </Form.Item>
+              <Form.Item
+                name="currentPassword"
+                label={t("account.currentPassword")}
+                rules={[
+                  {
+                    required: true,
+                    message: t("account.currentPasswordRequired"),
+                  },
+                ]}
+              >
+                <Input.Password />
+              </Form.Item>
+              <Form.Item name="newUsername" label={t("account.newUsername")}>
+                <Input placeholder={t("account.newUsernamePlaceholder")} />
+              </Form.Item>
             </>
             <Form.Item
               name="newPassword"

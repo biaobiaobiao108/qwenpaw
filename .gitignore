@@ -36,15 +36,8 @@ dist/
 # Console frontend build (generated in Docker/CI, do not commit)
 console/.cursor/
 console/.wiki/
-src/qwenpaw/console/dist/
-src/qwenpaw/console/
 
-# Docs bundled at build time (copied from repo-root docs/ by deploy/Dockerfile)
-src/qwenpaw/docs/*
-!/docs/*.md
 
-# Official channel bundles generated for editable installs
-src/qwenpaw/official_channels/
 
 # frontend (website) — Next.js static export
 website/node_modules/
@@ -62,10 +55,8 @@ providers.json
 envs.json
 !.env.example
 !.env.template
-__pycache__/
 *.db
 *.rdb
-*.egg-info/
 *.zip
 config.json
 
@@ -88,6 +79,10 @@ openapi-ts*.log
 console/package-lock.json
 website/package-lock.json
 
+# Root and server manifests are workspace roots, never ignore them
+!/package.json
+!/server/package.json
+
 # MacOS
 .DS_Store
 
@@ -99,12 +94,6 @@ Desktop.ini
 # Linux
 *~
 
-# Python
-*.py[cod]
-*$py.class
-uv.lock
-venv/
-.venv/
 providers.json
 
 # Logs
@@ -148,8 +137,6 @@ local-docs/
 # E2E test artifacts
 e2e/reports/
 e2e/data/
-e2e/.pytest_cache/
-e2e/__pycache__/
 
 # knowledge-base related
 graphify-out/
@@ -158,7 +145,6 @@ docs-site/
 
 # Local review notes
 /docs/*
-!/docs/*.md
 .local-review/
 docs/reviews/
 tmp/

@@ -65,9 +65,8 @@ function makeSubscribe() {
 
 async function loadModule() {
   const mod = await import("./useBackgroundTaskWatcher");
-  const { useBackgroundTasksStore } = await import(
-    "../stores/backgroundTasksStore"
-  );
+  const { useBackgroundTasksStore } =
+    await import("../stores/backgroundTasksStore");
   return { ...mod, useBackgroundTasksStore };
 }
 

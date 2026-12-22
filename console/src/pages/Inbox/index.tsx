@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import {
   Tabs,
-  Alert,
   Empty,
   Button,
   Badge,
@@ -38,7 +37,6 @@ import {
   INBOX_SOURCE_STORAGE_KEY,
   PUSH_MESSAGE_SOURCES,
 } from "@/utils/inboxEvents";
-import { openExternalLink } from "@/utils/openExternalLink";
 import { PageHeader } from "@/components/PageHeader";
 import { TraceMarkdown } from "./components/TraceMarkdown";
 import { ApprovalCard as GlobalApprovalCard } from "../../components/ApprovalCard/ApprovalCard";
@@ -314,7 +312,7 @@ export default function InboxPage() {
     handleTraceScroll,
   } = useTraceViewer(markMessageAsRead);
 
-  const openedNotification = useRef<string>();
+  const openedNotification = useRef<string | undefined>(undefined);
   const requestedEvent = searchParams.get("event");
   useEffect(() => {
     if (!requestedEvent) return;
@@ -628,9 +626,7 @@ export default function InboxPage() {
           {pushMessagesError ? (
             <div className={styles.messagesError} role="alert">
               <TriangleAlert size={18} aria-hidden="true" />
-              <span>
-                {t("inbox.loadFailed")}
-              </span>
+              <span>{t("inbox.loadFailed")}</span>
               <Button
                 icon={<RefreshCcw size={16} />}
                 loading={pushMessagesLoading}
@@ -826,9 +822,7 @@ export default function InboxPage() {
         width={820}
         title={
           <div className={styles.messageDetailTitle}>
-            <span>
-              {getDetailModalTitle(selectedMessage, t)}
-            </span>
+            <span>{getDetailModalTitle(selectedMessage, t)}</span>
             {selectedMessage && (
               <ViewCronSessionButton
                 key={selectedMessage.id}
@@ -841,351 +835,344 @@ export default function InboxPage() {
       >
         {selectedMessage ? (
           <div className={styles.messageDetail}>
-              <>
-                <Descriptions
-                  size="small"
-                  column={2}
-                  bordered
-                  className={styles.messageDetailMeta}
-                >
-                  <Descriptions.Item label={t("inbox.detailStatus")}>
-                    <Tag
-                      color={
-                        selectedMessage.metadata?.status === "error"
-                          ? "error"
-                          : "success"
-                      }
-                    >
-                      {selectedMessage.metadata?.status || "success"}
-                    </Tag>
-                  </Descriptions.Item>
-                  <Descriptions.Item label={t("inbox.detailAgent")}>
-                    {(() => {
-                      const agentId =
-                        selectedMessage.metadata?.agentId || DEFAULT_AGENT_ID;
-                      return (
-                        agentDisplayNameById.get(agentId) ||
-                        (agentId === DEFAULT_AGENT_ID
-                          ? t("agent.defaultDisplayName")
-                          : agentId)
-                      );
-                    })()}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={t("inbox.detailReceivedAt")}>
-                    {selectedMessage.createdAt.toLocaleString()}
-                  </Descriptions.Item>
-                  <Descriptions.Item label={t("inbox.detailTaskId")}>
-                    {selectedMessage.id || "-"}
-                  </Descriptions.Item>
-                  {mailDetail ? (
-                    <Descriptions.Item label={t("inbox.mailDetailSender")}>
-                      {mailDetail.sender || "-"}
-                    </Descriptions.Item>
-                  ) : null}
-                  {mailDetail ? (
-                    <Descriptions.Item label={t("inbox.mailDetailDate")}>
-                      {mailDetail.date || "-"}
-                    </Descriptions.Item>
-                  ) : null}
-                  {mailDetail ? (
-                    <Descriptions.Item
-                      label={t("inbox.mailDetailSubject")}
-                      span={2}
-                    >
-                      {mailDetail.subject || "-"}
-                    </Descriptions.Item>
-                  ) : null}
-                </Descriptions>
-
+            <>
+              <Descriptions
+                size="small"
+                column={2}
+                bordered
+                className={styles.messageDetailMeta}
+              >
+                <Descriptions.Item label={t("inbox.detailStatus")}>
+                  <Tag
+                    color={
+                      selectedMessage.metadata?.status === "error"
+                        ? "error"
+                        : "success"
+                    }
+                  >
+                    {selectedMessage.metadata?.status || "success"}
+                  </Tag>
+                </Descriptions.Item>
+                <Descriptions.Item label={t("inbox.detailAgent")}>
+                  {(() => {
+                    const agentId =
+                      selectedMessage.metadata?.agentId || DEFAULT_AGENT_ID;
+                    return (
+                      agentDisplayNameById.get(agentId) ||
+                      (agentId === DEFAULT_AGENT_ID
+                        ? t("agent.defaultDisplayName")
+                        : agentId)
+                    );
+                  })()}
+                </Descriptions.Item>
+                <Descriptions.Item label={t("inbox.detailReceivedAt")}>
+                  {selectedMessage.createdAt.toLocaleString()}
+                </Descriptions.Item>
+                <Descriptions.Item label={t("inbox.detailTaskId")}>
+                  {selectedMessage.id || "-"}
+                </Descriptions.Item>
                 {mailDetail ? (
-                  <div className={styles.messageDetailBlock}>
-                    <div className={styles.messageDetailLabel}>
-                      {t(
-                        mailDetail.isAutoHandled
-                          ? "inbox.mailDetailProcess"
-                          : "inbox.mailDetailBody",
-                      )}
-                    </div>
-                    {/* Plain-text rendering only (XSS-safe); preserves newlines */}
-                    {mailDetail.isAutoHandled && mailDetail.trace.length > 0 ? (
-                      <ol className={styles.mailTraceList}>
-                        {mailDetail.trace.map((entry, index) => (
-                          <li
-                            key={`mail-trace-${index}`}
-                            className={styles.mailTraceItem}
-                          >
-                            {entry.type === "tool_call" ? (
-                              <span className={styles.mailTraceTool}>
-                                <ToolOutlined size="1em" />{" "}
-                                {entry.name || "tool"}
-                              </span>
-                            ) : null}
-                            <pre className={styles.mailTraceSummary}>
-                              {entry.summary}
-                            </pre>
-                          </li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <pre className={styles.mailBodyBlock}>
-                        {mailDetail.isAutoHandled
-                          ? selectedMessage.content || "-"
-                          : mailDetail.bodyPreview ||
-                            selectedMessage.content ||
-                            "-"}
-                      </pre>
+                  <Descriptions.Item label={t("inbox.mailDetailSender")}>
+                    {mailDetail.sender || "-"}
+                  </Descriptions.Item>
+                ) : null}
+                {mailDetail ? (
+                  <Descriptions.Item label={t("inbox.mailDetailDate")}>
+                    {mailDetail.date || "-"}
+                  </Descriptions.Item>
+                ) : null}
+                {mailDetail ? (
+                  <Descriptions.Item
+                    label={t("inbox.mailDetailSubject")}
+                    span={2}
+                  >
+                    {mailDetail.subject || "-"}
+                  </Descriptions.Item>
+                ) : null}
+              </Descriptions>
+
+              {mailDetail ? (
+                <div className={styles.messageDetailBlock}>
+                  <div className={styles.messageDetailLabel}>
+                    {t(
+                      mailDetail.isAutoHandled
+                        ? "inbox.mailDetailProcess"
+                        : "inbox.mailDetailBody",
                     )}
                   </div>
-                ) : (
-                  <div className={styles.messageDetailBlock}>
-                    <div className={styles.messageDetailLabel}>
-                      {t("inbox.detailExecutionTrace")}
+                  {/* Plain-text rendering only (XSS-safe); preserves newlines */}
+                  {mailDetail.isAutoHandled && mailDetail.trace.length > 0 ? (
+                    <ol className={styles.mailTraceList}>
+                      {mailDetail.trace.map((entry, index) => (
+                        <li
+                          key={`mail-trace-${index}`}
+                          className={styles.mailTraceItem}
+                        >
+                          {entry.type === "tool_call" ? (
+                            <span className={styles.mailTraceTool}>
+                              <ToolOutlined size="1em" /> {entry.name || "tool"}
+                            </span>
+                          ) : null}
+                          <pre className={styles.mailTraceSummary}>
+                            {entry.summary}
+                          </pre>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <pre className={styles.mailBodyBlock}>
+                      {mailDetail.isAutoHandled
+                        ? selectedMessage.content || "-"
+                        : mailDetail.bodyPreview ||
+                          selectedMessage.content ||
+                          "-"}
+                    </pre>
+                  )}
+                </div>
+              ) : (
+                <div className={styles.messageDetailBlock}>
+                  <div className={styles.messageDetailLabel}>
+                    {t("inbox.detailExecutionTrace")}
+                  </div>
+                  {traceLoading ? (
+                    <div className={styles.traceLoading}>
+                      <Spin size="small" />
                     </div>
-                    {traceLoading ? (
-                      <div className={styles.traceLoading}>
-                        <Spin size="small" />
-                      </div>
-                    ) : traceEvents.length > 0 ? (
-                      <div
-                        ref={
-                          traceContainerRef as React.RefObject<HTMLDivElement>
-                        }
-                        className={styles.traceContainer}
-                        onScroll={(event) => {
-                          handleTraceScroll(event.currentTarget.scrollTop);
-                        }}
-                      >
-                        <div className={styles.traceTimeline}>
-                          {traceEvents.map((item, index) => {
-                            const {
-                              eventRecord,
-                              eventType,
-                              traceText,
-                              collapsible,
-                              collapseTitle,
-                            } = item;
-                            const kind = eventType;
-                            const foldIcon = kind
-                              .toLowerCase()
-                              .includes("thinking") ? (
-                              <BulbOutlined size="1em" />
-                            ) : kind.toLowerCase().includes("tool") ? (
-                              <ToolOutlined size="1em" />
-                            ) : null;
-                            const collapseKey = `trace-${item.at}-${index}`;
-                            const isPanelActive =
-                              !!expandedTraceMap[collapseKey];
-                            return (
-                              <div
-                                key={`${item.at}-${index}`}
-                                className={styles.traceEntry}
-                              >
-                                {eventRecord.role === "user" && traceText ? (
-                                  <div className={styles.traceUserRow}>
-                                    <div className={styles.traceUserMessage}>
-                                      {traceText}
-                                    </div>
+                  ) : traceEvents.length > 0 ? (
+                    <div
+                      ref={
+                        traceContainerRef as React.RefObject<HTMLDivElement | null>
+                      }
+                      className={styles.traceContainer}
+                      onScroll={(event) => {
+                        handleTraceScroll(event.currentTarget.scrollTop);
+                      }}
+                    >
+                      <div className={styles.traceTimeline}>
+                        {traceEvents.map((item, index) => {
+                          const {
+                            eventRecord,
+                            eventType,
+                            traceText,
+                            collapsible,
+                            collapseTitle,
+                          } = item;
+                          const kind = eventType;
+                          const foldIcon = kind
+                            .toLowerCase()
+                            .includes("thinking") ? (
+                            <BulbOutlined size="1em" />
+                          ) : kind.toLowerCase().includes("tool") ? (
+                            <ToolOutlined size="1em" />
+                          ) : null;
+                          const collapseKey = `trace-${item.at}-${index}`;
+                          const isPanelActive = !!expandedTraceMap[collapseKey];
+                          return (
+                            <div
+                              key={`${item.at}-${index}`}
+                              className={styles.traceEntry}
+                            >
+                              {eventRecord.role === "user" && traceText ? (
+                                <div className={styles.traceUserRow}>
+                                  <div className={styles.traceUserMessage}>
+                                    {traceText}
                                   </div>
-                                ) : kind === "push_preview" && traceText ? (
-                                  renderMarkdownText(
-                                    traceText,
-                                    `${styles.traceAssistantMessage} ${styles.traceStandaloneAligned}`,
-                                  )
-                                ) : collapsible ? (
-                                  <Collapse
-                                    bordered={false}
-                                    ghost
-                                    activeKey={
-                                      isPanelActive ? [collapseKey] : []
-                                    }
-                                    onChange={(keys) => {
-                                      const nextActive = Array.isArray(keys)
-                                        ? keys.length > 0
-                                        : Boolean(keys);
-                                      toggleTracePanel(collapseKey, nextActive);
-                                    }}
-                                    className={`${styles.traceCollapse} ${
-                                      isPanelActive
-                                        ? styles.traceCollapseActive
-                                        : ""
-                                    }`}
-                                    expandIcon={() => null}
-                                    items={[
-                                      {
-                                        key: collapseKey,
-                                        label: (
-                                          <div
-                                            className={styles.traceFoldHeader}
+                                </div>
+                              ) : kind === "push_preview" && traceText ? (
+                                renderMarkdownText(
+                                  traceText,
+                                  `${styles.traceAssistantMessage} ${styles.traceStandaloneAligned}`,
+                                )
+                              ) : collapsible ? (
+                                <Collapse
+                                  bordered={false}
+                                  ghost
+                                  activeKey={isPanelActive ? [collapseKey] : []}
+                                  onChange={(keys) => {
+                                    const nextActive = Array.isArray(keys)
+                                      ? keys.length > 0
+                                      : Boolean(keys);
+                                    toggleTracePanel(collapseKey, nextActive);
+                                  }}
+                                  className={`${styles.traceCollapse} ${
+                                    isPanelActive
+                                      ? styles.traceCollapseActive
+                                      : ""
+                                  }`}
+                                  expandIcon={() => null}
+                                  items={[
+                                    {
+                                      key: collapseKey,
+                                      label: (
+                                        <div className={styles.traceFoldHeader}>
+                                          {foldIcon ? (
+                                            <span
+                                              className={styles.traceFoldIcon}
+                                            >
+                                              {foldIcon}
+                                            </span>
+                                          ) : null}
+                                          <span
+                                            className={styles.traceFoldTitle}
                                           >
-                                            {foldIcon ? (
-                                              <span
-                                                className={styles.traceFoldIcon}
+                                            {collapseTitle}
+                                          </span>
+                                          <span
+                                            className={`${
+                                              styles.traceInlineChevron
+                                            } ${
+                                              isPanelActive
+                                                ? styles.traceInlineChevronActive
+                                                : ""
+                                            }`}
+                                          >
+                                            <DownOutlined size="1em" />
+                                          </span>
+                                        </div>
+                                      ),
+                                      children:
+                                        item.renderKind === "tool_pair" ? (
+                                          <div
+                                            className={styles.toolDetailWrap}
+                                          >
+                                            {item.toolInput ? (
+                                              <div
+                                                className={styles.toolSection}
                                               >
-                                                {foldIcon}
-                                              </span>
-                                            ) : null}
-                                            <span
-                                              className={styles.traceFoldTitle}
-                                            >
-                                              {collapseTitle}
-                                            </span>
-                                            <span
-                                              className={`${
-                                                styles.traceInlineChevron
-                                              } ${
-                                                isPanelActive
-                                                  ? styles.traceInlineChevronActive
-                                                  : ""
-                                              }`}
-                                            >
-                                              <DownOutlined size="1em" />
-                                            </span>
-                                          </div>
-                                        ),
-                                        children:
-                                          item.renderKind === "tool_pair" ? (
-                                            <div
-                                              className={styles.toolDetailWrap}
-                                            >
-                                              {item.toolInput ? (
                                                 <div
-                                                  className={styles.toolSection}
+                                                  className={
+                                                    styles.traceCodeHeader
+                                                  }
                                                 >
                                                   <div
                                                     className={
-                                                      styles.traceCodeHeader
+                                                      styles.traceCodeTitle
                                                     }
                                                   >
-                                                    <div
-                                                      className={
-                                                        styles.traceCodeTitle
-                                                      }
-                                                    >
-                                                      Input
-                                                    </div>
-                                                    <button
-                                                      type="button"
-                                                      className={
-                                                        styles.traceCodeCopyBtn
-                                                      }
-                                                      onClick={() =>
-                                                        void copyTraceBlock(
-                                                          formatToolBlockContent(
-                                                            formatToolInput(
-                                                              item.toolInput ||
-                                                                "",
-                                                            ),
-                                                          ),
-                                                        )
-                                                      }
-                                                      title={t("common.copy")}
-                                                    >
-                                                      <CopyOutlined size="1em" />
-                                                    </button>
+                                                    Input
                                                   </div>
-                                                  <pre
+                                                  <button
+                                                    type="button"
                                                     className={
-                                                      styles.toolCodeBlock
+                                                      styles.traceCodeCopyBtn
                                                     }
-                                                  >
-                                                    {formatToolBlockContent(
-                                                      formatToolInput(
-                                                        item.toolInput,
-                                                      ),
-                                                    )}
-                                                  </pre>
-                                                </div>
-                                              ) : null}
-                                              {item.toolOutput ? (
-                                                <div
-                                                  className={styles.toolSection}
-                                                >
-                                                  <div
-                                                    className={
-                                                      styles.traceCodeHeader
-                                                    }
-                                                  >
-                                                    <div
-                                                      className={
-                                                        styles.traceCodeTitle
-                                                      }
-                                                    >
-                                                      Output
-                                                    </div>
-                                                    <button
-                                                      type="button"
-                                                      className={
-                                                        styles.traceCodeCopyBtn
-                                                      }
-                                                      onClick={() =>
-                                                        void copyTraceBlock(
-                                                          formatToolBlockContent(
-                                                            item.toolOutput ||
+                                                    onClick={() =>
+                                                      void copyTraceBlock(
+                                                        formatToolBlockContent(
+                                                          formatToolInput(
+                                                            item.toolInput ||
                                                               "",
                                                           ),
-                                                        )
-                                                      }
-                                                      title={t("common.copy")}
-                                                    >
-                                                      <CopyOutlined size="1em" />
-                                                    </button>
-                                                  </div>
-                                                  <pre
+                                                        ),
+                                                      )
+                                                    }
+                                                    title={t("common.copy")}
+                                                  >
+                                                    <CopyOutlined size="1em" />
+                                                  </button>
+                                                </div>
+                                                <pre
+                                                  className={
+                                                    styles.toolCodeBlock
+                                                  }
+                                                >
+                                                  {formatToolBlockContent(
+                                                    formatToolInput(
+                                                      item.toolInput,
+                                                    ),
+                                                  )}
+                                                </pre>
+                                              </div>
+                                            ) : null}
+                                            {item.toolOutput ? (
+                                              <div
+                                                className={styles.toolSection}
+                                              >
+                                                <div
+                                                  className={
+                                                    styles.traceCodeHeader
+                                                  }
+                                                >
+                                                  <div
                                                     className={
-                                                      styles.toolCodeBlock
+                                                      styles.traceCodeTitle
                                                     }
                                                   >
-                                                    {formatToolBlockContent(
-                                                      item.toolOutput,
-                                                    )}
-                                                  </pre>
+                                                    Output
+                                                  </div>
+                                                  <button
+                                                    type="button"
+                                                    className={
+                                                      styles.traceCodeCopyBtn
+                                                    }
+                                                    onClick={() =>
+                                                      void copyTraceBlock(
+                                                        formatToolBlockContent(
+                                                          item.toolOutput || "",
+                                                        ),
+                                                      )
+                                                    }
+                                                    title={t("common.copy")}
+                                                  >
+                                                    <CopyOutlined size="1em" />
+                                                  </button>
                                                 </div>
-                                              ) : null}
-                                            </div>
-                                          ) : traceText ? (
-                                            renderMarkdownText(
-                                              traceText,
-                                              styles.traceMarkdownBlock,
-                                            )
-                                          ) : (
-                                            <pre
-                                              className={styles.traceJsonBlock}
-                                            >
-                                              {JSON.stringify(
-                                                eventRecord,
-                                                null,
-                                                2,
-                                              )}
-                                            </pre>
-                                          ),
-                                      },
-                                    ]}
-                                  />
-                                ) : traceText ? (
-                                  renderMarkdownText(
-                                    traceText,
-                                    `${styles.traceMarkdownBlock} ${styles.traceStandaloneAligned}`,
-                                  )
-                                ) : (
-                                  <pre
-                                    className={`${styles.traceJsonBlock} ${styles.traceStandaloneAligned}`}
-                                  >
-                                    {JSON.stringify(eventRecord, null, 2)}
-                                  </pre>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
+                                                <pre
+                                                  className={
+                                                    styles.toolCodeBlock
+                                                  }
+                                                >
+                                                  {formatToolBlockContent(
+                                                    item.toolOutput,
+                                                  )}
+                                                </pre>
+                                              </div>
+                                            ) : null}
+                                          </div>
+                                        ) : traceText ? (
+                                          renderMarkdownText(
+                                            traceText,
+                                            styles.traceMarkdownBlock,
+                                          )
+                                        ) : (
+                                          <pre
+                                            className={styles.traceJsonBlock}
+                                          >
+                                            {JSON.stringify(
+                                              eventRecord,
+                                              null,
+                                              2,
+                                            )}
+                                          </pre>
+                                        ),
+                                    },
+                                  ]}
+                                />
+                              ) : traceText ? (
+                                renderMarkdownText(
+                                  traceText,
+                                  `${styles.traceMarkdownBlock} ${styles.traceStandaloneAligned}`,
+                                )
+                              ) : (
+                                <pre
+                                  className={`${styles.traceJsonBlock} ${styles.traceStandaloneAligned}`}
+                                >
+                                  {JSON.stringify(eventRecord, null, 2)}
+                                </pre>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
-                    ) : (
-                      <div className={styles.traceEmpty}>
-                        {t("inbox.detailTraceEmpty")}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
+                    </div>
+                  ) : (
+                    <div className={styles.traceEmpty}>
+                      {t("inbox.detailTraceEmpty")}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           </div>
         ) : null}
       </Modal>

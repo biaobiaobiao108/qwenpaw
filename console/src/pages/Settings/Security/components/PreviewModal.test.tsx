@@ -47,7 +47,7 @@ const h = vi.hoisted(() => ({
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, opts?: { defaultValue?: string }) =>
-      h.tMissing.has(key) ? opts?.defaultValue ?? "" : key,
+      h.tMissing.has(key) ? (opts?.defaultValue ?? "") : key,
     i18n: {
       language: "en",
       resolvedLanguage: "en",

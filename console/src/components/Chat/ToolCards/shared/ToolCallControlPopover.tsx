@@ -97,7 +97,9 @@ export const OffloadBanner: React.FC<OffloadBannerProps> = ({
   );
   const startTimeRef = useRef(performance.now());
   const startSecsRef = useRef(displaySecs);
-  const timerRef = useRef<ReturnType<typeof setInterval>>();
+  const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(
+    undefined,
+  );
   const [busy, setBusy] = useState<string | null>(null);
 
   const hasCountdown = offloadRemaining !== null && offloadRemaining > 0;
@@ -280,8 +282,8 @@ export const OffloadBanner: React.FC<OffloadBannerProps> = ({
         "Tool running longer — about to offload",
       )
     : isOffloadPolicy
-    ? t("tool.control.offloadMode.preventedTitle", "Auto-offload disabled")
-    : t("tool.control.keepMode.title", "Tool still running in foreground");
+      ? t("tool.control.offloadMode.preventedTitle", "Auto-offload disabled")
+      : t("tool.control.keepMode.title", "Tool still running in foreground");
 
   const ringAria = autoOffloadArmed
     ? t("tool.control.offloadMode.ringAria", {

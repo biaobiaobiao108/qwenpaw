@@ -350,9 +350,12 @@ describe("wrapChatResponseUsageStream", () => {
       ),
     );
     const terminal = await iterator.next();
+    if (!terminal || terminal.done || !terminal.value) {
+      throw new Error("stream ended before the terminal event");
+    }
     expect(JSON.parse(terminal.value.data).status).toBe("completed");
 
-    const stopped = iterator.return(undefined);
+    const stopped = iterator.return?.(undefined);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(cancelled).not.toHaveBeenCalled();
     expect(completed).not.toHaveBeenCalled();

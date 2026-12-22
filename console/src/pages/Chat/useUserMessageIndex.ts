@@ -16,9 +16,9 @@ export function useUserMessageIndex(
 ) {
   const [page, setPage] = useState<IndexPage>();
   const [loading, setLoading] = useState(false);
-  const current = useRef<IndexPage>();
-  const controller = useRef<AbortController>();
-  const pending = useRef<Promise<IndexPage | undefined>>();
+  const current = useRef<IndexPage | undefined>(undefined);
+  const controller = useRef<AbortController | undefined>(undefined);
+  const pending = useRef<Promise<IndexPage | undefined>>(undefined);
   const publish = useCallback((next: IndexPage) => {
     current.current = next;
     setPage(next);

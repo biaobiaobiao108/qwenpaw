@@ -815,8 +815,8 @@ export default function FilesNavigator({
     const effectiveProject = projectDirOverride
       ? projectDirOverride
       : chatId
-      ? (await chatProjectDirectoryApi.get(chatId)).project_dir
-      : agentInfo.path;
+        ? (await chatProjectDirectoryApi.get(chatId)).project_dir
+        : agentInfo.path;
     if (seq !== directoryIdentitySeq.current) return;
     setProjectDirectory(effectiveProject);
     setWorkspaceDirectory(agentInfo.workspace_dir ?? agentInfo.path);

@@ -32,11 +32,10 @@ import styles from "../../index.module.less";
 import { ProviderConnectionFields } from "./ProviderConnectionFields";
 import { ProviderApiKeyLink } from "../ProviderApiKeyLink";
 
-interface ProviderConfigFormValues
-  extends Omit<
-    ProviderConfigRequest,
-    "generate_kwargs" | "custom_headers" | "auth_mode"
-  > {
+interface ProviderConfigFormValues extends Omit<
+  ProviderConfigRequest,
+  "generate_kwargs" | "custom_headers" | "auth_mode"
+> {
   generate_kwargs_text?: string;
 }
 
@@ -499,7 +498,7 @@ export function ProviderConfigModal({
         })),
       );
     }
-  }, [provider, form, open]);
+  }, [provider, form, open, defaultChatModel]);
 
   const handleSubmit = async () => {
     try {
@@ -551,7 +550,9 @@ export function ProviderConfigModal({
         name: provider.is_custom ? values.name?.trim() : undefined,
         base_url: values.base_url,
         chat_model: values.chat_model,
-        generate_kwargs: provider.chat_model ? generateConfig ?? {} : undefined,
+        generate_kwargs: provider.chat_model
+          ? (generateConfig ?? {})
+          : undefined,
         custom_headers: headersObj,
         auth_mode: isAnthropicProvider ? authMode : undefined,
       });

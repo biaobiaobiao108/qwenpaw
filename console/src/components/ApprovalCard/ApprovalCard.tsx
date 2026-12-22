@@ -73,10 +73,10 @@ export function ApprovalCard({
   const approveLabel = isSessionRule
     ? t("approval.allowTarget", "Allow target for this session")
     : isSessionApp
-    ? t("approval.allowApp", "Allow app for this session")
-    : approvalBehavior === "once"
-    ? t("approval.allowOnce", "Allow this call")
-    : t("approval.approve", "Approve call");
+      ? t("approval.allowApp", "Allow app for this session")
+      : approvalBehavior === "once"
+        ? t("approval.allowOnce", "Allow this call")
+        : t("approval.approve", "Approve call");
   const denyLabel = isSessionApp
     ? t("approval.denyApp", "Deny app for this session")
     : t("approval.deny", "Reject this call");
@@ -176,8 +176,8 @@ export function ApprovalCard({
       decision === "deny"
         ? "deny"
         : scope === "similar"
-        ? "approve-pattern"
-        : "approve-exact",
+          ? "approve-pattern"
+          : "approve-exact",
     );
     try {
       if (decision === "approve") await onApprove(requestId, scope);
@@ -249,31 +249,31 @@ export function ApprovalCard({
     loading === "check"
       ? t("approval.checkStatus")
       : loading && loading !== "acknowledge"
-      ? t("approval.submitting", "Submitting decision…")
-      : outcome === "approved"
-      ? t("approval.approved", "Tool call approved")
-      : outcome === "denied"
-      ? isSessionApp
-        ? t("approval.appDenied", "App access denied for this session")
-        : t("approval.denied", "Tool call rejected")
-      : outcome === "unavailable"
-      ? t("approval.unavailable", "Request already handled or expired")
-      : isTimedOut
-      ? t("approval.expired", "Request expired")
-      : checkFailed
-      ? t("approval.checkStatusFailed")
-      : outcome === "failed"
-      ? t(
-          "approval.submitUnconfirmed",
-          "Could not confirm the decision. Check the request status before trying again.",
-        )
-      : outcome === "rejected"
-      ? t(
-          "approval.submitRejected",
-          "The server rejected this decision: {{reason}}",
-          { reason: rejectionReason },
-        )
-      : t("approval.waiting", "Waiting for confirmation");
+        ? t("approval.submitting", "Submitting decision…")
+        : outcome === "approved"
+          ? t("approval.approved", "Tool call approved")
+          : outcome === "denied"
+            ? isSessionApp
+              ? t("approval.appDenied", "App access denied for this session")
+              : t("approval.denied", "Tool call rejected")
+            : outcome === "unavailable"
+              ? t("approval.unavailable", "Request already handled or expired")
+              : isTimedOut
+                ? t("approval.expired", "Request expired")
+                : checkFailed
+                  ? t("approval.checkStatusFailed")
+                  : outcome === "failed"
+                    ? t(
+                        "approval.submitUnconfirmed",
+                        "Could not confirm the decision. Check the request status before trying again.",
+                      )
+                    : outcome === "rejected"
+                      ? t(
+                          "approval.submitRejected",
+                          "The server rejected this decision: {{reason}}",
+                          { reason: rejectionReason },
+                        )
+                      : t("approval.waiting", "Waiting for confirmation");
 
   const getSeverityColor = (sev: string) => {
     const s = sev.toLowerCase();
@@ -308,24 +308,24 @@ export function ApprovalCard({
                 "Approval continues this call and attempts to save a rule for this tool and target in the executing agent’s session. Matching targets may be allowed again; other security checks still apply. Closing this page does not revoke the rule.",
               )
             : isSessionApp
-            ? t(
-                "approval.sessionAppHint",
-                "Allow or deny access to this application for the executing session. This does not grant permanent access.",
-              )
-            : approvalBehavior === "once"
-            ? t(
-                "approval.onceHint",
-                "Approval continues this call only and does not save an authorization rule.",
-              )
-            : approvalBehavior === "strict"
-            ? t(
-                "approval.strictHint",
-                "Strict mode requires confirmation for each call. Approval may record a session target rule, but it does not bypass strict mode.",
-              )
-            : t(
-                "approval.unknownHint",
-                "Approval lets the pending call continue. This source has not provided its authorization lifetime; review the details before deciding.",
-              )}
+              ? t(
+                  "approval.sessionAppHint",
+                  "Allow or deny access to this application for the executing session. This does not grant permanent access.",
+                )
+              : approvalBehavior === "once"
+                ? t(
+                    "approval.onceHint",
+                    "Approval continues this call only and does not save an authorization rule.",
+                  )
+                : approvalBehavior === "strict"
+                  ? t(
+                      "approval.strictHint",
+                      "Strict mode requires confirmation for each call. Approval may record a session target rule, but it does not bypass strict mode.",
+                    )
+                  : t(
+                      "approval.unknownHint",
+                      "Approval lets the pending call continue. This source has not provided its authorization lifetime; review the details before deciding.",
+                    )}
         </p>
         {(isSessionRule || isSessionApp || approvalBehavior === "strict") && (
           <p className={styles.scopeHint}>

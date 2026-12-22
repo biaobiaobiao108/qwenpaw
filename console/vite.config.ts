@@ -1,4 +1,3 @@
-/// <reference types="vitest" />
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
@@ -13,27 +12,7 @@ import {
 } from "./scripts/chat-submit-guard-plugin";
 import { normalizeConsoleBasename } from "./src/utils/consoleBasename";
 
-// Vitest-only plugin: transforms .css imports inside node_modules to empty
-// stubs. This prevents errors from packages like @agentscope-ai/icons that
-// import CSS.
-//
-// It must never run for real builds: stubbing node_modules CSS also strips
-// monaco-editor's stylesheet, which makes the hidden `.monaco-editor
-// .inputarea` textarea render with browser default styles (a big white box
-// over the code) and breaks cursor positioning in Coding Mode (issue #6547).
-const cssStubPlugin: Plugin = {
-  name: "css-stub",
-  transform(_code: string, id: string) {
-    if (id.includes("node_modules") && id.endsWith(".css")) {
-      return { code: "export default {}" };
-    }
-  },
-};
-
-export default defineConfig(({ command, mode }) => {
-  // Vitest resolves the config as a dev server (`serve`) with mode "test",
-  // while `vite build --mode test` is a real build that needs real CSS.
-  const isVitest = command === "serve" && mode === "test";
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   // Empty = same-origin; frontend and backend served together, no hardcoded host.
   // Use a dedicated Vite-prefixed key so unrelated shell BASE_URL values don't leak into the build.
@@ -69,7 +48,6 @@ export default defineConfig(({ command, mode }) => {
       } satisfies Plugin,
       chatScrollPolicyPlugin,
       chatSubmitGuardPlugin,
-      ...(isVitest ? [cssStubPlugin] : []),
     ],
     css: {
       modules: {
@@ -99,80 +77,6 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
-    test: {
-      globals: true,
-      environment: "jsdom",
-      testTimeout: 15_000,
-      setupFiles: ["./src/test/setup.ts"],
-      css: true,
-      // Keep large vendor packages external to the unit-test transform.
-      // Chat resolves to the installed SDK; real integration is verified in
-      // the browser against the configured backend and model.
-      deps: {
-        inline: [/@agentscope-ai\/(?!icons|chat|design)/],
-      },
-      alias: [
-        // Shared optional-plugin sources resolve dependencies from this test
-        // installation, even when neither plugin has its own node_modules.
-        {
-          find: /^react$/,
-          replacement: path.resolve(__dirname, "node_modules/react/index.js"),
-        },
-        {
-          find: /^lucide-react$/,
-          replacement: path.resolve(
-            __dirname,
-            "node_modules/lucide-react/dist/esm/lucide-react.js",
-          ),
-        },
-        {
-          find: /^@qwenpaw\/plugin-sdk$/,
-          replacement: path.resolve(
-            __dirname,
-            "../src/qwenpaw/plugins/frontend/index.js",
-          ),
-        },
-        // Resolve the beta's real ESM entry for Vitest, without masking SDK subpaths.
-        {
-          find: /^@agentscope-ai\/chat$/,
-          replacement: path.resolve(
-            __dirname,
-            "node_modules/@agentscope-ai/chat/lib/index.js",
-          ),
-        },
-        {
-          find: /^@agentscope-ai\/design$/,
-          replacement: path.resolve(__dirname, "src/test/design-mock.ts"),
-        },
-        {
-          find: "@agentscope-ai/icons",
-          replacement: path.resolve(__dirname, "src/test/icons-mock.ts"),
-        },
-      ],
-      exclude: [
-        "**/node_modules/**",
-        "**/dist/**",
-        // legacy tests use node:test, which is incompatible with vitest (pending migration)
-        "**/testConnectionMessage.test.ts",
-      ],
-      coverage: {
-        provider: "v8",
-        reporter: ["text", "html", "json", "json-summary", "lcov", "cobertura"],
-        include: ["src/**/*.{ts,tsx}"],
-        exclude: [
-          "src/test/**",
-          "src/**/*.d.ts",
-          "src/main.tsx",
-          "src/vite-env.d.ts",
-        ],
-        thresholds: {
-          statements: 5,
-          branches: 4,
-          functions: 3,
-          lines: 5,
-        },
-      },
-    },
     optimizeDeps: {
       include: ["diff"],
       esbuildOptions: {
@@ -180,10 +84,6 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     build: {
-      // Output to QwenPaw's console directory,
-      // so we don't need to copy files manually after build.
-      // outDir: path.resolve(__dirname, "../src/qwenpaw/console"),
-      // emptyOutDir: true,
       cssCodeSplit: true,
       manifest: true,
       sourcemap: mode !== "production",

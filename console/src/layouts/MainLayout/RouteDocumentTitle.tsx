@@ -34,8 +34,8 @@ export function RouteDocumentTitle({
     const nextTitle = sessionName
       ? `${sessionName} · QwenPaw`
       : title === "QwenPaw"
-      ? title
-      : `${title} · QwenPaw`;
+        ? title
+        : `${title} · QwenPaw`;
     document.title = nextTitle;
     document.dispatchEvent(
       new CustomEvent("qwenpaw:document-title-change", {

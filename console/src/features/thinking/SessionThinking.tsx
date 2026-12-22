@@ -76,6 +76,7 @@ export function SessionThinking({
       revision.current += 1;
       window.removeEventListener("session-model-changed", refresh);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- identity tuple re-subscribes the effect on session change; load reads refs
   }, [identity, onDecisionConfiguredChange]);
   async function load() {
     const version = ++revision.current;
@@ -190,7 +191,7 @@ export function SessionThinking({
   const displayedValue = preview ?? value;
   const display =
     displayedValue.level === "inherit"
-      ? view?.effective ?? displayedValue
+      ? (view?.effective ?? displayedValue)
       : displayedValue;
   const modelLabel =
     view?.model_name ||

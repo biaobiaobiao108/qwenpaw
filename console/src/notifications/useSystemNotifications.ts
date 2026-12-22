@@ -9,7 +9,7 @@ export function useSystemNotifications(openPath: (path: string) => void) {
   const preferences = useNotificationPreferences();
   const latest = useRef({ t, openPath });
   latest.current = { t, openPath };
-  const notifier = useRef<BrowserEventNotifier>();
+  const notifier = useRef<BrowserEventNotifier | undefined>(undefined);
 
   useEffect(() => {
     const browser = new BrowserEventNotifier(

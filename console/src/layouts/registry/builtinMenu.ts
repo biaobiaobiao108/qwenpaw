@@ -62,7 +62,6 @@ export const BUILTIN_MENU: MenuItem[] = [
     order: 10,
   },
 
-
   // control-group
   {
     id: "core.control-group",

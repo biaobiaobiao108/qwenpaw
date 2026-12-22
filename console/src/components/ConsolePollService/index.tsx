@@ -65,7 +65,9 @@ export default function ConsolePollService({
     let inFlight = false;
     let refreshAfterFlight = false;
     const prevApprovalsRef = { current: "" };
-    const accept = (res: Awaited<ReturnType<typeof consoleApi.getPushMessages>>) => {
+    const accept = (
+      res: Awaited<ReturnType<typeof consoleApi.getPushMessages>>,
+    ) => {
       if (cancelled) return;
       if (res.notification_events) observeEvents(res.notification_events);
       if (res?.pending_approvals) {

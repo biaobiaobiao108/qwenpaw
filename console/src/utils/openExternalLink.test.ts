@@ -46,7 +46,6 @@ describe("openExternalLink", () => {
     vi.unstubAllGlobals();
   });
 
-
   it("opens platform authorization through pywebview without a popup", async () => {
     const openExternal = vi.fn();
     window.pywebview = {
@@ -164,10 +163,6 @@ describe("openExternalLink", () => {
     expect(windowOpen).not.toHaveBeenCalled();
   });
 
-
-
-
-
   it("falls back to window.open in the web console", () => {
     openExternalLink("https://qwenpaw.agentscope.io/docs/intro?lang=en");
 
@@ -177,7 +172,6 @@ describe("openExternalLink", () => {
       "noopener,noreferrer",
     );
   });
-
 
   it("uses window.open for backend-hosted browser consoles", () => {
     window.history.replaceState(null, "", "/console/inbox");
@@ -213,7 +207,6 @@ describe("openExternalLink", () => {
       "noopener,noreferrer",
     );
   });
-
 
   it("uses the pywebview save bridge for legacy desktop downloads", async () => {
     const saveFile = vi.fn().mockResolvedValue(true);
@@ -261,9 +254,6 @@ describe("openExternalLink", () => {
     );
   });
 
-
-
-
   it("does not add auth query parameters to external API-shaped downloads", async () => {
     localStorage.setItem("qwenpaw_auth_token", "tok");
     fetchMock.mockResolvedValue(new Response("zip"));
@@ -306,5 +296,4 @@ describe("openExternalLink", () => {
       expect.anything(),
     );
   });
-
 });

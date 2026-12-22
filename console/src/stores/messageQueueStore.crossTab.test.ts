@@ -477,9 +477,8 @@ describe("messageQueueStore pure helper edge cases", () => {
   });
 
   it("keeps the first session when two queued items share a timestamp", async () => {
-    const { getLatestQueuedSessionIdForAgent } = await import(
-      "./messageQueueStore"
-    );
+    const { getLatestQueuedSessionIdForAgent } =
+      await import("./messageQueueStore");
     const tied = 1_700_000_000_000;
 
     const latest = getLatestQueuedSessionIdForAgent(
@@ -496,9 +495,8 @@ describe("messageQueueStore pure helper edge cases", () => {
   });
 
   it("prefers the strictly newer item across sessions", async () => {
-    const { getLatestQueuedSessionIdForAgent } = await import(
-      "./messageQueueStore"
-    );
+    const { getLatestQueuedSessionIdForAgent } =
+      await import("./messageQueueStore");
 
     const latest = getLatestQueuedSessionIdForAgent(
       {

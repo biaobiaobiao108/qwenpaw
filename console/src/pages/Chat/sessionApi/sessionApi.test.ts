@@ -1943,8 +1943,8 @@ it.each(["running", "canceled", "failed", "completed"])(
       status === "running"
         ? "generating"
         : status === "canceled"
-        ? "interrupted"
-        : "finished",
+          ? "interrupted"
+          : "finished",
     );
     const assistantOnly = T.convertMessages(
       messages.slice(3),

@@ -74,6 +74,7 @@ export class ChunkErrorBoundary extends Component<Props, State> {
   private diagnosticGeneration = 0;
   private releaseHealthBlock: (() => void) | null = null;
   private readinessController: AbortController | null = null;
+  private caughtError: unknown = null;
 
   static getDerivedStateFromError(error: unknown): State {
     return {
@@ -88,6 +89,25 @@ export class ChunkErrorBoundary extends Component<Props, State> {
       waitingForServer: false,
       recovering: isChunkLoadError(error),
     };
+  }
+
+  componentDidMount() {
+    // StrictMode remounts after simulated unmount: the diagnosis
+    // started in componentDidCatch was generation-invalidated by
+    // componentWillUnmount, leaving the view stuck in recovering.
+    // Restart it against the retained error on remount.
+    if (this.state.hasError && this.caughtError !== null) {
+      this.releaseHealthBlock ??= blockChunkRecoveryHealth();
+      if (this.state.isChunkError) {
+        const diagnosis = this.diagnoseChunkError(this.caughtError as never);
+        const generation = this.diagnosticGeneration;
+        void diagnosis.catch(() => {
+          if (generation === this.diagnosticGeneration && this.state.hasError) {
+            this.setState({ recovering: false, waitingForServer: false });
+          }
+        });
+      }
+    }
   }
 
   componentDidUpdate(prevProps: Readonly<Props>) {
@@ -115,9 +135,11 @@ export class ChunkErrorBoundary extends Component<Props, State> {
     this.diagnosticGeneration += 1;
     this.readinessController?.abort();
     this.releaseHealthBlock?.();
+    this.releaseHealthBlock = null;
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
+    this.caughtError = error;
     this.releaseHealthBlock ??= blockChunkRecoveryHealth();
     const label = isChunkLoadError(error) ? "Chunk load error" : "Render error";
     console.error(`${label}:`, error, info);
@@ -229,8 +251,8 @@ export class ChunkErrorBoundary extends Component<Props, State> {
       const titleKey = recovering
         ? "common.loading"
         : this.state.isChunkError
-        ? "chunkError.title"
-        : "chunkError.genericTitle";
+          ? "chunkError.title"
+          : "chunkError.genericTitle";
       const subTitleKey = this.state.isChunkError
         ? "chunkError.subTitle"
         : "chunkError.genericSubTitle";
@@ -262,11 +284,11 @@ export class ChunkErrorBoundary extends Component<Props, State> {
                         this.state.waitingForServer
                           ? "chunkError.serverReadiness.checking"
                           : this.state.diagnostic.serverReadiness?.outcome ===
-                            "timeout"
-                          ? "chunkError.serverReadiness.timeout"
-                          : this.state.diagnostic.recheck
-                          ? `chunkError.observations.${this.state.diagnostic.recheck.outcome}`
-                          : "chunkError.checking",
+                              "timeout"
+                            ? "chunkError.serverReadiness.timeout"
+                            : this.state.diagnostic.recheck
+                              ? `chunkError.observations.${this.state.diagnostic.recheck.outcome}`
+                              : "chunkError.checking",
                       )}
                     </p>
                     <p className={styles.note}>

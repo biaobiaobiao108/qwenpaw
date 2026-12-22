@@ -115,8 +115,8 @@ function SecurityPage() {
             void (activeTab === "toolGuard"
               ? flushSave()
               : activeTab === "fileGuard"
-              ? fileGuardHandlers?.save()
-              : allowNoAuthHostsHandlers?.save());
+                ? fileGuardHandlers?.save()
+                : allowNoAuthHostsHandlers?.save());
             setActiveTab(value);
           }}
           items={[

@@ -32,8 +32,8 @@ export function fileTabTarget(tab: EditorTab): FileTarget {
       (prefix === "workspace-root"
         ? "workspace"
         : prefix.startsWith("project:")
-        ? (prefix as FileTarget["root"])
-        : undefined),
+          ? (prefix as FileTarget["root"])
+          : undefined),
     artifactUrl: tab.artifactUrl,
   };
 }
@@ -51,8 +51,8 @@ export function workspacePath(
     target.source === "daily" || target.source === "memory"
       ? memory.daily_dir
       : target.source === "digest"
-      ? memory.digest_dir
-      : null;
+        ? memory.digest_dir
+        : null;
   let path = target.path.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
   // Match AgentMdManager._normalize_md_path and legacy digest routing.
   if (

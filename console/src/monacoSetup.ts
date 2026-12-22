@@ -6,8 +6,8 @@
  * file preview/editing in offline / air-gapped environments (issue #6261).
  *
  * Here we:
- *   1. Wire `self.MonacoEnvironment.getWorker` to the workers bundled by Vite
- *      (`?worker` imports resolve to local blobs — no network needed).
+ *   1. Wire `self.MonacoEnvironment.getWorker` to the locally bundled workers
+ *      (local worker bundles under assets/ — no network needed).
  *   2. Point the loader at the locally installed `monaco-editor` package so it
  *      never touches the CDN.
  *
@@ -19,11 +19,20 @@ import * as monaco from "monaco-editor";
 import { loader } from "@monaco-editor/react";
 import "monaco-editor/min/vs/editor/editor.main.css";
 import { registerRobotFramework } from "./monaco/robotframework";
-import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
-import jsonWorker from "monaco-editor/esm/vs/language/json/json.worker?worker";
-import cssWorker from "monaco-editor/esm/vs/language/css/css.worker?worker";
-import htmlWorker from "monaco-editor/esm/vs/language/html/html.worker?worker";
-import tsWorker from "monaco-editor/esm/vs/language/typescript/ts.worker?worker";
+// Workers are separate Bun.build entries emitted to assets/*.worker.js
+// (see scripts/bun-build.ts); Bun.build does not resolve `?worker`
+// imports, so URLs are built from the document base explicitly.
+const workerUrl = (file: string) => new URL(`assets/${file}`, document.baseURI);
+const editorWorker = () =>
+  new Worker(workerUrl("editor.worker.js"), { type: "module" });
+const jsonWorker = () =>
+  new Worker(workerUrl("json.worker.js"), { type: "module" });
+const cssWorker = () =>
+  new Worker(workerUrl("css.worker.js"), { type: "module" });
+const htmlWorker = () =>
+  new Worker(workerUrl("html.worker.js"), { type: "module" });
+const tsWorker = () =>
+  new Worker(workerUrl("ts.worker.js"), { type: "module" });
 
 self.MonacoEnvironment = {
   // Merge instead of overwrite so any MonacoEnvironment fields set elsewhere
@@ -32,20 +41,20 @@ self.MonacoEnvironment = {
   getWorker(_workerId: string, label: string) {
     switch (label) {
       case "json":
-        return new jsonWorker();
+        return jsonWorker();
       case "css":
       case "scss":
       case "less":
-        return new cssWorker();
+        return cssWorker();
       case "html":
       case "handlebars":
       case "razor":
-        return new htmlWorker();
+        return htmlWorker();
       case "typescript":
       case "javascript":
-        return new tsWorker();
+        return tsWorker();
       default:
-        return new editorWorker();
+        return editorWorker();
     }
   },
 };

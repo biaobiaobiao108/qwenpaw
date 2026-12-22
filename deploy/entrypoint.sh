@@ -1,11 +1,9 @@
 #!/bin/sh
-# Substitute QWENPAW_PORT in supervisord template and start supervisord.
-# Default port 8088; override at runtime with -e QWENPAW_PORT=3000.
+# Initialize config on first boot, warn when unauthenticated, then exec the
+# Bun server as PID 1. Default port 8088; override with -e QWENPAW_PORT=3000.
 set -e
 
-# Build policy reaches the actual mounted working directory through C6 boot.
-# Persisted user choices and uninstall tombstones take precedence there.
-export QWENPAW_CHANNEL_PRESET="${QWENPAW_CHANNEL_PRESET:-light}"
+export QWENPAW_PORT="${QWENPAW_PORT:-8088}"
 
 is_auth_enabled() {
   if [ "${QWENPAW_AUTH_ENABLED+x}" ]; then
@@ -22,7 +20,7 @@ warn_if_auth_off_container_bind() {
     return
   fi
 
-  cat >&2 <<EOF
+  cat >&2 <<'NOTICE'
 ============================================================
 SECURITY NOTICE: QwenPaw is running in Docker without authentication.
 
@@ -34,22 +32,12 @@ Recommended:
   - Enable authentication with QWENPAW_AUTH_ENABLED=true if untrusted users or
     processes may reach the service.
 ============================================================
-EOF
+NOTICE
 }
 
-# Auto-initialize if config.json is missing (bind mount with empty directory).
-if [ ! -f "${QWENPAW_WORKING_DIR}/config.json" ]; then
-  echo "⚠️  No config.json found in ${QWENPAW_WORKING_DIR}"
-  echo "📦 Running initialization..."
-  qwenpaw init --defaults --accept-security
-  echo "✅ Initialization complete!"
-else
-  echo "✓ Config found in ${QWENPAW_WORKING_DIR}, skipping initialization."
-fi
+# TS CLI init writes default config.json only when missing.
+bun run /app/server/src/cli/main.ts init --defaults --accept-security
 
-export QWENPAW_PORT="${QWENPAW_PORT:-8088}"
 warn_if_auth_off_container_bind
-envsubst '${QWENPAW_PORT}' \
-  < /etc/supervisor/conf.d/supervisord.conf.template \
-  > /etc/supervisor/conf.d/supervisord.conf
-exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
+
+exec bun run /app/server/src/cli/main.ts app --host 0.0.0.0 --port "${QWENPAW_PORT}"

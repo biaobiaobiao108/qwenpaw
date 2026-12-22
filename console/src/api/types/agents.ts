@@ -5,11 +5,7 @@ import type { ModelSlotConfig } from "./provider";
 import type { HarnessCapabilities } from "../modules/harness";
 
 export type AgentStartupStatus =
-  | "disabled"
-  | "pending"
-  | "starting"
-  | "running"
-  | "failed";
+  "disabled" | "pending" | "starting" | "running" | "failed";
 
 export interface AgentSummary {
   id: string;

@@ -10,103 +10,32 @@
 
 ### QwenPaw如何安装
 
-QwenPaw 支持多种安装方式，详情请见文档 [快速开始](https://qwenpaw.agentscope.io/docs/quickstart)：
+生产形态是 Docker 镜像。构建并启动容器（详见[快速开始](https://qwenpaw.agentscope.io/docs/quickstart)）：
 
-1. 一键安装，帮你搞定 Python 环境
-
-```
-# macOS / Linux:
-curl -fsSL https://qwenpaw.agentscope.io/install.sh | bash
-# Windows（PowerShell）:
-irm https://qwenpaw.agentscope.io/install.ps1 | iex
-# 关注文档更新，请先采用pip方式完成一键安装
+```bash
+bash scripts/docker_build.sh qwenpaw:latest
+docker compose up -d
 ```
 
-2. pip 安装
-
-Python环境要求版本号 >= 3.11，<3.14
-
-```
-pip install qwenpaw
-```
-
-3. Docker 安装
-
-如果你已经安装好了Docker，执行以下两条命令后，即可在浏览器打开 http://127.0.0.1:8088/ 进入控制台。
-
-```
-docker pull agentscope/qwenpaw:latest
-docker run -p 127.0.0.1:8088:8088 \
-  -v qwenpaw-data:/app/working \
-  -v qwenpaw-secrets:/app/working.secret \
-  -v qwenpaw-backups:/app/working.backups \
-  agentscope/qwenpaw:latest
-```
-
-> **⚠️ Windows 企业版 LTSC 用户特别提示**
->
-> 如果您使用的是 Windows LTSC 或受严格安全策略管控的企业环境，PowerShell 可能运行在 **受限语言模式** 下，可能会遇到以下问题：
->
-> 1. **如果你使用的是 CMD（.bat）：脚本执行成功但无法写入`Path`**
->
->    脚本已完成文件安装，由于 **受限语言模式** ，脚本无法自动写入环境变量，此时只需手动配置：
->
->    - **找到安装目录**：
->      - 检查 `uv` 是否可用：在 CMD 中输入 `uv --version` ，如果显示版本号，则**只需配置 QwenPaw 路径**；如果提示 `'uv' 不是内部或外部命令，也不是可运行的程序或批处理文件。`，则需同时配置两者。
->      - uv路径（任选其一，取决于安装位置，若`uv`不可用则填）：通常在`%USERPROFILE%\.local\bin`、`%USERPROFILE%\AppData\Local\uv`或 Python 安装目录下的 `Scripts` 文件夹
->      - QwenPaw路径：通常在 `%USERPROFILE%\.qwenpaw\bin` 。
->    - **手动添加到系统的 Path 环境变量**：
->      - 按 `Win + R`，输入 `sysdm.cpl` 并回车，打开“系统属性”。
->      - 点击 “高级” -> “环境变量”。
->      - 在 “系统变量” 中找到并选中 `Path`，点击 “编辑”。
->      - 点击 “新建”，依次填入上述两个目录路径，点击确定保存。
->
-> 2. **如果你使用的是 PowerShell（.ps1）：脚本运行中断**
->
-> 由于 **受限语言模式** ，脚本可能无法自动下载`uv`。
->
-> - **手动安装uv**：参考 [GitHub Release](https://github.com/astral-sh/uv/releases)下载并将`uv.exe`放至`%USERPROFILE%\.local\bin`或`%USERPROFILE%\AppData\Local\uv`；或者确保已安装 Python ，然后运行`python -m pip install -U uv`
-> - **配置`uv`环境变量**：将`uv`所在目录和 `%USERPROFILE%\.qwenpaw\bin` 添加到系统的 `Path` 变量中。
-> - **重新运行**：打开新终端，再次执行安装脚本以完成 `QwenPaw` 安装。
-> - **配置`QwenPaw`环境变量**：将 `%USERPROFILE%\.qwenpaw\bin` 添加到系统的 `Path` 变量中。
+然后在浏览器打开 `http://127.0.0.1:8088/`。本地开发（源码，Bun 1.5+）：`bun install`、`bun run start:server`，另开终端运行 `bun run --cwd console dev`。
 
 ### QwenPaw如何更新
 
-要更新 QwenPaw 到最新版本，可根据你的安装方式选择对应方法：
+生产形态是 Docker 镜像，更新即重建镜像并重启容器。`qwenpaw-data`、`qwenpaw-secrets`、`qwenpaw-backups` 卷中的数据会保留。
 
-1. 如果你使用的是一键安装脚本，直接重新运行安装命令即可自动升级。
-
-2. 如果你是通过 pip 安装，在终端中执行以下命令升级：
-
-```
-qwenpaw update
+```bash
+bash scripts/docker_build.sh qwenpaw:latest
+docker compose up -d --force-recreate
 ```
 
-3. 如果你是从源码安装，进入项目目录并拉取最新代码后重新安装：
+本地开发（源码）：
 
-```
-cd QwenPaw
-git pull origin main
-cd console && npm ci && npm run build
-cd .. && mkdir -p src/qwenpaw/console
-cp -R console/dist/. src/qwenpaw/console/
-pip install -e .
+```bash
+git pull
+bun install
 ```
 
-4. 如果你使用的是 Docker，拉取最新镜像并重启容器：
-
-```
-docker pull agentscope/qwenpaw:latest
-docker run -p 127.0.0.1:8088:8088 \
-  -v qwenpaw-data:/app/working \
-  -v qwenpaw-secrets:/app/working.secret \
-  -v qwenpaw-backups:/app/working.backups \
-  agentscope/qwenpaw:latest
-```
-
-5. 如果你使用的是桌面版（Tauri 版），已内置应用内更新：应用启动时会自动检测新版本并在界面中提示，你可以选择「安装并重启」立即更新，或「稍后更新」在后台下载。也可从下载页手动获取最新版本：https://qwenpaw.agentscope.io/downloads
-
-升级后重启服务 qwenpaw app。
+然后重启后端（`bun run start:server`）与前端开发服务器。`GET /api/version` 返回的版本号应为新版本。
 
 原 CoPaw 用户升级 QwenPaw，下载最新的 QwenPaw 即可，无需做额外适配即可继续使用 CoPaw 时期的所有配置、记忆、技能等。
 
@@ -128,11 +57,11 @@ qwenpaw app
 
 ### Windows 端口 8088 冲突问题
 
-在 Windows 上，Hyper-V 和 WSL2 可能会保留某些端口范围，这可能与 QwenPaw 的默认端口 **8088** 冲突。此问题影响所有安装方式（pip 安装、脚本安装、Docker、桌面应用）。
+在 Windows 上，Hyper-V 和 WSL2 可能会保留某些端口范围，这可能与 QwenPaw 的默认端口 **8088** 冲突。
 
 **症状：**
 
-- 报错：`Address already in use` 或 `OSError: [Errno 98] Address already in use`
+- 报错：`Address already in use`
 - 报错：`An attempt was made to access a socket in a way forbidden by its access permissions`
 - QwenPaw 无法启动，或浏览器无法访问 `http://127.0.0.1:8088/`
 
@@ -148,10 +77,10 @@ netsh interface ipv4 show excludedportrange protocol=tcp
 
 **解决方案：使用其他端口**
 
-**pip 安装 / 脚本安装：**
+**本地开发：**
 
 ```bash
-qwenpaw app --port 8090
+bun run server/src/cli/main.ts app --port 8090
 ```
 
 然后在浏览器中打开 `http://127.0.0.1:8090/`。

@@ -100,11 +100,10 @@ describe("console deployment configuration", () => {
     expect(config.apiBase).toBe('""');
   });
 
-  it("keeps the Tauri asset base at the root regardless of the web basename", () => {
-    const config = loadDeploymentConfig("/qwenpaw", "tauri");
-    expect(config.base).toBe("/");
-    expect(config.apiBase).toBe('""');
+  it("applies the web basename in every remaining mode", () => {
+    const config = loadDeploymentConfig("/qwenpaw", "production");
+    expect(config.base).toBe("/qwenpaw/");
+    expect(config.apiBase).toBe('"/backend"');
     expect(config.assetUrlOverride).toBe(false);
-    expect(config.assetBaseOverride).toBeUndefined();
   });
 });

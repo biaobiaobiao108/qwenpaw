@@ -53,9 +53,9 @@ export function useDirectoryListing(
   const currentKey = useRef(requestKey);
   currentKey.current = requestKey;
   const sequence = useRef(0);
-  const activeRequest = useRef<string>();
-  const loadedKey = useRef<string>();
-  const snapshot = useRef<Listing>();
+  const activeRequest = useRef<string | undefined>(undefined);
+  const loadedKey = useRef<string | undefined>(undefined);
+  const snapshot = useRef<Listing | undefined>(undefined);
   const failedAppend = useRef(false);
   const [listing, setListing] = useState<Listing>();
   const [loading, setLoading] = useState(enabled);
@@ -79,9 +79,9 @@ export function useDirectoryListing(
       activeRequest.current = requestKey;
       setFailed(false);
       try {
-        let cursor = append ? previous?.next_cursor ?? undefined : undefined;
+        let cursor = append ? (previous?.next_cursor ?? undefined) : undefined;
         const entries = append ? [...previous!.entries] : [];
-        const targetPages = append ? 1 : previous?.pages ?? 1;
+        const targetPages = append ? 1 : (previous?.pages ?? 1);
         for (let index = 0; index < targetPages; index++) {
           const page = await workspaceApi.listDirectory(
             path,

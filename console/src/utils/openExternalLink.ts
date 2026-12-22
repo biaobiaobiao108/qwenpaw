@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- popup/blob handling lives here by design */
 /**
  * External link opener for browser and the legacy pywebview shell.
  */
@@ -68,7 +69,6 @@ export function resolveSupportedExternalUrl(url: string): string | null {
 
   return resolvedUrl;
 }
-
 
 // The legacy pywebview bridge has its own opener; otherwise use the browser.
 /** No desktop shell is bundled; kept for callers that probe the runtime. */

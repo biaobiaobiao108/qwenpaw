@@ -32,11 +32,11 @@
       font-size: var(--app-font-caption);
 
       :where(
-          button,
-          input,
-          .ant-select-selection-item,
-          .qwenpaw-select-selection-item
-        ) {
+        button,
+        input,
+        .ant-select-selection-item,
+        .qwenpaw-select-selection-item
+      ) {
         font-size: inherit !important;
       }
     }
@@ -234,7 +234,8 @@
   button {
     padding-inline: 5px !important;
     justify-content: flex-start !important;
-    transition-property: color, background-color, border-color, opacity !important;
+    transition-property:
+      color, background-color, border-color, opacity !important;
     > * {
       flex-shrink: 0 !important;
     }

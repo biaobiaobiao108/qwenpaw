@@ -231,13 +231,9 @@ function AgentConfigPage() {
       (backend) => backend.id === memoryBackend,
     );
     const memoryMapping = MEMORY_MANAGER_BACKEND_MAPPINGS[memoryBackend];
-    const MemoryComponent =
-      memoryMapping?.component || memoryExtension?.ConfigComponent;
+    const MemoryComponent = memoryMapping?.component;
     if (MemoryComponent) {
-      const tabKey =
-        memoryMapping?.tabKey ||
-        memoryExtension?.tabKey ||
-        `${memoryBackend}Memory`;
+      const tabKey = memoryMapping?.tabKey || `${memoryBackend}Memory`;
       baseTabs.push({
         key: tabKey,
         label: (

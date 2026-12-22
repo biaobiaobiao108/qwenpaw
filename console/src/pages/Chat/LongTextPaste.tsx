@@ -38,7 +38,7 @@ export function LongTextPasteProvider({
 }) {
   const { t } = useTranslation();
   const [request, setRequest] = useState<PasteRequest>();
-  const requestRef = useRef<PasteRequest>();
+  const requestRef = useRef<PasteRequest | undefined>(undefined);
   const choosePaste = useCallback(
     (text: string) =>
       new Promise<PasteChoice>((resolve) => {

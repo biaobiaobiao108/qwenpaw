@@ -183,8 +183,8 @@ function getBrowserTitle(
           return filename
             ? t("tool.browserAction.fileDownload", { target: filename })
             : url
-            ? t("tool.browserAction.fileDownload", { target: url })
-            : t("tool.browserAction.fileDownloadDefault");
+              ? t("tool.browserAction.fileDownload", { target: url })
+              : t("tool.browserAction.fileDownloadDefault");
         case "press_key":
           return key
             ? t("tool.browserAction.pressKey", { key })
@@ -201,8 +201,8 @@ function getBrowserTitle(
           return text
             ? t("tool.browserAction.waitFor", { target: text })
             : selector
-            ? t("tool.browserAction.waitFor", { target: selector })
-            : t("tool.browserAction.waitForDefault");
+              ? t("tool.browserAction.waitFor", { target: selector })
+              : t("tool.browserAction.waitForDefault");
         case "resize":
           return width && height
             ? t("tool.browserAction.resize", { w: width, h: height })

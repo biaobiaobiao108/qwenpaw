@@ -2,7 +2,7 @@
  * MediaPreview — renders image / video / audio / file preview.
  *
  * Shared by all media-related tool cards (view_image, view_video,
- * desktop_screenshot, send_file_to_user, and the default fallback).
+ * send_file_to_user, and the default fallback).
  */
 
 import React, { useCallback, useEffect, useId, useState } from "react";

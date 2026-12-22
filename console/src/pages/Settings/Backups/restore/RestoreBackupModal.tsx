@@ -29,7 +29,11 @@ import type {
   RestoreBackupRequest,
 } from "@/api/types/backup";
 import type { AgentSummary } from "@/api/types/agents";
-import { parseErrorDetail } from "@/utils/error";
+import {
+  isErrorDetailObject,
+  parseErrorDetail,
+  type ErrorDetail,
+} from "@/utils/error";
 import { isFullBackup } from "../shared/scope";
 import BackupTrustDialog from "../trust/BackupTrustDialog";
 import {
@@ -186,8 +190,8 @@ export default function RestoreBackupModal({
     const agent_ids = isFull
       ? allBackupAgentIds
       : includeAgents
-      ? selectedAgents
-      : [];
+        ? selectedAgents
+        : [];
 
     return {
       mode: restoreMode,
@@ -221,10 +225,7 @@ export default function RestoreBackupModal({
     onClose();
   };
 
-  const showRestoreFailure = (
-    detail: Record<string, unknown> | null,
-    error: unknown,
-  ) => {
+  const showRestoreFailure = (detail: ErrorDetail, error: unknown) => {
     if (isRestoreTimeout(error)) {
       message.error({
         content: t("backup.restoreTimedOut"),
@@ -233,7 +234,11 @@ export default function RestoreBackupModal({
       return;
     }
 
-    if (detail?.code === "restore_target_busy") {
+    if (
+      typeof detail === "object" &&
+      detail !== null &&
+      detail.code === "restore_target_busy"
+    ) {
       const lockedPaths = Array.isArray(detail.locked_paths)
         ? detail.locked_paths.filter(
             (path): path is string => typeof path === "string" && !!path,
@@ -264,9 +269,9 @@ export default function RestoreBackupModal({
     const reason =
       typeof rawDetail === "string"
         ? rawDetail.trim()
-        : typeof detail?.message === "string"
-        ? detail.message.trim()
-        : "";
+        : isErrorDetailObject(detail) && typeof detail.message === "string"
+          ? detail.message.trim()
+          : "";
     if (reason) {
       message.error({
         content: `${t("backup.restoreFailed")}: ${reason}`,
@@ -285,7 +290,9 @@ export default function RestoreBackupModal({
       await finishRestore(request);
     } catch (err: unknown) {
       const detail = parseErrorDetail(err);
-      const trustMode = trustModeFromErrorCode(detail?.code);
+      const trustMode = trustModeFromErrorCode(
+        isErrorDetailObject(detail) ? detail.code : undefined,
+      );
       if (trustMode) {
         setTrustPrompt({ mode: trustMode, request });
       } else {
@@ -368,8 +375,8 @@ export default function RestoreBackupModal({
               trustState === false
                 ? "success"
                 : trustState === true
-                ? "warning"
-                : "info"
+                  ? "warning"
+                  : "info"
             }
             message={
               trustState === false
@@ -377,14 +384,14 @@ export default function RestoreBackupModal({
                     defaultValue: "Local backup - full restore by default",
                   })
                 : trustState === true
-                ? t("backup.trustForeignBanner", {
-                    defaultValue:
-                      "Imported backup - local security and MCP are preserved by default",
-                  })
-                : t("backup.trustLegacyBanner", {
-                    defaultValue:
-                      "Legacy backup - trust confirmation is required before restore",
-                  })
+                  ? t("backup.trustForeignBanner", {
+                      defaultValue:
+                        "Imported backup - local security and MCP are preserved by default",
+                    })
+                  : t("backup.trustLegacyBanner", {
+                      defaultValue:
+                        "Legacy backup - trust confirmation is required before restore",
+                    })
             }
             className={styles.trustBanner}
           />

@@ -295,8 +295,8 @@ export function ModelConfigEditor({
               maxInputLengthDirty && maxInputLength !== null
                 ? "user"
                 : maxInputLength === null
-                ? "automatic"
-                : model.context_length_source
+                  ? "automatic"
+                  : model.context_length_source
             }
             onReset={
               model.max_input_length_configured ||
@@ -319,15 +319,15 @@ export function ModelConfigEditor({
                 thinkingEnabled === false || reasoningEffort === "none"
                   ? { level: "off" }
                   : thinkingBudget != null
-                  ? { level: "budget", budget_tokens: thinkingBudget }
-                  : { level: (reasoningEffort || "inherit") as ThinkingLevel }
+                    ? { level: "budget", budget_tokens: thinkingBudget }
+                    : { level: (reasoningEffort || "inherit") as ThinkingLevel }
               }
               onChange={(next) => {
                 setThinkingEnabled(
                   next.level === "inherit" ? null : next.level !== "off",
                 );
                 setThinkingBudget(
-                  next.level === "budget" ? next.budget_tokens ?? null : null,
+                  next.level === "budget" ? (next.budget_tokens ?? null) : null,
                 );
                 setReasoningEffort(
                   next.level !== "inherit" &&

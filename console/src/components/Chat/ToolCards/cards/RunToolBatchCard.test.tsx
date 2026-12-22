@@ -64,8 +64,8 @@ vi.mock("../shared/utils", () => ({
     typeof result === "string"
       ? result
       : result == null
-      ? ""
-      : JSON.stringify(result),
+        ? ""
+        : JSON.stringify(result),
   toDisplayUrl: (url: string) => url,
   getFileExtFromPath: (url: string) => {
     const clean = url.split(/[?#]/)[0];

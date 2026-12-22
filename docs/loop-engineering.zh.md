@@ -170,7 +170,7 @@ Agent 不会随便说"我做完了"。在标记目标完成之前，它会：
 可选参数：
 
 ```
-/mission 创建 Web API --max-iterations 30 --verify "pytest tests/"
+/mission 创建 Web API --max-iterations 30 --verify "bun test"
 ```
 
 查看进度和历史：

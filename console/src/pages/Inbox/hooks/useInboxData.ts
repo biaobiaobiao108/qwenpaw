@@ -29,7 +29,7 @@ const mapPriority = (text: string): "low" | "normal" | "high" | "urgent" => {
 };
 
 const stripExecutionTimeText = (text: string): string =>
-  text.replace(/\s*duration=\d+ms\.?/gi, "").trim();
+  text.replace(/\s*duration=\d+ms/gi, "").trim();
 
 const getHeartbeatSummary = (
   status: string | undefined,
@@ -512,9 +512,7 @@ export const useInboxData = ({
       }));
     }
     if (deletedIds.length !== ids.length)
-      setPushMessagesError(
-        new Error(tRef.current("inbox.deleteFailed")),
-      );
+      setPushMessagesError(new Error(tRef.current("inbox.deleteFailed")));
     if (deletedIds.length) notifyInboxChanged({ deletedIds });
     return deletedIds;
   }, []);

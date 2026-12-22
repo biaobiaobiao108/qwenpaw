@@ -97,12 +97,10 @@ describe("preserveLiveBubbleIds", () => {
 
 describe("live turn handoff", () => {
   it("captures the SDK input by object identity and survives terminal patches", async () => {
-    const sdk = await import(
-      "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission"
-    );
-    const { captureLiveTurn, reconcileHistorySnapshot } = await import(
-      "./chatHistoryRefresh"
-    );
+    const sdk =
+      await import("@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission");
+    const { captureLiveTurn, reconcileHistorySnapshot } =
+      await import("./chatHistoryRefresh");
     const request = sdk.createChatRequestMessage({ query: "same" });
     const other = sdk.createChatRequestMessage({ query: "same" });
     const response = sdk.createChatResponseMessage();
@@ -115,9 +113,8 @@ describe("live turn handoff", () => {
     );
     expect(captured?.userId).toBe(request.id);
     expect(captured?.responseId).toBe(response.id);
-    const { finalizeRunResponse } = await import(
-      "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Execution/finalizeResponse"
-    );
+    const { finalizeRunResponse } =
+      await import("@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Execution/finalizeResponse");
     let patched = [request, response];
     await finalizeRunResponse(
       {
@@ -144,9 +141,8 @@ describe("live turn handoff", () => {
   });
 
   it("keeps consecutive unconfirmed empty failures with their users", async () => {
-    const { captureLiveTurn, reconcileHistorySnapshot } = await import(
-      "./chatHistoryRefresh"
-    );
+    const { captureLiveTurn, reconcileHistorySnapshot } =
+      await import("./chatHistoryRefresh");
     const previous: Bubble[] = [];
     for (let i = 1; i <= 3; i += 1) {
       const u = user(`u${i}`, `r${i}`);
@@ -212,9 +208,8 @@ it("releases confirmed terminal pairs, but never acknowledges a new regeneration
 });
 
 it("uses the server turn for assistant-only snapshots without duplicating its response", async () => {
-  const { captureLiveTurn, reconcileHistorySnapshot } = await import(
-    "./chatHistoryRefresh"
-  );
+  const { captureLiveTurn, reconcileHistorySnapshot } =
+    await import("./chatHistoryRefresh");
   const u = user("local-u", "receipt");
   const a: Bubble = {
     ...assistant("local-a"),
@@ -233,9 +228,8 @@ it("uses the server turn for assistant-only snapshots without duplicating its re
 });
 
 it("captures a resumed assistant-only turn by persisted turn identity", async () => {
-  const { captureResumedTurn, reconcileHistorySnapshot } = await import(
-    "./chatHistoryRefresh"
-  );
+  const { captureResumedTurn, reconcileHistorySnapshot } =
+    await import("./chatHistoryRefresh");
   const reply: Bubble = {
     ...assistant("saved-a"),
     msgStatus: "generating",
@@ -430,9 +424,8 @@ it("does not align conflicting receipts belonging to distinct persisted users", 
 });
 
 it("confirms a real SDK empty failure by the captured receipt without a user metadata rewrite", async () => {
-  const sdk = await import(
-    "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission"
-  );
+  const sdk =
+    await import("@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission");
   const {
     captureLiveTurn,
     reconcileHistorySnapshot,
@@ -559,12 +552,10 @@ it("confirms a real SDK empty failure by the captured receipt without a user met
 });
 
 it("protects SDK allocation while an earlier failed pair awaits confirmation", async () => {
-  const sdk = await import(
-    "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission"
-  );
-  const { captureLiveTurn, hasUncapturedLiveTurn } = await import(
-    "./chatHistoryRefresh"
-  );
+  const sdk =
+    await import("@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Chat/submission");
+  const { captureLiveTurn, hasUncapturedLiveTurn } =
+    await import("./chatHistoryRefresh");
   const first = sdk.createChatRequestMessage({ query: "first" });
   const failed = sdk.createChatResponseMessage();
   captureLiveTurn([first, failed], first.cards![0].data.input[0], "r1", {});

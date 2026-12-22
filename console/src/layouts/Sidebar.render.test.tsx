@@ -218,9 +218,8 @@ vi.mock("./SidebarSessionList", () => ({
 }));
 
 vi.mock("./SidebarSettingsPanel", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("./SidebarSettingsPanel")
-  >();
+  const actual =
+    await importOriginal<typeof import("./SidebarSettingsPanel")>();
   return {
     default: (props: React.ComponentProps<typeof actual.default>) => {
       if (mocks.renderActualSettingsPanel) {
@@ -461,10 +460,9 @@ describe("Sidebar", () => {
     mocks.renderActualSettingsPanel = false;
   });
 
-  it("keeps plugin fills and navigation alive through floating and docking", async () => {
+  it("keeps navigation alive through floating and docking", async () => {
     renderSidebar();
-    const slot = screen.getByRole("textbox", { name: "Plugin sider.top" });
-    fireEvent.change(slot, { target: { value: "unsaved plugin input" } });
+    await screen.findByRole("button", { name: "Workspace" });
     const handle = screen.getByRole("button", {
       name: "Drag sidebar to float; Enter to toggle docking",
     });
@@ -479,13 +477,12 @@ describe("Sidebar", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Return sidebar to left edge" }),
     );
-    expect(screen.getByRole("textbox", { name: "Plugin sider.top" })).toBe(
-      slot,
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-sidebar-placement]"),
+      ).toHaveAttribute("data-sidebar-placement", "docked"),
     );
-    expect(slot).toHaveValue("unsaved plugin input");
-    expect(
-      screen.getAllByRole("textbox", { name: "Plugin sider.bottom" }),
-    ).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Workspace" })).toBeTruthy();
   });
 
   it("cycles collapsed, compact and detailed tools without folding on navigation", () => {
@@ -634,9 +631,7 @@ describe("Sidebar", () => {
       </>,
     );
 
-    expect(
-      await screen.findByRole("button", { name: "工作区" }),
-    ).toBeVisible();
+    expect(await screen.findByRole("button", { name: "工作区" })).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Workspace" }),
     ).not.toBeInTheDocument();
@@ -1071,26 +1066,26 @@ describe("Sidebar", () => {
     );
 
     it("preserves the deployment prefix after an account update", async () => {
-        renderSidebar();
-        await openAccountModal();
-        fireEvent.change(screen.getByLabelText("account.currentPassword"), {
-          target: { value: "current-pw" },
-        });
-        fireEvent.change(screen.getByLabelText("account.newPassword"), {
-          target: { value: "new-password" },
-        });
-        fireEvent.change(screen.getByLabelText("account.confirmPassword"), {
-          target: { value: "new-password" },
-        });
-        fireEvent.click(screen.getByText("account.save"));
+      renderSidebar();
+      await openAccountModal();
+      fireEvent.change(screen.getByLabelText("account.currentPassword"), {
+        target: { value: "current-pw" },
+      });
+      fireEvent.change(screen.getByLabelText("account.newPassword"), {
+        target: { value: "new-password" },
+      });
+      fireEvent.change(screen.getByLabelText("account.confirmPassword"), {
+        target: { value: "new-password" },
+      });
+      fireEvent.click(screen.getByText("account.save"));
 
-        await waitFor(() => expect(location.href).toBe("/qwenpaw/login"));
-        expect(clearAuthToken).toHaveBeenCalledOnce();
-        expect(mocks.updateProfile).toHaveBeenCalledWith(
-          "current-pw",
-          undefined,
-          "new-password",
-        );
+      await waitFor(() => expect(location.href).toBe("/qwenpaw/login"));
+      expect(clearAuthToken).toHaveBeenCalledOnce();
+      expect(mocks.updateProfile).toHaveBeenCalledWith(
+        "current-pw",
+        undefined,
+        "new-password",
+      );
     });
   });
 

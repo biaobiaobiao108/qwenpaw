@@ -9,7 +9,7 @@
  * environments (issue #6261). The three guarantees that fixed it are:
  *
  *   1. `self.MonacoEnvironment.getWorker` resolves every language label to a
- *      *locally bundled* Vite worker (`?worker` imports), never to a CDN URL;
+ *      *locally bundled* worker (assets/*.worker.js), never to a CDN URL;
  *   2. unknown labels fall back to the generic editor worker instead of
  *      throwing (so a newly added language cannot silently kill the editor);
  *   3. the loader is pointed at the bundled `monaco` instance.
@@ -22,11 +22,10 @@
  *
  * Harness notes:
  *
- * - Every heavy dependency is stubbed (`monaco-editor`, its CSS entry, the
- *   five `?worker` modules, `@monaco-editor/react`, and the RobotFramework
- *   registration). The worker stubs are *distinguishable constructors*, which
- *   is what lets the label-to-worker mapping be asserted instead of merely
- *   "some worker came back".
+ * - Heavy dependencies are stubbed (`monaco-editor`, its CSS entry,
+ *   `@monaco-editor/react`, RobotFramework registration) and the global
+ *   Worker constructor is stubbed to capture the requested worker URL,
+ *   which is what lets the label-to-worker mapping be asserted.
  * - The module mutates `self.MonacoEnvironment`, so it is re-imported per test
  *   through `vi.resetModules()` to keep the cases independent.
  * - Assertions about what the module *passes on* compare against the module
@@ -40,19 +39,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Distinguishable worker constructors. Each stub returns an object tagged with
 // its own name so the mapping assertions cannot pass on a shared/default worker.
 const workers = vi.hoisted(() => {
-  function makeCtor(name: string) {
-    const fn = function WorkerCtor() {
-      return { workerName: name };
-    };
-    Object.defineProperty(fn, "name", { value: `${name}Worker` });
-    return fn as unknown as new () => { workerName: string };
-  }
   return {
-    editor: makeCtor("editor"),
-    json: makeCtor("json"),
-    css: makeCtor("css"),
-    html: makeCtor("html"),
-    ts: makeCtor("ts"),
     monacoStub: { languages: { register: vi.fn() } },
     loaderConfig: vi.fn(),
     registerRobotFramework: vi.fn(),
@@ -66,21 +53,17 @@ vi.mock("monaco-editor", () => ({
 
 vi.mock("monaco-editor/min/vs/editor/editor.main.css", () => ({}));
 
-vi.mock("monaco-editor/esm/vs/editor/editor.worker?worker", () => ({
-  default: workers.editor,
-}));
-vi.mock("monaco-editor/esm/vs/language/json/json.worker?worker", () => ({
-  default: workers.json,
-}));
-vi.mock("monaco-editor/esm/vs/language/css/css.worker?worker", () => ({
-  default: workers.css,
-}));
-vi.mock("monaco-editor/esm/vs/language/html/html.worker?worker", () => ({
-  default: workers.html,
-}));
-vi.mock("monaco-editor/esm/vs/language/typescript/ts.worker?worker", () => ({
-  default: workers.ts,
-}));
+// Workers are addressed by URL now (Bun.build entries), so stub the
+// global Worker constructor and tag instances with the requested file.
+const WorkerStub = vi.hoisted(() => {
+  return class WorkerStub {
+    url: string;
+    constructor(url: URL | string) {
+      this.url = String(url);
+    }
+  };
+});
+vi.stubGlobal("Worker", WorkerStub);
 
 vi.mock("@monaco-editor/react", () => ({
   loader: { config: workers.loaderConfig },
@@ -148,9 +131,10 @@ describe("monacoSetup - worker wiring (issue #6261 offline guarantee)", () => {
     async (label, expected) => {
       await loadSetup();
 
-      const worker = getWorker()("ignored-id", label) as { workerName: string };
+      const worker = getWorker()("ignored-id", label) as { url: string };
+      const file = worker.url.split("/").pop()?.replace(".worker.js", "");
 
-      expect(worker.workerName).toBe(expected);
+      expect(file).toBe(expected);
     },
   );
 
@@ -159,11 +143,12 @@ describe("monacoSetup - worker wiring (issue #6261 offline guarantee)", () => {
     async (label) => {
       await loadSetup();
 
-      const worker = getWorker()("ignored-id", label) as { workerName: string };
+      const worker = getWorker()("ignored-id", label) as { url: string };
+      const file = worker.url.split("/").pop()?.replace(".worker.js", "");
 
       // An unknown language must still yield a usable worker; throwing here is
       // what would take the whole editor down.
-      expect(worker.workerName).toBe("editor");
+      expect(file).toBe("editor");
     },
   );
 
@@ -183,11 +168,11 @@ describe("monacoSetup - worker wiring (issue #6261 offline guarantee)", () => {
 
     // Selection is by language label only; two very different ids must still
     // resolve to the same worker kind.
-    const a = hook("vs/editor/editor.worker", "json") as { workerName: string };
-    const b = hook("", "json") as { workerName: string };
+    const a = hook("vs/editor/editor.worker", "json") as { url: string };
+    const b = hook("", "json") as { url: string };
 
-    expect(a.workerName).toBe(b.workerName);
-    expect(a.workerName).toBe("json");
+    expect(a.url).toBe(b.url);
+    expect(a.url.split("/").pop()).toBe("json.worker.js");
   });
 });
 

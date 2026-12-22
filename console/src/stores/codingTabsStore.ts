@@ -214,7 +214,7 @@ export const useCodingTabsStore = create<CodingTabsState>()(
             activeTabByAgent: {
               ...state.activeTabByAgent,
               [scopeKey]: removedPaths.has(activePath)
-                ? nextTabs[0]?.path ?? ""
+                ? (nextTabs[0]?.path ?? "")
                 : activePath,
             },
             diffsByAgent: {

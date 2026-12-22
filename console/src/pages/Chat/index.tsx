@@ -26,7 +26,6 @@ import {
   AgentScopeRuntimeWebUI,
   useChatAnywhereSessionsState,
   IAgentScopeRuntimeWebUIOptions,
-  type IAgentScopeRuntimeRequest,
   type IAgentScopeRuntimeWebUIInputData,
   type IAgentScopeRuntimeWebUIMessage,
   type IAgentScopeRuntimeWebUISession,
@@ -420,7 +419,7 @@ function getSubmissionAttachments(
   const files =
     data.attachments && data.attachments.length > 0
       ? data.attachments
-      : data.fileList ?? [];
+      : (data.fileList ?? []);
   return files.flatMap((file) => {
     const response =
       file.response && typeof file.response === "object"
@@ -560,7 +559,7 @@ async function startBackgroundQueue(
           .getState()
           .setItemStatus(queueKey, item.id, "sending");
 
-        let fetchSucceeded = false;
+        let fetchSucceeded: boolean;
         // True once fetch() has resolved with an HTTP response. For a streaming
         // chat endpoint, this means the backend has already accepted the
         // request and started generating — the backend keeps producing the turn
@@ -767,7 +766,6 @@ function startAllBackgroundQueues(excludeSessionId?: string) {
     startBackgroundQueue(sessionId, backendSessionId, chatIdForStatus);
   }
 }
-
 
 interface SessionInfo {
   session_id?: string;
@@ -1027,8 +1025,8 @@ function useMultimodalCapabilities(
       updateCapsIfChanged({
         supportsMultimodal: Boolean(
           model?.supports_multimodal ||
-            model?.supports_image ||
-            model?.supports_video,
+          model?.supports_image ||
+          model?.supports_video,
         ),
         supportsImage: model?.supports_image ?? false,
         supportsVideo: model?.supports_video ?? false,
@@ -1213,14 +1211,14 @@ export default function ChatPage() {
   // older active Chat. Storage identity must follow the same route as the SDK.
   const queueSessionId = chatId ?? "new";
   const queueKey = getQueueKey(selectedAgent, queueSessionId);
-  const transformHistorySessionRef =
-    useRef<
-      (
+  const transformHistorySessionRef = useRef<
+    | ((
         id: string,
         session: IAgentScopeRuntimeWebUISession,
         disconnectedWriter?: PendingHistoryWriter,
-      ) => IAgentScopeRuntimeWebUISession
-    >();
+      ) => IAgentScopeRuntimeWebUISession)
+    | undefined
+  >(undefined);
   const sdkSessionAdapter = useMemo(
     () =>
       createSdkSessionAdapter(
@@ -1235,9 +1233,10 @@ export default function ChatPage() {
         },
         (id, session) =>
           session
-            ? transformHistorySessionRef.current?.(id, session) ?? session
+            ? (transformHistorySessionRef.current?.(id, session) ?? session)
             : session,
       ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: rebuild on session/agent switch
     [selectedAgent],
   );
   const sdkSessionApi = sdkSessionAdapter.api;
@@ -1274,7 +1273,7 @@ export default function ChatPage() {
 
   const pendingProjectDir = backendChatId
     ? undefined
-    : getPendingProjectDirectory(selectedAgent, queueSessionId) ?? undefined;
+    : (getPendingProjectDirectory(selectedAgent, queueSessionId) ?? undefined);
   const sessionScope = useMemo<
     Extract<FilesWorkspaceScope, { kind: "session" }>
   >(
@@ -1285,6 +1284,7 @@ export default function ChatPage() {
       chatId: backendChatId,
       projectDirOverride: pendingProjectDir,
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: rebuild on session/agent switch
     [backendChatId, pendingProjectDir, queueSessionId, selectedAgent, queueKey],
   );
   const currentSessionFilesScopeKey = sessionFilesScopeKey(
@@ -1465,6 +1465,7 @@ export default function ChatPage() {
   queueKeyRef.current = queueKey;
   // A -> new -> A is a new visit even when its queue key is identical. Late
   // async completions from the first visit must not replace the new timer.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: rebuild on session/agent switch
   const queueVisit = useMemo(() => ({}), [queueKey, selectedAgent]);
   const queueVisitRef = useRef(queueVisit);
   queueVisitRef.current = queueVisit;
@@ -1493,8 +1494,8 @@ export default function ChatPage() {
               sessionApprovalLevelRef.current ?? runningConfigApprovalLevel,
           }
         : Object.keys(backendControlsRef.current).length > 0
-        ? { backend_controls: { ...backendControlsRef.current } }
-        : {}),
+          ? { backend_controls: { ...backendControlsRef.current } }
+          : {}),
     }),
     [usesQwenPawBackend, runningConfigApprovalLevel],
   );
@@ -1542,7 +1543,7 @@ export default function ChatPage() {
   );
   const [historyViewActive, setHistoryViewActive] = useState(false);
   const latestViewRef = useRef(false);
-  const pendingLatestScrollRef = useRef<string>();
+  const pendingLatestScrollRef = useRef<string | undefined>(undefined);
   const restoreLatestHistory = useCallback((scrollToBottom = false): void => {
     const visibleSessionId = chatIdRef.current;
     if (!visibleSessionId) return;
@@ -1956,7 +1957,14 @@ export default function ChatPage() {
         await executeQueuedItem(fresh[0]);
       });
     }, 500);
-  }, [executeQueuedItem, queueSessionId, queueKey, queueVisit]);
+  }, [
+    executeQueuedItem,
+    queueSessionId,
+    queueKey,
+    queueVisit,
+    selectedAgent,
+    i18n,
+  ]);
 
   // Reload queue when switching sessions or on first mount
   const prevQueueSessionIdRef = useRef<string | null>(null);
@@ -2206,9 +2214,8 @@ export default function ChatPage() {
           queueVisit,
         );
         if (candidate) {
-          const activeRun = await chatRef.current?.execution.getActiveRun(
-            queueSessionId,
-          );
+          const activeRun =
+            await chatRef.current?.execution.getActiveRun(queueSessionId);
           const current = getPendingHistoryWriter(
             chatRef.current?.messages.getSessionMessages(queueSessionId) ?? [],
             queueVisit,
@@ -2503,8 +2510,6 @@ export default function ChatPage() {
     setApprovalRequests(newMap);
   }, [approvals, chatId, isSessionTransition, selectedAgent]);
 
-  const approvalRenderers = new Map<string, never>();
-
   const dismissApproval = useCallback(
     (requestId: string) => {
       setApprovals((previous) =>
@@ -2685,7 +2690,7 @@ export default function ChatPage() {
     selectedAgent,
     routeChatId,
   );
-  const importedDraftLocation = useRef<string>();
+  const importedDraftLocation = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (
       !isChatActivePage ||
@@ -2792,8 +2797,6 @@ export default function ChatPage() {
     }
   }, [isOwner, queueSessionId, scheduleNextSend, queueKey]);
 
-
-
   // Intercept Enter to enqueue:
   //  - Ctrl/Meta+Enter: always enqueue (even when idle)
   //  - Plain Enter while loading: enqueue (SDK blocks triggerSend when loading)
@@ -2867,12 +2870,16 @@ export default function ChatPage() {
     queueKey,
     sdkSessionAdapter,
     isSessionTransition,
+    isComposingRef,
+    message,
+    t,
   ]);
 
   const handleQueueRemove = useCallback(
     (id: string) => {
       useMessageQueueStore.getState().remove(queueKey, id);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: rebuild on session/agent switch
     [queueSessionId, queueKey],
   );
 
@@ -2880,6 +2887,7 @@ export default function ChatPage() {
     (id: string, text: string) => {
       useMessageQueueStore.getState().edit(queueKey, id, text);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: rebuild on session/agent switch
     [queueSessionId, queueKey],
   );
 
@@ -2887,6 +2895,7 @@ export default function ChatPage() {
     (reordered: QueueItem[]) => {
       useMessageQueueStore.getState().reorder(queueKey, reordered);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: rebuild on session/agent switch
     [queueSessionId, queueKey],
   );
 
@@ -2951,11 +2960,12 @@ export default function ChatPage() {
         }
       });
     },
-    [executeQueuedItem, queueSessionId, selectedAgent, queueKey],
+    [executeQueuedItem, queueSessionId, selectedAgent, queueKey, i18n],
   );
 
   const handleQueueClear = useCallback(() => {
     useMessageQueueStore.getState().clear(queueKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: rebuild on session/agent switch
   }, [queueSessionId, queueKey]);
 
   const handleQueuePauseResume = useCallback(() => {
@@ -2980,6 +2990,7 @@ export default function ChatPage() {
     } else {
       useMessageQueueStore.getState().setRunState(queueKey, "paused");
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: rebuild on session/agent switch
   }, [executeQueuedItem, queueSessionId, queueKey]);
 
   const handleQueueRetry = useCallback(
@@ -2997,6 +3008,7 @@ export default function ChatPage() {
         });
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: rebuild on session/agent switch
     [executeQueuedItem, queueSessionId, queueKey],
   );
 
@@ -3074,7 +3086,7 @@ export default function ChatPage() {
 
   const openInlineFileReference = useCallback(
     async (reference: ParsedFileReference, trigger: HTMLElement) => {
-      let root: FileTarget["root"] = "project";
+      let root: FileTarget["root"];
       try {
         const agentDirectory = await projectDirectoryApi.get();
         const backendChatId = resolveBackendChatId(chatId);
@@ -3499,6 +3511,7 @@ export default function ChatPage() {
     getLastChatId,
     agentSwitchTarget,
     approvalRequestId,
+    routeChatId,
   ]);
 
   useEffect(() => {
@@ -3572,9 +3585,9 @@ export default function ChatPage() {
               capability.reason === "Backend cannot fork"
                 ? t("chat.forkUnsupported")
                 : capability.reason ===
-                  "This turn has no completed native fork boundary"
-                ? t("chat.forkBoundaryMissing")
-                : capability.reason || t("chat.forkUnavailable"),
+                    "This turn has no completed native fork boundary"
+                  ? t("chat.forkBoundaryMissing")
+                  : capability.reason || t("chat.forkUnavailable"),
             );
             return;
           }
@@ -3643,15 +3656,7 @@ export default function ChatPage() {
         },
       });
     },
-    [
-      backendChatId,
-      message,
-      navigate,
-      selectedAgent,
-      setLastChatId,
-      t,
-      usesQwenPawBackend,
-    ],
+    [backendChatId, message, navigate, selectedAgent, setLastChatId, t],
   );
 
   const recoverReplayOverflow = useCallback(
@@ -3779,7 +3784,7 @@ export default function ChatPage() {
       const approvalAtSubmission =
         typeof entrySnapshot.context.approval_level === "string"
           ? normalizeLevel(entrySnapshot.context.approval_level)
-          : sessionApprovalLevelRef.current ?? runningConfigApprovalLevel;
+          : (sessionApprovalLevelRef.current ?? runningConfigApprovalLevel);
       const controlsAtSubmission = entrySnapshot.context.backend_controls ?? {
         ...backendControlsRef.current,
       };
@@ -3793,8 +3798,8 @@ export default function ChatPage() {
 
       const submissionVisit = queueVisitRef.current;
       const sdkMessages = fallbackLocalChatId
-        ? chatRef.current?.messages.getSessionMessages(fallbackLocalChatId) ??
-          []
+        ? (chatRef.current?.messages.getSessionMessages(fallbackLocalChatId) ??
+          [])
         : [];
       const owner = captureLiveTurn(
         sdkMessages,
@@ -3857,8 +3862,8 @@ export default function ChatPage() {
               },
             ]
           : rewrittenLastMsg
-          ? [rewrittenLastMsg]
-          : [];
+            ? [rewrittenLastMsg]
+            : [];
 
       // Keep the receipt identity on the SDK's visible user card as well as
       // the wire request. Regenerate targets this identity, never text.
@@ -4072,7 +4077,7 @@ export default function ChatPage() {
         onError?.(e instanceof Error ? e : new Error(String(e)));
       }
     },
-    [multimodalCaps, t, usesQwenPawBackend],
+    [multimodalCaps, t, usesQwenPawBackend, message],
   );
 
   const chatMessagesAreaRef = useRef<HTMLDivElement>(null);
@@ -4359,7 +4364,7 @@ export default function ChatPage() {
               focusOnMount: target.contains(document.activeElement),
               initialScrollAnchor:
                 distanceFromBottom(target) > BOTTOM_THRESHOLD_PX
-                  ? captureMessageScrollAnchor(target) ?? undefined
+                  ? (captureMessageScrollAnchor(target) ?? undefined)
                   : undefined,
               canLoadOlder: !noMore,
               userMessages: [],
@@ -4424,7 +4429,6 @@ export default function ChatPage() {
       historyLoadRef.current = load;
     },
     [
-      chatId,
       cancelPendingHistoryInteraction,
       navigateToHistoryUserMessage,
       restoreLatestHistory,
@@ -4507,7 +4511,7 @@ export default function ChatPage() {
       : null;
     const initialScrollAnchor =
       liveScroller && distanceFromBottom(liveScroller) > BOTTOM_THRESHOLD_PX
-        ? captureMessageScrollAnchor(liveScroller) ?? undefined
+        ? (captureMessageScrollAnchor(liveScroller) ?? undefined)
         : undefined;
     historyTurnRowsRef.current = turnRows;
     historyMessageWindow.begin({
@@ -5051,7 +5055,7 @@ export default function ChatPage() {
 
     const configuredColorPrimary = toChatThemeHex(
       isDark
-        ? previewTheme.dark?.accent ?? previewTheme.accent
+        ? (previewTheme.dark?.accent ?? previewTheme.accent)
         : previewTheme.accent,
       defaultConfig.theme.colorPrimary ?? "#FF7F16",
     );
@@ -5202,11 +5206,11 @@ export default function ChatPage() {
             {usesQwenPawBackend && !isSessionTransition ? (
               <ComposerResponsiveItem id="model">
                 <SessionThinking
-                    agentId={selectedAgent}
-                    sessionId={queueSessionId}
-                    chatId={backendChatId}
-                    compact={false}
-                    onDecisionConfiguredChange={handleDecisionConfiguredChange}
+                  agentId={selectedAgent}
+                  sessionId={queueSessionId}
+                  chatId={backendChatId}
+                  compact={false}
+                  onDecisionConfiguredChange={handleDecisionConfiguredChange}
                 />
               </ComposerResponsiveItem>
             ) : backendCapabilities?.model_selection ? (
@@ -5646,6 +5650,7 @@ export default function ChatPage() {
         },
       },
       customToolRenderConfig: withGenericFallback(mergedToolRenderers),
+      request: { prepend: [], append: [] },
       cards: {
         // CoPaw still owns assistant Markdown/media/artifact rendering. User
         // request extensions use the SDK's public request seam above.
@@ -5734,6 +5739,7 @@ export default function ChatPage() {
         ],
       },
     } as unknown as IAgentScopeRuntimeWebUIOptions;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: rebuild on session/agent switch
   }, [
     customFetch,
     cancelPendingHistoryInteraction,
@@ -5748,6 +5754,8 @@ export default function ChatPage() {
     chatLoading,
     handleFileUpload,
     t,
+    message,
+    isComposingRef,
     i18n.language,
     isDark,
     previewTheme,
@@ -5814,8 +5822,8 @@ export default function ChatPage() {
     filesDrawerState.kind === "closed"
       ? ""
       : filesDrawerState.kind === "preview"
-      ? styles.filesPreviewOpen
-      : styles.filesWorkspaceOpen;
+        ? styles.filesPreviewOpen
+        : styles.filesWorkspaceOpen;
 
   return (
     <TerminalDock
@@ -5961,8 +5969,6 @@ export default function ChatPage() {
               chatId && !isSessionTransition ? approvalRequests.values() : [],
             )}
             renderItem={(request) => {
-              const renderer = approvalRenderers.get(request.sourceType);
-              const CustomApprovalCard = renderer?.item.render;
               const defaultApprovalCard = (
                 <ApprovalCard
                   requestId={request.requestId}
@@ -6023,7 +6029,6 @@ export default function ChatPage() {
                   }}
                 />
               );
-              void CustomApprovalCard;
               return defaultApprovalCard;
             }}
           />

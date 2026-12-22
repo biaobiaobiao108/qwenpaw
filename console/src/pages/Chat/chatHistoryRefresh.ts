@@ -243,15 +243,15 @@ export function confirmHistoryResponse(
   const owner = disconnectedWriter?.owner;
   const receiptSlot = Boolean(
     disconnectedWriter?.receipt &&
-      owner?.freshUser &&
-      owner.visit === visit &&
-      owner.receipt === disconnectedWriter.receipt &&
-      stored.id === owner.responseId &&
-      previous.some(
-        (message) =>
-          message.id === stored.id &&
-          (message as OwnedBubble)[liveTurn] === owner,
-      ),
+    owner?.freshUser &&
+    owner.visit === visit &&
+    owner.receipt === disconnectedWriter.receipt &&
+    stored.id === owner.responseId &&
+    previous.some(
+      (message) =>
+        message.id === stored.id &&
+        (message as OwnedBubble)[liveTurn] === owner,
+    ),
   );
   if (
     (!turnId && !receiptSlot) ||
@@ -366,10 +366,10 @@ export function reconcileHistorySnapshot(
             ? turnId === disconnectedWriter.turnId
             : Boolean(
                 disconnectedWriter.receipt &&
-                  owner.freshUser &&
-                  owner.receipt === disconnectedWriter.receipt &&
-                  response.id === owner.responseId &&
-                  isReceiptReply(result, disconnectedWriter.receipt, saved),
+                owner.freshUser &&
+                owner.receipt === disconnectedWriter.receipt &&
+                response.id === owner.responseId &&
+                isReceiptReply(result, disconnectedWriter.receipt, saved),
               )))) &&
       (turnId || (owner.freshUser && receiptMatches))
     )

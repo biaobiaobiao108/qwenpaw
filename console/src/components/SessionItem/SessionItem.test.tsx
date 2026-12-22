@@ -23,8 +23,7 @@ vi.mock("../../utils/clipboard", () => ({
 vi.mock("react-i18next", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-i18next")>()),
   useTranslation: () => ({
-    t: (key: string) =>
-      key === "chat.moreActions" ? "More actions" : key,
+    t: (key: string) => (key === "chat.moreActions" ? "More actions" : key),
     i18n: { language: "en", resolvedLanguage: "en" },
   }),
 }));

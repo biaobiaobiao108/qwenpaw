@@ -359,6 +359,34 @@ export function useChatInputDraft(
 
     document.addEventListener("input", handleInput, true);
 
+    // Suggestion selection (and other programmatic value changes)
+    // bypass DOM input events: the SDK updates textarea state without
+    // dispatching one, so sync the draft from the DOM after clicks
+    // and keydowns settle.
+    const syncDraftFromDom = () => {
+      const textarea = getTextarea();
+      if (!textarea) return;
+      // scope.lastSaved holds the serialized draft; compare against
+      // the parsed value so an unchanged textarea is a no-op (writing
+      // the same value back would churn SDK content revisions and
+      // break its submission cleanup comparison).
+      const saved = submitScope.current.lastSaved
+        ? parseDraft(submitScope.current.lastSaved)?.value
+        : undefined;
+      if (textarea.value === saved) return;
+      onDraftChange(
+        textarea.value,
+        textarea.selectionStart ?? textarea.value.length,
+        textarea.selectionEnd ?? textarea.value.length,
+      );
+    };
+    const scheduleSync = () => {
+      requestAnimationFrame(syncDraftFromDom);
+      setTimeout(syncDraftFromDom, 0);
+    };
+    document.addEventListener("click", scheduleSync, true);
+    document.addEventListener("keydown", scheduleSync, true);
+
     // The sender textarea can already be mounted when the session changes.
     // Replace its value before the browser handles another keystroke.
     // setTextareaValue dispatches input only after the new value is in place,
@@ -372,6 +400,7 @@ export function useChatInputDraft(
     const restoreInterval = setInterval(() => {
       restoreAttempts++;
       const textarea = getTextarea();
+      if (textarea && restoreAttempts === 1) syncDraftFromDom();
       if (textarea) {
         clearInterval(restoreInterval);
         // A node that mounts later starts empty. Fill it from this session
@@ -390,9 +419,14 @@ export function useChatInputDraft(
       }
     }, 100);
 
+    const syncInterval = setInterval(syncDraftFromDom, 100);
+
     return () => {
       clearInterval(restoreInterval);
+      clearInterval(syncInterval);
       document.removeEventListener("input", handleInput, true);
+      document.removeEventListener("click", scheduleSync, true);
+      document.removeEventListener("keydown", scheduleSync, true);
 
       // Input events already saved the draft. Cleanup must not overwrite it
       // with a cleared/remounted composer (including another browser tab).

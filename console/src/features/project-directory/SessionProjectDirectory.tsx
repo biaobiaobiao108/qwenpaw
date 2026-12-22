@@ -139,7 +139,7 @@ export default function SessionProjectDirectory({
   // Controlled when the caller passes `open`; otherwise the panel owns it.
   // Every internal close (Apply, Restore default, dismiss) goes through
   // `setOpen`, so a controlled parent hears about all of them.
-  const open = inline ? true : controlledOpen ?? uncontrolledOpen;
+  const open = inline ? true : (controlledOpen ?? uncontrolledOpen);
   const setOpen = useCallback(
     (next: boolean) => {
       if (controlledOpen === undefined) setUncontrolledOpen(next);

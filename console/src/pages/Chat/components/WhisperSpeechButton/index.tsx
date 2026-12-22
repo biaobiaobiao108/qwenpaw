@@ -222,8 +222,8 @@ const WhisperSpeechButton = forwardRef<
   const accessibleLabel = loading
     ? t("chat.speech.transcribing")
     : recording
-    ? t("chat.speech.stopRecording")
-    : t("chat.speech.startRecording");
+      ? t("chat.speech.stopRecording")
+      : t("chat.speech.startRecording");
 
   return (
     <Tooltip title={accessibleLabel} mouseEnterDelay={0.5}>

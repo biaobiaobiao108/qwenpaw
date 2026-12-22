@@ -214,17 +214,17 @@ export default function BackgroundTaskPanel({
   const badgeCount = hasRunning
     ? runningTasks.length
     : showFinished
-    ? finishedTasks.length
-    : 0;
+      ? finishedTasks.length
+      : 0;
   // Mask colors contribute alpha only; they are not rendered theme colors.
   const listMask =
     listOverflow.canScrollUp && listOverflow.canScrollDown
       ? "linear-gradient(to bottom, transparent, black 20px, black calc(100% - 28px), transparent)"
       : listOverflow.canScrollDown
-      ? "linear-gradient(to bottom, black 0, black calc(100% - 28px), transparent)"
-      : listOverflow.canScrollUp
-      ? "linear-gradient(to bottom, transparent, black 20px, black 100%)"
-      : undefined;
+        ? "linear-gradient(to bottom, black 0, black calc(100% - 28px), transparent)"
+        : listOverflow.canScrollUp
+          ? "linear-gradient(to bottom, transparent, black 20px, black 100%)"
+          : undefined;
   const actionBtnStyle: CSSProperties = {
     border: `1px solid ${borderColor}`,
     background: "var(--app-fill-faint)",
@@ -417,17 +417,17 @@ export default function BackgroundTaskPanel({
                       "Running",
                     )} ${duration}`
                   : task.status === "cancelled"
-                  ? `${t("tool.control.bgQueue.cancelled", "Cancelled")} · ${t(
-                      "tool.control.bgQueue.totalDuration",
-                      "Total",
-                    )} ${duration}`
-                  : `${t(
-                      "tool.control.bgQueue.doneLabel",
-                      "Task completed",
-                    )} · ${t(
-                      "tool.control.bgQueue.totalDuration",
-                      "Total",
-                    )} ${duration}`;
+                    ? `${t("tool.control.bgQueue.cancelled", "Cancelled")} · ${t(
+                        "tool.control.bgQueue.totalDuration",
+                        "Total",
+                      )} ${duration}`
+                    : `${t(
+                        "tool.control.bgQueue.doneLabel",
+                        "Task completed",
+                      )} · ${t(
+                        "tool.control.bgQueue.totalDuration",
+                        "Total",
+                      )} ${duration}`;
                 return (
                   <div
                     key={task.toolCallId}
@@ -470,8 +470,8 @@ export default function BackgroundTaskPanel({
                         background: isRunning
                           ? "var(--app-accent)"
                           : task.status === "cancelled"
-                          ? "var(--app-status-idle)"
-                          : "var(--app-success)",
+                            ? "var(--app-status-idle)"
+                            : "var(--app-success)",
                         flexShrink: 0,
                       }}
                     />

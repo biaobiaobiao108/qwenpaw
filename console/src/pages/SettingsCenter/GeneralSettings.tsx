@@ -93,10 +93,10 @@ function ThemePresetLabel({ preset }: { preset: ThemePreset }) {
         className={styles.themePresetSwatch}
         style={{
           background: isDark
-            ? preset.theme.dark?.surface ?? "#1f1f1f"
+            ? (preset.theme.dark?.surface ?? "#1f1f1f")
             : "#ffffff",
           color: isDark
-            ? preset.theme.dark?.accent ?? preset.theme.accent
+            ? (preset.theme.dark?.accent ?? preset.theme.accent)
             : preset.theme.accent,
         }}
       >
@@ -207,7 +207,6 @@ export default function GeneralSettings() {
       onPersistError: () => message.error(t("agentConfig.languageSaveFailed")),
     });
   };
-
 
   const changeContentWidth = (width: ContentWidth) => {
     const enabled = width === "wide";
@@ -707,7 +706,6 @@ export default function GeneralSettings() {
             </div>
           </Cascade>
         </section>
-
       </div>
       {mobile ? (
         <BottomSheet

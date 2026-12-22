@@ -26,10 +26,7 @@ import { FontSizeProvider } from "./contexts/FontSizeContext";
 import { ApprovalProvider } from "./contexts/ApprovalContext";
 import { ChunkRecoverySuspense } from "./components/ChunkRecoverySuspense";
 import { lazyImportWithRetry } from "./utils/lazyWithRetry";
-import {
-  getLoginPath,
-  getRouterBasename,
-} from "./utils/navigationMode";
+import { getLoginPath, getRouterBasename } from "./utils/navigationMode";
 
 const LoginPage = lazyImportWithRetry("./pages/Login/index");
 import { languageApi } from "./api/modules/language";
@@ -72,7 +69,7 @@ export function getAppThemeToken(
     colorPrimary:
       userTheme.dark?.accent && isDark
         ? userTheme.dark.accent
-        : userTheme.accent ?? (isDark ? "#FF9D4D" : "#FF7F16"),
+        : (userTheme.accent ?? (isDark ? "#FF9D4D" : "#FF7F16")),
     borderRadius: 10,
     borderRadiusLG: 16,
     fontFamily:
@@ -209,7 +206,7 @@ function AppInner({
         );
     }
     useUploadLimitStore.getState().fetch();
-  }, []);
+  }, [i18n]);
 
   useEffect(() => {
     const darkTheme = isDark ? userTheme.dark : undefined;
@@ -290,13 +287,13 @@ function AppInner({
       >
         <AntdConfigProvider locale={antdLocale}>
           <AntdApp>
-                <ApprovalProvider>
-                  <FontSizeProvider value={effectiveFontSize}>
-                    <AuthStatusProvider value={backendInfo.authStatus}>
-                      {routedContent}
-                    </AuthStatusProvider>
-                  </FontSizeProvider>
-                </ApprovalProvider>
+            <ApprovalProvider>
+              <FontSizeProvider value={effectiveFontSize}>
+                <AuthStatusProvider value={backendInfo.authStatus}>
+                  {routedContent}
+                </AuthStatusProvider>
+              </FontSizeProvider>
+            </ApprovalProvider>
           </AntdApp>
         </AntdConfigProvider>
       </ConfigProvider>

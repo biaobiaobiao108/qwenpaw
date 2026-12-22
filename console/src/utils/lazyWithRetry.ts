@@ -109,10 +109,10 @@ export function lazyImportWithRetry(path: string): ComponentType<unknown> {
   const globKey = PAGE_MODULES[base]
     ? base
     : PAGE_MODULES[`${base}/index.tsx`]
-    ? `${base}/index.tsx`
-    : PAGE_MODULES[`${base}/index.ts`]
-    ? `${base}/index.ts`
-    : base;
+      ? `${base}/index.tsx`
+      : PAGE_MODULES[`${base}/index.ts`]
+        ? `${base}/index.ts`
+        : base;
   const factory = PAGE_MODULES[globKey];
   if (!factory) {
     throw new Error(

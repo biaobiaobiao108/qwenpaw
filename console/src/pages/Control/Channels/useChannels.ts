@@ -11,7 +11,7 @@ export function useChannels() {
   const agentId = selectedAgent || "default";
   const loadedAgentRef = useRef<string | null>(null);
   const generation = useRef(0);
-  const controller = useRef<AbortController>();
+  const controller = useRef<AbortController | undefined>(undefined);
   const [channels, setChannelsState] = useState<Channels>({});
   const [channelTypes, setChannelTypes] = useState<string[]>([]);
   const [channelSchemas, setChannelSchemas] = useState<

@@ -230,12 +230,12 @@ export default function FilesDrawer({
           )
             ? "image"
             : /\.pdf$/i.test(target.path)
-            ? "pdf"
-            : /\.csv$/i.test(target.path)
-            ? "csv"
-            : isText
-            ? "text"
-            : "binary";
+              ? "pdf"
+              : /\.csv$/i.test(target.path)
+                ? "csv"
+                : isText
+                  ? "text"
+                  : "binary";
           const nextContent = isText ? await response.text() : "";
           return {
             metadata: {
@@ -249,54 +249,59 @@ export default function FilesDrawer({
           };
         })
       : target.source === "workspace"
-      ? workspaceApi
-          .getFileMetadata(target.path, chatId, target.root, projectDirOverride)
-          .then(async (nextMetadata) => {
-            const loaded =
-              nextMetadata.preview_kind === "text" ||
-              nextMetadata.preview_kind === "csv"
-                ? await workspaceApi.loadFileText(
-                    target.path,
-                    chatId,
-                    target.root,
-                    projectDirOverride,
-                  )
-                : null;
-            return {
-              metadata: loaded
-                ? { ...nextMetadata, etag: loaded.etag }
-                : nextMetadata,
-              content: loaded?.content ?? "",
-            };
-          })
-      : target.source === "profile"
-      ? workspaceApi.loadFile(target.path, agentId).then((file) => ({
-          metadata: {
-            path: target.path,
-            size: new Blob([file.content]).size,
-            modified_at: "",
-            preview_kind: "text" as const,
-            etag: "",
-          },
-          content: file.content,
-        }))
-      : target.source === "memory" ||
-        target.source === "daily" ||
-        target.source === "digest"
-      ? (target.source === "daily" || target.source === "digest"
-          ? workspaceApi.loadMemoryFile(target.path, target.source)
-          : workspaceApi.loadDailyMemory(target.path)
-        ).then((file) => ({
-          metadata: {
-            path: target.path,
-            size: new Blob([file.content]).size,
-            modified_at: "",
-            preview_kind: "text" as const,
-            etag: "",
-          },
-          content: file.content,
-        }))
-      : Promise.reject(new Error("Unsupported preview source"));
+        ? workspaceApi
+            .getFileMetadata(
+              target.path,
+              chatId,
+              target.root,
+              projectDirOverride,
+            )
+            .then(async (nextMetadata) => {
+              const loaded =
+                nextMetadata.preview_kind === "text" ||
+                nextMetadata.preview_kind === "csv"
+                  ? await workspaceApi.loadFileText(
+                      target.path,
+                      chatId,
+                      target.root,
+                      projectDirOverride,
+                    )
+                  : null;
+              return {
+                metadata: loaded
+                  ? { ...nextMetadata, etag: loaded.etag }
+                  : nextMetadata,
+                content: loaded?.content ?? "",
+              };
+            })
+        : target.source === "profile"
+          ? workspaceApi.loadFile(target.path, agentId).then((file) => ({
+              metadata: {
+                path: target.path,
+                size: new Blob([file.content]).size,
+                modified_at: "",
+                preview_kind: "text" as const,
+                etag: "",
+              },
+              content: file.content,
+            }))
+          : target.source === "memory" ||
+              target.source === "daily" ||
+              target.source === "digest"
+            ? (target.source === "daily" || target.source === "digest"
+                ? workspaceApi.loadMemoryFile(target.path, target.source)
+                : workspaceApi.loadDailyMemory(target.path)
+              ).then((file) => ({
+                metadata: {
+                  path: target.path,
+                  size: new Blob([file.content]).size,
+                  modified_at: "",
+                  preview_kind: "text" as const,
+                  etag: "",
+                },
+                content: file.content,
+              }))
+            : Promise.reject(new Error("Unsupported preview source"));
     void loadMetadata
       .then(({ metadata: nextMetadata, content: nextContent }) => {
         if (controller.signal.aborted) return;

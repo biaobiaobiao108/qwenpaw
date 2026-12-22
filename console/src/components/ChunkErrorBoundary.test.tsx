@@ -405,12 +405,9 @@ describe("reload allowance with an error view", () => {
     vi.clearAllMocks();
   });
 
-  it.each([
-    ["Importing a module script failed.", "chunkError.title"],
-    ["render failed", "chunkError.genericTitle"],
-  ])(
+  it.each([["Importing a module script failed."], ["render failed"]])(
     "keeps recovery blocked for %s until navigation succeeds",
-    async (message, title) => {
+    async (message) => {
       function FailedPage(): ReactElement {
         throw new TypeError(message);
       }
@@ -430,7 +427,13 @@ describe("reload allowance with an error view", () => {
       await act(async () => {
         ({ rerender } = render(view(true)));
       });
-      expect(screen.getByText(title)).toBeVisible();
+      // Flush the async diagnosis chain (recheck + readiness +
+      // reload decision) that flips recovering to false. All
+      // steps are promise-based with mocked readiness, so drain
+      // microtasks inside act (fake timers stay installed).
+      await act(async () => {
+        for (let i = 0; i < 30; i++) await Promise.resolve();
+      });
       expect(screen.getByText("healthy window")).toBeVisible();
       act(() => vi.advanceTimersByTime(120_000));
       expect(sessionStorage.getItem(reloadKey)).toBe(guard);

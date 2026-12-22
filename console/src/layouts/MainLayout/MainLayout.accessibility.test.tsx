@@ -114,5 +114,4 @@ describe("MainLayout accessibility", () => {
     expect(await screen.findByText("Chat route")).toBeInTheDocument();
     expect(screen.queryByLabelText("common.loading")).not.toBeInTheDocument();
   });
-
 });

@@ -106,6 +106,7 @@ vi.mock("../../../api/modules/skill", () => ({
 vi.mock("../../../utils/error", () => ({
   __esModule: true,
   parseErrorDetail: hoisted.parseErrorDetailMock,
+  isErrorDetailObject: (d: unknown) => typeof d === "object" && d !== null,
 }));
 
 vi.mock("../../../utils/scanError", () => ({

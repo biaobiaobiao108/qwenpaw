@@ -3,10 +3,7 @@ import { request } from "@/api/request";
 
 export type LoopModeSource = "builtin" | "custom" | "plugin";
 export type LoopSessionState =
-  | "idle"
-  | "starting"
-  | "running"
-  | "awaiting_user";
+  "idle" | "starting" | "running" | "awaiting_user";
 
 export interface LoopModeInfo {
   id: string;

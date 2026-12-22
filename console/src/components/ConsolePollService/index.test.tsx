@@ -109,10 +109,6 @@ describe("ConsolePollService", () => {
 
   // initial render and polling
 
-
-
-
-
   it("renders nothing while there are no messages", async () => {
     const { container } = render(<ConsolePollService />);
     await poll(0);

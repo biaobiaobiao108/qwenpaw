@@ -24,7 +24,7 @@ import type {
   WorkspaceSkillSummary,
 } from "../../../api/types";
 import type { SecurityScanErrorResponse } from "../../../api/modules/security";
-import { parseErrorDetail } from "../../../utils/error";
+import { isErrorDetailObject, parseErrorDetail } from "../../../utils/error";
 import {
   handleScanError,
   checkScanWarnings,
@@ -213,8 +213,8 @@ export function useSkillPool() {
     () =>
       Boolean(
         builtinNotice?.has_updates &&
-          builtinNotice.fingerprint &&
-          builtinNotice.fingerprint !== builtinNoticeAck,
+        builtinNotice.fingerprint &&
+        builtinNotice.fingerprint !== builtinNoticeAck,
       ),
     [builtinNotice, builtinNoticeAck],
   );
@@ -578,9 +578,10 @@ export function useSkillPool() {
         } catch (error) {
           if (handleScanError(error, t)) return;
           const detail = parseErrorDetail(error);
-          const returnedConflicts = Array.isArray(detail?.conflicts)
-            ? detail.conflicts
-            : [];
+          const returnedConflicts =
+            isErrorDetailObject(detail) && Array.isArray(detail.conflicts)
+              ? detail.conflicts
+              : [];
           if (!returnedConflicts.length) {
             throw error;
           }
@@ -634,21 +635,21 @@ export function useSkillPool() {
         const title = allBuiltinUpgrades
           ? t("skills.builtinUpgradeTitle")
           : allLanguageSwitch
-          ? t("skills.languageSwitchTitle")
-          : t("skillPool.overwriteConfirm");
+            ? t("skills.languageSwitchTitle")
+            : t("skillPool.overwriteConfirm");
         const subtitle = allBuiltinUpgrades
           ? t("skillPool.builtinOverwriteTargetsContent")
           : allLanguageSwitch
-          ? t("skills.languageSwitchContent")
-          : t("skillPool.overwriteTargetsContent");
+            ? t("skills.languageSwitchContent")
+            : t("skillPool.overwriteTargetsContent");
         const confirmed = await confirmOverwrite(
           title,
           t(
             allBuiltinUpgrades
               ? "confirmation.updateSkills"
               : allLanguageSwitch
-              ? "confirmation.changeSkillLanguage"
-              : "confirmation.overwriteSkills",
+                ? "confirmation.changeSkillLanguage"
+                : "confirmation.overwriteSkills",
           ),
           <div style={{ display: "grid", gap: 8 }}>
             <div>{subtitle}</div>
@@ -797,9 +798,10 @@ export function useSkillPool() {
       await loadData(true);
     } catch (error) {
       const detail = parseErrorDetail(error);
-      const conflicts = Array.isArray(detail?.conflicts)
-        ? detail.conflicts
-        : [];
+      const conflicts =
+        isErrorDetailObject(detail) && Array.isArray(detail.conflicts)
+          ? detail.conflicts
+          : [];
       if (conflicts.length && !overwriteConflicts) {
         Modal.confirm({
           title: t("skillPool.importBuiltinConflictTitle"),
@@ -1027,10 +1029,10 @@ export function useSkillPool() {
       const finalName = result.name || skillName;
       const remainsBuiltin = Boolean(
         mode === "edit" &&
-          activeSkill &&
-          isSkillBuiltin(activeSkill.source) &&
-          finalName === activeSkill.name &&
-          skillContent === activeSkill.content,
+        activeSkill &&
+        isSkillBuiltin(activeSkill.source) &&
+        finalName === activeSkill.name &&
+        skillContent === activeSkill.content,
       );
       const automationUpdate = buildAutomationUpdate({
         builtin: remainsBuiltin,
@@ -1068,8 +1070,8 @@ export function useSkillPool() {
           savedAsNew
             ? `${t("common.create")}: ${result.name}`
             : mode === "edit"
-            ? t("common.save")
-            : t("common.create"),
+              ? t("common.save")
+              : t("common.create"),
         );
       }
       closeDrawer();
@@ -1089,7 +1091,11 @@ export function useSkillPool() {
     } catch (error) {
       if (handleScanError(error, t)) return;
       const detail = parseErrorDetail(error);
-      if (mode === "edit" && detail?.reason === "conflict") {
+      if (
+        mode === "edit" &&
+        isErrorDetailObject(detail) &&
+        detail.reason === "conflict"
+      ) {
         const confirmed = await confirmOverwrite(
           t("skillPool.overwriteConfirm"),
           t("confirmation.overwritePoolSkills"),
@@ -1112,7 +1118,7 @@ export function useSkillPool() {
         }
         return;
       }
-      if (detail?.suggested_name) {
+      if (isErrorDetailObject(detail) && detail.suggested_name) {
         const renameMap = await showConflictRenameModal([
           {
             key: skillName,
@@ -1145,8 +1151,8 @@ export function useSkillPool() {
             path: skill.external_path || skill.name,
           })
         : skill.source === "builtin"
-        ? t("skillPool.deleteBuiltinConfirm")
-        : t("skillPool.deleteConfirm"),
+          ? t("skillPool.deleteBuiltinConfirm")
+          : t("skillPool.deleteConfirm"),
       okText: t("confirmation.deletePoolSkill"),
       autoFocusButton: "cancel",
       cancelText: t("common.cancel"),
@@ -1210,9 +1216,10 @@ export function useSkillPool() {
         break;
       } catch (error) {
         const detail = parseErrorDetail(error);
-        const conflicts = Array.isArray(detail?.conflicts)
-          ? detail.conflicts
-          : [];
+        const conflicts =
+          isErrorDetailObject(detail) && Array.isArray(detail.conflicts)
+            ? detail.conflicts
+            : [];
         if (conflicts.length === 0) {
           if (handleScanError(error, t)) break;
           message.error(
@@ -1257,8 +1264,8 @@ export function useSkillPool() {
     } catch (error) {
       if (handleScanError(error, t)) return;
       const detail = parseErrorDetail(error);
-      if (detail?.suggested_name) {
-        const skillName = detail?.skill_name || "";
+      if (isErrorDetailObject(detail) && detail.suggested_name) {
+        const skillName = detail.skill_name || "";
         const renameMap = await showConflictRenameModal([
           {
             key: skillName,

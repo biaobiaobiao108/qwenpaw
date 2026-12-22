@@ -3,12 +3,9 @@
 # QwenPaw
 
 [![GitHub Repo](https://img.shields.io/badge/GitHub-Repo-black.svg?logo=github)](https://github.com/agentscope-ai/QwenPaw)
-[![PyPI](https://img.shields.io/pypi/v/qwenpaw?color=3775A9&label=PyPI&logo=pypi)](https://pypi.org/project/qwenpaw/)
 [![Documentation](https://img.shields.io/badge/Docs-Website-green.svg?logo=readthedocs&label=Docs)](https://qwenpaw.agentscope.io/)
-[![Python Version](https://img.shields.io/badge/python-3.11%20~%20%3C3.14-blue.svg?logo=python&label=Python)](https://www.python.org/downloads/)
 [![Last Commit](https://img.shields.io/github/last-commit/agentscope-ai/QwenPaw)](https://github.com/agentscope-ai/QwenPaw)
 [![License](https://img.shields.io/badge/license-Apache%202.0-red.svg?logo=apache&label=License)](LICENSE)
-[![Code Style](https://img.shields.io/badge/code%20style-black-black.svg?logo=python&label=CodeStyle)](https://github.com/psf/black)
 [![GitHub Stars](https://img.shields.io/github/stars/agentscope-ai/QwenPaw?style=flat&logo=github&color=yellow&label=Stars)](https://github.com/agentscope-ai/QwenPaw/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/agentscope-ai/QwenPaw?style=flat&logo=github&color=purple&label=Forks)](https://github.com/agentscope-ai/QwenPaw/network)
 [![DeepWiki](https://img.shields.io/badge/DeepWiki-Ask_Devin-navy.svg?logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAyCAYAAAAnWDnqAAAAAXNSR0IArs4c6QAAA05JREFUaEPtmUtyEzEQhtWTQyQLHNak2AB7ZnyXZMEjXMGeK/AIi+QuHrMnbChYY7MIh8g01fJoopFb0uhhEqqcbWTp06/uv1saEDv4O3n3dV60RfP947Mm9/SQc0ICFQgzfc4CYZoTPAswgSJCCUJUnAAoRHOAUOcATwbmVLWdGoH//PB8mnKqScAhsD0kYP3j/Yt5LPQe2KvcXmGvRHcDnpxfL2zOYJ1mFwrryWTz0advv1Ut4CJgf5uhDuDj5eUcAUoahrdY/56ebRWeraTjMt/00Sh3UDtjgHtQNHwcRGOC98BJEAEymycmYcWwOprTgcB6VZ5JK5TAJ+fXGLBm3FDAmn6oPPjR4rKCAoJCal2eAiQp2x0vxTPB3ALO2CRkwmDy5WohzBDwSEFKRwPbknEggCPB/imwrycgxX2NzoMCHhPkDwqYMr9tRcP5qNrMZHkVnOjRMWwLCcr8ohBVb1OMjxLwGCvjTikrsBOiA6fNyCrm8V1rP93iVPpwaE+gO0SsWmPiXB+jikdf6SizrT5qKasx5j8ABbHpFTx+vFXp9EnYQmLx02h1QTTrl6eDqxLnGjporxl3NL3agEvXdT0WmEost648sQOYAeJS9Q7bfUVoMGnjo4AZdUMQku50McDcMWcBPvr0SzbTAFDfvJqwLzgxwATnCgnp4wDl6Aa+Ax283gghmj+vj7feE2KBBRMW3FzOpLOADl0Isb5587h/U4gGvkt5v60Z1VLG8BhYjbzRwyQZemwAd6cCR5/XFWLYZRIMpX39AR0tjaGGiGzLVyhse5C9RKC6ai42ppWPKiBagOvaYk8lO7DajerabOZP46Lby5wKjw1HCRx7p9sVMOWGzb/vA1hwiWc6jm3MvQDTogQkiqIhJV0nBQBTU+3okKCFDy9WwferkHjtxib7t3xIUQtHxnIwtx4mpg26/HfwVNVDb4oI9RHmx5WGelRVlrtiw43zboCLaxv46AZeB3IlTkwouebTr1y2NjSpHz68WNFjHvupy3q8TFn3Hos2IAk4Ju5dCo8B3wP7VPr/FGaKiG+T+v+TQqIrOqMTL1VdWV1DdmcbO8KXBz6esmYWYKPwDL5b5FA1a0hwapHiom0r/cKaoqr+27/XcrS5UwSMbQAAAABJRU5ErkJggg==)](https://deepwiki.com/agentscope-ai/QwenPaw)
@@ -85,7 +82,7 @@ Your personal AI assistant — deploy locally or in the cloud, extend with Skill
 - [FAQ](#faq)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
-- [Install From Source](#install-from-source)
+- [Local Development](#local-development)
 - [Why QwenPaw?](#why-qwenpaw)
 - [Built By](#built-by)
 - [License](#license)
@@ -94,134 +91,27 @@ Your personal AI assistant — deploy locally or in the cloud, extend with Skill
 
 ## Quick Start
 
-### Option 1: Pip Install
+### Docker (recommended)
 
-If you prefer managing Python yourself (requires Python >= 3.11, < 3.14):
-
-```bash
-pip install qwenpaw
-qwenpaw init --defaults
-qwenpaw app
-```
-
-Then open the Console in your browser at **http://127.0.0.1:8088/** to configure your model. To chat in Feishu, WeChat, QQ, etc., see the [Channel setup](https://qwenpaw.agentscope.io/docs/channels) documentation.
-
-![QwenPaw Console chat home](https://img.alicdn.com/imgextra/i3/O1CN01RkVYIjIiWRJ5qXns_!!6000000000875-2-tps-2880-1800.png)
-
----
-
-### Option 2: Script Install
-
-No Python setup required, one command installs everything. The script will automatically download uv (Python package manager), create a virtual environment, and install QwenPaw with all dependencies (including Node.js and frontend assets). Note: May not work in restricted network environments or corporate firewalls.
-
-**macOS / Linux:**
+The only supported deployment is the Docker image built from `deploy/Dockerfile` (full-stack TypeScript on Bun; no Python runtime). Build it yourself (no prebuilt image is published by this repo):
 
 ```bash
-curl -fsSL https://qwenpaw.agentscope.io/install.sh | bash
+bash scripts/docker_build.sh qwenpaw:latest
 ```
 
-**Windows (CMD):**
-
-```CMD
-curl -fsSL https://qwenpaw.agentscope.io/install.bat -o install.bat && install.bat
-```
-
-**Windows (PowerShell):**
-
-```powershell
-irm https://qwenpaw.agentscope.io/install.ps1 | iex
-```
-
-> **Note**: The installer will automatically check the status of uv. If it is not installed, it will attempt to download and configure it automatically. If the automatic installation fails, please follow the on-screen prompts or execute `python -m pip install -U uv`, then rerun the installer.
-
-> **⚠️ Special Notice for Windows Enterprise LTSC Users**
->
-> If you are using Windows LTSC or an enterprise environment governed by strict security policies, PowerShell may run in **Constrained Language Mode**, potentially causing the following issue:
-> 1. **If using CMD (.bat): Script executes successfully but fails to write to `Path`**
->
->    The script completes file installation. Due to **Constrained Language Mode**, it cannot automatically update environment variables. Manually configure as follows:
->    - **Locate the installation directory**:
->      - Check if `uv` is available: Enter `uv --version` in CMD. If a version number appears, **only configure the QwenPaw path**. If you receive the prompt `'uv' is not recognized as an internal or external command, operable program or batch file,` configure both paths.
->      - uv path (choose one based on installation location; use if `uv` fails): Typically `%USERPROFILE%\.local\bin`, `%USERPROFILE%\AppData\Local\uv`, or the `Scripts` folder within your Python installation directory
->      - QwenPaw path: Typically located at `%USERPROFILE%\.qwenpaw\bin`.
->    - **Manually add to the system's Path environment variable**:
->      - Press `Win + R`, type `sysdm.cpl` and press Enter to open System Properties.
->      - Click “Advanced” -> “Environment Variables”.
->      - Under “System variables”, locate and select `Path`, then click “Edit”.
->      - Click “New”, enter both directory paths sequentially, then click OK to save.
-> 2. **If using PowerShell (.ps1): Script execution interrupted**
->
->   Due to **Constrained Language Mode**, the script may fail to automatically download `uv`.
->   - **Manually install uv**: Refer to the [GitHub Release](https://github.com/astral-sh/uv/releases) to download `uv.exe` and place it in `%USERPROFILE%\.local\bin` or `%USERPROFILE%\AppData\Local\uv`; or ensure Python is installed and run `python -m pip install -U uv`.
->   - **Configure `uv` environment variables**: Add the `uv` directory and `%USERPROFILE%\.qwenpaw\bin` to your system's `Path` variable.
->   - **Re-run the installation**: Open a new terminal and execute the installation script again to complete the `QwenPaw` installation.
->   - **Configure the `QwenPaw` environment variable**: Add `%USERPROFILE%\.qwenpaw\bin` to your system's `Path` variable.
-
-Once installed, open a new terminal and run:
+Then run it with the included Compose file, or with `docker run`:
 
 ```bash
-qwenpaw init --defaults   # or: qwenpaw init (interactive)
-qwenpaw app
-```
-
-<details>
-<summary><b>Install options</b></summary>
-
-**macOS / Linux:**
-
-```bash
-# Install a specific version
-curl -fsSL ... | bash -s -- --version 1.1.0
-
-# Install from source (dev/testing)
-curl -fsSL ... | bash -s -- --from-source
-
-# Upgrade — just re-run the installer
-curl -fsSL ... | bash
-
-# Uninstall
-qwenpaw uninstall          # keeps config and data
-qwenpaw uninstall --purge  # removes everything
-```
-
-**Windows (PowerShell):**
-
-```powershell
-# Install a specific version
-irm ... | iex; .\install.ps1 -Version 1.1.12
-
-# Install from source (dev/testing)
-.\install.ps1 -FromSource
-
-# Upgrade — just re-run the installer
-irm ... | iex
-
-# Uninstall
-qwenpaw uninstall          # keeps config and data
-qwenpaw uninstall --purge  # removes everything
-```
-
-</details>
-
-
----
-
-### Option 3: Docker
-
-Images are on **Docker Hub** (`agentscope/qwenpaw`). Image tags: `latest` (stable); `pre` (PyPI pre-release).
-
-```bash
-docker pull agentscope/qwenpaw:latest
+docker compose up -d
+# or:
 docker run -p 127.0.0.1:8088:8088 \
   -v qwenpaw-data:/app/working \
   -v qwenpaw-secrets:/app/working.secret \
   -v qwenpaw-backups:/app/working.backups \
-  agentscope/qwenpaw:latest
+  qwenpaw:latest
 ```
 
-Also available on Alibaba Cloud Container Registry (ACR) for users in China: `agentscope-registry.ap-southeast-1.cr.aliyuncs.com/agentscope/qwenpaw` (same tags).
-
-Then open **http://127.0.0.1:8088/** for the Console. Config, memory, and skills are stored in the `qwenpaw-data` volume; model provider settings and API keys are in the `qwenpaw-secrets` volume; backup archives are stored in the `qwenpaw-backups` volume. To pass API keys (e.g. `DASHSCOPE_API_KEY`), add `-e VAR=value` or `--env-file .env` to `docker run`.
+Then open **http://127.0.0.1:8088/** for the Console. Config, memory, and skills are stored in the `qwenpaw-data` volume; model provider settings and API keys are in the `qwenpaw-secrets` volume; backup archives are stored in the `qwenpaw-backups` volume. To pass API keys (e.g. `DASHSCOPE_API_KEY`), add `-e VAR=value` or `--env-file .env` to `docker run`, or uncomment the `environment` block in `docker-compose.yml`.
 
 > **Connecting to Ollama or other services on the host machine**
 >
@@ -234,7 +124,7 @@ Then open **http://127.0.0.1:8088/** for the Console. Config, memory, and skills
 >   -v qwenpaw-data:/app/working \
 >   -v qwenpaw-secrets:/app/working.secret \
 >   -v qwenpaw-backups:/app/working.backups \
->   agentscope/qwenpaw:latest
+>   qwenpaw:latest
 > ```
 > Then in QwenPaw **Settings → Models**, change the Base URL to `http://host.docker.internal:<port>` — for example, `http://host.docker.internal:11434` for Ollama, or `http://host.docker.internal:1234/v1` for LM Studio.
 >
@@ -244,32 +134,9 @@ Then open **http://127.0.0.1:8088/** for the Console. Config, memory, and skills
 >   -v qwenpaw-data:/app/working \
 >   -v qwenpaw-secrets:/app/working.secret \
 >   -v qwenpaw-backups:/app/working.backups \
->   agentscope/qwenpaw:latest
+>   qwenpaw:latest
 > ```
 > No port mapping (`-p`) is needed; the container shares the host network directly. Note that all container ports are exposed on the host, which may cause conflicts if the port is already in use.
->
-
-The image is built from scratch. To build the image yourself, please refer to the [Build Docker image](scripts/README.md#build-docker-image) section in `scripts/README.md`, and then push to your registry.
-
----
-
-### Option 4: Deploy on Alibaba Cloud ECS
-
-To run QwenPaw on Alibaba Cloud (ECS), use the one-click deployment: open the [QwenPaw on Alibaba Cloud (ECS) deployment link](https://computenest.console.aliyun.com/service/instance/create/cn-hangzhou?type=user&ServiceId=service-1ed84201799f40879884) and follow the prompts. For step-by-step instructions, see [Alibaba Cloud Developer: Deploy your AI assistant in 3 minutes](https://developer.aliyun.com/article/1713682).
-
----
-
-### Option 5: AgentScope Platform
-
-[AgentScope Platform](https://platform.agentscope.io/) provides one-click cloud QwenPaw deployment. Free, 7/24 online.
-
----
-
-### Option 6: Using ModelScope
-
-[ModelScope Studio](https://modelscope.cn/studios/fork?target=AgentScope/QwenPaw) also supports cloud QwenPaw deployment. Note: set your Studio to **non-public** so others cannot control your QwenPaw.
-
----
 
 ### What's Next?
 
@@ -410,30 +277,25 @@ Join [GitHub Discussions](https://github.com/agentscope-ai/QwenPaw/discussions) 
 
 ---
 
-## Install From Source
+## Local Development
+
+Requires [Bun](https://bun.sh) 1.5+. Development only; production is Docker (see Quick Start).
 
 ```bash
 git clone https://github.com/agentscope-ai/QwenPaw.git
 cd QwenPaw
+bun install
 
-# Build console frontend first (required for web UI)
-cd console && npm ci && npm run build
-cd ..
+# Terminal 1: backend (TypeScript server on http://127.0.0.1:8088)
+bun run start:server
 
-# Copy console build output to package directory
-mkdir -p src/qwenpaw/console
-cp -R console/dist/. src/qwenpaw/console/
-
-# Install Python package
-pip install -e .
+# Terminal 2: frontend dev server (proxies API calls to the backend)
+bun run --cwd console dev
 ```
 
-- **Dev** (tests, formatting): `pip install -e ".[dev,test,full]"`
-- **Then**: Run `qwenpaw init --defaults`, then `qwenpaw app`.
-
-> **Note for updates:** When updating to a new major version after `git pull`, please also rebuild the frontend, reinstall the package (`pip install -e .`), restart `qwenpaw app`, and clear your browser cache with `Ctrl+Shift+R` (or `Cmd+Shift+R` on macOS).
-
----
+- Run `bun run server/src/cli/main.ts init --defaults` once to create `config.json` in the working directory.
+- Tests and gates: `bun run test:server`, `bun run --cwd console test`, `bun run check`, `bun run lint`, `bun run fmt:check`.
+- Production frontend build (what the Docker image runs): `bun run --cwd console build`, output in `console/dist/`.
 
 ## Why QwenPaw?
 
@@ -463,25 +325,6 @@ We hope it is not a cold tool, but an intelligent and warm "little paw" always r
 </a>
 
 Star QwenPaw on GitHub and be instantly notified of new releases.
-
----
-
-## Telemetry
-
-QwenPaw collects **anonymous** usage data during `qwenpaw init` to help us understand our user base and prioritize improvements. Data is sent **once per version** — when you upgrade QwenPaw, telemetry is re-collected so we can track version adoption.
-
-**What we collect:**
-
-- QwenPaw version (e.g., 1.1.12)
-- Install method (pip, Docker, or desktop app)
-- OS and version (e.g., macOS 14.0, Ubuntu 22.04)
-- Python version (e.g., 3.13)
-- CPU architecture (e.g., x86_64, arm64)
-- GPU availability (yes/no)
-
-**What we do NOT collect:** No personal data, no files, no credentials, no IP addresses, no identifiable information.
-
-When running `qwenpaw init` interactively, you will be asked whether to opt in. If you choose `--defaults`, telemetry is accepted automatically. The prompt appears once per version and never affects QwenPaw's functionality.
 
 ---
 

@@ -104,7 +104,11 @@ export function MCPConnectionEditor({
           {config.transport === "stdio" ? (
             <>
               {field("command", t("mcp.form.command"))}
-              {field("args", `${t("mcp.form.args")} · ${t("mcp.form.argsHelp")}`, true)}
+              {field(
+                "args",
+                `${t("mcp.form.args")} · ${t("mcp.form.argsHelp")}`,
+                true,
+              )}
             </>
           ) : (
             field("url", t("mcp.form.url"))

@@ -16,7 +16,7 @@ interface HeaderActionsProps {
   selectedSkills: Set<string>;
   loading: boolean;
   uploading: boolean;
-  fileInputRef: React.RefObject<HTMLInputElement>;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
   onSelectAll: () => void;
   onClearSelection: () => void;
   onUploadToPool: (names: string[]) => void;

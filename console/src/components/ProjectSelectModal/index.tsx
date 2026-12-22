@@ -345,7 +345,6 @@ function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
       <input
         ref={dirInputRef}
         type="file"
-        // @ts-expect-error webkitdirectory is not in standard HTML typings
         webkitdirectory=""
         multiple
         style={{ display: "none" }}
@@ -630,7 +629,7 @@ export default function ProjectSelectModal({
       const primary =
         defaults.source === "workspace_fallback"
           ? null
-          : defaults.project_dirs[0]?.path ?? null;
+          : (defaults.project_dirs[0]?.path ?? null);
       // The directory has already been decided by the editor and gated by
       // its `beforeChange` hook, which runs before the write. Here we only
       // adopt what the server now holds.

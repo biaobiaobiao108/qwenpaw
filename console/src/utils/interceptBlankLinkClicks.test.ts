@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const openExternalLink = vi.fn();
 vi.mock("./openExternalLink", async () => {
-  const actual = await vi.importActual<typeof import("./openExternalLink")>(
-    "./openExternalLink",
-  );
+  const actual =
+    await vi.importActual<typeof import("./openExternalLink")>(
+      "./openExternalLink",
+    );
   return {
     ...actual,
     openExternalLink: (...args: unknown[]) => openExternalLink(...args),

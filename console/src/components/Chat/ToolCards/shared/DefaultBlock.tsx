@@ -171,8 +171,8 @@ const DefaultBlock: React.FC<DefaultBlockProps> = ({
         omittedLines > 0
           ? t("tool.largeOutputOmitted", { count: omittedLines })
           : charTrimmed
-          ? t("tool.largeOutputTruncated")
-          : null;
+            ? t("tool.largeOutputTruncated")
+            : null;
       return (
         <pre className={styles.defaultBlockContent}>
           {excerptHead}

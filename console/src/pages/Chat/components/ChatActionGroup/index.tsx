@@ -56,8 +56,8 @@ const ChatActionGroup: React.FC<ChatActionGroupProps> = ({
                     terminalDisabledReason === "dependency_missing"
                       ? "terminal.dependencyMissing"
                       : terminalDisabledReason
-                      ? "terminal.unavailable"
-                      : "terminal.authRequired",
+                        ? "terminal.unavailable"
+                        : "terminal.authRequired",
                   ),
                 );
                 return;

@@ -30,7 +30,7 @@ export function getAgentMenuCapabilities(
     ...agent.backend_capabilities,
     workspace_ui:
       agent.backend === "qwenpaw"
-        ? agent.backend_capabilities?.workspace_ui ?? true
+        ? (agent.backend_capabilities?.workspace_ui ?? true)
         : false,
   };
 }
@@ -43,14 +43,14 @@ export function isAgentMenuItemAvailable(
   if (NATIVE_WORKSPACE_MENU_IDS.has(id)) return false;
   const showSkills = Boolean(
     capabilities.native_skills_ui ||
-      capabilities.qwenpaw_skills_projection ||
-      capabilities.provider_skills_discovery,
+    capabilities.qwenpaw_skills_projection ||
+    capabilities.provider_skills_discovery,
   );
   const showTools = Boolean(capabilities.native_tools_ui);
   const showMcp = Boolean(
     capabilities.native_mcp_ui ||
-      capabilities.qwenpaw_mcp_projection ||
-      capabilities.provider_mcp_discovery,
+    capabilities.qwenpaw_mcp_projection ||
+    capabilities.provider_mcp_discovery,
   );
   if (id === "core.agent-group") return showSkills || showTools || showMcp;
   if (id === "core.skills") return showSkills;

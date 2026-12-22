@@ -12,8 +12,8 @@ function readRule(source: string, selector: string): string {
   const selectorIndex = source.startsWith(marker)
     ? 0
     : afterNewline >= 0
-    ? afterNewline + 1
-    : -1;
+      ? afterNewline + 1
+      : -1;
   if (selectorIndex < 0) return "";
 
   let depth = 0;

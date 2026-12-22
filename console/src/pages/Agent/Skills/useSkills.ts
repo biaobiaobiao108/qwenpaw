@@ -292,7 +292,11 @@ export function useSkills() {
     } catch (error) {
       if (!ownsMutation(mutation)) return { success: false };
       const detail = parseErrorDetail(error);
-      if (detail?.suggested_name) {
+      if (
+        typeof detail === "object" &&
+        detail !== null &&
+        detail.suggested_name
+      ) {
         return { success: false, conflict: detail };
       }
       handleError(error, t("skills.saveFailed"));
@@ -343,7 +347,12 @@ export function useSkills() {
     } catch (error) {
       if (!ownsMutation(mutation)) return { success: false };
       const detail = parseErrorDetail(error);
-      if (Array.isArray(detail?.conflicts) && detail.conflicts.length > 0) {
+      if (
+        typeof detail === "object" &&
+        detail !== null &&
+        Array.isArray(detail.conflicts) &&
+        detail.conflicts.length > 0
+      ) {
         return { success: false, conflict: detail };
       }
       handleError(error, t("skills.uploadFailed"));
@@ -421,9 +430,7 @@ export function useSkills() {
             return { success: false, conflict: status.result };
           }
           const hubResult = status.result as
-            | SecurityScanErrorResponse
-            | null
-            | undefined;
+            SecurityScanErrorResponse | null | undefined;
           if (hubResult?.type === "security_scan_failed") {
             showScanErrorModal(hubResult, t);
             return { success: false };

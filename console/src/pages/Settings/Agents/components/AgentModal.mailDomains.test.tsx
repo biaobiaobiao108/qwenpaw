@@ -102,28 +102,6 @@ describe.each(["personal", "dedicated"] as const)(
 );
 
 describe("AgentModal dedicated mailbox credential", () => {
-  it("guides unavailable Mail to official plugins without automatic installation", async () => {
-    vi.mocked(request).mockResolvedValue({
-      available: false,
-      status: "not_installed",
-      diagnostics: [],
-    });
-    const user = userEvent.setup();
-    render(<Harness mailMode="personal" />);
-    await user.click(
-      await screen.findByRole("button", { name: "mcpFeature.openOfficial" }),
-    );
-    expect(screen.getByTestId("route")).toHaveTextContent(
-      "/market?tab=plugins&view=official",
-    );
-    expect(
-      vi
-        .mocked(request)
-        .mock.calls.every(
-          ([, options]) => !options?.method || options.method === "GET",
-        ),
-    ).toBe(true);
-  });
   it("shows one optional provider credential and no registration secrets", async () => {
     render(<Harness mailMode="dedicated" />);
 

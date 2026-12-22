@@ -35,8 +35,8 @@ export function SkillListItem({
       getChannelName
         ? getChannelName(ch)
         : ch === "all"
-        ? t("skills.allChannels")
-        : ch,
+          ? t("skills.allChannels")
+          : ch,
     )
     .join(", ");
 

@@ -480,23 +480,23 @@ function applyGraphVisualState(
     const nodeColor = isSelected
       ? palette.active
       : isMuted
-      ? palette.muted
-      : baseColor;
+        ? palette.muted
+        : baseColor;
 
     visual.core.material.color.set(nodeColor);
     visual.core.material.emissive.set(isSelected ? palette.active : baseColor);
     visual.core.material.emissiveIntensity = isSelected
       ? 0.32
       : node.isRoot
-      ? 0.13
-      : node.isRootDirect
-      ? 0.07
-      : 0.03;
+        ? 0.13
+        : node.isRootDirect
+          ? 0.07
+          : 0.03;
     visual.core.material.opacity = isMuted
       ? 0.24
       : node.memory.indexed || node.isRoot
-      ? 1
-      : 0.74;
+        ? 1
+        : 0.74;
     visual.core.material.transparent = isMuted || !node.memory.indexed;
     visual.core.material.needsUpdate = true;
 
@@ -513,8 +513,8 @@ function applyGraphVisualState(
       visual.label.color = isSelected
         ? palette.active
         : isMuted
-        ? palette.muted
-        : palette.label;
+          ? palette.muted
+          : palette.label;
       visual.label.backgroundColor =
         node.isRoot || isSelected ? palette.labelBackground : "transparent";
       visual.label.borderColor = isSelected
@@ -583,8 +583,8 @@ function setHoveredGraphNodeColor(
     const color = isHovered
       ? palette.hover
       : isMuted
-      ? palette.muted
-      : baseNodeColor(candidate, palette);
+        ? palette.muted
+        : baseNodeColor(candidate, palette);
 
     visual.core.material.color.set(color);
     visual.core.material.emissive.set(color);
@@ -1019,8 +1019,7 @@ export default function MemoryGraphView({
           createdGraph.d3Force("charge") as ChargeForceLike | undefined
         )?.strength(-108);
         const linkForce = createdGraph.d3Force("link") as
-          | LinkForceLike
-          | undefined;
+          LinkForceLike | undefined;
         linkForce?.distance(72);
         linkForce?.strength(0.46);
 
@@ -1302,8 +1301,8 @@ export default function MemoryGraphView({
                   {selected.virtual
                     ? root
                     : selected.indexed
-                    ? t("files.memoryGraphIndexed")
-                    : t("files.memoryGraphUnresolved")}
+                      ? t("files.memoryGraphIndexed")
+                      : t("files.memoryGraphUnresolved")}
                 </span>
                 <button
                   type="button"

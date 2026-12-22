@@ -4,8 +4,7 @@ import { useProgressiveRender } from "./useProgressiveRender";
 
 // Capture the IntersectionObserver callback so we can fire it manually in tests
 let intersectionCallback:
-  | ((entries: IntersectionObserverEntry[]) => void)
-  | null = null;
+  ((entries: IntersectionObserverEntry[]) => void) | null = null;
 
 beforeEach(() => {
   intersectionCallback = null;

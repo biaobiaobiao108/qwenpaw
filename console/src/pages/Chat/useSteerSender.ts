@@ -54,7 +54,7 @@ export function useSteerSender(
   currentVisit.current = visit;
   const mounted = useRef(true);
   const syncing = useRef(new Map<string, number>());
-  const scope = useRef<string>();
+  const scope = useRef<string | undefined>(undefined);
   const active = useRef(running);
   active.current = running;
   const wakePoll = useRef(() => {});
@@ -142,9 +142,9 @@ export function useSteerSender(
         ).some(unresolvedReceipt);
         needsSync = Boolean(
           status?.needs_sync ||
-            active.current ||
-            pendingInput(visit) ||
-            unsettled,
+          active.current ||
+          pendingInput(visit) ||
+          unsettled,
         );
       } catch {
         // Keep retrying uncertain results without discarding the input identity.

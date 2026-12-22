@@ -219,9 +219,10 @@ vi.mock("@agentscope-ai/chat", async (importOriginal) => {
 vi.mock(
   "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Context/ChatAnywhereI18nContext",
   async (importOriginal) => {
-    const actual = await importOriginal<
-      typeof import("@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Context/ChatAnywhereI18nContext")
-    >();
+    const actual =
+      await importOriginal<
+        typeof import("@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Context/ChatAnywhereI18nContext")
+      >();
     return {
       ...actual,
       useChatAnywhereI18n: (select: any) => select({ setLocale: vi.fn() }),
@@ -530,7 +531,6 @@ vi.mock("@/utils/agentBackend", () => ({
   useBackendCapabilities: vi.fn(() => undefined),
 }));
 
-
 vi.mock("./components/ChatSessionDrawer", () => ({
   default: () => <div data-testid="session-drawer" />,
 }));
@@ -646,7 +646,6 @@ vi.mock("./HostBubbles", () => ({
 vi.mock("./components/ChatSessionDrawer", () => ({
   default: () => null,
 }));
-
 
 vi.mock("../../stores/filesSurfaceStore", () => ({
   useFilesSurfaceStore: Object.assign(
@@ -1257,7 +1256,20 @@ describe("ChatPage coverage", () => {
       const view = renderWithProviders(<Harness />, {
         initialEntries: ["/chat/a"],
       });
-      const timers = vi.spyOn(globalThis, "setTimeout");
+      // Manual wrap instead of vi.spyOn: bun's spyOn marks setTimeout
+      // as a mock function, which makes RTL's waitFor think fake
+      // timers are active and call jest.advanceTimersByTime (throws
+      // under bun when useFakeTimers was never called).
+      const realSetTimeout = globalThis.setTimeout;
+      const timerCalls: unknown[][] = [];
+      globalThis.setTimeout = ((
+        handler: TimerHandler,
+        timeout?: number,
+        ...args: unknown[]
+      ) => {
+        timerCalls.push([handler, timeout, ...args]);
+        return realSetTimeout(handler, timeout, ...args);
+      }) as typeof setTimeout;
       try {
         await screen.findByTestId("chat-ui");
         mockSdkInput.loading = false;
@@ -1272,21 +1284,19 @@ describe("ChatPage coverage", () => {
         mockSdkInput.loading = false;
         view.rerender(<Harness />);
         await act(async () => {});
-        const scheduled = timers.mock.calls.filter(
-          (call) => call[1] === 500,
-        ).length;
+        const scheduled = timerCalls.filter((call) => call[1] === 500).length;
         expect(scheduled).toBeGreaterThan(0);
         await act(async () => {
           finish();
           await late;
         });
-        expect(
-          timers.mock.calls.filter((call) => call[1] === 500),
-        ).toHaveLength(scheduled);
+        expect(timerCalls.filter((call) => call[1] === 500)).toHaveLength(
+          scheduled,
+        );
       } finally {
         finish();
         view.unmount();
-        timers.mockRestore();
+        globalThis.setTimeout = realSetTimeout;
         vi.mocked(fetchActiveLoopMode).mockImplementation(() =>
           Promise.resolve(),
         );
@@ -2464,9 +2474,8 @@ describe("ChatPage coverage", () => {
   });
 
   it("still acquires the send lock when legacy draft recovery fails", async () => {
-    const { holdOwnershipLock, recoverLegacyDraftQueue } = await import(
-      "@/stores/messageQueueStore"
-    );
+    const { holdOwnershipLock, recoverLegacyDraftQueue } =
+      await import("@/stores/messageQueueStore");
     vi.mocked(recoverLegacyDraftQueue).mockRejectedValueOnce(
       new Error("legacy migration unavailable"),
     );

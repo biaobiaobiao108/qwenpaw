@@ -1,0 +1,333 @@
+import { statSync } from "node:fs";
+import { configPath, loadRootConfig } from "../config/root-config.ts";
+import {
+  isAuthEnabled,
+  isLoopbackIp,
+  LoginRateLimiter,
+  normalizeIp,
+  PUBLIC_PATHS,
+  PUBLIC_PREFIXES,
+  resolveClientIp,
+  LOOPBACK_IPS,
+  type AuthStore,
+} from "./auth-store.ts";
+
+export interface AuthDeps {
+  workingDir?: string;
+  authStore?: AuthStore;
+  rateLimiter?: LoginRateLimiter;
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function detail(message: string, status: number): Response {
+  return json({ detail: message }, status);
+}
+
+interface SecuritySettings {
+  allowNoAuthHosts: string[];
+  trustedProxies: string[];
+}
+
+const securityCache = new Map<
+  string,
+  { mtimeMs: number; settings: SecuritySettings }
+>();
+const warnedUntrustedIps = new Set<string>();
+
+async function securitySettings(workingDir: string): Promise<SecuritySettings> {
+  const path = configPath(workingDir);
+  let mtimeMs: number;
+  try {
+    mtimeMs = statSync(path).mtimeMs;
+  } catch {
+    mtimeMs = 0;
+  }
+  const cached = securityCache.get(path);
+  if (cached && cached.mtimeMs === mtimeMs) return cached.settings;
+  const root = await loadRootConfig(path);
+  const security = (root.security ?? {}) as Record<string, unknown>;
+  const allowRaw = security.allow_no_auth_hosts;
+  const trustedRaw = security.trusted_proxies;
+  const settings: SecuritySettings = {
+    allowNoAuthHosts: Array.isArray(allowRaw)
+      ? allowRaw.filter((v): v is string => typeof v === "string")
+      : ["127.0.0.1", "::1"],
+    trustedProxies: Array.isArray(trustedRaw)
+      ? trustedRaw.filter((v): v is string => typeof v === "string")
+      : [],
+  };
+  securityCache.set(path, { mtimeMs, settings });
+  return settings;
+}
+
+export function extractBearerToken(req: Request): string {
+  const auth = req.headers.get("authorization") ?? "";
+  if (auth.startsWith("Bearer ")) return auth.slice(7).trim();
+  return "";
+}
+
+export function extractRequestToken(req: Request): string | null {
+  const bearer = extractBearerToken(req);
+  if (bearer) return bearer;
+  const url = new URL(req.url);
+  return url.searchParams.get("token");
+}
+
+export async function clientIpFor(
+  req: Request,
+  deps: AuthDeps,
+  peerIp: string | null,
+): Promise<string> {
+  if (!deps.workingDir) return normalizeIp(peerIp) ?? peerIp ?? "";
+  const settings = await securitySettings(deps.workingDir);
+  const directIp = normalizeIp(peerIp) ?? peerIp ?? "";
+  const networks = settings.trustedProxies;
+  const hasProxyHeader = Boolean(
+    req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip"),
+  );
+  if (
+    networks.length === 0 &&
+    hasProxyHeader &&
+    !warnedUntrustedIps.has(directIp)
+  ) {
+    if (warnedUntrustedIps.size < 1024) {
+      warnedUntrustedIps.add(directIp);
+      console.warn(
+        `Ignoring proxy headers from untrusted source ${directIp} (add to security.trusted_proxies if legitimate)`,
+      );
+    }
+  }
+  return resolveClientIp({
+    peerIp,
+    xForwardedFor: req.headers.get("x-forwarded-for"),
+    xRealIp: req.headers.get("x-real-ip"),
+    trustedProxies: networks,
+  });
+}
+
+// Returns a 401 Response when the request must be rejected, null when allowed.
+export async function checkAuth(
+  req: Request,
+  deps: AuthDeps,
+  pathname: string,
+  peerIp: string | null,
+): Promise<Response | null> {
+  const store = deps.authStore;
+  if (!store || !deps.workingDir) return null;
+  if (!isAuthEnabled() || !store.hasRegisteredUsers()) return null;
+  if (pathname === "/api/config/theme" && req.method === "GET") return null;
+  if (
+    req.method === "OPTIONS" ||
+    PUBLIC_PATHS.has(pathname) ||
+    PUBLIC_PREFIXES.some((p) => pathname.startsWith(p)) ||
+    !pathname.startsWith("/api/")
+  ) {
+    return null;
+  }
+  const settings = await securitySettings(deps.workingDir);
+  const clientIp = await clientIpFor(req, deps, peerIp);
+  const norm = normalizeIp(clientIp) ?? clientIp;
+  if (settings.allowNoAuthHosts.includes(norm)) {
+    if (LOOPBACK_IPS.has(norm)) {
+      const peer = normalizeIp(peerIp);
+      if (!peer || !LOOPBACK_IPS.has(peer)) {
+        console.warn(
+          `Auth skip blocked: client_ip=${norm} but direct peer ${peerIp ?? ""} is not loopback`,
+        );
+        return requireToken(req, store);
+      }
+    }
+    return null;
+  }
+  return requireToken(req, store);
+}
+
+function requireToken(req: Request, store: AuthStore): Response | null {
+  const token = extractRequestToken(req);
+  if (!token) return detail("Not authenticated", 401);
+  if (store.verifyToken(token) === null) {
+    return detail("Invalid or expired token", 401);
+  }
+  return null;
+}
+
+async function readBody(req: Request): Promise<Record<string, unknown>> {
+  try {
+    const value = (await req.json()) as unknown;
+    if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+      return value as Record<string, unknown>;
+    }
+  } catch {
+    // Empty body.
+  }
+  return {};
+}
+
+function stringField(body: Record<string, unknown>, key: string): string {
+  const v = body[key];
+  return typeof v === "string" ? v : "";
+}
+
+function expiryField(body: Record<string, unknown>): number | null {
+  const v = body.expires_in;
+  return typeof v === "number" ? v : null;
+}
+
+// Mirrors src/qwenpaw/app/routers/auth.py. peerIp feeds rate limiting.
+export async function handleAuthRoute(
+  req: Request,
+  deps: AuthDeps,
+  pathname: string,
+  peerIp: string | null,
+): Promise<Response | null> {
+  const store = deps.authStore;
+  if (!store || !deps.workingDir) return null;
+  const method = req.method;
+  const limiter = deps.rateLimiter ?? defaultLimiter;
+
+  if (pathname === "/api/auth/status" && method === "GET") {
+    return json({
+      enabled: isAuthEnabled(),
+      has_users: store.hasRegisteredUsers(),
+    });
+  }
+
+  if (pathname === "/api/auth/login" && method === "POST") {
+    const body = await readBody(req);
+    const username = stringField(body, "username");
+    const password = stringField(body, "password");
+    if (!isAuthEnabled()) return json({ token: "", username: "" });
+    const clientIp = await clientIpFor(req, deps, peerIp);
+    if (limiter.isUserLocked(username)) {
+      return detail("Account temporarily locked. Please try again later", 423);
+    }
+    if (limiter.isIpLocked(clientIp)) {
+      return detail("Too many login attempts. Please try again later", 423);
+    }
+    if (limiter.isIpRateLimited(clientIp)) {
+      return detail("Too many requests. Please slow down", 429);
+    }
+    const token = store.authenticate(username, password, expiryField(body));
+    if (token === null) {
+      limiter.recordLoginAttempt(clientIp, username, false);
+      return detail("Invalid username or password", 401);
+    }
+    limiter.recordLoginAttempt(clientIp, username, true);
+    return json({ token, username });
+  }
+
+  if (pathname === "/api/auth/register" && method === "POST") {
+    const body = await readBody(req);
+    if (!isAuthEnabled()) return detail("Authentication is not enabled", 403);
+    if (store.hasRegisteredUsers())
+      return detail("User already registered", 403);
+    const usernameRaw = stringField(body, "username");
+    const password = stringField(body, "password");
+    if (!usernameRaw.trim() || !password.trim()) {
+      return detail("Username and password are required", 400);
+    }
+    const token = store.registerUser(
+      usernameRaw.trim(),
+      password,
+      expiryField(body),
+    );
+    if (token === null) return detail("Registration failed", 409);
+    return json({ token, username: usernameRaw.trim() });
+  }
+
+  if (pathname === "/api/auth/verify" && method === "GET") {
+    if (!isAuthEnabled()) return json({ valid: true, username: "" });
+    const token = extractBearerToken(req);
+    if (!token) return detail("No token provided", 401);
+    const username = store.verifyToken(token);
+    if (username === null) return detail("Invalid or expired token", 401);
+    return json({ valid: true, username });
+  }
+
+  if (pathname === "/api/auth/update-profile" && method === "POST") {
+    const body = await readBody(req);
+    if (!isAuthEnabled()) return detail("Authentication is not enabled", 403);
+    if (!store.hasRegisteredUsers()) return detail("No user registered", 403);
+    const callerToken = extractBearerToken(req);
+    if (!callerToken || store.verifyToken(callerToken) === null) {
+      return detail("Not authenticated", 401);
+    }
+    const newUsernameRaw = body.new_username;
+    const newPasswordRaw = body.new_password;
+    const newUsername =
+      typeof newUsernameRaw === "string" ? newUsernameRaw : null;
+    const newPassword =
+      typeof newPasswordRaw === "string" ? newPasswordRaw : null;
+    if (!newUsername && !newPassword) return detail("Nothing to update", 400);
+    if (newUsername !== null && !newUsername.trim()) {
+      return detail("Username cannot be empty", 400);
+    }
+    if (newPassword !== null && !newPassword.trim()) {
+      return detail("Password cannot be empty", 400);
+    }
+    const token = store.updateCredentials({
+      currentPassword: stringField(body, "current_password"),
+      newUsername,
+      newPassword,
+      expirySeconds: expiryField(body),
+    });
+    if (token === null) return detail("Current password is incorrect", 401);
+    return json({ token, username: newUsername ? newUsername.trim() : "" });
+  }
+
+  if (pathname === "/api/auth/revoke-token" && method === "POST") {
+    const body = await readBody(req);
+    if (!isAuthEnabled()) return detail("Authentication is not enabled", 403);
+    const callerToken = extractBearerToken(req);
+    if (!callerToken || store.verifyToken(callerToken) === null) {
+      return detail("Not authenticated", 401);
+    }
+    const requested = typeof body.token === "string" ? body.token : "";
+    const tokenToRevoke = requested || callerToken;
+    const isCurrent = tokenToRevoke === callerToken;
+    if (!store.revokeToken(tokenToRevoke)) {
+      return detail("Failed to revoke token", 500);
+    }
+    return json({
+      message: isCurrent
+        ? "Current token has been revoked. Please login again."
+        : "Specified token has been revoked.",
+      revoked: true,
+      revoked_current_token: isCurrent,
+    });
+  }
+
+  if (pathname === "/api/auth/revoke-all-tokens" && method === "POST") {
+    if (!isAuthEnabled()) return detail("Authentication is not enabled", 403);
+    const callerToken = extractBearerToken(req);
+    if (!callerToken || store.verifyToken(callerToken) === null) {
+      return detail("Not authenticated", 401);
+    }
+    if (!store.revokeAllTokens()) return detail("Failed to revoke tokens", 500);
+    return json({
+      message: "All tokens have been revoked. Please login again.",
+      revoked: true,
+    });
+  }
+
+  return null;
+}
+
+const defaultLimiter = new LoginRateLimiter();
+
+export function checkProxyConfigSanity(settings: SecuritySettings): void {
+  const hasNonLoopback = settings.allowNoAuthHosts.some(
+    (h) => !isLoopbackIp(h),
+  );
+  if (hasNonLoopback && settings.trustedProxies.length === 0) {
+    console.warn(
+      "allow_no_auth_hosts contains non-loopback entries but trusted_proxies is empty. If behind a reverse proxy, add proxy IPs to security.trusted_proxies.",
+    );
+  }
+}

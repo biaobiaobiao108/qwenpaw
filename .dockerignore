@@ -7,39 +7,18 @@
 !README.md
 !docs/*.md
 
-# Python dev and cache
-__pycache__
-*.py[cod]
-*$py.class
-.venv
-venv
-uv.lock
-.pytest_cache
+# Caches
+.bun
 .coverage
 htmlcov
-.tox
-.mypy_cache
-.ruff_cache
 
-# Tests (not needed in runtime image)
-tests
-test.py
-*_test.py
-pytest.ini
-.pre-commit-config.yaml
-.flake8
-.eslintrc
-.stylelintrc
-
-# Frontend: exclude build artifacts; ship pre-built src/console/dist in image
+# Build artifacts are recreated inside the image; never copy them in.
 console/node_modules
 console/dist
 console/.vite
 node_modules
 **/node_modules
 **/dist
-!src/qwenpaw/console/dist
-!src/qwenpaw/console/dist/**
 **/.vite
 
 # Example and local config (mount at runtime instead)

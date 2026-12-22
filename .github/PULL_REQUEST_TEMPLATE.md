@@ -30,7 +30,7 @@
 
 - [ ] I ran `pre-commit run --all-files` locally and it passes
 - [ ] If pre-commit auto-fixed files, I committed those changes and reran checks
-- [ ] I ran tests locally (`pytest` or as relevant) and they pass
+- [ ] I ran tests locally (`bun run test:server` / `bun run --cwd console test`, as relevant) and they pass
 - [ ] Documentation updated (if needed)
 - [ ] Ready for review
 
@@ -57,7 +57,7 @@
      content. -->
 
 Examples of valid evidence:
-- Terminal transcript of the test run (e.g. `pytest tests/unit/app/chats/ -q` output)
+- Terminal transcript of the test run
 - Screenshot of the Console UI showing the fix
 - CI artifact link
 - `pre-commit run --all-files` summary
@@ -66,7 +66,7 @@ Examples of valid evidence:
 pre-commit run --all-files
 # paste summary result
 
-pytest
+bun run test:server
 # paste summary result
 ```
 

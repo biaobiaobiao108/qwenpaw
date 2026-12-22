@@ -22,8 +22,8 @@ const ListAgentsCard: React.FC<ListAgentsCardProps> = ({
     typeof content.result === "string"
       ? content.result
       : content.result != null
-      ? JSON.stringify(content.result)
-      : "";
+        ? JSON.stringify(content.result)
+        : "";
   const formattedResult = rawResult ? formatAgentList(rawResult, t) : "";
 
   return (

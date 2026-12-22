@@ -15,7 +15,7 @@ export function QuoteSelection({
   scopeKey,
   enabled,
 }: {
-  containerRef: RefObject<HTMLDivElement>;
+  containerRef: RefObject<HTMLDivElement | null>;
   scopeKey: string;
   enabled: boolean;
 }) {

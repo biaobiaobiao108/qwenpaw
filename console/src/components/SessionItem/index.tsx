@@ -110,8 +110,8 @@ const SessionItem: React.FC<SessionItemProps> = ({
   const statusAriaLabel = inProgress
     ? t("chat.statusInProgress")
     : hasUnseenResult
-    ? t("chat.statusUnseenResult", "New result")
-    : t("chat.statusIdle");
+      ? t("chat.statusUnseenResult", "New result")
+      : t("chat.statusIdle");
 
   const displayName = useMemo(
     () =>
@@ -140,8 +140,8 @@ const SessionItem: React.FC<SessionItemProps> = ({
     source === "cron"
       ? "cron"
       : source === "subagent"
-      ? "subagents"
-      : "default";
+        ? "subagents"
+        : "default";
   const sessionGroup =
     groups.find((group) => group.id === groupId) ??
     groups.find((group) => group.kind === fallbackGroupKind);
@@ -151,8 +151,8 @@ const SessionItem: React.FC<SessionItemProps> = ({
     (sessionGroupKind === "cron"
       ? t("chat.groups.cron", "Scheduled task conversations")
       : sessionGroupKind === "subagents"
-      ? t("chat.groups.subagents", "Conversations with subagents")
-      : t("chat.groups.uncategorized", "Uncategorized"));
+        ? t("chat.groups.subagents", "Conversations with subagents")
+        : t("chat.groups.uncategorized", "Uncategorized"));
   const sessionGroupIcon =
     sessionGroupKind === "cron" ? (
       <Clock3 size={15} aria-hidden="true" />

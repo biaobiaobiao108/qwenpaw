@@ -238,8 +238,8 @@ export class MeasuredMessageWindow extends Component<
         index >= 0
           ? index
           : this.props.initialEnd
-          ? ids.length - MESSAGE_WINDOW_LIMIT
-          : 0,
+            ? ids.length - MESSAGE_WINDOW_LIMIT
+            : 0,
       ),
     );
     this.end = Math.min(

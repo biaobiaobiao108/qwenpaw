@@ -63,14 +63,14 @@ export default function BackupTrustDialog({
           action === "import"
             ? t("confirmation.trustImportHint")
             : isLegacy
-            ? t("backup.trustLegacyDesc", {
-                defaultValue:
-                  "This older backup has no local signature. Only continue if you trust where it came from; this instance will sign it before restore.",
-              })
-            : t("backup.trustForeignDesc", {
-                defaultValue:
-                  "This backup was not signed by this instance. Only continue if you trust the source; local security and MCP settings will be preserved by default when restored.",
-              })
+              ? t("backup.trustLegacyDesc", {
+                  defaultValue:
+                    "This older backup has no local signature. Only continue if you trust where it came from; this instance will sign it before restore.",
+                })
+              : t("backup.trustForeignDesc", {
+                  defaultValue:
+                    "This backup was not signed by this instance. Only continue if you trust the source; local security and MCP settings will be preserved by default when restored.",
+                })
         }
       />
     </Modal>

@@ -1,0 +1,14 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./server/tsconfig.json"
+    },
+    {
+      "path": "./console/tsconfig.json"
+    },
+    {
+      "path": "./packages/qwenpawmail-mcp/tsconfig.json"
+    }
+  ]
+}

@@ -21,7 +21,7 @@ function Surface({
   ready,
   anchor,
 }: {
-  origin: RefObject<HTMLElement>;
+  origin: RefObject<HTMLElement | null>;
   open: boolean;
   onExit: () => void;
   onMeasure: (source: DOMRect, size: DOMRect) => void;
@@ -91,7 +91,7 @@ export default function SidebarUsageDialog({
   origin,
   open,
   ...props
-}: ModalProps & { origin: RefObject<HTMLElement> }) {
+}: ModalProps & { origin: RefObject<HTMLElement | null> }) {
   const [visible, setVisible] = useState(!!open);
   const [position, setPosition] = useState({ left: 12, top: 12 });
   const [anchor, setAnchor] = useState({
@@ -105,45 +105,41 @@ export default function SidebarUsageDialog({
     if (open) setVisible(true);
   }, [open]);
   const onExit = useCallback(() => setVisible(false), []);
-  const onMeasure = useCallback(
-    (source: DOMRect, size: DOMRect) => {
-      const offset = { left: 0, top: 0 };
-      setPositionReady(true);
-      const next = usagePanelPosition(
-        {
-          left: source.left - offset.left,
-          right: source.right - offset.left,
-          bottom: source.bottom - offset.top,
-        },
-        size,
-        {
-          width: window.innerWidth,
-          height: window.innerHeight,
-        },
-      );
-      setPosition(next);
-      const sourceX = (source.left + source.right) / 2 - offset.left;
-      const fromLeft = sourceX < next.left + size.width / 2;
-      const fromBottom =
-        source.bottom - offset.top > next.top + size.height / 2;
-      const horizontal = Math.max(0, 100 - (source.width / size.width) * 100);
-      const vertical = Math.max(0, 100 - (source.height / size.height) * 100);
-      setAnchor({
-        x: Math.max(0, Math.min(size.width, sourceX - next.left)),
-        y: Math.max(
-          0,
-          Math.min(size.height, source.bottom - offset.top - next.top),
-        ),
-        side: fromLeft ? -1 : 1,
-        fold: `inset(${fromBottom ? vertical : 0}% ${
-          fromLeft ? horizontal : 0
-        }% ${fromBottom ? 0 : vertical}% ${
-          fromLeft ? 0 : horizontal
-        }% round 22px)`,
-      });
-    },
-    [],
-  );
+  const onMeasure = useCallback((source: DOMRect, size: DOMRect) => {
+    const offset = { left: 0, top: 0 };
+    setPositionReady(true);
+    const next = usagePanelPosition(
+      {
+        left: source.left - offset.left,
+        right: source.right - offset.left,
+        bottom: source.bottom - offset.top,
+      },
+      size,
+      {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      },
+    );
+    setPosition(next);
+    const sourceX = (source.left + source.right) / 2 - offset.left;
+    const fromLeft = sourceX < next.left + size.width / 2;
+    const fromBottom = source.bottom - offset.top > next.top + size.height / 2;
+    const horizontal = Math.max(0, 100 - (source.width / size.width) * 100);
+    const vertical = Math.max(0, 100 - (source.height / size.height) * 100);
+    setAnchor({
+      x: Math.max(0, Math.min(size.width, sourceX - next.left)),
+      y: Math.max(
+        0,
+        Math.min(size.height, source.bottom - offset.top - next.top),
+      ),
+      side: fromLeft ? -1 : 1,
+      fold: `inset(${fromBottom ? vertical : 0}% ${
+        fromLeft ? horizontal : 0
+      }% ${fromBottom ? 0 : vertical}% ${
+        fromLeft ? 0 : horizontal
+      }% round 22px)`,
+    });
+  }, []);
   return (
     <Modal
       {...props}

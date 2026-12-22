@@ -2,52 +2,26 @@
 
 Run from **repo root**.
 
-## Build wheel (with latest console)
-
-```bash
-bash scripts/wheel_build.sh
-```
-
-- Builds the console frontend (`console/`), copies `console/dist` to `src/qwenpaw/console/dist`, then builds the wheel. Output: `dist/*.whl`.
-
-## Build website
-
-```bash
-bash scripts/website_build.sh
-```
-
-- Installs dependencies (pnpm or npm) and runs the Next.js static export. Output: `website/out/`.
-
-## Build Docker image
+## Build Docker image (production)
 
 ```bash
 bash scripts/docker_build.sh [IMAGE_TAG] [EXTRA_ARGS...]
 ```
 
-- Default tag: `qwenpaw:latest`. Uses `deploy/Dockerfile` (multi-stage: builds console then Python app).
+- Default tag: `qwenpaw:latest`. Uses `deploy/Dockerfile` (multi-stage: builds console with Bun, then runtime stage runs the TypeScript server on Bun).
+- Version is read from `server/package.json`.
 - Example: `bash scripts/docker_build.sh myreg/qwenpaw:v1 --no-cache`.
 
-## Run Test
+## Sync latest buildx tag
 
 ```bash
-# Run all tests
-python scripts/run_tests.py
+bash scripts/docker_sync_latest.sh
+```
 
-# Run all unit tests
-python scripts/run_tests.py -u
+- Installs/updates the docker buildx CLI plugin and retags the latest pre-release build as `:latest`.
 
-# Run unit tests for a specific module
-python scripts/run_tests.py -u providers
+## Frontend SDK version test
 
-# Run integration tests
-python scripts/run_tests.py -i
-
-# Run all tests and generate a coverage report
-python scripts/run_tests.py -a -c
-
-# Run tests in parallel (requires pytest-xdist)
-python scripts/run_tests.py -p
-
-# Show help
-python scripts/run_tests.py -h
+```bash
+bun scripts/tests/test_frontend_sdk_versions.mjs
 ```

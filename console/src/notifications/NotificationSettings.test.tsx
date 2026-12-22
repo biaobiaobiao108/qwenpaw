@@ -136,12 +136,6 @@ describe("system notification settings", () => {
     expect(requestPermission).not.toHaveBeenCalled();
   });
 
-
-
-
-
-
-
   it("refreshes permission after site settings change without adding normal-state hints", async () => {
     setNotificationsEnabled(true);
     render(<ApprovalNotificationSettings />);
@@ -250,7 +244,6 @@ describe("system notification settings", () => {
     ).not.toBeDisabled();
   });
 
-
   it("saves each background source immediately and keeps the multi-select open", () => {
     TestNotification.permission = "granted";
     setNotificationsEnabled(true);
@@ -320,7 +313,6 @@ describe("system notification settings", () => {
     await screen.findByText("systemNotifications.browserHelp");
     expect(requestPermission).not.toHaveBeenCalled();
   });
-
 
   it("can request missing permission without resetting saved category choices", async () => {
     updateNotificationPreferences({ enabled: true, mail: true });

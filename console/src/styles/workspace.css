@@ -41,11 +41,11 @@ h3 {
   box-shadow: var(--app-shadow-panel) !important;
 }
 :is(
-    .ant-popover-inner,
-    .qwenpaw-popover-inner,
-    .ant-dropdown-menu,
-    .qwenpaw-dropdown-menu
-  ) {
+  .ant-popover-inner,
+  .qwenpaw-popover-inner,
+  .ant-dropdown-menu,
+  .qwenpaw-dropdown-menu
+) {
   border-radius: 16px !important;
   background: var(--app-glass) !important;
   backdrop-filter: blur(20px);
@@ -111,11 +111,11 @@ svg.lucide-loader-circle {
     --app-glass: var(--app-surface);
   }
   :is(
-      .ant-popover-inner,
-      .qwenpaw-popover-inner,
-      .ant-dropdown-menu,
-      .qwenpaw-dropdown-menu
-    ) {
+    .ant-popover-inner,
+    .qwenpaw-popover-inner,
+    .ant-dropdown-menu,
+    .qwenpaw-dropdown-menu
+  ) {
     backdrop-filter: none;
     border: 1px solid var(--app-border-strong);
   }

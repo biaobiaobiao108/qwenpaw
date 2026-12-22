@@ -1,0 +1,203 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ChatsStore } from "../chats/store.ts";
+import { ConsoleRunHub } from "./console-chat.ts";
+import {
+  handleConsoleChatRoute,
+  type ConsoleChatDeps,
+} from "./console-chat-routes.ts";
+import type { WorkspaceStreamQuery } from "./stream-query.ts";
+
+let dir: string;
+let hub: ConsoleRunHub;
+let gate: () => void;
+let gated: Promise<void>;
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "qp-console-"));
+  writeFileSync(
+    join(dir, "config.json"),
+    JSON.stringify({
+      agents: {
+        active_agent: "default",
+        agent_order: ["default"],
+        profiles: {
+          default: { id: "default", workspace_dir: dir },
+        },
+        language: "zh",
+      },
+    }),
+  );
+  hub = new ConsoleRunHub();
+  gated = new Promise<void>((resolve) => {
+    gate = resolve;
+  });
+});
+
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+function fakeQuery(mode: "fast" | "gated"): WorkspaceStreamQuery {
+  return {
+    streamQuery: async function* () {
+      yield { object: "response", id: "resp-1", status: "in_progress" };
+      if (mode === "gated") await gated;
+      yield {
+        object: "message",
+        id: "msg-1",
+        status: "in_progress",
+        delta: "hello",
+      };
+      yield {
+        object: "response",
+        id: "resp-1",
+        status: "completed",
+        output: [
+          {
+            id: "msg-1",
+            role: "assistant",
+            content: [{ type: "text", text: "hello" }],
+          },
+        ],
+      };
+    },
+  } as unknown as WorkspaceStreamQuery;
+}
+
+function makeDeps(mode: "fast" | "gated"): ConsoleChatDeps {
+  return {
+    workingDir: dir,
+    hub,
+    streamQueryFor: () => fakeQuery(mode),
+  };
+}
+
+function chatRequest(body: Record<string, unknown>): Request {
+  return new Request("http://localhost/api/console/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+const baseBody = {
+  channel: "console",
+  user_id: "u1",
+  session_id: "sess-1",
+  input: [
+    {
+      id: "m1",
+      role: "user",
+      content: [{ type: "text", text: "hi there" }],
+    },
+  ],
+};
+
+describe("console chat route", () => {
+  test("streams SSE items with completed response last and registers chat", async () => {
+    const res = await handleConsoleChatRoute(
+      chatRequest(baseBody),
+      makeDeps("fast"),
+      "/api/console/chat",
+    );
+    expect(res?.status).toBe(200);
+    expect(res?.headers.get("content-type")).toContain("text/event-stream");
+    const text = await res!.text();
+    const lines = text.trim().split("\n\n");
+    expect(lines.length).toBe(3);
+    expect(lines[0]).toContain('"status": "in_progress"');
+    expect(lines[2]).toContain('"status": "completed"');
+    const store = new ChatsStore(dir);
+    const chats = store.load().chats;
+    expect(chats.length).toBe(1);
+    expect(chats[0]?.session_id).toBe("sess-1");
+    expect(chats[0]?.name).toBe("hi there");
+    expect(chats[0]?.last_finished_at).not.toBeNull();
+  });
+
+  test("second send while running returns 409; reconnect replays buffered events", async () => {
+    const res1 = await handleConsoleChatRoute(
+      chatRequest(baseBody),
+      makeDeps("gated"),
+      "/api/console/chat",
+    );
+    expect(res1?.status).toBe(200);
+    // Let the producer emit the first item and park on the gate.
+    await Bun.sleep(20);
+    const res2 = await handleConsoleChatRoute(
+      chatRequest(baseBody),
+      makeDeps("gated"),
+      "/api/console/chat",
+    );
+    expect(res2?.status).toBe(409);
+    const res3 = await handleConsoleChatRoute(
+      chatRequest({ ...baseBody, reconnect: true, input: [] }),
+      makeDeps("gated"),
+      "/api/console/chat",
+    );
+    expect(res3?.status).toBe(200);
+    gate();
+    const replay = await res3!.text();
+    expect(replay).toContain('"status": "in_progress"');
+    expect(replay).toContain('"status": "completed"');
+    await res1!.text();
+  });
+
+  test("reconnect with no run returns empty stream; stop reports stopped state", async () => {
+    const res = await handleConsoleChatRoute(
+      chatRequest({ ...baseBody, reconnect: true, input: [] }),
+      makeDeps("fast"),
+      "/api/console/chat",
+    );
+    expect(res?.status).toBe(200);
+    expect(await res!.text()).toBe("");
+
+    const stopReq = new Request(
+      "http://localhost/api/console/chat/stop?chat_id=nope",
+      { method: "POST" },
+    );
+    const stopRes = await handleConsoleChatRoute(
+      stopReq,
+      makeDeps("fast"),
+      "/api/console/chat/stop",
+    );
+    expect(stopRes?.status).toBe(200);
+    expect(await stopRes!.json()).toEqual({ stopped: false });
+  });
+
+  test("stop during run aborts producer and reports stopped=true", async () => {
+    const res1 = await handleConsoleChatRoute(
+      chatRequest(baseBody),
+      makeDeps("gated"),
+      "/api/console/chat",
+    );
+    expect(res1?.status).toBe(200);
+    await Bun.sleep(20);
+    const store = new ChatsStore(dir);
+    const chatId = store.load().chats[0]?.id as string;
+    const stopRes = await handleConsoleChatRoute(
+      new Request(`http://localhost/api/console/chat/stop?chat_id=${chatId}`, {
+        method: "POST",
+      }),
+      makeDeps("gated"),
+      "/api/console/chat/stop",
+    );
+    expect(await stopRes!.json()).toEqual({ stopped: true });
+    gate();
+    await res1!.text();
+    expect(hub.isRunning(chatId)).toBe(false);
+  });
+
+  test("empty input without reconnect is 400", async () => {
+    const res = await handleConsoleChatRoute(
+      chatRequest({ ...baseBody, input: [] }),
+      makeDeps("fast"),
+      "/api/console/chat",
+    );
+    expect(res?.status).toBe(400);
+    expect(await res!.json()).toEqual({ detail: "Chat input is empty" });
+  });
+});

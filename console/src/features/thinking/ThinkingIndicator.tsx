@@ -43,25 +43,25 @@ export function ThinkingIndicator({
           : ((value.budget_tokens ?? control.budget_default ?? low) - low) /
             (high - low)
         : efforts.length === 1
-        ? 1
-        : efforts.findIndex((level) => level === value.level) /
-          Math.max(1, efforts.length - 1),
+          ? 1
+          : efforts.findIndex((level) => level === value.level) /
+            Math.max(1, efforts.length - 1),
     ),
   );
   const band =
     ratio < 0.25
       ? "light"
       : ratio < 0.6
-      ? "balanced"
-      : ratio < 0.85
-      ? "deep"
-      : "intensive";
+        ? "balanced"
+        : ratio < 0.85
+          ? "deep"
+          : "intensive";
   const state =
     control.kind === "unknown" || control.kind === "unsupported"
       ? control.kind
       : value.level === "budget"
-      ? band
-      : value.level;
+        ? band
+        : value.level;
   const label = t(`thinkingControl.${state}`);
   const animate = active && inView && visible && !reduced;
   if (control.kind === "unknown" || control.kind === "unsupported") return null;

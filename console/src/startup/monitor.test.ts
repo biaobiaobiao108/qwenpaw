@@ -221,12 +221,10 @@ describe("Console startup recovery", () => {
       )!;
       reload.click();
       vi.resetModules();
-      const { initializeConsoleHost } = await import(
-        "../features/platform-web/consoleHost"
-      );
-      const { useWebWorkspace, webRequest } = await import(
-        "../features/platform-web/client"
-      );
+      const { initializeConsoleHost } =
+        await import("../features/platform-web/consoleHost");
+      const { useWebWorkspace, webRequest } =
+        await import("../features/platform-web/client");
       await initializeConsoleHost();
       const timedOut = expect(webRequest("/host/reload", {})).rejects.toThrow(
         "Platform request timed out",

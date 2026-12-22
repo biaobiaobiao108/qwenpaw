@@ -185,5 +185,4 @@ describe("LoopModeSelector", () => {
 
     expect(screen.getByText("loop.awaiting_user")).toBeInTheDocument();
   });
-
 });

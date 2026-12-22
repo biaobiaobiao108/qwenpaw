@@ -122,9 +122,7 @@ export default function Header({ showBrand = false }: { showBrand?: boolean }) {
         showBrand ? styles.headerWithBrand : styles.headerPluginOnly
       }`}
     >
-      <div className={styles.headerPluginLeft}>
-        {showBrand && <AppBrand />}
-      </div>
+      <div className={styles.headerPluginLeft}>{showBrand && <AppBrand />}</div>
       <div className={styles.headerActions}>
         {!pathname.startsWith("/chat") && <PlatformMobileButton />}
         {showBrand && (

@@ -47,9 +47,13 @@ const batch = {
 
 describe("MailProcessingPauses", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.list.mockResolvedValue([batch]);
-    mocks.resume.mockResolvedValue({ status: "ok" });
+    // mockReset (not clearAllMocks): a previous test may install a
+    // pending mockImplementation that bun's mockResolvedValue would
+    // otherwise queue behind instead of replacing.
+    mocks.list.mockReset().mockResolvedValue([batch]);
+    mocks.resume.mockReset().mockResolvedValue({ status: "ok" });
+    mocks.success.mockReset();
+    mocks.error.mockReset();
   });
   afterEach(() => {
     cleanup();

@@ -427,9 +427,9 @@ export function HistoryMessageWindowCard() {
   );
   const placeholderRef = useRef<HTMLSpanElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const pendingNavigationRef = useRef<string>();
+  const pendingNavigationRef = useRef<string | undefined>(undefined);
   const pendingBottomRef = useRef(false);
-  const stopBottomFollowRef = useRef<() => void>();
+  const stopBottomFollowRef = useRef<(() => void) | undefined>(undefined);
   const [atBottom, setAtBottom] = useState(true);
   const wheelUntilRef = useRef(0);
   const scrollIntentRef = useRef<"older" | "newer" | null>(null);

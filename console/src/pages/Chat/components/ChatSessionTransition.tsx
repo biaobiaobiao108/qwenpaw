@@ -72,8 +72,8 @@ export function ChatSessionTransition(props: Props) {
             {failed
               ? t(errorKey)
               : intent
-              ? t("chat.openingConversation", { name: intent.targetName })
-              : t("common.loading")}
+                ? t("chat.openingConversation", { name: intent.targetName })
+                : t("common.loading")}
           </span>
           {failed && props.onRetry && (
             <Button size="small" type="default" onClick={props.onRetry}>

@@ -647,7 +647,6 @@ describe("merged host bubbles behavior", () => {
       screen.getByText("reasoning first reasoning last"),
     ).toHaveTextContent("reasoning first reasoning last");
   });
-
 });
 
 it.each([false, true])(

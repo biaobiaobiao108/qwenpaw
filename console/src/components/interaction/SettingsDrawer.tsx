@@ -23,8 +23,7 @@ export function SettingsDrawer({
   const content = (
     <ConfigProvider
       getPopupContainer={(trigger) =>
-        trigger?.closest<HTMLElement>("[data-vaul-drawer]") ??
-        document.body
+        trigger?.closest<HTMLElement>("[data-vaul-drawer]") ?? document.body
       }
     >
       <div className={styles.form}>{children}</div>

@@ -197,7 +197,6 @@ function ChannelsPage() {
       setSaving(true);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { isBuiltin: _isBuiltin, ...savedConfig } = job.body;
     const updatedChannel = normalizeChannelSubmitValues(
       job.channel,

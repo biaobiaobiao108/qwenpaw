@@ -53,7 +53,7 @@ beforeEach(() => {
 describe("markTurnStopped", () => {
   it("stores the backend-resolved id, not the raw one", () => {
     h.resolve.mockImplementation((id?: string | null) =>
-      id === "local-1791200000" ? "backend-session-7" : id ?? "",
+      id === "local-1791200000" ? "backend-session-7" : (id ?? ""),
     );
 
     markTurnStopped("local-1791200000");

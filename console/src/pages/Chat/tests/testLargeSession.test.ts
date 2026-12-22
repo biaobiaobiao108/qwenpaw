@@ -46,9 +46,8 @@ import type { Message, ChatHistory } from "../../../api/types/chat";
 // not touch real config/token code paths. Preserve all other named exports
 // (sessionApi, types, etc.) by spreading importOriginal.
 vi.mock("../../../api/modules/chat", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../../api/modules/chat")
-  >();
+  const actual =
+    await importOriginal<typeof import("../../../api/modules/chat")>();
   return {
     ...actual,
     chatApi: {

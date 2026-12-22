@@ -77,7 +77,9 @@ export function useMenuItems(location: MenuLocation): MenuItem[] {
   if (!built) {
     built = sortAndTree(
       BUILTIN_MENU.filter(
-        (i) => (i.location ?? "primary.settings") === location && i.visible?.() !== false,
+        (i) =>
+          (i.location ?? "primary.settings") === location &&
+          i.visible?.() !== false,
       ),
     );
     menuSnapshots.set(location, built);
@@ -85,14 +87,16 @@ export function useMenuItems(location: MenuLocation): MenuItem[] {
   return built;
 }
 
-const RESOLVED_BUILTIN_ROUTES: ResolvedRoute[] = BUILTIN_ROUTES.map((route) => ({
-  id: route.id,
-  path: route.path,
-  caseSensitive: route.caseSensitive,
-  source: "core",
-  meta: route.meta,
-  Component: route.component,
-}));
+const RESOLVED_BUILTIN_ROUTES: ResolvedRoute[] = BUILTIN_ROUTES.map(
+  (route) => ({
+    id: route.id,
+    path: route.path,
+    caseSensitive: route.caseSensitive,
+    source: "core",
+    meta: route.meta,
+    Component: route.component,
+  }),
+);
 
 export function useRoutes(): ResolvedRoute[] {
   return RESOLVED_BUILTIN_ROUTES;

@@ -669,19 +669,7 @@ model (same settings apply to voice input in chat and channel voice messages).
    key.
 3. Return here and select that provider as the Whisper API backend.
 
-**Local Whisper setup:**
-
-1. Install `ffmpeg` with your system package manager.
-2. Install the optional Python dependency in the environment that runs QwenPaw:
-   `pip install "qwenpaw[whisper]"`.
-3. Restart QwenPaw, then select **Local Whisper** here.
-
-Verify the local installation with:
-
-```bash
-ffmpeg -version
-python -c "import whisper; print('openai-whisper installed')"
-```
+**Local Whisper:** not available in this deployment. Voice transcription uses the Whisper API backend above.
 
 **Save** applies to newly received audio. Follow on-page help for details.
 

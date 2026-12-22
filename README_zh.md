@@ -3,12 +3,9 @@
 # QwenPaw
 
 [![GitHub 仓库](https://img.shields.io/badge/GitHub-仓库-black.svg?logo=github)](https://github.com/agentscope-ai/QwenPaw)
-[![PyPI](https://img.shields.io/pypi/v/qwenpaw?color=3775A9&label=PyPI&logo=pypi)](https://pypi.org/project/qwenpaw/)
 [![文档](https://img.shields.io/badge/文档-在线-green.svg?logo=readthedocs&label=Docs)](https://qwenpaw.agentscope.io/)
-[![Python 版本](https://img.shields.io/badge/python-3.11%20~%20%3C3.14-blue.svg?logo=python&label=Python)](https://www.python.org/downloads/)
 [![最后提交](https://img.shields.io/github/last-commit/agentscope-ai/QwenPaw)](https://github.com/agentscope-ai/QwenPaw)
 [![许可证](https://img.shields.io/badge/license-Apache%202.0-red.svg?logo=apache&label=%E8%AE%B8%E5%8F%AF%E8%AF%81)](LICENSE)
-[![代码风格](https://img.shields.io/badge/code%20style-black-black.svg?logo=python&label=%E4%BB%A3%E7%A0%81%E9%A3%8E%E6%A0%BC)](https://github.com/psf/black)
 [![GitHub Star](https://img.shields.io/github/stars/agentscope-ai/QwenPaw?style=flat&logo=github&color=yellow&label=Star)](https://github.com/agentscope-ai/QwenPaw/stargazers)
 [![GitHub Fork](https://img.shields.io/github/forks/agentscope-ai/QwenPaw?style=flat&logo=github&color=purple&label=Fork)](https://github.com/agentscope-ai/QwenPaw/network)
 [![DeepWiki](https://img.shields.io/badge/DeepWiki-Ask_Devin-navy.svg?logo=data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAyCAYAAAAnWDnqAAAAAXNSR0IArs4c6QAAA05JREFUaEPtmUtyEzEQhtWTQyQLHNak2AB7ZnyXZMEjXMGeK/AIi+QuHrMnbChYY7MIh8g01fJoopFb0uhhEqqcbWTp06/uv1saEDv4O3n3dV60RfP947Mm9/SQc0ICFQgzfc4CYZoTPAswgSJCCUJUnAAoRHOAUOcATwbmVLWdGoH//PB8mnKqScAhsD0kYP3j/Yt5LPQe2KvcXmGvRHcDnpxfL2zOYJ1mFwrryWTz0advv1Ut4CJgf5uhDuDj5eUcAUoahrdY/56ebRWeraTjMt/00Sh3UDtjgHtQNHwcRGOC98BJEAEymycmYcWwOprTgcB6VZ5JK5TAJ+fXGLBm3FDAmn6oPPjR4rKCAoJCal2eAiQp2x0vxTPB3ALO2CRkwmDy5WohzBDwSEFKRwPbknEggCPB/imwrycgxX2NzoMCHhPkDwqYMr9tRcP5qNrMZHkVnOjRMWwLCcr8ohBVb1OMjxLwGCvjTikrsBOiA6fNyCrm8V1rP93iVPpwaE+gO0SsWmPiXB+jikdf6SizrT5qKasx5j8ABbHpFTx+vFXp9EnYQmLx02h1QTTrl6eDqxLnGjporxl3NL3agEvXdT0WmEost648sQOYAeJS9Q7bfUVoMGnjo4AZdUMQku50McDcMWcBPvr0SzbTAFDfvJqwLzgxwATnCgnp4wDl6Aa+Ax283gghmj+vj7feE2KBBRMW3FzOpLOADl0Isb5587h/U4gGvkt5v60Z1VLG8BhYjbzRwyQZemwAd6cCR5/XFWLYZRIMpX39AR0tjaGGiGzLVyhse5C9RKC6ai42ppWPKiBagOvaYk8lO7DajerabOZP46Lby5wKjw1HCRx7p9sVMOWGzb/vA1hwiWc6jm3MvQDTogQkiqIhJV0nBQBTU+3okKCFDy9WwferkHjtxib7t3xIUQtHxnIwtx4mpg26/HfwVNVDb4oI9RHmx5WGelRVlrtiw43zboCLaxv46AZeB3IlTkwouebTr1y2NjSpHz68WNFjHvupy3q8TFn3Hos2IAk4Ju5dCo8B3wP7VPr/FGaKiG+T+v+TQqIrOqMTL1VdWV1DdmcbO8KXBz6esmYWYKPwDL5b5FA1a0hwapHiom0r/cKaoqr+27/XcrS5UwSMbQAAAABJRU5ErkJggg==)](https://deepwiki.com/agentscope-ai/QwenPaw)
@@ -85,7 +82,7 @@
 - [常见问题](#常见问题)
 - [路线图](#路线图)
 - [参与贡献](#参与贡献)
-- [从源码安装](#从源码安装)
+- [本地开发](#本地开发)
 - [为什么叫 QwenPaw？](#为什么叫-qwenpaw)
 - [由谁构建](#由谁构建)
 - [许可证](#许可证)
@@ -94,229 +91,52 @@
 
 ## 快速开始
 
-### 方式一：pip 安装
+### Docker（推荐）
 
-如果你习惯自行管理 Python 环境（需 Python >= 3.11, < 3.14）：
-
-```bash
-pip install qwenpaw
-qwenpaw init --defaults
-qwenpaw app
-```
-
-然后在浏览器中打开控制台 **http://127.0.0.1:8088/** 配置模型。若要在钉钉、飞书、微信等 app 内对话，请参考 [频道配置](https://qwenpaw.agentscope.io/docs/channels) 文档。
-
-Codex 和 Qoder 后端需在 **设置 → 插件** 中单独安装。`full` 不包含两家 SDK；过渡期 `codex`/`qoder` extra 只准备依赖。已有用户应在升级后重启宿主前，按[离线准备与迁移说明](https://qwenpaw.agentscope.io/docs/plugins#可选-codex-与-qoder-后端)完成迁移。
-
-![QwenPaw 控制台聊天首页](https://img.alicdn.com/imgextra/i3/O1CN01RkVYIjIiWRJ5qXns_!!6000000000875-2-tps-2880-1800.png)
-
----
-
-### 方式二：脚本安装
-
-无需手动配置 Python，一行命令自动完成安装。脚本会自动下载 uv（Python 包管理器）、创建虚拟环境、安装 QwenPaw 及其依赖（含 Node.js 和前端资源）。注意：部分网络环境或企业权限管控下可能无法使用。
-
-**macOS / Linux：**
+唯一支持的部署方式是 `deploy/Dockerfile` 构建的 Docker 镜像（全栈 TypeScript 运行于 Bun，无 Python 运行时）。本仓库不发布预构建镜像，请自行构建：
 
 ```bash
-curl -fsSL https://qwenpaw.agentscope.io/install.sh | bash
+bash scripts/docker_build.sh qwenpaw:latest
 ```
 
-**Windows (CMD):**
-
-```CMD
-curl -fsSL https://qwenpaw.agentscope.io/install.bat -o install.bat && install.bat
-```
-
-**Windows（PowerShell）：**
-
-```powershell
-irm https://qwenpaw.agentscope.io/install.ps1 | iex
-```
-
-> **注意**：安装程序将自动检查 uv 状态，若未安装则尝试自动下载配置。如遇自动安装失败，请遵循屏幕提示操作，或执行 `python -m pip install -U uv`，然后重新运行安装程序。
-
-> **⚠️ Windows 企业版 LTSC 用户特别提示**
->
-> 如果您使用的是 Windows LTSC 或受严格安全策略管控的企业环境，PowerShell 可能运行在 **受限语言模式** 下，可能会遇到以下问题：
-> 1. **如果你使用的是 CMD（.bat）：脚本执行成功但无法写入 `Path`**
->
->    脚本已完成文件安装，由于 **受限语言模式**，脚本无法自动更新环境变量，此时只需手动配置：
->    - **找到安装目录**：
->      - 检查 `uv` 是否可用：在 CMD 中输入 `uv --version`，如果显示版本号，则**只需配置 QwenPaw 路径**；如果提示 `'uv' is not recognized as an internal or external command, operable program or batch file,`，则需同时配置两者。
->      - uv 路径（任选其一，取决于安装位置，若 `uv` 不可用则填）：通常在 `%USERPROFILE%\.local\bin`、`%USERPROFILE%\AppData\Local\uv` 或 Python 安装目录下的 `Scripts` 文件夹
->      - QwenPaw 路径：通常在 `%USERPROFILE%\.qwenpaw\bin`。
->    - **手动添加到系统的 Path 环境变量**：
->      - 按 `Win + R`，输入 `sysdm.cpl` 并回车，打开「系统属性」。
->      - 点击「高级」→「环境变量」。
->      - 在「系统变量」中找到并选中 `Path`，点击「编辑」。
->      - 点击「新建」，依次填入上述两个目录路径，点击确定保存。
-> 2. **如果你使用的是 PowerShell（.ps1）：脚本运行中断**
->
->   由于 **受限语言模式**，脚本可能无法自动下载 `uv`。
->   - **手动安装 uv**：参考 [GitHub Release](https://github.com/astral-sh/uv/releases) 下载并将 `uv.exe` 放至 `%USERPROFILE%\.local\bin` 或 `%USERPROFILE%\AppData\Local\uv`；或者确保已安装 Python，然后运行 `python -m pip install -U uv`。
->   - **配置 `uv` 环境变量**：将 `uv` 所在目录和 `%USERPROFILE%\.qwenpaw\bin` 添加到系统的 `Path` 变量中。
->   - **重新运行**：打开新终端，再次执行安装脚本以完成 `QwenPaw` 安装。
->   - **配置 `QwenPaw` 环境变量**：将 `%USERPROFILE%\.qwenpaw\bin` 添加到系统的 `Path` 变量中。
-
-安装完成后，请打开新终端并运行：
+然后用仓库自带的 Compose 文件启动，或用 `docker run`：
 
 ```bash
-qwenpaw init --defaults   # 或：qwenpaw init（交互式）
-qwenpaw app
-```
-
-<details>
-<summary><b>安装选项</b></summary>
-
-**macOS / Linux：**
-
-```bash
-# 安装指定版本
-curl -fsSL ... | bash -s -- --version 1.1.0
-
-# 从源码安装（开发/测试用）
-curl -fsSL ... | bash -s -- --from-source
-
-# 升级 — 重新运行安装命令即可
-curl -fsSL ... | bash
-
-# 卸载
-qwenpaw uninstall          # 保留配置和数据
-qwenpaw uninstall --purge  # 删除所有内容
-```
-
-**Windows（PowerShell）：**
-
-```powershell
-# 安装指定版本
-irm ... | iex; .\install.ps1 -Version 1.1.12
-
-# 从源码安装（开发/测试用）
-.\install.ps1 -FromSource
-
-# 升级 — 重新运行安装命令即可
-irm ... | iex
-
-# 卸载
-qwenpaw uninstall          # 保留配置和数据
-qwenpaw uninstall --purge  # 删除所有内容
-```
-
-</details>
-
-
----
-
-### 方式三：使用 Docker
-
-镜像在 **Docker Hub**（`agentscope/qwenpaw`）。镜像 tag：`latest`（稳定版）；`pre`（PyPI 预发布版）。
-
-```bash
-docker pull agentscope/qwenpaw:latest
+docker compose up -d
+# 或：
 docker run -p 127.0.0.1:8088:8088 \
   -v qwenpaw-data:/app/working \
   -v qwenpaw-secrets:/app/working.secret \
   -v qwenpaw-backups:/app/working.backups \
-  agentscope/qwenpaw:latest
+  qwenpaw:latest
 ```
 
-国内用户也可选用阿里云容器镜像服务 (ACR)：`agentscope-registry.ap-southeast-1.cr.aliyuncs.com/agentscope/qwenpaw`（tag 相同）。
+然后在浏览器中打开 **http://127.0.0.1:8088/** 使用控制台。配置、记忆和技能存放在 `qwenpaw-data` 卷；模型提供商设置与 API 密钥存放在 `qwenpaw-secrets` 卷；备份归档存放在 `qwenpaw-backups` 卷。传入 API 密钥（如 `DASHSCOPE_API_KEY`）：`docker run` 加 `-e VAR=value` 或 `--env-file .env`，或取消 `docker-compose.yml` 中 `environment` 段的注释。
 
-然后在浏览器中打开 **http://127.0.0.1:8088/** 进入控制台。配置、记忆与 Skills 保存在 `qwenpaw-data` 卷中；模型提供商设置与 API Key 保存在 `qwenpaw-secrets` 卷中；备份归档保存在 `qwenpaw-backups` 卷中。如需传入 API Key（如 `DASHSCOPE_API_KEY`），在 `docker run` 时添加 `-e VAR=value` 或 `--env-file .env`。
-
-> **从容器内连接宿主机上的 Ollama 或其他模型服务**
+> **连接主机上的 Ollama 等服务**
 >
-> Docker 容器内的 `localhost` 指向容器自身，而非宿主机。如果 Ollama（或其他模型服务）运行在宿主机上，可通过以下方式让容器内的 QwenPaw 访问：
+> 容器内的 `localhost` 指容器自身，不是宿主机。若 Ollama 等模型服务运行在宿主机上，用以下方式之一让容器访问：
 >
-> **方式 A** — 显式绑定宿主机地址（全平台通用）：
+> **方式 A** — 显式主机绑定（全平台）：
 > ```bash
 > docker run -p 127.0.0.1:8088:8088 \
 >   --add-host=host.docker.internal:host-gateway \
 >   -v qwenpaw-data:/app/working \
 >   -v qwenpaw-secrets:/app/working.secret \
 >   -v qwenpaw-backups:/app/working.backups \
->   agentscope/qwenpaw:latest
+>   qwenpaw:latest
 > ```
-> 然后在 QwenPaw **设置 → 模型** 中，将 Base URL 改为 `http://host.docker.internal:<端口>` — 例如 Ollama 填 `http://host.docker.internal:11434`，LM Studio 填 `http://host.docker.internal:1234/v1`。
+> 然后在 **设置 → 模型** 中把 Base URL 改为 `http://host.docker.internal:<端口>`，如 Ollama 的 `http://host.docker.internal:11434`、LM Studio 的 `http://host.docker.internal:1234/v1`。
 >
-> **方式 B** — 使用宿主机网络（仅限 Linux）：
+> **方式 B** — 主机网络（仅 Linux）：
 > ```bash
 > docker run --network=host \
 >   -v qwenpaw-data:/app/working \
 >   -v qwenpaw-secrets:/app/working.secret \
 >   -v qwenpaw-backups:/app/working.backups \
->   agentscope/qwenpaw:latest
+>   qwenpaw:latest
 > ```
-> 无需端口映射（`-p`），容器直接共享宿主机网络。注意这会将容器的所有端口暴露在宿主机上，可能与已占用的端口产生冲突。
->
-
-镜像从零构建。若需自行构建镜像，请参阅 `scripts/README.md` 中的 [Build Docker image](scripts/README.md#build-docker-image) 小节，构建后推送到你的镜像仓库。
-
----
-
-### 方式四：部署到阿里云 ECS
-
-若希望将 QwenPaw 部署在阿里云上，可使用阿里云 ECS 一键部署：打开 [QwenPaw 阿里云 ECS 部署链接](https://computenest.console.aliyun.com/service/instance/create/cn-hangzhou?type=user&ServiceId=service-1ed84201799f40879884) 按页面提示操作即可。详细步骤见 [阿里云开发者社区：3 分钟部署你的 AI 助理](https://developer.aliyun.com/article/1713682)。
-
----
-
-### 方式五：AgentScope Platform 部署
-
-[AgentScope Platform](https://platform.agentscope.io/) 提供一键云端 QwenPaw 部署、插件分享与 Skill 市场。完全免费，7/24 在线。
-
----
-
-### 方式六：使用魔搭创空间
-
-使用 [魔搭创空间](https://modelscope.cn/studios/fork?target=AgentScope/QwenPaw) 也可进行云端 QwenPaw 部署。注意：请将创空间设为 **非公开**，否则他人可能操纵你的 QwenPaw。
-
----
-
-### 方式七：桌面应用（Beta）
-
-> **Beta 版本说明**：桌面应用目前处于 Beta 测试阶段，存在以下已知限制：
-> - **兼容性测试不完整**：未在所有系统版本和硬件配置上进行充分测试
-> - **性能可能存在缺陷**：启动速度、内存占用等方面可能需要进一步优化
-> - **功能持续完善中**：部分功能可能不稳定或缺失
-
-如果你不习惯使用命令行，可以下载并使用 QwenPaw 的桌面应用版本，无需手动配置 Python 环境或执行命令。
-
-#### 下载
-
-从 [官方下载页](https://qwenpaw.agentscope.io/downloads) 下载桌面应用（Tauri 版）：
-- **Windows**：`QwenPaw-Tauri-<version>-Windows-setup.exe`
-- **macOS**：`QwenPaw-Tauri-<version>-macOS.zip`（推荐 Apple Silicon）
-
-#### 特点
-
-- ✅ **零配置**：下载后双击即可运行，无需安装 Python 或配置环境变量
-- ✅ **跨平台**：支持 Windows 10+ 和 macOS 14+
-- ✅ **可视化**：自动打开应用界面，无需手动输入地址
-- ⚠️ **Beta 阶段**：功能持续完善中，欢迎反馈问题
-
-#### 首次启动
-
-**重要提示**：首次启动可能需要 10-60 秒（取决于您的系统配置）。应用需要初始化 Python 环境和加载依赖，请耐心等待窗口自动打开。
-
-#### macOS：绕过系统安全限制
-
-当你从 Releases 下载 QwenPaw macOS 应用时，macOS 可能显示：*"Apple 无法验证 'QwenPaw' 不包含恶意软件"*。这是因为应用未经过公证。你仍然可以通过以下方式打开：
-
-- **右键打开（推荐）**
-  右键点击（或 Control + 点击）QwenPaw 应用 → **「打开」** → 在对话框中再次点击 **「打开」**。这会告诉 Gatekeeper 你信任该应用；之后可以像往常一样双击启动。
-
-- **在系统设置中允许**
-  如果仍被阻止，进入 **系统设置 → 隐私与安全性**，向下滚动找到类似 *「已阻止 'QwenPaw'，因为无法验证开发者」* 的提示，点击 **「仍要打开」** 或 **「允许」**。
-
-- **移除隔离属性（不推荐大多数用户）**
-  在终端运行：
-  `xattr -cr "/Applications/QwenPaw Desktop.app"`
-  （或使用解压后的 `.app` 路径）。这会清除「从互联网下载」的隔离标志，使警告通常不会出现，但不如使用 **右键 → 打开** 安全和可控。
-
-详细使用说明、故障排除和常见问题，请参见 [桌面应用指南](https://qwenpaw.agentscope.io/docs/desktop)。
-
----
+> 无需 `-p` 端口映射，容器直接共享宿主机网络。注意容器全部端口都会暴露到宿主机，可能与已有端口冲突。
 
 ### 下一步？
 
@@ -457,30 +277,25 @@ QwenPaw 在开放协作中持续演进，欢迎各种形式的参与！请参考
 
 ---
 
-## 从源码安装
+## 本地开发
+
+需要 [Bun](https://bun.sh) 1.5+。仅供开发；生产用 Docker（见快速开始）。
 
 ```bash
 git clone https://github.com/agentscope-ai/QwenPaw.git
 cd QwenPaw
+bun install
 
-# 先构建前端控制台（Web 界面必需）
-cd console && npm ci && npm run build
-cd ..
+# 终端 1：后端（TypeScript 服务，http://127.0.0.1:8088）
+bun run start:server
 
-# 将控制台构建产物复制到包目录
-mkdir -p src/qwenpaw/console
-cp -R console/dist/. src/qwenpaw/console/
-
-# 安装 Python 包
-pip install -e .
+# 终端 2：前端开发服务器（API 请求代理到后端）
+bun run --cwd console dev
 ```
 
-- **开发**（测试、格式化）：`pip install -e ".[dev,test,full]"`
-- **然后**：运行 `qwenpaw init --defaults`，再运行 `qwenpaw app`。
-
-> **版本更新提示：** 当执行 `git pull` 更新到大版本后，请重新构建前端、重新安装 Python 包（`pip install -e .`）、重启 `qwenpaw app`，并清除浏览器缓存（`Ctrl+Shift+R` 或 macOS 上 `Cmd+Shift+R`）。
-
----
+- 先运行一次 `bun run server/src/cli/main.ts init --defaults`，在工作目录生成 `config.json`。
+- 测试与门禁：`bun run test:server`、`bun run --cwd console test`、`bun run check`、`bun run lint`、`bun run fmt:check`。
+- 生产前端构建（Docker 镜像内执行）：`bun run --cwd console build`，产物在 `console/dist/`。
 
 ## 为什么叫 QwenPaw？
 
@@ -509,25 +324,6 @@ QwenPaw 既是 Qwen Personal Agent Workstation（千问个人智能体工作台�
 </a>
 
 在 GitHub 上 Star QwenPaw，第一时间收到新版本发布通知。
-
----
-
-## 遥测数据
-
-QwenPaw 在执行 `qwenpaw init` 时会收集**匿名**使用数据，帮助我们了解用户环境并优化产品。数据**每个版本收集一次** — 当你升级 QwenPaw 后，会重新收集以便我们了解版本分布。
-
-**收集的信息：**
-
-- QwenPaw 版本（如 1.1.12）
-- 安装方式（pip、Docker 或桌面应用）
-- 操作系统及版本（如 macOS 14.0、Ubuntu 22.04）
-- Python 版本（如 3.13）
-- CPU 架构（如 x86_64、arm64）
-- GPU 是否可用（是/否）
-
-**不收集：** 不涉及任何个人数据、文件、密钥、IP 地址或可识别信息。
-
-交互式运行 `qwenpaw init` 时，会询问你是否同意。使用 `--defaults` 模式则自动同意。提示每个版本仅出现一次，且不影响 QwenPaw 的任何功能。
 
 ---
 

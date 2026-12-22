@@ -239,8 +239,8 @@ describe("long-text paste with the installed SDK", () => {
     await selectDraft(15);
     await pasteText(" edited");
     await waitFor(() => expect(textarea).toHaveValue("keep this draft edited"));
-    await act(
-      async () => upload.mock.calls[0][0].onSuccess?.({ url: "/first.txt" }),
+    await act(async () =>
+      upload.mock.calls[0][0].onSuccess?.({ url: "/first.txt" }),
     );
     expect(textarea).toHaveValue("keep this draft edited");
 
@@ -264,8 +264,8 @@ describe("long-text paste with the installed SDK", () => {
       await screen.findByRole("button", { name: "Attach as file" }),
     );
     await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
-    await act(
-      async () => upload.mock.calls[0][0].onError?.(new Error("Upload failed")),
+    await act(async () =>
+      upload.mock.calls[0][0].onError?.(new Error("Upload failed")),
     );
     expect(textarea).toHaveValue("keep this draft");
     expect(await readFile(upload.mock.calls[0][0].file as File)).toBe(pasted);

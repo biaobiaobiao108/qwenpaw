@@ -66,73 +66,71 @@ export default function MainLayout() {
   );
 
   return (
-      <Layout className={styles.mainLayout}>
-        <SettingsSearchNavigation />
-        <SessionListPollingController />
-        <RouteDocumentTitle
-          title={pageTitle}
-          sessionId={
-            selectedKey === "core.chat"
-              ? getSessionIdFromPath(currentPath)
-              : undefined
-          }
-        />
-        <a
-          className={styles.skipLink}
-          href="#main-content"
-          onClick={() => document.getElementById("main-content")?.focus()}
+    <Layout className={styles.mainLayout}>
+      <SettingsSearchNavigation />
+      <SessionListPollingController />
+      <RouteDocumentTitle
+        title={pageTitle}
+        sessionId={
+          selectedKey === "core.chat"
+            ? getSessionIdFromPath(currentPath)
+            : undefined
+        }
+      />
+      <a
+        className={styles.skipLink}
+        href="#main-content"
+        onClick={() => document.getElementById("main-content")?.focus()}
+      >
+        {t("accessibility.skipToContent", "Skip to content")}
+      </a>
+      <AmbientLight />
+      {!settingsCenterActive && <Sidebar selectedKey={selectedKey} />}
+      <Layout className={styles.mainContentLayout}>
+        <Header showBrand={settingsCenterActive} />
+        <Content
+          id="main-content"
+          role="main"
+          tabIndex={-1}
+          className="page-container"
         >
-          {t("accessibility.skipToContent", "Skip to content")}
-        </a>
-        <AmbientLight />
-        {!settingsCenterActive && (
-          <Sidebar selectedKey={selectedKey} />
-        )}
-        <Layout className={styles.mainContentLayout}>
-          <Header showBrand={settingsCenterActive} />
-          <Content
-            id="main-content"
-            role="main"
-            tabIndex={-1}
-            className="page-container"
-          >
-            <ConsolePollService
-              onOpenApprovals={openApprovals}
-              onOpenNotification={navigate}
-            />
-            <AgentStatusPollingController />
-            <div className="page-content">
-              <ChunkErrorBoundary resetKey={currentPath}>
-                <ChunkRecoverySuspense
-                  fallback={
-                    <Spin
-                      aria-label={t("common.loading")}
-                      style={{ display: "block", margin: "20vh auto" }}
+          <ConsolePollService
+            onOpenApprovals={openApprovals}
+            onOpenNotification={navigate}
+          />
+          <AgentStatusPollingController />
+          <div className="page-content">
+            <ChunkErrorBoundary resetKey={currentPath}>
+              <ChunkRecoverySuspense
+                fallback={
+                  <Spin
+                    aria-label={t("common.loading")}
+                    style={{ display: "block", margin: "20vh auto" }}
+                  />
+                }
+              >
+                <Routes>
+                  {renderableRoutes.map((r) => (
+                    <Route
+                      key={r.id}
+                      path={r.path}
+                      caseSensitive={r.caseSensitive}
+                      element={
+                        <PageShell
+                          title={getRouteTitle(r, i18n.language)}
+                          mode="compat"
+                        >
+                          <r.Component />
+                        </PageShell>
+                      }
                     />
-                  }
-                >
-                  <Routes>
-                    {renderableRoutes.map((r) => (
-                      <Route
-                        key={r.id}
-                        path={r.path}
-                        caseSensitive={r.caseSensitive}
-                        element={
-                          <PageShell
-                            title={getRouteTitle(r, i18n.language)}
-                            mode="compat"
-                          >
-                            <r.Component />
-                          </PageShell>
-                        }
-                      />
-                    ))}
-                  </Routes>
-                </ChunkRecoverySuspense>
-              </ChunkErrorBoundary>
-            </div>
-          </Content>
-        </Layout>
+                  ))}
+                </Routes>
+              </ChunkRecoverySuspense>
+            </ChunkErrorBoundary>
+          </div>
+        </Content>
       </Layout>
+    </Layout>
   );
 }

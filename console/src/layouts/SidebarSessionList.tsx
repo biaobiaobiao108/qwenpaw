@@ -841,6 +841,7 @@ export default function SidebarSessionList({
       moveGroup: handleMoveGroup,
     }),
     [
+      toggleDateGroup,
       flatRows,
       unseenSessionIds,
       currentSessionId,
@@ -934,36 +935,36 @@ export default function SidebarSessionList({
                   groupMode === "date"
                     ? "groupByTime"
                     : groupMode === "source"
-                    ? "groupBySource"
-                    : "groupByNone"
+                      ? "groupBySource"
+                      : "groupByNone"
                 }`,
                 groupMode === "date"
                   ? "By time"
                   : groupMode === "source"
-                  ? "By source"
-                  : "No grouping",
+                    ? "By source"
+                    : "No grouping",
               )}
               title={t(
                 `chat.sessionPanel.${
                   groupMode === "date"
                     ? "groupByTime"
                     : groupMode === "source"
-                    ? "groupBySource"
-                    : "groupByNone"
+                      ? "groupBySource"
+                      : "groupByNone"
                 }`,
                 groupMode === "date"
                   ? "By time"
                   : groupMode === "source"
-                  ? "By source"
-                  : "No grouping",
+                    ? "By source"
+                    : "No grouping",
               )}
               onClick={() =>
                 handleGroupModeChange(
                   groupMode === "date"
                     ? "source"
                     : groupMode === "source"
-                    ? "none"
-                    : "date",
+                      ? "none"
+                      : "date",
                 )
               }
             >

@@ -662,7 +662,9 @@ export const useMessageQueueStore = create<MessageQueueStore>((set, get) => ({
       );
       const next = { ...state.queues, [sessionId]: nextItems };
       const failed = status === "failed" && current.some((it) => it.id === id);
-      const runState = failed ? "error" : state.runStates[sessionId] ?? "idle";
+      const runState = failed
+        ? "error"
+        : (state.runStates[sessionId] ?? "idle");
       const runStates = { ...state.runStates, [sessionId]: runState };
       writeQueueToStorage(sessionId, nextItems, runState);
       broadcast({
@@ -755,9 +757,9 @@ export const useMessageQueueStore = create<MessageQueueStore>((set, get) => ({
             saved.runState === "paused"
               ? "paused"
               : saved.runState === "error" ||
-                saved.items[0]?.status === "failed"
-              ? "error"
-              : "idle",
+                  saved.items[0]?.status === "failed"
+                ? "error"
+                : "idle",
         },
       }));
     } else {
@@ -877,7 +879,7 @@ if (typeof window !== "undefined") {
       const parsed = JSON.parse(event.newValue);
       const items: QueueItem[] = Array.isArray(parsed)
         ? (parsed as QueueItem[])
-        : (parsed as PersistedQueue).items ?? [];
+        : ((parsed as PersistedQueue).items ?? []);
       store.applyRemoteItems(sessionId, items);
       if (
         !Array.isArray(parsed) &&

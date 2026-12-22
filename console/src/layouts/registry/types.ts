@@ -13,9 +13,7 @@ export function resolveLocalized<T>(
 }
 
 export type MenuLocation =
-  | "primary.agentScoped"
-  | "primary.settings"
-  | "userMenu";
+  "primary.agentScoped" | "primary.settings" | "userMenu";
 
 export interface MenuItem {
   id: string;
@@ -35,11 +33,7 @@ export interface MenuItem {
 }
 
 export type RouteDomain =
-  | "chat"
-  | "tasks"
-  | "workspace"
-  | "extensions"
-  | "settings";
+  "chat" | "tasks" | "workspace" | "extensions" | "settings";
 
 export type RouteScope = "global" | "agent" | "session" | "workspace";
 

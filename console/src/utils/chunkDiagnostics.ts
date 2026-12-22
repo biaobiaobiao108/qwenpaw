@@ -115,8 +115,7 @@ export function captureChunkDiagnostic(
 ): ChunkDiagnostic {
   const timing = resourceUrl
     ? (performance.getEntriesByName(resourceUrl, "resource").slice(-1)[0] as
-        | (PerformanceResourceTiming & { responseStatus?: number })
-        | undefined)
+        (PerformanceResourceTiming & { responseStatus?: number }) | undefined)
     : undefined;
   const failure = getLazyImportFailure(error);
   return {
@@ -234,14 +233,14 @@ export async function recheckChunkResource(
           response.status === 404
             ? "missing"
             : response.status === 401 || response.status === 403
-            ? "denied"
-            : !response.ok
-            ? "http-error"
-            : /(?:text\/html|application\/xhtml\+xml)/i.test(
-                result.contentType ?? "",
-              )
-            ? "html"
-            : "available";
+              ? "denied"
+              : !response.ok
+                ? "http-error"
+                : /(?:text\/html|application\/xhtml\+xml)/i.test(
+                      result.contentType ?? "",
+                    )
+                  ? "html"
+                  : "available";
         if (outcome === "available") {
           // Headers can report 200 even when the body fails to download.
           const body = await response.arrayBuffer();

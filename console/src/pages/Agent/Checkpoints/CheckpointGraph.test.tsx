@@ -125,8 +125,7 @@ function renderGraph(nodes: any[], over: Record<string, unknown> = {}) {
 /** The graph svg of one row (lucide icons also render svg, so scope by class). */
 function graphSvg(container: HTMLElement, rowIndex = 0) {
   return container.querySelectorAll(`svg.${styles.graphSvg}`)[rowIndex] as
-    | SVGSVGElement
-    | undefined;
+    SVGSVGElement | undefined;
 }
 
 function lanesOf(svg: SVGSVGElement, edge: "top" | "bottom") {

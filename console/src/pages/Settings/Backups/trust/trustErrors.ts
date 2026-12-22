@@ -4,7 +4,10 @@ import { parseErrorDetail } from "@/utils/error";
 export type { BackupTrustMode };
 
 export function trustModeFromError(error: unknown): BackupTrustMode | null {
-  return trustModeFromErrorCode(parseErrorDetail(error)?.code);
+  const detail = parseErrorDetail(error);
+  return trustModeFromErrorCode(
+    typeof detail === "object" && detail !== null ? detail.code : undefined,
+  );
 }
 
 export function trustModeFromErrorCode(code: unknown): BackupTrustMode | null {

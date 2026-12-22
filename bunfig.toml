@@ -1,0 +1,5 @@
+[[lint.overrides]]
+files = ["**/*.test.ts", "**/*.test.tsx", "**/test/**"]
+
+[lint.overrides.rules]
+"@typescript-eslint/no-explicit-any" = "off"

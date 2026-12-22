@@ -1,0 +1,342 @@
+// Port of sandbox/local_sandbox.py (NoneSandbox) and sandbox/
+// bubblewrap_sandbox.py, plus the create_sandbox factory from
+// sandbox/config.py. Deployment is Linux containers only; the
+// only backends are bubblewrap and none.
+import { spawn } from "node:child_process";
+import { existsSync, statSync } from "node:fs";
+import { constants as osConstants } from "node:os";
+import {
+  expandHome,
+  findOnPath,
+  isVolumeRoot,
+  reportUnenforcedConfig,
+  volumeRootPaths,
+  type ExecutionResult,
+  type SandboxConfig,
+} from "./config.ts";
+import type {
+  SandboxExecutionResult,
+  SandboxExecutor,
+} from "../agentscope/toolkit.ts";
+
+function platformDefaultShell(): string {
+  return process.env["SHELL"] ?? "/bin/bash";
+}
+
+function resolveShell(candidate: string): string | null {
+  if (candidate.includes("/")) return existsSync(candidate) ? candidate : null;
+  return findOnPath(candidate);
+}
+
+function shellArgv(shell: string, cmd: string): string[] {
+  return [shell, "-c", cmd];
+}
+
+interface RunOutcome {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+  durationMs: number;
+}
+
+async function runProcess(args: {
+  argv: string[];
+  cwd: string;
+  env: Record<string, string>;
+  timeoutMs: number;
+}): Promise<RunOutcome> {
+  const start = Date.now();
+  return await new Promise<RunOutcome>((resolvePromise) => {
+    const child = spawn(args.argv[0] as string, args.argv.slice(1), {
+      cwd: args.cwd,
+      env: args.env,
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
+    });
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    let settled = false;
+    const finish = (exitCode: number) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolvePromise({
+        exitCode,
+        stdout,
+        stderr,
+        timedOut,
+        durationMs: Date.now() - start,
+      });
+    };
+    const killGroup = (signal: NodeJS.Signals) => {
+      try {
+        if (child.pid !== undefined) process.kill(-child.pid, signal);
+      } catch {
+        try {
+          child.kill(signal);
+        } catch {
+          // already gone
+        }
+      }
+    };
+    const timer = setTimeout(
+      () => {
+        timedOut = true;
+        killGroup("SIGKILL");
+      },
+      Math.max(0, args.timeoutMs),
+    );
+    timer.unref?.();
+    child.stdout?.setEncoding("utf8");
+    child.stderr?.setEncoding("utf8");
+    child.stdout?.on("data", (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr?.on("data", (chunk: string) => {
+      stderr += chunk;
+    });
+    child.on("error", (err) => {
+      stderr += err.message;
+      finish(-1);
+    });
+    child.on("close", (code, signal) => {
+      if (timedOut) {
+        stdout = "";
+        stderr = "Command timed out";
+        finish(-1);
+        return;
+      }
+      if (code !== null) {
+        finish(code);
+        return;
+      }
+      const signum =
+        signal !== null
+          ? (osConstants.signals[signal as NodeJS.Signals] ?? 0)
+          : 0;
+      finish(signum > 0 ? -signum : -1);
+    });
+  });
+}
+
+function mergedEnv(config: SandboxConfig): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    if (typeof v === "string") env[k] = v;
+  }
+  return { ...env, ...config.envVars };
+}
+
+export abstract class LocalSandbox {
+  protected readonly config: SandboxConfig;
+
+  constructor(config: SandboxConfig, backendName: string) {
+    this.config = config;
+    reportUnenforcedConfig(
+      config,
+      backendName,
+      this.enforcedFieldsFor(config),
+      this.enforcementHintsFor(),
+    );
+  }
+
+  // Method (not a field) so subclass values exist during super().
+  protected abstract enforcedFieldsFor(
+    config: SandboxConfig,
+  ): ReadonlySet<string>;
+  protected enforcementHintsFor(): Record<string, string> {
+    return {};
+  }
+
+  abstract execute(cmd: string, cwd?: string): Promise<ExecutionResult>;
+}
+
+export class NoneSandbox extends LocalSandbox {
+  protected override enforcedFieldsFor(): ReadonlySet<string> {
+    return new Set(["shell_executable"]);
+  }
+
+  constructor(config: SandboxConfig) {
+    super(config, "NoneSandbox");
+  }
+
+  async execute(cmd: string, cwd?: string): Promise<ExecutionResult> {
+    const dir = cwd ?? this.config.workspaceDir;
+    const configured = this.config.shellExecutable;
+    let shell = configured ? resolveShell(configured) : null;
+    if (configured && shell === null) {
+      console.warn(
+        `NoneSandbox: shell_executable=${configured} could not be resolved; falling back to the platform default.`,
+      );
+    }
+    if (shell === null) {
+      const def = platformDefaultShell();
+      shell = resolveShell(def) ?? def;
+    }
+    const outcome = await runProcess({
+      argv: shellArgv(shell, cmd),
+      cwd: dir,
+      env: mergedEnv(this.config),
+      timeoutMs: this.config.timeoutSeconds * 1000,
+    });
+    return { ...outcome, sandboxViolation: null };
+  }
+}
+
+const BWRAP_VIOLATION_RE =
+  /\bPermission denied\b|^bwrap:\s|\bOperation not permitted\b|\bEACCES\b/im;
+
+export function buildBwrapArgs(
+  config: SandboxConfig,
+  cmd: string,
+  cwd: string,
+): string[] {
+  const args: string[] = ["--new-session", "--die-with-parent"];
+  const exists = (p: string) => existsSync(p);
+  if (config.allowReadAll) {
+    args.push("--ro-bind", "/", "/");
+  } else {
+    args.push("--tmpfs", "/");
+    for (const sp of [
+      "/usr",
+      "/lib",
+      "/lib64",
+      "/bin",
+      "/sbin",
+      "/etc",
+      "/proc",
+      "/sys",
+      "/run",
+    ]) {
+      if (exists(sp)) args.push("--ro-bind", sp, sp);
+    }
+    for (const mount of config.mounts) {
+      if (!mount.writable && exists(mount.path)) {
+        args.push("--ro-bind", mount.path, mount.path);
+      }
+    }
+  }
+  args.push("--dev", "/dev");
+  const alwaysWritable = ["/tmp"];
+  if (exists("/dev/shm")) alwaysWritable.push("/dev/shm");
+  for (const p of alwaysWritable) {
+    if (exists(p)) args.push("--bind", p, p);
+  }
+  for (const mount of config.mounts) {
+    if (mount.writable && exists(mount.path)) {
+      args.push("--bind", mount.path, mount.path);
+    }
+  }
+  for (const denyPath of config.denyPaths) {
+    const expanded = expandHome(denyPath);
+    if (!exists(expanded)) continue;
+    let isDir: boolean;
+    try {
+      isDir = statSync(expanded).isDirectory();
+    } catch {
+      isDir = false;
+    }
+    if (isDir) args.push("--tmpfs", expanded);
+    else args.push("--ro-bind", "/dev/null", expanded);
+  }
+  args.push("--unshare-user", "--uid", "0", "--gid", "0");
+  args.push("--unshare-pid");
+  args.push("--proc", "/proc");
+  if (cwd && exists(cwd)) args.push("--chdir", cwd);
+  args.push("--", "/bin/sh", "-c", cmd);
+  return args;
+}
+
+export class BubblewrapSandbox extends LocalSandbox {
+  protected override enforcedFieldsFor(): ReadonlySet<string> {
+    return new Set(["mounts", "deny_paths"]);
+  }
+
+  constructor(config: SandboxConfig) {
+    super(config, "BubblewrapSandbox");
+  }
+
+  async execute(cmd: string, cwd?: string): Promise<ExecutionResult> {
+    let cwdResolved = cwd ?? this.config.workspaceDir;
+    if (!existsSync(cwdResolved)) cwdResolved = this.config.workspaceDir;
+    const bwrap = findOnPath("bwrap");
+    if (bwrap === null) {
+      return {
+        exitCode: -1,
+        stdout: "",
+        stderr:
+          "bubblewrap (bwrap) not found on PATH; install bubblewrap in the deployment image",
+        timedOut: false,
+        durationMs: 0,
+        sandboxViolation: null,
+      };
+    }
+    const outcome = await runProcess({
+      argv: [bwrap, ...buildBwrapArgs(this.config, cmd, cwdResolved)],
+      cwd: cwdResolved,
+      env: mergedEnv(this.config),
+      timeoutMs: this.config.timeoutSeconds * 1000,
+    });
+    let violation: string | null = null;
+    if (outcome.exitCode !== 0 && BWRAP_VIOLATION_RE.test(outcome.stderr)) {
+      violation = outcome.stderr.trim();
+    }
+    return { ...outcome, sandboxViolation: violation };
+  }
+}
+
+export function createSandbox(config: SandboxConfig): LocalSandbox {
+  let effective = config;
+  const roots = volumeRootPaths(effective);
+  if (roots.length > 0) {
+    console.warn(
+      `Sandbox disabled for this session: ${roots.join(", ")} is a volume root, and granting a sandbox ACE there can make the whole volume inaccessible. Use a subdirectory to keep the sandbox on.`,
+    );
+    effective = { ...effective, mode: "none" };
+  }
+  switch (effective.mode) {
+    case "none":
+      return new NoneSandbox(effective);
+    case "bubblewrap":
+      return new BubblewrapSandbox(effective);
+    default:
+      throw new Error(`Unknown sandbox mode: ${effective.mode}`);
+  }
+}
+
+/** Adapt a SandboxConfig to the shell/repl SandboxExecutor seam. */
+export function createSandboxExecutor(config: SandboxConfig): SandboxExecutor {
+  return async (req): Promise<SandboxExecutionResult> => {
+    const sandboxEnv: Record<string, string> = { ...config.envVars };
+    const hasPath = Object.keys(sandboxEnv).some(
+      (k) => k.toUpperCase() === "PATH",
+    );
+    if (!hasPath) {
+      const pathKey =
+        Object.keys(req.env).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
+      if (req.env[pathKey] !== undefined)
+        sandboxEnv[pathKey] = req.env[pathKey] as string;
+    }
+    const effective: SandboxConfig = {
+      ...config,
+      timeoutSeconds: req.timeoutSeconds,
+      envVars: sandboxEnv,
+      ...(req.shellExecutable !== undefined
+        ? { shellExecutable: req.shellExecutable }
+        : {}),
+    };
+    const sandbox = createSandbox(effective);
+    const result = await sandbox.execute(req.command, req.cwd);
+    return {
+      exitCode: result.exitCode,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      sandboxViolation: result.sandboxViolation,
+      timedOut: result.timedOut,
+    };
+  };
+}
+
+export { isVolumeRoot };

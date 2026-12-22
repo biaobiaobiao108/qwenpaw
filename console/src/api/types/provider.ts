@@ -38,12 +38,7 @@ export interface ModelInfo {
   availability_status?: ModelAvailabilityStatus;
   max_output_length?: number | null;
   max_output_length_source?:
-    | "api"
-    | "catalog"
-    | "adapter"
-    | "user"
-    | "template"
-    | "unknown";
+    "api" | "catalog" | "adapter" | "user" | "template" | "unknown";
   max_output_length_updated_at?: string | null;
   template_id?: string | null;
   input_token_limit?: number | null;
@@ -153,9 +148,7 @@ export interface ProviderConfigRequest {
 }
 
 export type CustomChatModelName =
-  | "OpenAIChatModel"
-  | "OpenAIResponseModel"
-  | "AnthropicChatModel";
+  "OpenAIChatModel" | "OpenAIResponseModel" | "AnthropicChatModel";
 
 export interface ModelSlotConfig {
   provider_id: string;

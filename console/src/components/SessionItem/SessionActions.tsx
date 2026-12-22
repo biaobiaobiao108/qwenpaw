@@ -96,7 +96,7 @@ export default function SessionActions({
   };
   const actions = items.filter((item) => item.key);
   const move = actions.find((item) => item.key === "move");
-  const entries = groupPage ? move?.children ?? [] : actions;
+  const entries = groupPage ? (move?.children ?? []) : actions;
   const body = (
     <InteractiveCard
       tilt={2}
@@ -151,11 +151,11 @@ export default function SessionActions({
                 event.key === "Home"
                   ? 0
                   : event.key === "End"
-                  ? buttons.length - 1
-                  : (current +
-                      (event.key === "ArrowUp" ? -1 : 1) +
-                      buttons.length) %
-                    buttons.length;
+                    ? buttons.length - 1
+                    : (current +
+                        (event.key === "ArrowUp" ? -1 : 1) +
+                        buttons.length) %
+                      buttons.length;
               buttons[next]?.focus();
             }}
           >

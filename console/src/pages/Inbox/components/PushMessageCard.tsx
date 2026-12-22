@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PushMessage } from "../types";
-import { COMMUNITY_EVENT_LABEL_KEYS } from "../utils/community";
 import styles from "./PushMessageCard.module.less";
 
 interface PushMessageCardProps {
@@ -113,14 +112,7 @@ export function PushMessageCard(props: PushMessageCardProps) {
         </div>
         <div className={styles.headerRight}>
           {!message.read ? <span className={styles.unreadDot} /> : null}
-          {isCommunity && (
-            <Tag>
-              {t(
-                COMMUNITY_EVENT_LABEL_KEYS[message.metadata?.eventType || ""] ||
-                  "communityInbox.notification",
-              )}
-            </Tag>
-          )}
+          {isCommunity && <Tag>{t("communityInbox.notification")}</Tag>}
           {message.metadata?.priority &&
           message.metadata.priority !== "normal" ? (
             <Tag

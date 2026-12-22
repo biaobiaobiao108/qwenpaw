@@ -11,7 +11,7 @@
  *   • Cmd/Ctrl+S to save
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "../../monacoSetup";
 import Editor, {
   DiffEditor,
@@ -347,7 +347,7 @@ export default function TabbedEditor({
   const activeTab = tabs.find((t) => t.path === activeTabPath) ?? null;
   const activeTarget = activeTab ? fileTabTarget(activeTab) : null;
   const activeDisplayPath = activeTab
-    ? activeTab.displayPath ?? visibleEditorPath(activeTab.path)
+    ? (activeTab.displayPath ?? visibleEditorPath(activeTab.path))
     : "";
   const activeWatchRoot =
     activeTab?.workspaceRoot ??
@@ -357,10 +357,13 @@ export default function TabbedEditor({
   activeDisplayPathRef.current = activeDisplayPath;
   const activeDiffRaw = activeTabPath ? pendingDiffs[activeTabPath] : undefined;
   // Only render the diff editor once the modified side has been hydrated.
-  const activeDiff =
-    activeDiffRaw && activeDiffRaw.modified !== null
-      ? { original: activeDiffRaw.original, modified: activeDiffRaw.modified }
-      : undefined;
+  const activeDiff = useMemo(
+    () =>
+      activeDiffRaw && activeDiffRaw.modified !== null
+        ? { original: activeDiffRaw.original, modified: activeDiffRaw.modified }
+        : undefined,
+    [activeDiffRaw],
+  );
   const activeRenderedContent =
     activeDiff?.modified ?? activeTab?.content ?? "";
 

@@ -82,9 +82,9 @@ export default function FilesWorkspace({
   const sessionId = scope.kind === "session" ? scope.sessionId : "";
   const projectDirOverride =
     scope.kind === "session" && !scope.chatId
-      ? getPendingProjectDirectory(scope.agentId, scope.sessionId) ??
+      ? (getPendingProjectDirectory(scope.agentId, scope.sessionId) ??
         scope.projectDirOverride ??
-        undefined
+        undefined)
       : undefined;
   const effectiveScope: FilesWorkspaceScope =
     scope.kind === "session" ? { ...scope, projectDirOverride } : scope;
@@ -195,7 +195,7 @@ export default function FilesWorkspace({
           const directory =
             root === "workspace"
               ? workspaceDirectory
-              : projectRootPath(root) ?? boundDirs[0]?.path ?? "";
+              : (projectRootPath(root) ?? boundDirs[0]?.path ?? "");
           addCandidate(
             directPath ?? toProjectRelativePath(target.path, directory),
             root,

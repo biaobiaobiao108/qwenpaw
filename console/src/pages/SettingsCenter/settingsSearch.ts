@@ -77,11 +77,6 @@ export const SETTINGS_SEARCH_KEYS: Record<string, string[]> = {
     "tools.webSearchProviderLabel",
   ],
   mcp: ["mcp.qwenpawManaged", "mcp.create", "mcp.tools"],
-  import: [
-    "portabilityImport.conversations",
-    "portabilityImport.toolsSetup",
-    "portabilityImport.chooseSources",
-  ],
   "agent-config": [
     "models.primaryModel",
     "modelSelector.subagentModel",
@@ -370,7 +365,7 @@ export function settingsSearchPath(
     ].includes(key)
   ) {
     keys.push("channels.advancedSettings");
-  else if (SETTINGS_SEARCH_TABS[key]) keys.push(SETTINGS_SEARCH_TABS[key]);
+  } else if (SETTINGS_SEARCH_TABS[key]) keys.push(SETTINGS_SEARCH_TABS[key]);
   return keys.map((part) => t(part, { lng }));
 }
 
@@ -485,8 +480,6 @@ export function settingsSearchTarget(
   if (prerequisites[key]) target.hint = t(prerequisites[key]);
   if (key === "models.manageModels")
     target.hint = t("settingsCenter.searchSelectObject");
-  if (page === "import" && key !== "portabilityImport.chooseSources")
-    target.hint = t("settingsCenter.searchSelectObject");
   if (page === "agent-config" && runtimeTab?.[0] === "memory")
     target.hint = t("settingsCenter.searchConditionalSetting");
   if (key === "tools.webSearchProviderLabel") {
@@ -500,6 +493,7 @@ export function settingsSearchTarget(
     target.targetId = key;
     target.surface = "mcp-json";
   }
+  if (key === "mcp.form.args") target.targetId = "mcp.args";
   if (key.startsWith("tools.browser")) target.targetId = "tool:browser";
   if (key.startsWith("tools.browser"))
     target.hint = t("settingsCenter.searchToolAvailability");

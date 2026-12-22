@@ -49,8 +49,8 @@ export default function InlineHelp({
           subject
             ? `${subject} · ${t("common.help")}`
             : typeof children === "string"
-            ? children
-            : t("common.help")
+              ? children
+              : t("common.help")
         }
       >
         <CircleHelp size={15} strokeWidth={1.7} aria-hidden />

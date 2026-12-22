@@ -50,12 +50,7 @@ const IMAGE_EXTS = new Set([
 ]);
 
 export type PreviewType =
-  | "image"
-  | "pdf"
-  | "markdown"
-  | "html"
-  | "csv"
-  | "none";
+  "image" | "pdf" | "markdown" | "html" | "csv" | "none";
 
 export function getPreviewType(filePath: string): PreviewType {
   const ext = filePath.split(".").pop()?.toLowerCase() ?? "";
@@ -540,7 +535,7 @@ function buildReadOnlyHtml(content: string): {
     .forEach((element) => element.remove());
   const hasStaticContent = Boolean(
     staticBody.textContent?.trim() ||
-      staticBody.querySelector("img, svg, video, audio, iframe, object, embed"),
+    staticBody.querySelector("img, svg, video, audio, iframe, object, embed"),
   );
 
   const style = document.createElement("style");

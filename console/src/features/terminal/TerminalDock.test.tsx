@@ -389,7 +389,7 @@ describe("conversation terminal dock", () => {
         expect(launcher).toHaveAttribute("aria-expanded", "false"),
       );
       expect(mocks.close).toHaveBeenCalledWith("first");
-      expect(mocks.collapse).toHaveBeenCalled();
+      await waitFor(() => expect(mocks.collapse).toHaveBeenCalled());
       expect(
         screen.queryByRole("button", { name: "New terminal" }),
       ).not.toBeInTheDocument();

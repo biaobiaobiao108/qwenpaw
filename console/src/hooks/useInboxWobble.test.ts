@@ -8,7 +8,7 @@
 // CustomEvent on window.
 //
 // Environment facts relied on (probed locally, not assumed):
-//   - src/test/setup.ts replaces localStorage with a vi.fn()-backed store whose
+//   - src/test/bun-setup.ts replaces localStorage with a vi.fn()-backed store whose
 //     getItem is `store[key] || null`, so storing "" reads back as null.
 //   - window.dispatchEvent(new CustomEvent(name)) is synchronous in jsdom, so a
 //     listener registered by a second hook instance runs before the assertion.

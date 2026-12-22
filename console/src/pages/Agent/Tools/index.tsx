@@ -392,7 +392,7 @@ export default function ToolsPage() {
                     {group.tools.map((tool, index) => {
                       const Icon = tool.source_plugin_id
                         ? Wrench
-                        : TOOL_PRESENTATION[tool.name]?.Icon ?? Wrench;
+                        : (TOOL_PRESENTATION[tool.name]?.Icon ?? Wrench);
                       const canConfigure =
                         tool.requires_config ||
                         WEBSEARCH_TOOL_NAMES.has(tool.name);

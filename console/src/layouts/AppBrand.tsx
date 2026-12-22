@@ -198,7 +198,7 @@ export default function AppBrand({
         const enPattern = /###\s*How to update QwenPaw[\s\S]*?(?=\n###|$)/;
         const match = text.match(faqLanguage === "zh" ? zhPattern : enPattern);
         setUpdateMarkdown(
-          match ? match[0].trim() : UPDATE_MD[language] ?? UPDATE_MD.en,
+          match ? match[0].trim() : (UPDATE_MD[language] ?? UPDATE_MD.en),
         );
       })
       .catch(() => {
