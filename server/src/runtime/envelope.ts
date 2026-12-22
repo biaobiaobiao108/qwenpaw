@@ -491,6 +491,12 @@ export class Envelope {
       const callId = String(event.tool_call_id ?? "");
       const state = this.toolCalls.get(callId);
       if (!state) return;
+      // A start event can precede the chunk that first carries the
+      // tool name; the end event always knows it. Backfill so the
+      // final block never renders with an empty ("unknown") name.
+      if (!state.name && event.tool_call_name) {
+        state.name = String(event.tool_call_name);
+      }
       const argumentsText = (state.argument_fragments ?? []).join("");
       delete state.argument_fragments;
       const finalContent = dataContent({

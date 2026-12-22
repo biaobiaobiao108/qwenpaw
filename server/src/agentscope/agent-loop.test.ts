@@ -7,6 +7,9 @@ import { AgentLoop } from "./agent-loop.ts";
 import type { AgentScopeEvent } from "../runtime/envelope.ts";
 
 const openai = BUILTIN_PROVIDERS.find((p) => p.id === "openai")!;
+const openaiResponse = BUILTIN_PROVIDERS.find(
+  (p) => p.id === "openai-response",
+)!;
 
 function scriptedFetch(responses: string[]): typeof fetch {
   let call = 0;
@@ -42,6 +45,54 @@ async function collectEvents(
 }
 
 describe("AgentLoop", () => {
+  test("responses function call executes once with joined id and arguments", async () => {
+    // Responses shape: output_item.added carries call_id + name,
+    // argument deltas carry only the fc_ item id. Splitting those
+    // ids executed the tool twice per step: once with {} arguments
+    // and once as "unknown tool: ".
+    const executed: Array<Record<string, unknown>> = [];
+    const toolkit = new Toolkit().register({
+      name: "execute_shell_command",
+      description: "run a shell command",
+      parameters: {
+        type: "object",
+        properties: { command: { type: "string" } },
+      },
+      execute: (input) => {
+        executed.push(input);
+        return "ok-out";
+      },
+    });
+    const callSse = [
+      'data: {"type":"response.output_item.added","item":{"type":"function_call","id":"fc_1","call_id":"call_1","name":"execute_shell_command","arguments":""}}',
+      'data: {"type":"response.function_call_arguments.delta","item_id":"fc_1","delta":"{\\"command\\":\\"ls -la\\"}"}',
+      'data: {"type":"response.function_call_arguments.done","item_id":"fc_1","arguments":"{\\"command\\": \\"ls -la\\"}"}',
+      "data: [DONE]",
+      "",
+    ].join("\n\n");
+    const doneSse = [
+      'data: {"type":"response.output_text.delta","delta":"done"}',
+      "data: [DONE]",
+      "",
+    ].join("\n\n");
+    const loop = new AgentLoop({
+      preset: openaiResponse,
+      apiKey: "sk-test",
+      model: "gpt-5",
+      toolkit,
+      fetchFn: scriptedFetch([callSse, doneSse]),
+    });
+    const events = await collectEvents(loop, [textMsg("user", "list files")]);
+    expect(executed).toEqual([{ command: "ls -la" }]);
+    const starts = events.filter((e) => e.type === "TOOL_CALL_START");
+    expect(starts).toHaveLength(1);
+    expect(starts[0]?.["tool_call_id"]).toBe("call_1");
+    expect(starts[0]?.["tool_call_name"]).toBe("execute_shell_command");
+    expect(events.filter((e) => e.type === "TOOL_RESULT_START")).toHaveLength(
+      1,
+    );
+  });
+
   test("emits AgentScope events, executes tools, feeds results back", async () => {
     const seen: string[] = [];
     const toolkit = new Toolkit().register({

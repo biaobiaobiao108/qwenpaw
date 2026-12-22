@@ -92,6 +92,46 @@ describe("anthropic client (minimax preset)", () => {
 });
 
 describe("responses client", () => {
+  test("joins function-call deltas by item id with the call id and name", async () => {
+    // Shape emitted by OpenAI Responses (and proxies forwarding it):
+    // output_item.added carries call_id + name, arguments deltas
+    // carry only the item id. Keying by either alone splits the call.
+    const body = [
+      'data: {"type":"response.output_item.added","item":{"type":"function_call","id":"fc_1","call_id":"call_1","name":"execute_shell_command","arguments":""}}',
+      'data: {"type":"response.function_call_arguments.delta","item_id":"fc_1","delta":"{\\"command\\":"}',
+      'data: {"type":"response.function_call_arguments.delta","item_id":"fc_1","delta":" \\"ls -la\\"}"}',
+      'data: {"type":"response.function_call_arguments.done","item_id":"fc_1","arguments":"{\\"command\\": \\"ls -la\\"}"}',
+      "data: [DONE]",
+      "",
+    ].join("\n\n");
+    const events = [];
+    for await (const ev of streamChat(
+      preset("openai-response"),
+      "sk",
+      { model: "gpt-5", messages: [] },
+      sseFetch(body),
+    )) {
+      events.push(ev);
+    }
+    expect(events.filter((e) => e.type === "tool_call_start")).toEqual([
+      {
+        type: "tool_call_start",
+        toolCallStart: { id: "call_1", name: "execute_shell_command" },
+      },
+    ]);
+    expect(events.filter((e) => e.type === "tool_call")).toEqual([
+      {
+        type: "tool_call",
+        toolCall: {
+          type: "tool_use",
+          id: "call_1",
+          name: "execute_shell_command",
+          input: { command: "ls -la" },
+        },
+      },
+    ]);
+  });
+
   test("streams output text deltas", async () => {
     const body = [
       'data: {"type":"response.output_text.delta","delta":"Yo"}',

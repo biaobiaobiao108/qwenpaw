@@ -439,7 +439,32 @@ async function* streamResponses(
       await res.text().catch(() => ""),
     );
   }
-  const calls = new Map<string, { name: string; args: string }>();
+  // A function_call item is identified by its item id (fc_...): the
+  // arguments.delta events carry only that item_id, while
+  // output_item.added carries call_id + name. Keying the two events
+  // by different ids split one call into a named, empty call and an
+  // unnamed call holding the arguments (both executed).
+  const calls = new Map<
+    string,
+    { callId: string; name: string; args: string }
+  >();
+  const byItemId = new Map<string, string>();
+  const callFor = (itemId: string, callId: string, name: string): string => {
+    const existing = byItemId.get(itemId) ?? byItemId.get(callId);
+    if (existing !== undefined) {
+      if (itemId) byItemId.set(itemId, existing);
+      if (callId) byItemId.set(callId, existing);
+      const entry = calls.get(existing)!;
+      if (name) entry.name = name;
+      if (callId) entry.callId = callId;
+      return existing;
+    }
+    const key = itemId || callId;
+    calls.set(key, { callId, name, args: "" });
+    if (itemId) byItemId.set(itemId, key);
+    if (callId) byItemId.set(callId, key);
+    return key;
+  };
   yield* parseSse(res.body, (data) => {
     let json: Record<string, unknown>;
     try {
@@ -455,41 +480,69 @@ async function* streamResponses(
       return { type: "text_delta", text: json.delta };
     }
     if (type === "response.function_call_arguments.delta") {
-      const key = String(json.call_id ?? json.item_id ?? "");
-      const cur = calls.get(key) ?? { name: "", args: "" };
+      const key = callFor(
+        String(json.item_id ?? ""),
+        String(json.call_id ?? ""),
+        "",
+      );
+      const cur = calls.get(key)!;
       const frag = String(json.delta ?? "");
       cur.args += frag;
-      calls.set(key, cur);
       if (frag) {
         return {
           type: "tool_call_delta",
-          toolCallDelta: { id: key, argumentsDelta: frag },
+          toolCallDelta: { id: cur.callId || key, argumentsDelta: frag },
+        } satisfies StreamEvent;
+      }
+    }
+    if (
+      type === "response.function_call_arguments.done" &&
+      typeof json.arguments === "string" &&
+      json.arguments
+    ) {
+      const key = callFor(
+        String(json.item_id ?? ""),
+        String(json.call_id ?? ""),
+        "",
+      );
+      const cur = calls.get(key)!;
+      if (!cur.args) {
+        cur.args = json.arguments;
+        return {
+          type: "tool_call_delta",
+          toolCallDelta: {
+            id: cur.callId || key,
+            argumentsDelta: json.arguments,
+          },
         } satisfies StreamEvent;
       }
     }
     if (type === "response.output_item.added") {
       const item = (json.item ?? {}) as Record<string, unknown>;
       if (item.type === "function_call") {
-        const key = String(item.call_id ?? item.id ?? "");
+        const key = callFor(
+          String(item.id ?? ""),
+          String(item.call_id ?? ""),
+          String(item.name ?? ""),
+        );
+        const cur = calls.get(key)!;
         const initialArgs =
           typeof item.arguments === "string" ? item.arguments : "";
-        calls.set(key, {
-          name: String(item.name ?? ""),
-          args: initialArgs,
-        });
+        if (initialArgs && !cur.args) cur.args = initialArgs;
+        const startId = cur.callId || key;
         const events: StreamEvent[] = [
           {
             type: "tool_call_start",
             toolCallStart: {
-              id: key,
-              name: String(item.name ?? ""),
+              id: startId,
+              name: cur.name,
             },
           },
         ];
         if (initialArgs) {
           events.push({
             type: "tool_call_delta",
-            toolCallDelta: { id: key, argumentsDelta: initialArgs },
+            toolCallDelta: { id: startId, argumentsDelta: initialArgs },
           });
         }
         return events;
@@ -497,7 +550,7 @@ async function* streamResponses(
     }
     return undefined;
   });
-  for (const [id, c] of calls) {
+  for (const [key, c] of calls) {
     let input: Record<string, unknown>;
     try {
       input = JSON.parse(c.args || "{}") as Record<string, unknown>;
@@ -506,7 +559,7 @@ async function* streamResponses(
     }
     yield {
       type: "tool_call",
-      toolCall: { type: "tool_use", id, name: c.name, input },
+      toolCall: { type: "tool_use", id: c.callId || key, name: c.name, input },
     };
   }
   yield { type: "done" };

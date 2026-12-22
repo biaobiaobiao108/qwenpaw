@@ -933,7 +933,11 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
             delta: JSON.stringify(call.input),
           };
         }
-        yield { type: "TOOL_CALL_END", tool_call_id: call.id };
+        yield {
+          type: "TOOL_CALL_END",
+          tool_call_id: call.id,
+          tool_call_name: call.name,
+        };
       }
       const assistantBlocks: ContentBlock[] = [
         ...(thinkingParts.join("")
