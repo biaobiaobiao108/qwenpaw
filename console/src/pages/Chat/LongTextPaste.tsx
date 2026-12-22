@@ -109,7 +109,7 @@ export const LongTextPasteInput = forwardRef<
   ComponentRef<typeof Input.TextArea>,
   TextAreaProps
 >(function LongTextPasteInput(
-  { onPaste, onSelect, onSelectionChange, ...props },
+  { onPaste, onSelect, onSelectionChange, onKeyDown, ...props },
   ref,
 ) {
   const choosePaste = useContext(LongTextPasteContext);
@@ -119,6 +119,25 @@ export const LongTextPasteInput = forwardRef<
       {...props}
       data-quote-composer
       ref={ref}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (event.key !== "Enter" && event.key !== " ") return;
+        // The antd Cascader behind @ant-design/x Suggestion treats
+        // this textarea as a non-combobox select: its BaseSelect
+        // preventDefaults Space and Enter (and opens the dropdown)
+        // even while the slash menu is closed, eating spaces,
+        // soft-breaks and submits. Stop those keys here unless the
+        // suggestion menu is actually open, where Enter must keep
+        // its select-the-highlighted-item meaning.
+        const menuOpen = Boolean(
+          event.currentTarget.ownerDocument.querySelector(
+            '[class*="cascader-menu-item-active"], [role="menuitemcheckbox"][aria-checked="true"], [role="menuitem"][aria-current="true"]',
+          ),
+        );
+        if (!menuOpen) {
+          event.stopPropagation();
+        }
+      }}
       onSelect={(event) => {
         if (onSelect) onSelect(event);
         else {
