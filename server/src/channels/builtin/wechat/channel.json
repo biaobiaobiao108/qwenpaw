@@ -134,6 +134,16 @@
         "default": null,
         "title": "Media Dir"
       },
+      "http_proxy": {
+        "default": "",
+        "title": "Http Proxy",
+        "type": "string"
+      },
+      "http_proxy_auth": {
+        "default": "",
+        "title": "Http Proxy Auth",
+        "type": "string"
+      },
       "message_merge_enabled": {
         "default": false,
         "title": "Message Merge Enabled",
@@ -177,6 +187,8 @@
     "bot_token_file",
     "base_url",
     "media_dir",
+    "http_proxy",
+    "http_proxy_auth",
     "message_merge_enabled",
     "message_merge_delay_ms"
   ],

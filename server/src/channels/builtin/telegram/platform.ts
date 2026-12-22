@@ -180,6 +180,8 @@ export interface TelegramPlatformConfig {
   base_url?: string;
   media_dir?: string;
   workspace_dir?: string;
+  http_proxy?: string;
+  http_proxy_auth?: string;
 }
 
 type JsonObj = Record<string, unknown>;
@@ -191,6 +193,7 @@ export class TelegramChannel {
   private readonly baseUrl: string;
   private readonly mediaDir: string | null;
   private readonly roots: string[];
+  private readonly proxyUrl: string | undefined;
   private offset = 0;
   private abort: AbortController | null = null;
   private pollPromise: Promise<void> | null = null;
@@ -202,11 +205,13 @@ export class TelegramChannel {
       baseUrl?: string;
       mediaDir?: string;
       workspaceDir?: string;
+      proxyUrl?: string;
       sleep?: (ms: number) => Promise<void>;
     } = {},
   ) {
     this.token = token;
     this.fetchFn = fetchFn;
+    this.proxyUrl = opts.proxyUrl;
     this.sleep = opts.sleep ?? ((ms) => Bun.sleep(ms));
     this.baseUrl = (opts.baseUrl ?? "https://api.telegram.org").replace(
       /\/+$/,
@@ -219,11 +224,21 @@ export class TelegramChannel {
     ];
   }
 
+  private fetchWithProxy(url: string, init?: RequestInit): Promise<Response> {
+    if (this.proxyUrl) {
+      return this.fetchFn(url, {
+        ...(init ?? {}),
+        proxy: this.proxyUrl,
+      } as RequestInit);
+    }
+    return this.fetchFn(url, init);
+  }
+
   private async call(
     method: string,
     body: Record<string, unknown>,
   ): Promise<unknown> {
-    const res = await this.fetchFn(
+    const res = await this.fetchWithProxy(
       `${this.baseUrl}/bot${this.token}/${method}`,
       {
         method: "POST",
@@ -277,7 +292,7 @@ export class TelegramChannel {
       const filePath = String(fileInfo.file_path ?? "");
       if (!filePath) return null;
       const url = `${this.baseUrl}/file/bot${this.token}/${filePath}`;
-      const response = await this.fetchFn(url);
+      const response = await this.fetchWithProxy(url);
       if (!response.ok) return null;
       const bytes = Buffer.from(await response.arrayBuffer());
       mkdirSync(this.mediaDir, { recursive: true });
@@ -518,7 +533,7 @@ export class TelegramChannel {
       new Blob([new Uint8Array(data)]),
       (part as { filename?: string }).filename ?? basename(path),
     );
-    const res = await this.fetchFn(
+    const res = await this.fetchWithProxy(
       `${this.baseUrl}/bot${this.token}/${method}`,
       {
         method: "POST",

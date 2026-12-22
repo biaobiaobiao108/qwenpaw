@@ -80,6 +80,7 @@ async function socketDataToBytes(data: unknown): Promise<Uint8Array> {
 export interface FeishuWsClientDeps {
   fetchFn?: typeof fetch | undefined;
   socketFactory?: FeishuSocketFactory | undefined;
+  proxyUrl?: string | undefined;
   /** Milliseconds; overrides the server-provided ping interval. */
   pingIntervalMs?: number | undefined;
   onMessageEvent?: ((payload: JsonObj) => Promise<unknown>) | undefined;
@@ -387,7 +388,15 @@ export class FeishuWsClient {
     this.socketFactory =
       deps.socketFactory ??
       ((url: string): FeishuSocket => {
-        const ws = new WebSocket(url) as unknown as FeishuSocket & {
+        const ws = new (
+          WebSocket as unknown as new (
+            u: string,
+            o?: Bun.WebSocketOptions,
+          ) => WebSocket
+        )(
+          url,
+          deps.proxyUrl ? { proxy: deps.proxyUrl } : undefined,
+        ) as unknown as FeishuSocket & {
           binaryType?: string;
         };
         try {

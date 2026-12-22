@@ -6,6 +6,7 @@ import type {
   OnMessage,
   OnState,
 } from "../../protocol.ts";
+import { foldProxyAuth } from "../../proxy.ts";
 import type { ContentPart } from "../../../channel-protocol/content-part.ts";
 import { TelegramChannel, type TelegramPlatformConfig } from "./platform.ts";
 
@@ -30,6 +31,10 @@ export class TelegramDriver implements ChannelDriver {
       ...(this.config.workspace_dir
         ? { workspaceDir: this.config.workspace_dir }
         : {}),
+      proxyUrl: foldProxyAuth(
+        this.config.http_proxy,
+        this.config.http_proxy_auth,
+      ),
     });
     await this.channel.start(onMessage, onState);
   }

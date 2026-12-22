@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto";
 import type { ContentPart } from "../../../channel-protocol/content-part.ts";
 import type { ChannelState } from "../../protocol.ts";
+import { foldProxyAuth, withProxyFetch } from "../../proxy.ts";
 import { splitText } from "../../utils.ts";
 import {
   CardCache,
@@ -83,6 +84,8 @@ export interface QqPlatformConfig {
   max_reconnect_attempts?: number | undefined;
   media_dir?: string | null | undefined;
   workspace_dir?: string | null | undefined;
+  http_proxy?: string | undefined;
+  http_proxy_auth?: string | undefined;
 }
 
 export interface QqPlatformDeps {
@@ -244,11 +247,20 @@ export class QQPlatform {
     this.config = config;
     this.onEvent = onEvent;
     this.onState = onState;
-    this.fetchFn = deps.fetchFn ?? fetch;
+    const proxyUrl = foldProxyAuth(config.http_proxy, config.http_proxy_auth);
+    this.fetchFn = withProxyFetch(deps.fetchFn ?? fetch, proxyUrl);
     this.socketFactory =
       deps.socketFactory ??
       ((url: string): QqGatewaySocket =>
-        new WebSocket(url) as unknown as QqGatewaySocket);
+        new (
+          WebSocket as unknown as new (
+            u: string,
+            o?: Bun.WebSocketOptions,
+          ) => WebSocket
+        )(
+          url,
+          proxyUrl ? { proxy: proxyUrl } : undefined,
+        ) as unknown as QqGatewaySocket);
     this.depsApiBase = deps.apiBase;
     this.depsTokenUrl = deps.tokenUrl;
     this.nowFn = deps.nowFn ?? (() => Date.now() / 1000);

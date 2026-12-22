@@ -141,6 +141,16 @@
         "default": null,
         "title": "Media Dir"
       },
+      "http_proxy": {
+        "default": "",
+        "title": "Http Proxy",
+        "type": "string"
+      },
+      "http_proxy_auth": {
+        "default": "",
+        "title": "Http Proxy Auth",
+        "type": "string"
+      },
       "domain": {
         "default": "feishu",
         "pattern": "^(feishu$|lark$|https?://)",
@@ -194,6 +204,8 @@
     "encrypt_key",
     "verification_token",
     "media_dir",
+    "http_proxy",
+    "http_proxy_auth",
     "domain",
     "streaming_enabled",
     "share_session_in_group",

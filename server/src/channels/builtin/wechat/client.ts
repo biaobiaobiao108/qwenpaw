@@ -4,6 +4,7 @@
 // the TS driver has no inherited send deadline.
 import { createHash, randomBytes } from "node:crypto";
 import { ChannelError } from "../../protocol.ts";
+import { withProxyFetch } from "../../proxy.ts";
 import { aesEcbDecrypt, aesEcbEncrypt, makeHeaders } from "./utils.ts";
 
 export const DEFAULT_BASE_URL = "https://ilinkai.weixin.qq.com";
@@ -29,6 +30,7 @@ export function responseCodes(response: unknown): {
 
 export interface ILinkClientOpts {
   fetchFn?: typeof fetch;
+  proxyUrl?: string;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -48,7 +50,7 @@ export class ILinkClient {
   ) {
     this.botToken = botToken;
     this.baseUrl = baseUrl.replace(/\/+$/, "");
-    this.fetchFn = opts.fetchFn ?? fetch;
+    this.fetchFn = withProxyFetch(opts.fetchFn ?? fetch, opts.proxyUrl);
     this.sleep = opts.sleep ?? ((ms) => Bun.sleep(ms));
   }
 

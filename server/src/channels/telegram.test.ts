@@ -45,4 +45,24 @@ describe("telegram channel", () => {
     await channel.pollOnce();
     expect(calls[2]![1].offset).toBe(8);
   });
+
+  test("http proxy (with folded auth) reaches fetch init", async () => {
+    const inits: Array<RequestInit | undefined> = [];
+    const fetchFn = (async (
+      _url: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      inits.push(init);
+      return new Response(JSON.stringify({ ok: true, result: [] }), {
+        headers: { "content-type": "application/json" },
+      });
+    }) as unknown as typeof fetch;
+    const channel = new TelegramChannel("123:abc", fetchFn, {
+      proxyUrl: "http://user:pass@127.0.0.1:18118",
+    });
+    await channel.pollOnce();
+    expect((inits[0] as { proxy?: string } | undefined)?.proxy).toBe(
+      "http://user:pass@127.0.0.1:18118",
+    );
+  });
 });

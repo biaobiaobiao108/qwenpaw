@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { basename, join, resolve, sep } from "node:path";
 import type { ContentPart } from "../../../channel-protocol/content-part.ts";
+import { foldProxyAuth } from "../../proxy.ts";
 import type {
   ChannelInboundEvent,
   OnMessage,
@@ -33,6 +34,8 @@ export interface WeChatPlatformConfig {
   bot_token?: string;
   bot_token_file?: string;
   base_url?: string;
+  http_proxy?: string;
+  http_proxy_auth?: string;
 }
 
 type JsonObj = Record<string, unknown>;
@@ -101,7 +104,10 @@ export class WeChatPlatform {
     this.parser = new WeChatMessageParser(this.mediaDir);
     this.clientFactory =
       opts.clientFactory ??
-      ((token, baseUrl) => new ILinkClient(token, baseUrl));
+      ((token, baseUrl) =>
+        new ILinkClient(token, baseUrl, {
+          proxyUrl: foldProxyAuth(config.http_proxy, config.http_proxy_auth),
+        }));
   }
 
   private readonly clientFactory: (

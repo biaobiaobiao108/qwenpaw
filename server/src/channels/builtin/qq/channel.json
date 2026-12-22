@@ -117,6 +117,16 @@
         "title": "Client Secret",
         "type": "string"
       },
+      "http_proxy": {
+        "default": "",
+        "title": "Http Proxy",
+        "type": "string"
+      },
+      "http_proxy_auth": {
+        "default": "",
+        "title": "Http Proxy Auth",
+        "type": "string"
+      },
       "markdown_enabled": {
         "default": true,
         "title": "Markdown Enabled",
@@ -161,6 +171,8 @@
     "group_disabled",
     "app_id",
     "client_secret",
+    "http_proxy",
+    "http_proxy_auth",
     "markdown_enabled",
     "streaming_enabled",
     "max_reconnect_attempts",

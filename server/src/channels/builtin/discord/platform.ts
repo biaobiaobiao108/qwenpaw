@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, extname, join, resolve, sep } from "node:path";
 import type { ContentPart } from "../../../channel-protocol/content-part.ts";
 import type { OnState } from "../../protocol.ts";
+import { foldProxyAuth } from "../../proxy.ts";
 import { fileUrlToLocalPath, materializeDataUrl } from "../../utils.ts";
 import { DiscordDeliveryError } from "./errors.ts";
 import { chunkText, classifyAttachment } from "./formatting.ts";
@@ -95,26 +96,7 @@ function asStr(v: unknown): string {
   return typeof v === "string" ? v : v == null ? "" : String(v);
 }
 
-/** Fold discord.py-style proxy auth ("user:password") into the proxy
- * URL credentials; Bun fetch/WebSocket only accept a proxy URL. */
-function foldProxyAuth(
-  proxy: string | null | undefined,
-  auth: string | null | undefined,
-): string | undefined {
-  if (!proxy) return undefined;
-  if (!auth) return proxy;
-  const sep = auth.indexOf(":");
-  const user = sep >= 0 ? auth.slice(0, sep) : auth;
-  const password = sep >= 0 ? auth.slice(sep + 1) : "";
-  try {
-    const url = new URL(proxy);
-    url.username = user;
-    url.password = password;
-    return url.toString();
-  } catch {
-    return proxy;
-  }
-}
+export { foldProxyAuth } from "../../proxy.ts";
 
 function partField(part: ContentPart, field: string): string {
   const v = (part as unknown as JsonObj)[field];

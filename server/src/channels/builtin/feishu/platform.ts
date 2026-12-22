@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { basename, extname, join } from "node:path";
 import type { ContentPart } from "../../../channel-protocol/content-part.ts";
+import { foldProxyAuth, withProxyFetch } from "../../proxy.ts";
 import { fileUrlToLocalPath } from "../../utils.ts";
 import {
   buildStreamingCardJson,
@@ -64,6 +65,8 @@ export interface FeishuPlatformConfig {
   ignore_mention_all?: boolean | undefined;
   media_dir?: string | null | undefined;
   workspace_dir?: string | null | undefined;
+  http_proxy?: string | undefined;
+  http_proxy_auth?: string | undefined;
 }
 
 export interface FeishuPlatformDeps {
@@ -149,6 +152,7 @@ class FeishuApiError extends Error {
 export class LarkOapiPlatform {
   private readonly config: FeishuPlatformConfig;
   private readonly fetchFn: typeof fetch;
+  private readonly proxyUrl: string | undefined;
   private readonly socketFactory: FeishuSocketFactory | undefined;
   private readonly pingIntervalMs: number | undefined;
   private readonly reconnectDelayMs: (attempt: number) => number;
@@ -179,7 +183,8 @@ export class LarkOapiPlatform {
 
   constructor(config: FeishuPlatformConfig, deps: FeishuPlatformDeps = {}) {
     this.config = config;
-    this.fetchFn = deps.fetchFn ?? fetch;
+    this.proxyUrl = foldProxyAuth(config.http_proxy, config.http_proxy_auth);
+    this.fetchFn = withProxyFetch(deps.fetchFn ?? fetch, this.proxyUrl);
     this.socketFactory = deps.socketFactory;
     this.pingIntervalMs = deps.pingIntervalMs;
     this.reconnectDelayMs =
@@ -370,6 +375,7 @@ export class LarkOapiPlatform {
       },
       {
         fetchFn: this.fetchFn,
+        proxyUrl: this.proxyUrl,
         ...(this.socketFactory ? { socketFactory: this.socketFactory } : {}),
         ...(this.pingIntervalMs !== undefined
           ? { pingIntervalMs: this.pingIntervalMs }
