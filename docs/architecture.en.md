@@ -461,3 +461,7 @@ These capabilities make it practical to leave QwenPaw running unattended:
 ---
 
 This page covers QwenPaw as it works today. For what's planned next, see the [Roadmap](./roadmap).
+
+## Console conversation lifecycle
+
+A second submission to a busy chat returns HTTP 409. Disconnecting only removes the subscription. Reconnecting can replay the active run's buffer. Explicit stop aborts the current model request and signals foreground tools. A `cancelled` event ends the turn. External actions already accepted may still take effect. Check the outcome before retrying actions such as sending mail. Each turn owns its steering control.

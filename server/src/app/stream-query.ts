@@ -97,7 +97,7 @@ export interface StreamQueryDeps {
   catalog: TranscriptCatalog | null;
   hooks: HookRegistry;
   builder: AgentBuilder;
-  steerHolder: SteerHolder;
+  cancelTools?: (sessionId: string) => Promise<number>;
   steerRegistry?: SteerRegistry;
   backend?: string;
   sessionSaver?: RuntimeDeps["sessionSaver"];
@@ -135,7 +135,7 @@ function isEphemeralRuntimeRequest(request: RuntimeRequestLike): boolean {
 
 const TERMINAL_STATUSES = new Set(["completed", "cancelled", "failed"]);
 
-function isTerminalItem(item: unknown): boolean {
+export function isTerminalItem(item: unknown): item is Record<string, unknown> {
   if (typeof item !== "object" || item === null) return false;
   const rec = item as Record<string, unknown>;
   return (
@@ -247,17 +247,25 @@ export class WorkspaceStreamQuery {
     }
   }
 
-  async *streamQuery(request: RuntimeRequestLike): AsyncGenerator<unknown> {
+  async *streamQuery(
+    request: RuntimeRequestLike,
+    signal?: AbortSignal,
+  ): AsyncGenerator<unknown> {
     const workspace = this.deps.workspaceFor
       ? await this.deps.workspaceFor(this.deps.agentId, this.deps.workspaceDir)
       : (this.deps.workspace ?? null);
+    const holder = createSteerHolder();
+    const controller = new AbortController();
     const runtime = new Runtime({
       hooks: this.deps.hooks,
       buildAgent: async (ctx) =>
-        (await this.deps.builder.build(ctx)) as unknown as RuntimeAgentLike,
+        (await this.deps.builder.build(
+          ctx,
+          holder.current,
+        )) as unknown as RuntimeAgentLike,
       workspaceDir: this.deps.workspaceDir,
       agentId: this.deps.agentId,
-      currentSteer: () => this.deps.steerHolder.current,
+      currentSteer: () => holder.current,
       sessionSaver: this.deps.sessionSaver,
       slashCommands: this.deps.slashCommands ?? null,
       workspace,
@@ -278,28 +286,52 @@ export class WorkspaceStreamQuery {
     let consumerAborted = false;
     const runKey = `${this.deps.agentId}:${identity.session_id}`;
     const stop = () => {
+      if (consumerAborted) return;
       consumerAborted = true;
+      controller.abort();
       pump.aborted = true;
+      pump.finish(null);
     };
+    if (signal?.aborted) return;
+    signal?.addEventListener("abort", stop, { once: true });
     const stoppers = this.stoppers.get(runKey) ?? new Set<() => void>();
     stoppers.add(stop);
     this.stoppers.set(runKey, stoppers);
     const lockPromise = this.withIdentityLock(lockKey, async () => {
-      await this.runTurn(
-        request,
-        identity,
-        runtime,
-        pump,
-        () => consumerAborted,
-      );
+      if (consumerAborted) return;
+      const cancelTools = () => {
+        void this.deps
+          .cancelTools?.(identity.session_id)
+          .catch(() => console.warn("Tool cancellation failed"));
+      };
+      controller.signal.addEventListener("abort", cancelTools, { once: true });
+      try {
+        await this.runTurn(
+          request,
+          identity,
+          runtime,
+          pump,
+          () => consumerAborted,
+          holder,
+          controller.signal,
+        );
+      } finally {
+        controller.signal.removeEventListener("abort", cancelTools);
+      }
     });
+    const unregister = () => {
+      signal?.removeEventListener("abort", stop);
+      stoppers.delete(stop);
+      if (!stoppers.size && this.stoppers.get(runKey) === stoppers)
+        this.stoppers.delete(runKey);
+    };
     void lockPromise.then(
       () => {
-        stoppers.delete(stop);
+        unregister();
         pump.finish(null);
       },
       (error: unknown) => {
-        stoppers.delete(stop);
+        unregister();
         pump.finish(error);
       },
     );
@@ -310,8 +342,7 @@ export class WorkspaceStreamQuery {
         yield next.value;
       }
     } finally {
-      consumerAborted = true;
-      pump.aborted = true;
+      if (stoppers.has(stop)) stop();
     }
     if (pump.failure !== null && pump.failure !== undefined) {
       throw pump.failure;
@@ -325,6 +356,8 @@ export class WorkspaceStreamQuery {
     runtime: Runtime,
     pump: ItemPump,
     isAborted: () => boolean,
+    holder: SteerHolder,
+    signal: AbortSignal,
   ): Promise<void> {
     const catalog = this.deps.catalog;
     const ephemeral = isEphemeralRuntimeRequest(request);
@@ -416,7 +449,7 @@ export class WorkspaceStreamQuery {
           }
         }
         if (control !== null) {
-          this.deps.steerHolder.current = null;
+          holder.current = null;
           this.deps.steerRegistry?.unregister(scope, control);
         }
         if (failure !== null) throw failure;
@@ -434,16 +467,17 @@ export class WorkspaceStreamQuery {
           control = new SteerControl(recorder as unknown as SteerRecorderLike);
           control.scope = scope;
           this.deps.steerRegistry?.register(control);
-          this.deps.steerHolder.current = control;
+          holder.current = control;
         }
-        const stream = runtime.run(request);
+        const stream = runtime.run(request, signal);
         try {
           for (;;) {
             if (isAborted()) {
               await stream.return(undefined);
-              throw new Error("execution cancelled");
+              throw new DOMException("execution cancelled", "AbortError");
             }
             const next = await stream.next();
+            signal.throwIfAborted();
             if (next.done) break;
             const item = next.value;
             if (isTerminalItem(item)) {

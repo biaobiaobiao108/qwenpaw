@@ -10,7 +10,10 @@ import {
 import { SteerOutput } from "./steer.ts";
 
 export interface ExecutorAgentLike {
-  replyStream: (msgs: unknown[]) => AsyncGenerator<unknown>;
+  replyStream: (
+    msgs: unknown[],
+    signal?: AbortSignal,
+  ) => AsyncGenerator<unknown>;
   state?: {
     context?: unknown[];
   } | null;
@@ -32,8 +35,10 @@ export class AgentExecutor {
     this.envelope = envelope;
   }
 
-  async *run(msgs: unknown[]): AsyncGenerator<unknown> {
-    const agentIter = this.agent.replyStream(msgs)[Symbol.asyncIterator]();
+  async *run(msgs: unknown[], signal?: AbortSignal): AsyncGenerator<unknown> {
+    const agentIter = this.agent
+      .replyStream(msgs, signal)
+      [Symbol.asyncIterator]();
     const events = iterWithHeartbeat(
       agentIter,
       Math.min(1.0, HEARTBEAT_INTERVAL_SECONDS),

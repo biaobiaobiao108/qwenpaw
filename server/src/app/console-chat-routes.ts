@@ -19,7 +19,7 @@ import {
   resolveAgent,
 } from "./feature-routes.ts";
 import { ConsoleRunHub, sseResponse, type ConsoleRun } from "./console-chat.ts";
-import type { WorkspaceStreamQuery } from "./stream-query.ts";
+import { isTerminalItem, type WorkspaceStreamQuery } from "./stream-query.ts";
 
 export interface ConsoleChatDeps {
   workingDir?: string;
@@ -180,53 +180,53 @@ export async function getOrCreateChat(
     fork_turn_seq: null,
   };
   chat.archived = false;
-  await store.upsertChatAsync(chat);
-  return chat;
+  let selected = chat;
+  await store.update((data) => {
+    const concurrent = data.chats.find(
+      (c) =>
+        c.session_id === chat.session_id &&
+        c.user_id === chat.user_id &&
+        c.channel === chat.channel,
+    );
+    if (concurrent) {
+      selected = concurrent;
+      return false;
+    }
+    data.chats.push(chat);
+    return true;
+  });
+  return selected;
 }
 
 export async function touchChat(
   store: ChatsStore,
   chat: ChatSpec,
 ): Promise<void> {
-  const data = store.load();
-  const idx = data.chats.findIndex((c) => c.id === chat.id);
-  if (idx < 0) return;
-  const existing = data.chats[idx] as ChatSpec;
-  const now = nowIso();
-  if (now > existing.updated_at) {
+  await store.update((data) => {
+    const existing = data.chats.find((c) => c.id === chat.id);
+    const now = nowIso();
+    if (!existing || existing.updated_at >= now) return false;
     existing.updated_at = now;
-    data.chats[idx] = existing;
-    await store.save(data);
-  }
+    return true;
+  });
 }
 
 export async function markFinished(
   store: ChatsStore,
   chatId: string,
 ): Promise<void> {
-  const data = store.load();
-  const idx = data.chats.findIndex((c) => c.id === chatId);
-  if (idx < 0) return;
-  const existing = data.chats[idx] as ChatSpec;
-  const now = nowIso();
-  if (existing.last_finished_at !== null && existing.last_finished_at >= now)
-    return;
-  existing.last_finished_at = now;
-  if (now > existing.updated_at) existing.updated_at = now;
-  data.chats[idx] = existing;
-  await store.save(data);
-}
-
-function isResponseItem(
-  item: unknown,
-  status?: string,
-): item is Record<string, unknown> {
-  if (typeof item !== "object" || item === null) return false;
-  const rec = item as Record<string, unknown>;
-  return (
-    rec["object"] === "response" &&
-    (status === undefined || rec["status"] === status)
-  );
+  await store.update((data) => {
+    const existing = data.chats.find((c) => c.id === chatId);
+    const now = nowIso();
+    if (
+      !existing ||
+      (existing.last_finished_at && existing.last_finished_at >= now)
+    )
+      return false;
+    existing.last_finished_at = now;
+    if (now > existing.updated_at) existing.updated_at = now;
+    return true;
+  });
 }
 
 async function runProducer(
@@ -240,7 +240,6 @@ async function runProducer(
   payload: ExtractedPayload,
   body: Record<string, unknown>,
 ): Promise<void> {
-  const streamQuery = deps.streamQueryFor!(agentId, workspaceDir);
   const request: RuntimeRequestLike = {
     session_id: chat.session_id,
     user_id: payload.senderId,
@@ -255,68 +254,69 @@ async function runProducer(
       ? { model_slot_override: payload.modelSlotOverride }
       : {}),
   };
-  let heldCompleted: Record<string, unknown> | null = null;
-  let terminalSeen = false;
-  let failure: unknown = null;
-  const iterator = streamQuery.streamQuery(request)[Symbol.asyncIterator]();
-  const abortPromise = new Promise<"aborted">((resolve) => {
-    run.abortListeners.add(() => resolve("aborted"));
-  });
+  const signal = run.controller.signal;
+  let terminal: Record<string, unknown> | undefined;
+  let failure: unknown;
+  const emit = (item: unknown) =>
+    hub.emit(run, `data: ${pythonJsonDumps(item)}\n\n`);
   try {
-    for (;;) {
-      if (run.aborted) break;
-      const nextP = iterator.next();
-      const raced = await Promise.race([
-        nextP,
-        abortPromise.then(() => "aborted" as const),
-      ]);
-      if (raced === "aborted") {
-        await iterator.return?.(undefined);
-        break;
+    if (!signal.aborted) {
+      const query = deps.streamQueryFor!(agentId, workspaceDir);
+      const iterator = query
+        .streamQuery(request, signal)
+        [Symbol.asyncIterator]();
+      // Do not await return() behind a stalled next(). The runtime retains its
+      // identity lock until cleanup actually finishes.
+      while (!signal.aborted) {
+        const next = await new Promise<IteratorResult<unknown>>(
+          (resolve, reject) => {
+            const abort = () => resolve({ done: true, value: undefined });
+            signal.addEventListener("abort", abort, { once: true });
+            iterator
+              .next()
+              .then(resolve, reject)
+              .finally(() => signal.removeEventListener("abort", abort));
+          },
+        );
+        if (signal.aborted) {
+          void iterator.return?.(undefined).catch(() => undefined);
+          break;
+        }
+        if (next.done) break;
+        if (terminal) continue;
+        if (isTerminalItem(next.value)) terminal = next.value;
+        else emit(next.value);
       }
-      const next = raced as IteratorResult<unknown>;
-      if (next.done) break;
-      const item = next.value;
-      if (isResponseItem(item, "completed")) {
-        heldCompleted = item;
-        terminalSeen = true;
-        continue;
-      }
-      if (isResponseItem(item)) terminalSeen = true;
-      hub.emit(run, `data: ${pythonJsonDumps(item)}\n\n`);
     }
-  } catch (exc) {
-    failure = exc;
-  } finally {
-    // The run marker must be released even if emitting the terminal
-    // item or persisting the finish time fails; otherwise every
-    // later send to this chat is rejected with 409 forever.
-    try {
-      if (heldCompleted !== null) {
-        hub.emit(run, `data: ${pythonJsonDumps(heldCompleted)}\n\n`);
-      } else if (!terminalSeen && !run.aborted) {
-        const message =
-          failure instanceof Error
-            ? failure.message
-            : failure !== null
-              ? String(failure)
-              : "An error occurred while processing.";
-        hub.emit(
-          run,
-          `data: ${pythonJsonDumps({
-            object: "response",
-            session_id: chat.session_id,
-            status: "failed",
-            error: { code: "sdk_error", message },
-          })}\n\n`,
+  } catch (error) {
+    failure = error;
+    terminal = undefined;
+  }
+  try {
+    const base = { object: "response", session_id: chat.session_id };
+    if (signal.aborted) emit({ ...base, status: "cancelled" });
+    else if (terminal) {
+      emit(terminal);
+      if (terminal.status === "completed") {
+        await markFinished(store, chat.id).catch(() =>
+          console.warn("Chat finish metadata update failed", chat.id),
         );
       }
-      if (heldCompleted !== null) {
-        await markFinished(store, chat.id).catch(() => undefined);
-      }
-    } finally {
-      hub.finish(run);
+    } else {
+      emit({
+        ...base,
+        status: "failed",
+        error: {
+          code: "sdk_error",
+          message:
+            failure instanceof Error
+              ? failure.message
+              : "Stream ended without a terminal response.",
+        },
+      });
     }
+  } finally {
+    hub.finish(run);
   }
 }
 
@@ -374,7 +374,7 @@ export async function handleConsoleChatRoute(
     if (!run || run.finished) {
       return sseResponse([] as string[]);
     }
-    return sseResponse(hub.subscribe(run));
+    return hub.response(run);
   }
 
   if (hub.isRunning(chat.id)) {
@@ -383,27 +383,27 @@ export async function handleConsoleChatRoute(
       409,
     );
   }
-  await touchChat(store, chat);
-  // Web UI placeholder rename: first turn on a fresh placeholder chat
-  // adopts the placeholder name (Python patches when the stored name
-  // still equals the console placeholder metadata).
-  const metaPlaceholder = chat.meta["console_placeholder_name"];
-  if (
-    firstText &&
-    !chat.last_finished_at &&
-    typeof metaPlaceholder === "string" &&
-    metaPlaceholder === chat.name &&
-    chat.name !== name
-  ) {
-    const data = store.load();
-    const idx = data.chats.findIndex((c) => c.id === chat.id);
-    if (idx >= 0) {
-      (data.chats[idx] as ChatSpec).name = truncateName(name);
-      await store.save(data);
-    }
-  }
-
+  // Reserve before the first await, including metadata writes.
   const run = hub.start(chat.id);
+  try {
+    await store.update((data) => {
+      const current = data.chats.find((c) => c.id === chat.id);
+      if (!current) throw new Error("Chat no longer exists");
+      const now = nowIso();
+      if (now > current.updated_at) current.updated_at = now;
+      if (
+        firstText &&
+        !current.last_finished_at &&
+        current.meta["console_placeholder_name"] === current.name
+      ) {
+        current.name = truncateName(name);
+      }
+      return true;
+    });
+  } catch (error) {
+    hub.finish(run);
+    throw error;
+  }
   void runProducer(
     hub,
     run,
@@ -425,5 +425,5 @@ export async function handleConsoleChatRoute(
       })
       .catch(() => undefined);
   }
-  return sseResponse(hub.subscribe(run));
+  return hub.response(run);
 }

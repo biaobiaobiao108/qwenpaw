@@ -699,6 +699,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
     this.state.cur_iter = 0;
     this.turnUsage = { promptTokens: 0, completionTokens: 0 };
     for (;;) {
+      signal?.throwIfAborted();
       this.state.cur_iter += 1;
       // Pre-check: pending gate actions deferred from the previous
       // tool-call iteration (Python _reasoning pre-check).
@@ -1050,11 +1051,13 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       this.awaitingTools = true;
       try {
         for (const call of calls) {
+          signal?.throwIfAborted();
           yield {
             type: "TOOL_RESULT_START",
             tool_call_id: call.id,
             tool_call_name: call.name,
           };
+          signal?.throwIfAborted();
           const tool = this.toolkitRef.get(call.name);
           let result: ToolResultBlock;
           if (!tool) {

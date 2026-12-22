@@ -9,7 +9,7 @@ export interface ConsoleRun {
   finished: boolean;
   aborted: boolean;
   subscribers: Set<() => void>;
-  abortListeners: Set<() => void>;
+  controller: AbortController;
 }
 
 export class ConsoleRunHub {
@@ -31,7 +31,7 @@ export class ConsoleRunHub {
       finished: false,
       aborted: false,
       subscribers: new Set(),
-      abortListeners: new Set(),
+      controller: new AbortController(),
     };
     this.runs.set(chatId, run);
     return run;
@@ -52,13 +52,23 @@ export class ConsoleRunHub {
     const run = this.runs.get(chatId);
     if (!run || run.finished) return false;
     run.aborted = true;
-    for (const notify of [...run.abortListeners]) notify();
+    run.controller.abort();
     return true;
   }
 
-  async *subscribe(run: ConsoleRun): AsyncGenerator<string> {
+  response(run: ConsoleRun): Response {
+    const subscription = new AbortController();
+    return sseResponse(this.subscribe(run, subscription.signal), 200, () =>
+      subscription.abort(),
+    );
+  }
+
+  async *subscribe(
+    run: ConsoleRun,
+    signal?: AbortSignal,
+  ): AsyncGenerator<string> {
     let index = 0;
-    for (;;) {
+    while (!signal?.aborted) {
       if (index < run.buffer.length) {
         yield run.buffer[index] as string;
         index += 1;
@@ -66,7 +76,13 @@ export class ConsoleRunHub {
       }
       if (run.finished) return;
       await new Promise<void>((resolve) => {
-        run.subscribers.add(resolve);
+        const wake = () => {
+          run.subscribers.delete(wake);
+          signal?.removeEventListener("abort", wake);
+          resolve();
+        };
+        run.subscribers.add(wake);
+        signal?.addEventListener("abort", wake, { once: true });
       });
     }
   }
@@ -75,15 +91,18 @@ export class ConsoleRunHub {
 export function sseResponse(
   body: AsyncIterable<string> | Iterable<string>,
   status = 200,
+  onCancel?: () => void,
 ): Response {
   const encoder = new TextEncoder();
   const iterator =
     Symbol.asyncIterator in Object(body)
       ? (body as AsyncIterable<string>)[Symbol.asyncIterator]()
       : (body as Iterable<string>)[Symbol.iterator]();
+  let cancelled = false;
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
       const next = await iterator.next();
+      if (cancelled) return;
       if (next.done) {
         controller.close();
         return;
@@ -91,6 +110,8 @@ export function sseResponse(
       controller.enqueue(encoder.encode(next.value));
     },
     async cancel() {
+      cancelled = true;
+      onCancel?.();
       await iterator.return?.();
     },
   });

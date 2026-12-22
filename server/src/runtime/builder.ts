@@ -731,7 +731,10 @@ export class AgentBuilder {
     }
   }
 
-  async build(ctx: HookContext): Promise<AgentLoop> {
+  async build(
+    ctx: HookContext,
+    turnSteer?: SteerControl | null,
+  ): Promise<AgentLoop> {
     const workingDir = this.deps.workingDir ?? resolveWorkingDirFallback(ctx);
     const agentId = ctx.agent_id || "default";
 
@@ -1248,9 +1251,11 @@ export class AgentBuilder {
       ...(this.deps.fetchFn ? { fetchFn: this.deps.fetchFn } : {}),
       context: toolContext,
       steerControl:
-        typeof this.deps.steerControl === "function"
-          ? this.deps.steerControl()
-          : (this.deps.steerControl ?? null),
+        turnSteer !== undefined
+          ? turnSteer
+          : typeof this.deps.steerControl === "function"
+            ? this.deps.steerControl()
+            : (this.deps.steerControl ?? null),
       compactEnabled: lightSettings.compact.enabled,
       triggerRatio: contextConfig.triggerRatio,
       reserveRatio: contextConfig.reserveRatio,

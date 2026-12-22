@@ -102,7 +102,7 @@ function makeQuery(
     catalog,
     hooks,
     builder,
-    steerHolder: holder,
+
     steerRegistry: registry,
     ...extras,
   });
@@ -212,7 +212,6 @@ describe("WorkspaceStreamQuery", () => {
       catalog,
       hooks,
       builder,
-      steerHolder: holder,
     });
     const items: unknown[] = [];
     let caught: unknown = null;

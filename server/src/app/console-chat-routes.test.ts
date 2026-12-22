@@ -201,3 +201,83 @@ describe("console chat route", () => {
     expect(await res!.json()).toEqual({ detail: "Chat input is empty" });
   });
 });
+const send = (deps: ConsoleChatDeps) =>
+  handleConsoleChatRoute(chatRequest(baseBody), deps, "/api/console/chat");
+
+test("单个订阅者不会累积已唤醒的监听器", async () => {
+  const r = hub.start("c");
+  const s = hub.subscribe(r);
+  for (let i = 0; i < 1000; i++) {
+    const n = s.next();
+    hub.emit(r, "x");
+    await n;
+  }
+  const count = r.subscribers.size;
+  hub.finish(r);
+  expect(count).toBeLessThanOrEqual(1);
+});
+
+test("流在进行中异常退出必须有失败终态", async () => {
+  const r = await send({
+    ...makeDeps("fast"),
+    streamQueryFor: () =>
+      ({
+        async *streamQuery() {
+          yield { object: "response", status: "in_progress" };
+          throw Error("fixture");
+        },
+      }) as unknown as WorkspaceStreamQuery,
+  });
+  expect(await r!.text()).toMatch(/"status":\s*"failed"/);
+});
+
+test("50 simultaneous first sends reserve one chat and one producer", async () => {
+  const deps = makeDeps("gated");
+  const responses = await Promise.all(
+    Array.from({ length: 50 }, () => send(deps)),
+  );
+  gate();
+  await Promise.all(responses.map((r) => r!.text()));
+  expect(responses.filter((r) => r?.status === 200)).toHaveLength(1);
+  expect(responses.filter((r) => r?.status === 409)).toHaveLength(49);
+  expect(new ChatsStore(dir).load().chats).toHaveLength(1);
+});
+test("concurrent sessions retain independent completion times", async () => {
+  const deps = makeDeps("fast");
+  await Promise.all(
+    Array.from({ length: 10 }, async (_, i) => {
+      const response = await handleConsoleChatRoute(
+        chatRequest({ ...baseBody, session_id: "chat-" + i }),
+        deps,
+        "/api/console/chat",
+      );
+      await response!.text();
+    }),
+  );
+  const chats = new ChatsStore(dir).load().chats;
+  expect(chats).toHaveLength(10);
+  expect(chats.every((c) => c.last_finished_at)).toBe(true);
+});
+test("stop settles the subscriber before an uncooperative upstream resumes", async () => {
+  const response = await send(makeDeps("gated"));
+  const id = new ChatsStore(dir).load().chats[0]!.id;
+  try {
+    expect(hub.stop(id)).toBe(true);
+    expect(await response!.text()).toMatch(/"status":\s*"cancelled"/);
+    expect(hub.isRunning(id)).toBe(false);
+  } finally {
+    gate();
+  }
+});
+test("disconnect removes a pending reader without stopping the producer", async () => {
+  const run = hub.start("chat");
+  const reader = hub.response(run).body!.getReader();
+  const read = reader.read();
+  await Bun.sleep(0);
+  expect(run.subscribers.size).toBe(1);
+  await reader.cancel();
+  await read;
+  expect(run.subscribers.size).toBe(0);
+  expect(hub.isRunning("chat")).toBe(true);
+  hub.finish(run);
+});

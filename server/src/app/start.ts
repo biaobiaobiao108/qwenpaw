@@ -38,11 +38,7 @@ import {
 import { McpOAuthBridge } from "../mcp/oauth.ts";
 import { ChannelManager } from "../channels/manager.ts";
 import { TranscriptCatalog } from "../chats/transcript-catalog.ts";
-import {
-  SteerRegistry,
-  WorkspaceStreamQuery,
-  createSteerHolder,
-} from "./stream-query.ts";
+import { SteerRegistry, WorkspaceStreamQuery } from "./stream-query.ts";
 import {
   AgentBuilder,
   effectivePreset,
@@ -1676,7 +1672,6 @@ export function startServer(opts: StartOptions = {}) {
   ): WorkspaceStreamQuery => {
     let query = streamQueries.get(agentId);
     if (!query) {
-      const holder = createSteerHolder();
       const hooks = new HookRegistry();
       hooks.register(
         new SessionLoadHook({
@@ -1811,7 +1806,7 @@ export function startServer(opts: StartOptions = {}) {
       const builder = new AgentBuilder({
         modelSource: providerStore,
         workingDir,
-        steerControl: () => holder.current,
+
         toolCoordinator,
         pluginsFor: (aid, wsDir, profile) =>
           modesPluginsFor(aid, wsDir, profile),
@@ -1871,7 +1866,8 @@ export function startServer(opts: StartOptions = {}) {
         catalog: transcriptCatalogFor(agentId, workspaceDir),
         hooks,
         builder,
-        steerHolder: holder,
+        cancelTools: (sessionId) =>
+          toolCoordinator.cancelRunningForSession(sessionId, agentId),
         steerRegistry,
         slashCommands: buildSlashCommands(agentId),
         modes: (() => {

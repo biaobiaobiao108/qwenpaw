@@ -925,8 +925,16 @@ async function submitTask(
     metadata,
     timeoutS: effectiveTimeout,
   });
-  const created = await deps.store.createTask(record);
+  const hubRun = deps.hub.start(chat.id);
+  let created;
+  try {
+    created = await deps.store.createTask(record);
+  } catch (error) {
+    deps.hub.finish(hubRun);
+    throw error;
+  }
   if (!created.created) {
+    deps.hub.finish(hubRun);
     return json({
       task_id: created.record["task_id"],
       timeout:
@@ -935,7 +943,6 @@ async function submitTask(
     });
   }
 
-  const hubRun = deps.hub.start(chat.id);
   startTaskRun({
     deps,
     hubRun,

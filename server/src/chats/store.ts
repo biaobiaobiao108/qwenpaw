@@ -197,7 +197,33 @@ export function orderedGroups(groups: ChatGroup[]): ChatGroup[] {
     })
     .map((x) => x.g);
 }
+const writes = new Map<string, Promise<void>>();
+
 export class ChatsStore {
+  // Separate routes construct separate stores for the same workspace.
+  private async serializeWrite<T>(work: () => Promise<T>): Promise<T> {
+    const path = resolve(this.chatsPath);
+    const previous = writes.get(path);
+    const result = (previous ?? Promise.resolve()).then(work);
+    const tail = result.then(
+      () => {},
+      () => {},
+    );
+    writes.set(path, tail);
+    try {
+      return await result;
+    } finally {
+      if (writes.get(path) === tail) writes.delete(path);
+    }
+  }
+
+  update(edit: (data: ChatsFileData) => boolean): Promise<void> {
+    return this.serializeWrite(async () => {
+      const data = this.load();
+      if (edit(data)) await this.persist(data);
+    });
+  }
+
   readonly workspaceDir: string;
   readonly chatsPath: string;
   private readonly shellWorkspaceId: string | null;
@@ -282,18 +308,28 @@ export class ChatsStore {
       groups,
     };
   }
-  async save(data: ChatsFileData): Promise<void> {
+  save(data: ChatsFileData): Promise<void> {
+    return this.serializeWrite(() => this.persist(data));
+  }
+
+  private async persist(data: ChatsFileData): Promise<void> {
     const payload = {
       version: data.version,
       chats: data.chats.map(serializeChat),
       groups: data.groups,
     };
-    const { mkdir, rename, writeFile } = await import("node:fs/promises");
+    const { mkdir, rename, writeFile, unlink } =
+      await import("node:fs/promises");
     const { dirname } = await import("node:path");
     await mkdir(dirname(this.chatsPath), { recursive: true });
-    const tmp = this.chatsPath + ".tmp-" + process.pid;
-    await writeFile(tmp, stableStringify(payload), "utf8");
-    await rename(tmp, this.chatsPath);
+    const tmp = this.chatsPath + ".tmp-" + crypto.randomUUID();
+    try {
+      await writeFile(tmp, stableStringify(payload), "utf8");
+      await rename(tmp, this.chatsPath);
+    } catch (error) {
+      await unlink(tmp).catch(() => undefined);
+      throw error;
+    }
     // Cache exactly what was written so the next load() is a hit even
     // before the filesystem mtime settles; key format matches load().
     const key = chatsFileKey(this.chatsPath);
@@ -407,11 +443,12 @@ export class ChatsStore {
     return true;
   }
   async upsertChatAsync(spec: ChatSpec): Promise<ChatSpec> {
-    const data = this.load();
-    const index = data.chats.findIndex((c) => c.id === spec.id);
-    if (index >= 0) data.chats[index] = spec;
-    else data.chats.push(spec);
-    await this.save(data);
+    await this.update((data) => {
+      const index = data.chats.findIndex((c) => c.id === spec.id);
+      if (index >= 0) data.chats[index] = spec;
+      else data.chats.push(spec);
+      return true;
+    });
     return spec;
   }
   catalogPath(): string {

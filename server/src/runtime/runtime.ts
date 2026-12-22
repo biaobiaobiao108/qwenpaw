@@ -272,9 +272,12 @@ export class Runtime {
     }
   }
 
-  async *run(request: RuntimeRequestLike): AsyncGenerator<unknown> {
+  async *run(
+    request: RuntimeRequestLike,
+    signal?: AbortSignal,
+  ): AsyncGenerator<unknown> {
     const providerTurn = new ProviderTurn();
-    const events = this.runInner(request);
+    const events = this.runInner(request, signal);
     try {
       for (;;) {
         const result = await providerTurn.bind(() => events.next());
@@ -295,6 +298,7 @@ export class Runtime {
 
   private async *runInner(
     request: RuntimeRequestLike,
+    signal?: AbortSignal,
   ): AsyncGenerator<unknown> {
     request = this.normalizeRequest(request);
     if (request._channel_control_state) {
@@ -404,7 +408,7 @@ export class Runtime {
         const executor = new AgentExecutor(agent, envelope);
         if (this.deps.recordAgentActivity)
           await this.deps.recordAgentActivity();
-        const events = executor.run(ctx.input_msgs);
+        const events = executor.run(ctx.input_msgs, signal);
         const iterator = events[Symbol.asyncIterator]();
         for (;;) {
           const result = await runWithRuntimeModel(agent.model ?? null, () =>
