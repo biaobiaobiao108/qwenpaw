@@ -697,12 +697,16 @@ describe("FilesNavigator interactions", () => {
     updated = true;
     refresh();
     await screen.findByRole("treeitem", { name: "after.txt" });
-    expect(screen.queryByRole("treeitem", { name: "before.txt" })).toBeNull();
-    const items = screen.getAllByRole("treeitem");
-    expect(items.filter((item) => item.tabIndex === 0)).toHaveLength(1);
-    expect(items.filter((item) => item.tabIndex === -1)).toHaveLength(
-      items.length - 1,
+    await waitFor(() =>
+      expect(screen.queryByRole("treeitem", { name: "before.txt" })).toBeNull(),
     );
+    await waitFor(() => {
+      const items = screen.getAllByRole("treeitem");
+      expect(items.filter((item) => item.tabIndex === 0)).toHaveLength(1);
+      expect(items.filter((item) => item.tabIndex === -1)).toHaveLength(
+        items.length - 1,
+      );
+    });
   });
 
   it("shows upload only in the workspace tab", async () => {

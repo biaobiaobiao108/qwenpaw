@@ -164,7 +164,7 @@ describe("FilesWorkspace pending diff refresh", () => {
         modified: "agent edit v3",
       });
       fireEvent.click(
-        screen.getByRole("button", { name: /keepAll|全部保留/i }),
+        await screen.findByRole("button", { name: /keepAll|全部保留/i }),
       );
 
       await waitFor(() => {
