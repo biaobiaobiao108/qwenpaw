@@ -44,6 +44,14 @@ import {
   sessionProjectDirsRawFromMeta,
   MAX_PROJECT_DIRS,
 } from "./project-dir.ts";
+import type { ProviderStore } from "../providers/store.ts";
+import { findModel } from "./providers-routes.ts";
+import { sessionModel, thinkingView } from "../services/session-thinking.ts";
+import {
+  parseThinkingPreference,
+  preferenceToWire,
+  type ThinkingPreference,
+} from "../providers/thinking.ts";
 export interface SteerIdentity {
   agentId: string;
   sessionId: string;
@@ -52,6 +60,7 @@ export interface SteerIdentity {
 }
 export interface ChatsRouteDeps {
   workingDir?: string;
+  providerStore?: ProviderStore;
   chatStatusFor?: (agentId: string, chatId: string) => "idle" | "running";
   transcriptCatalogFor?: (
     agentId: string,
@@ -837,8 +846,21 @@ export async function handleChatsRoute(
     await store.save(data);
     return json({ succeeded, failed });
   }
-  if (rest === "/thinking-default" && method === "GET")
-    return detail("Thinking preferences are not available yet", 501);
+  if (rest === "/thinking-default" && method === "GET") {
+    const providerIdParam = url.searchParams.get("provider_id");
+    const modelParam = url.searchParams.get("model");
+    const selected =
+      providerIdParam && modelParam
+        ? { provider_id: providerIdParam, model: modelParam }
+        : null;
+    return json(
+      thinkingView({
+        profile: ctx.profile,
+        modelOverride: selected,
+        deps: { providerStore: deps.providerStore, findModel },
+      }),
+    );
+  }
   const chatMatch = rest.match(/^\/([^/]+)$/);
   const subMatch = rest.match(/^\/([^/]+)\/(.+)$/);
   if (subMatch) {
@@ -1026,8 +1048,97 @@ export async function handleChatsRoute(
         return detail(message, 409);
       }
     }
-    if (sub === "thinking" || sub === "model")
-      return detail("Per-chat model and thinking are not available yet", 501);
+    if (sub === "thinking") {
+      if (!chat) return detail("Chat not found", 404);
+      const viewDeps = { providerStore: deps.providerStore, findModel };
+      if (method === "GET") {
+        return json(
+          thinkingView({
+            profile: ctx.profile,
+            modelOverride: sessionModel(chat.meta),
+            meta: chat.meta,
+            deps: viewDeps,
+          }),
+        );
+      }
+      if (method === "PUT") {
+        const body = await readJsonBody(req);
+        const preference = parseThinkingPreference(body);
+        if (preference === null) {
+          return detail("Invalid thinking preference", 422);
+        }
+        const view = thinkingView({
+          profile: ctx.profile,
+          override: preference,
+          modelOverride: sessionModel(chat.meta),
+          deps: viewDeps,
+        });
+        const modelKeyParam = url.searchParams.get("model_key");
+        if (modelKeyParam !== null && modelKeyParam !== view["model_key"]) {
+          return detail("Session model changed; reload its settings", 409);
+        }
+        if (preference.level !== "inherit" && view["reason"] !== null) {
+          return detail("Thinking setting is invalid for this model", 422);
+        }
+        const updated = await setSessionThinking(
+          store,
+          chat,
+          preference,
+          String(view["model_key"] ?? ""),
+        );
+        if (!updated) return detail("Chat not found", 404);
+        return json(
+          thinkingView({
+            profile: ctx.profile,
+            modelOverride: sessionModel(updated.meta),
+            meta: updated.meta,
+            deps: viewDeps,
+          }),
+        );
+      }
+      return null;
+    }
+    if (sub === "model" && method === "PUT") {
+      if (!chat) return detail("Chat not found", 404);
+      const raw = await req.json().catch(() => null);
+      const model =
+        raw === null || raw === undefined
+          ? null
+          : typeof raw === "object" && !Array.isArray(raw)
+            ? (raw as Record<string, unknown>)
+            : null;
+      const slot =
+        model &&
+        typeof model["provider_id"] === "string" &&
+        typeof model["model"] === "string"
+          ? { provider_id: model["provider_id"], model: model["model"] }
+          : null;
+      if (model !== null && slot === null) {
+        return detail("Invalid model slot", 422);
+      }
+      const view = thinkingView({
+        profile: ctx.profile,
+        modelOverride: slot,
+        deps: { providerStore: deps.providerStore, findModel },
+      });
+      if (
+        slot !== null &&
+        (view["provider_id"] !== slot.provider_id ||
+          view["model"] !== slot.model)
+      ) {
+        return detail("Model provider is unavailable", 422);
+      }
+      const updated = await setSessionModel(store, chat, slot);
+      if (!updated) return detail("Chat not found", 404);
+      return json(
+        thinkingView({
+          profile: ctx.profile,
+          modelOverride: sessionModel(updated.meta),
+          meta: updated.meta,
+          deps: { providerStore: deps.providerStore, findModel },
+        }),
+      );
+    }
     if (!chat) return detail("Chat not found: " + chatId, 404);
     if (sub === "archive" && method === "POST") {
       const status = deps.chatStatusFor?.(ctx.agentId, chatId) ?? "idle";
@@ -1448,6 +1559,48 @@ export async function handleChatsRoute(
   }
   return null;
 }
+async function setSessionModel(
+  store: ChatsStore,
+  chat: ChatSpec,
+  model: { provider_id: string; model: string } | null,
+): Promise<ChatSpec> {
+  const meta: Record<string, unknown> = { ...chat.meta };
+  const runtime: Record<string, unknown> = {
+    ...((meta.runtime_context as Record<string, unknown>) ?? {}),
+  };
+  if (model === null) {
+    delete runtime.model;
+    delete runtime.thinking;
+  } else {
+    runtime.model = model;
+  }
+  meta.runtime_context = runtime;
+  const updated: ChatSpec = { ...chat, meta, updated_at: nowIso() };
+  return store.upsertChatAsync(updated);
+}
+
+async function setSessionThinking(
+  store: ChatsStore,
+  chat: ChatSpec,
+  preference: ThinkingPreference,
+  modelKey: string,
+): Promise<ChatSpec> {
+  const meta: Record<string, unknown> = { ...chat.meta };
+  const runtime: Record<string, unknown> = {
+    ...((meta.runtime_context as Record<string, unknown>) ?? {}),
+  };
+  const settings: Record<string, unknown> = {
+    ...((runtime.thinking as Record<string, unknown>) ?? {}),
+  };
+  if (preference.level === "inherit") delete settings[modelKey];
+  else settings[modelKey] = preferenceToWire(preference);
+  runtime.thinking = settings;
+  if (Object.keys(runtime).length > 0) meta.runtime_context = runtime;
+  else delete meta.runtime_context;
+  const updated: ChatSpec = { ...chat, meta, updated_at: nowIso() };
+  return store.upsertChatAsync(updated);
+}
+
 async function setSessionProjectDirs(
   store: ChatsStore,
   chat: ChatSpec,

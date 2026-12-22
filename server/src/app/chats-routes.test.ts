@@ -578,13 +578,13 @@ describe("transcript history reads", () => {
     });
     expect(
       (await call(s.handler, "/api/chats/" + id + "/thinking")).status,
-    ).toBe(501);
+    ).toBe(200);
     expect(
       (await call(s.handler, "/api/chats/" + id + "/model", send("PUT", {})))
         .status,
-    ).toBe(501);
+    ).toBe(422);
     expect((await call(s.handler, "/api/chats/thinking-default")).status).toBe(
-      501,
+      200,
     );
   });
 
@@ -1005,5 +1005,179 @@ describe("chat project dirs", () => {
       send("PUT", { project_dir: filePath }),
     );
     expect(notDir.status).toBe(400);
+  });
+});
+
+describe("chat thinking and model", () => {
+  async function setupThinking() {
+    const { SecretStore } = await import("../security/secret-store.ts");
+    const { resolveSecretDir } = await import("../envs/store.ts");
+    const { ProviderStore } = await import("../providers/store.ts");
+    const dir = mkdtempSync(join(tmpdir(), "qp-chats-think-"));
+    const workspace = join(dir, "workspaces", "default");
+    mkdirSync(workspace, { recursive: true });
+    await Bun.write(
+      join(dir, "config.json"),
+      JSON.stringify({
+        agents: {
+          active_agent: "default",
+          profiles: {
+            default: { id: "default", workspace_dir: workspace },
+          },
+        },
+      }),
+    );
+    await Bun.write(
+      join(workspace, "agent.json"),
+      JSON.stringify({
+        id: "default",
+        name: "Main",
+        backend: "qwenpaw",
+        thinking_level: "inherit",
+      }),
+    );
+    const secretDir = resolveSecretDir(dir);
+    const secrets = new SecretStore(secretDir, {
+      QWENPAW_DISABLE_KEYRING: "1",
+    });
+    const providerStore = new ProviderStore(secretDir, secrets);
+    const handler = createFetchHandler({
+      health: { startupReady: true, startedAt: 0, listLoadedAgents: () => [] },
+      workingDir: dir,
+      providerStore,
+    });
+    const prov = await call(
+      handler,
+      "/api/models/custom-providers",
+      send("POST", {
+        id: "myprov",
+        name: "My",
+        models: [
+          {
+            id: "m1",
+            name: "Model One",
+            thinking_control: {
+              kind: "effort",
+              efforts: ["low", "medium", "high"],
+              supports_off: true,
+            },
+          },
+          {
+            id: "m2",
+            name: "Model Two",
+            thinking_control: {
+              kind: "budget",
+              budget_min: 1024,
+              budget_max: 8192,
+              budget_default: 2048,
+              supports_off: false,
+            },
+          },
+        ],
+      }),
+    );
+    expect(prov.status).toBe(201);
+    return { dir, workspace, handler, providerStore };
+  }
+
+  test("thinking-default previews a model override without persisting", async () => {
+    const s = await setupThinking();
+    const res = await call(
+      s.handler,
+      "/api/chats/thinking-default?provider_id=myprov&model=m1",
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as JsonObj;
+    expect(body.provider_id).toBe("myprov");
+    expect(body.model).toBe("m1");
+    expect(body.model_key).toBe("myprov:m1");
+    expect(body.model_source).toBe("session");
+    expect(body.control.kind).toBe("effort");
+    const none = await call(s.handler, "/api/chats/thinking-default");
+    expect(none.status).toBe(200);
+    expect(((await none.json()) as JsonObj).provider_id).toBeNull();
+  });
+
+  test("per-chat model and thinking round-trip through meta", async () => {
+    const s = await setupThinking();
+    const chat = (await (
+      await call(
+        s.handler,
+        "/api/chats",
+        send("POST", {
+          session_id: "console:u1",
+          user_id: "u1",
+          channel: "console",
+          name: "T",
+        }),
+      )
+    ).json()) as JsonObj;
+    const id = String(chat.id);
+
+    const badModel = await call(
+      s.handler,
+      `/api/chats/${id}/model`,
+      send("PUT", { provider_id: "ghost", model: "m1" }),
+    );
+    expect(badModel.status).toBe(422);
+
+    const set = await call(
+      s.handler,
+      `/api/chats/${id}/model`,
+      send("PUT", { provider_id: "myprov", model: "m2" }),
+    );
+    expect(set.status).toBe(200);
+    const setBody = (await set.json()) as JsonObj;
+    expect(setBody.model).toBe("m2");
+    expect(setBody.effective.level).toBe("budget");
+    expect(setBody.effective.budget_tokens).toBe(2048);
+
+    const staleKey = await call(
+      s.handler,
+      `/api/chats/${id}/thinking?model_key=myprov:m1`,
+      send("PUT", { level: "medium", budget_tokens: null }),
+    );
+    expect(staleKey.status).toBe(409);
+
+    const offBudget = await call(
+      s.handler,
+      `/api/chats/${id}/thinking`,
+      send("PUT", { level: "off", budget_tokens: null }),
+    );
+    expect(offBudget.status).toBe(422);
+
+    const effortOnBudget = await call(
+      s.handler,
+      `/api/chats/${id}/thinking?model_key=myprov:m2`,
+      send("PUT", { level: "high", budget_tokens: null }),
+    );
+    expect(effortOnBudget.status).toBe(422);
+    const ok = await call(
+      s.handler,
+      `/api/chats/${id}/thinking?model_key=myprov:m2`,
+      send("PUT", { level: "budget", budget_tokens: 4096 }),
+    );
+    expect(ok.status).toBe(200);
+    const okBody = (await ok.json()) as JsonObj;
+    expect(okBody.effective).toEqual({ level: "budget", budget_tokens: 4096 });
+    expect(okBody.source).toBe("session");
+
+    const got = await call(s.handler, `/api/chats/${id}/thinking`);
+    expect(((await got.json()) as JsonObj).value.level).toBe("budget");
+
+    const cleared = await call(
+      s.handler,
+      `/api/chats/${id}/model`,
+      send("PUT", null),
+    );
+    expect(cleared.status).toBe(200);
+    const clearedBody = (await cleared.json()) as JsonObj;
+    expect(clearedBody.provider_id).toBeNull();
+  });
+
+  test("thinking on unknown chat is 404", async () => {
+    const s = await setupThinking();
+    const res = await call(s.handler, "/api/chats/ghost/thinking");
+    expect(res.status).toBe(404);
   });
 });
