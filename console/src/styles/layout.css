@@ -139,10 +139,10 @@ html.dark-mode .ant-table-sticky-holder .ant-table-thead > tr > td {
 }
 
 /* Fix left/right sticky columns in thead */
-html.dark-mode .qwenpaw-table-thead > tr > th.qwenpaw-table-cell-fix-left,
-html.dark-mode .ant-table-thead > tr > th.ant-table-cell-fix-left,
-html.dark-mode .qwenpaw-table-thead > tr > th.qwenpaw-table-cell-fix-right,
-html.dark-mode .ant-table-thead > tr > th.ant-table-cell-fix-right {
+html.dark-mode .qwenpaw-table-thead > tr > th.qwenpaw-table-cell-fix-start,
+html.dark-mode .ant-table-thead > tr > th.ant-table-cell-fix-start,
+html.dark-mode .qwenpaw-table-thead > tr > th.qwenpaw-table-cell-fix-end,
+html.dark-mode .ant-table-thead > tr > th.ant-table-cell-fix-end {
   background: var(--app-surface-sunken);
 }
 
@@ -164,13 +164,13 @@ html.dark-mode .ant-table-tbody > tr.ant-table-row-selected > td {
 }
 
 /* Table fixed columns shadow in dark mode */
-html.dark-mode .qwenpaw-table-cell-fix-right,
-html.dark-mode .ant-table-cell-fix-right {
+html.dark-mode .qwenpaw-table-cell-fix-end,
+html.dark-mode .ant-table-cell-fix-end {
   background: var(--app-surface);
 }
 
-html.dark-mode .qwenpaw-table-cell-fix-right-first::after,
-html.dark-mode .ant-table-cell-fix-right-first::after {
+html.dark-mode .qwenpaw-has-fix-end .qwenpaw-table-container::after,
+html.dark-mode .ant-has-fix-end .ant-table-container::after {
   box-shadow: inset -10px 0 8px -8px rgba(0, 0, 0, 0.45) !important;
 }
 
@@ -350,14 +350,9 @@ html.dark-mode .ant-input-number-input {
   color: var(--app-text) !important;
 }
 
-html.dark-mode .qwenpaw-input-number-handler-wrap,
-html.dark-mode .ant-input-number-handler-wrap {
+html.dark-mode .qwenpaw-input-number-action,
+html.dark-mode .ant-input-number-action {
   background: var(--app-surface-raised) !important;
-  border-color: var(--app-border) !important;
-}
-
-html.dark-mode .qwenpaw-input-number-handler,
-html.dark-mode .ant-input-number-handler {
   color: var(--app-text-tertiary) !important;
   border-color: var(--app-border) !important;
 }
