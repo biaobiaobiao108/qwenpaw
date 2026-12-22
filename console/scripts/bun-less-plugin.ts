@@ -57,7 +57,15 @@ export function scopeModuleCss(
   ];
   let scopedCss = working;
   for (const cls of [...classes].sort((a, b) => b.length - a.length)) {
-    scopedCss = scopedCss.split(`.${cls}`).join(`.${scopedName(path, cls)}`);
+    // Boundary-aware replacement: a plain substring replace corrupts
+    // longer class names that start with a shorter one (".compat"
+    // inside ".compatContent_<hash>"), and re-matches the "<cls>_<hash>"
+    // produced by earlier iterations.
+    const boundary = new RegExp(
+      `\\.${cls.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&")}(?![_a-zA-Z0-9-])`,
+      "g",
+    );
+    scopedCss = scopedCss.replace(boundary, `.${scopedName(path, cls)}`);
   }
   scopedCss = scopedCss.replace(
     /:global\(\u0001(\d+)\u0002\)/g,
