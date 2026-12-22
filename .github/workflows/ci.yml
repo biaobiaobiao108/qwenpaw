@@ -132,3 +132,4 @@ jobs:
             --header "Authorization: Bearer $auth_token" \
             http://127.0.0.1:18088/api/models >/dev/null
           docker exec "$container_name" sh -c 'test -w /app/working && test -w /app/working.secret && : > /app/working/.write-check && rm /app/working/.write-check'
+          docker exec "$container_name" chromium --headless --no-sandbox --disable-gpu --dump-dom about:blank >/dev/null

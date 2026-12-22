@@ -46,9 +46,6 @@ RUN apk add --no-cache \
     git \
     ffmpeg \
     tzdata \
-    fonts-wqy-zenhei \
-    fonts-wqy-microhei \
-    fonts-liberation \
     chromium \
   && printf '%s\n' 'CHROMIUM_FLAGS="--no-sandbox"' > /etc/chromium/chromium.conf
 
