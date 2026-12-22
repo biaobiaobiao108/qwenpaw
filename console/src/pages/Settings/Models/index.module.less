@@ -2741,7 +2741,7 @@
       .ant-modal {
         max-width: calc(100vw - 32px);
       }
-      .ant-modal-content {
+      .ant-modal-container {
         max-height: 90vh;
         overflow-y: auto;
       }
@@ -3022,8 +3022,8 @@
 /* Give every model workflow the same restrained surface language as Tools. */
 .modelManageModal,
 .modelConfirmModal {
-  :global(.ant-modal-content),
-  :global(.qwenpaw-modal-content) {
+  :global(.ant-modal-container),
+  :global(.qwenpaw-modal-container) {
     border: 1px solid var(--app-border);
     border-radius: 20px;
     background: var(--app-surface);
@@ -3140,8 +3140,8 @@
 @media (max-width: 640px) {
   .modelManageModal,
   .modelConfirmModal {
-    :global(.ant-modal-content),
-    :global(.qwenpaw-modal-content) {
+    :global(.ant-modal-container),
+    :global(.qwenpaw-modal-container) {
       border-radius: 16px;
     }
   }

@@ -66,7 +66,6 @@ export function SharedModal({
               }}
               style={{
                 borderRadius: "var(--app-radius-panel)",
-                background: "var(--app-surface)",
               }}
             >
               {node}

@@ -531,8 +531,8 @@ html.dark-mode .ant-picker-panel + .ant-picker-panel {
 }
 
 /* Modal */
-html.dark-mode .qwenpaw-modal-content,
-html.dark-mode .ant-modal-content {
+html.dark-mode .qwenpaw-modal-container,
+html.dark-mode .ant-modal-container {
   background: var(--app-surface);
   color: var(--app-text);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
@@ -705,8 +705,8 @@ html.dark-mode .ant-slider-dot {
 }
 
 /* Tooltip popup (slider value) */
-html.dark-mode .qwenpaw-tooltip-inner,
-html.dark-mode .ant-tooltip-inner {
+html.dark-mode .qwenpaw-tooltip-container,
+html.dark-mode .ant-tooltip-container {
   background-color: var(--app-surface-raised) !important;
   color: var(--app-text) !important;
 }
@@ -721,8 +721,8 @@ html.dark-mode .ant-tooltip-arrow::before {
 .ant-tooltip {
   max-width: min(320px, calc(100vw - 32px));
 }
-.qwenpaw-tooltip-inner,
-.ant-tooltip-inner {
+.qwenpaw-tooltip-container,
+.ant-tooltip-container {
   box-sizing: border-box;
   height: auto;
   max-height: min(360px, 60dvh);
@@ -736,8 +736,8 @@ html.dark-mode .ant-tooltip-arrow::before {
 }
 
 /* Tooltip global override — force opaque background in light mode */
-.qwenpaw-tooltip-inner,
-.ant-tooltip-inner {
+.qwenpaw-tooltip-container,
+.ant-tooltip-container {
   background-color: rgba(0, 0, 0, 0.75) !important;
   color: var(--app-text-inverse) !important;
 }

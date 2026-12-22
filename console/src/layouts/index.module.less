@@ -742,8 +742,8 @@
 }
 
 .quickSettingsPopover {
-  :global(.ant-popover-inner),
-  :global(.qwenpaw-popover-inner) {
+  :global(.ant-popover-container),
+  :global(.qwenpaw-popover-container) {
     padding: 0 !important;
     overflow: hidden;
     border: 0;
@@ -752,8 +752,8 @@
     box-shadow: none;
   }
 
-  :global(.ant-popover-inner-content),
-  :global(.qwenpaw-popover-inner-content) {
+  :global(.ant-popover-content),
+  :global(.qwenpaw-popover-content) {
     overflow: hidden;
     border-radius: inherit;
   }
@@ -766,8 +766,8 @@
 
 .collapsedHistoryPopover,
 .collapsedAgentPopover {
-  :global(.ant-popover-inner),
-  :global(.qwenpaw-popover-inner) {
+  :global(.ant-popover-container),
+  :global(.qwenpaw-popover-container) {
     padding: 0 !important;
     overflow: hidden;
     border: 1px solid rgba(26, 23, 22, 0.08);
@@ -776,8 +776,8 @@
     box-shadow: 0 12px 32px rgba(26, 23, 22, 0.14);
   }
 
-  :global(.ant-popover-inner-content),
-  :global(.qwenpaw-popover-inner-content) {
+  :global(.ant-popover-content),
+  :global(.qwenpaw-popover-content) {
     height: 100%;
   }
 }
@@ -1207,7 +1207,7 @@
 
 // Update Modal
 .updateModal {
-  :global(.qwenpaw-modal-content) {
+  :global(.qwenpaw-modal-container) {
     padding: 0 !important;
     border-radius: 12px !important;
     overflow: visible !important;
@@ -1385,8 +1385,8 @@
 
   .collapsedHistoryPopover,
   .collapsedAgentPopover {
-    :global(.ant-popover-inner),
-    :global(.qwenpaw-popover-inner) {
+    :global(.ant-popover-container),
+    :global(.qwenpaw-popover-container) {
       border-color: rgba(255, 255, 255, 0.1);
       background: var(--app-surface) !important;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);

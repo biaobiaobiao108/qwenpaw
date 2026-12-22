@@ -252,7 +252,7 @@
 }
 
 .dayJobPopoverOverlay {
-  :global(.ant-popover-inner) {
+  :global(.ant-popover-container) {
     border-radius: 14px;
     padding: 14px 16px;
   }
@@ -750,7 +750,7 @@
 /* antd's popover surface is rendered outside the module root. */
 :global(.dark-mode) {
   .dayJobPopoverOverlay {
-    :global(.ant-popover-inner) {
+    :global(.ant-popover-container) {
       background: var(--app-surface);
     }
   }

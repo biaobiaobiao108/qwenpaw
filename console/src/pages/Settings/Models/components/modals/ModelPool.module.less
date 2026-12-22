@@ -2,7 +2,7 @@
 
 .modal {
   .model-surface-tokens();
-  :global(.qwenpaw-modal-content) {
+  :global(.qwenpaw-modal-container) {
     border: 1px solid var(--app-border);
     border-radius: 20px;
     overflow: hidden;
@@ -197,7 +197,7 @@
   .footer {
     flex-wrap: wrap;
   }
-  .modal :global(.qwenpaw-modal-content) {
+  .modal :global(.qwenpaw-modal-container) {
     padding: 16px;
     border-radius: 20px;
   }
@@ -334,7 +334,7 @@
 }
 
 :global(.dark-mode) .modal {
-  :global(.qwenpaw-modal-content) {
+  :global(.qwenpaw-modal-container) {
     background: var(--model-canvas);
     box-shadow: var(--model-overlay-shadow);
   }
@@ -417,8 +417,8 @@
 }
 
 .subModal {
-  :global(.qwenpaw-modal-content),
-  :global(.ant-modal-content) {
+  :global(.qwenpaw-modal-container),
+  :global(.ant-modal-container) {
     border: 1px solid var(--app-border);
     border-radius: 18px;
     background: var(--app-surface);
