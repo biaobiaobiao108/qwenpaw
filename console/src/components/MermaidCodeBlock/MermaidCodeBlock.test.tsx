@@ -1,63 +1,38 @@
 import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ThemeProvider } from "../../contexts/ThemeContext";
 import { MermaidCodeBlock } from "./MermaidCodeBlock";
 
-const mermaidMocks = vi.hoisted(() => ({
-  initialize: vi.fn(),
-  render: vi.fn().mockResolvedValue({ svg: "<svg>diagram</svg>" }),
+const peleMocks = vi.hoisted(() => ({
+  render: vi.fn(() => ({ svg: "<svg>diagram</svg>" })),
 }));
 
-vi.mock("mermaid", () => ({
-  default: mermaidMocks,
+vi.mock("pele", () => ({
+  render: peleMocks.render,
 }));
 
 describe("MermaidCodeBlock", () => {
   beforeEach(() => {
-    localStorage.clear();
-    document.documentElement.classList.remove("dark-mode");
-    mermaidMocks.initialize.mockClear();
-    mermaidMocks.render.mockClear();
+    peleMocks.render.mockClear();
+    peleMocks.render.mockReturnValue({ svg: "<svg>diagram</svg>" });
   });
 
-  it("uses readable QwenPaw colors for light and dark themes", async () => {
-    localStorage.setItem("qwenpaw-theme", "light");
-    const light = render(
-      <ThemeProvider>
-        <MermaidCodeBlock chart="graph TD; A-->B" />
-      </ThemeProvider>,
-    );
-
-    await waitFor(() => expect(mermaidMocks.initialize).toHaveBeenCalled());
-    expect(mermaidMocks.initialize).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        theme: "base",
-        themeVariables: expect.objectContaining({
-          primaryColor: "#fff7f0",
-          primaryTextColor: "#3b2416",
-        }),
-      }),
-    );
-    light.unmount();
-
-    localStorage.setItem("qwenpaw-theme", "dark");
-    render(
-      <ThemeProvider>
-        <MermaidCodeBlock chart="graph TD; A-->B" />
-      </ThemeProvider>,
-    );
-
+  it("renders the chart through pele", async () => {
+    const { container } = render(<MermaidCodeBlock chart="graph TD; A-->B" />);
     await waitFor(() =>
-      expect(mermaidMocks.initialize).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          theme: "base",
-          themeVariables: expect.objectContaining({
-            lineColor: "#d19a78",
-            primaryColor: "#2b211c",
-            primaryTextColor: "#fff4ec",
-          }),
-        }),
-      ),
+      expect(container.querySelector("svg")?.textContent).toBe("diagram"),
     );
+    expect(peleMocks.render).toHaveBeenCalledWith("graph TD; A-->B");
+  });
+
+  it("shows an alert when pele rejects the diagram", async () => {
+    peleMocks.render.mockImplementation(() => {
+      throw new Error("unsupported diagram");
+    });
+    const { container } = render(<MermaidCodeBlock chart="bogus" />);
+    await waitFor(() =>
+      expect(container.querySelector('[role="alert"]')).not.toBeNull(),
+    );
+    expect(container.textContent).toContain("Unable to render diagram");
+    expect(container.textContent).toContain("unsupported diagram");
   });
 });
