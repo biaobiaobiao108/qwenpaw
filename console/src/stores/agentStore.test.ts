@@ -84,6 +84,18 @@ describe("agentStore", () => {
     expect(mocks.listAgents).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps the same agents array when a refresh returns unchanged data", async () => {
+    // Status polling calls refreshAgents on an interval; replacing
+    // state with an equal list re-renders every subscriber per poll.
+    useAgentStore.getState().setAgents([mockAgent("1")]);
+    const before = useAgentStore.getState().agents;
+    mocks.listAgents.mockResolvedValue({ agents: [mockAgent("1")] });
+
+    await useAgentStore.getState().refreshAgents();
+
+    expect(useAgentStore.getState().agents).toBe(before);
+  });
+
   it("allows a new refresh after the previous request fails", async () => {
     mocks.listAgents
       .mockRejectedValueOnce(new Error("request failed"))

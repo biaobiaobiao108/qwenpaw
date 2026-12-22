@@ -599,7 +599,10 @@ export async function handleAgentsRoute(
         workspace_dir: ref.workspace_dir,
         enabled,
         pinned,
-        startup_status: enabled ? "pending" : "disabled",
+        // Agents are in-process in this deployment; there is no
+        // startup lifecycle to wait for. Reporting "pending" here
+        // made the console poll /api/agents every 1.5s forever.
+        startup_status: enabled ? "running" : "disabled",
         backend: loaded?.profile.backend ?? "qwenpaw",
         backend_capabilities: { workspace_ui: true },
         backend_status:

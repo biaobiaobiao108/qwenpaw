@@ -77,7 +77,7 @@ async function addProvider(handler: ReturnType<typeof createFetchHandler>) {
 }
 
 describe("agents routes", () => {
-  test("list agents includes default with pending status", async () => {
+  test("list agents includes default with running status", async () => {
     const { handler } = await setup();
     const res = await call(handler, "/api/agents");
     expect(res.status).toBe(200);
@@ -85,7 +85,7 @@ describe("agents routes", () => {
     expect(body.agents).toHaveLength(1);
     expect(body.agents[0].id).toBe("default");
     expect(body.agents[0].name).toBe("Main");
-    expect(body.agents[0].startup_status).toBe("pending");
+    expect(body.agents[0].startup_status).toBe("running");
   });
 
   test("get agent strips mail secrets", async () => {

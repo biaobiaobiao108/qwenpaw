@@ -102,7 +102,14 @@ export const useAgentStore = create<AgentStore>()(
         }
 
         agentRefreshPromise = agentsApi.listAgents().then((response) => {
-          set({ agents: response.agents });
+          // Status polling refreshes on an interval; an unchanged
+          // list must not replace state, or every subscriber
+          // re-renders (and re-runs layout animations) per poll.
+          if (
+            JSON.stringify(response.agents) !== JSON.stringify(get().agents)
+          ) {
+            set({ agents: response.agents });
+          }
         });
         try {
           await agentRefreshPromise;
