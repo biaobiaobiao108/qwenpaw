@@ -1179,8 +1179,21 @@
 }
 
 .groupCardKeyCancelBtn {
-  composes: groupCardChangeBtn;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--app-hit-desktop);
+  padding-inline: 6px;
+  border: 0;
+  background: transparent;
+  font-size: calc(11px * var(--app-font-scale));
+  font-family:
+    "Inter",
+    -apple-system,
+    sans-serif;
+  flex-shrink: 0;
+  margin-left: 8px;
   color: var(--models-text-muted);
+  cursor: pointer;
 }
 
 .groupCardChangeBtn:disabled,
@@ -2865,8 +2878,28 @@
   display: none;
 }
 .providerSettings {
-  composes: providerClose;
+  position: absolute;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: var(--app-hit-desktop);
+  min-width: var(--app-hit-desktop);
+  height: var(--app-hit-desktop);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--app-text-tertiary);
+  cursor: pointer;
   right: 52px;
+}
+.providerSettings:hover {
+  background: var(--app-fill);
+  color: var(--app-text);
+}
+.providerSettings:focus-visible {
+  outline: var(--app-focus-ring-width) solid var(--app-focus-ring);
+  outline-offset: var(--app-focus-ring-offset);
 }
 .selectedModelsLink {
   display: flex;
