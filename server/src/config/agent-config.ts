@@ -2,6 +2,7 @@ import { join } from "node:path";
 import {
   configPath,
   defaultRootConfig,
+  invalidateRootConfigCache,
   loadRootConfig,
   sanitizeForSave,
   type RootConfig,
@@ -139,6 +140,7 @@ export async function saveRootConfigFile(
   await Bun.write(tmp, JSON.stringify(sanitizeForSave(root), null, 2));
   const { rename } = await import("node:fs/promises");
   await rename(tmp, path);
+  invalidateRootConfigCache(path);
 }
 
 export async function mutateRootConfig(

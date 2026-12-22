@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
@@ -87,9 +88,25 @@ export function defaultRootConfig(workingDir: string): RootConfig {
 }
 
 export async function loadRootConfig(path: string): Promise<RootConfig> {
+  // Hot path: resolveAgent/rootConfig run on nearly every API request
+  // and each used to re-read and re-parse config.json. Cache by
+  // (mtimeMs, size); writes go through saveRootConfig/mutateRootConfig
+  // in-process (which invalidate), external edits change the key.
+  // Callers get a clone. The key check is sync statSync: async stat
+  // through the threadpool costs ~as much as the read it avoids.
+  const cached = rootConfigCache.get(path);
+  if (cached) {
+    const key = rootConfigFileKey(path);
+    if (key !== null && cached.key === key) {
+      return structuredClone(cached.config);
+    }
+  }
   const workingDir = dirname(path);
   const file = Bun.file(path);
-  if (!(await file.exists())) return defaultRootConfig(workingDir);
+  if (!(await file.exists())) {
+    rootConfigCache.delete(path);
+    return defaultRootConfig(workingDir);
+  }
   const raw = (await file.json()) as JsonRecord;
   const defaults = defaultRootConfig(workingDir);
   const merged: RootConfig = { ...defaults, ...raw };
@@ -102,7 +119,27 @@ export async function loadRootConfig(path: string): Promise<RootConfig> {
       defaults.agents.profiles,
   };
   merged.channels = (raw.channels ?? {}) as JsonRecord;
+  const key = rootConfigFileKey(path);
+  if (key !== null) {
+    rootConfigCache.set(path, { key, config: structuredClone(merged) });
+  }
   return merged;
+}
+
+const rootConfigCache = new Map<string, { key: string; config: RootConfig }>();
+
+function rootConfigFileKey(path: string): string | null {
+  try {
+    const st = statSync(path);
+    return `${st.mtimeMs}:${st.size}`;
+  } catch {
+    return null;
+  }
+}
+
+export function invalidateRootConfigCache(path?: string): void {
+  if (path === undefined) rootConfigCache.clear();
+  else rootConfigCache.delete(path);
 }
 
 export function sanitizeForSave(config: RootConfig): JsonRecord {
@@ -123,4 +160,5 @@ export async function saveRootConfig(
   await Bun.write(tmp, JSON.stringify(sanitizeForSave(config), null, 2));
   const { rename } = await import("node:fs/promises");
   await rename(tmp, path);
+  invalidateRootConfigCache(path);
 }
