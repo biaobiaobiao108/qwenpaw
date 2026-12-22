@@ -1,14 +1,47 @@
 {
-  "files": [],
-  "references": [
-    {
-      "path": "./server/tsconfig.json"
-    },
-    {
-      "path": "./console/tsconfig.json"
-    },
-    {
-      "path": "./packages/qwenpawmail-mcp/tsconfig.json"
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "forceConsistentCasingInFileNames": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "types": [
+      "bun-types"
+    ],
+    "paths": {
+      "@/*": [
+        "./console/src/*"
+      ],
+      "vitest": [
+        "./console/src/test/vitest.ts"
+      ]
     }
+  },
+  "include": [
+    "console/src",
+    "console/scripts",
+    "server/src",
+    "scripts"
+  ],
+  "exclude": [
+    "console/src/test/bun-setup.ts",
+    "server/src/agents/skills"
   ]
 }

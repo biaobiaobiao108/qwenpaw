@@ -30,7 +30,7 @@
 
 - [ ] I ran `pre-commit run --all-files` locally and it passes
 - [ ] If pre-commit auto-fixed files, I committed those changes and reran checks
-- [ ] I ran tests locally (`bun run test:server` / `bun run --cwd console test`, as relevant) and they pass
+- [ ] I ran tests locally (`bun run test:server` / `bun run test:console`, as relevant) and they pass
 - [ ] Documentation updated (if needed)
 - [ ] Ready for review
 

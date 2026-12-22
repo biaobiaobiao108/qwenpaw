@@ -17,7 +17,7 @@ bash scripts/docker_build.sh qwenpaw:latest
 docker compose up -d
 ```
 
-Then open `http://127.0.0.1:8088/` in your browser. For local development from source (Bun 1.5+): `bun install`, `bun run start:server`, and `bun run --cwd console dev` in a second terminal.
+Then open `http://127.0.0.1:8088/` in your browser. For local development from source (Bun 1.5+): `bun install`, then `bun run dev`.
 
 ### How to update QwenPaw
 
@@ -35,7 +35,7 @@ git pull
 bun install
 ```
 
-Then restart the server (`bun run start:server`) and the console dev server. The version reported by `GET /api/version` should show the new version.
+Then restart the server (`bun run start:server`) or the dev server (`bun run dev`). The version reported by `GET /api/version` should show the new version.
 
 If you previously used CoPaw, upgrading to QwenPaw only requires downloading the latest QwenPaw. No extra migration is needed; your configuration, memory, skills, and other data from the CoPaw era continue to work.
 

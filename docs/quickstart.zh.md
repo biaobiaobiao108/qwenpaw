@@ -56,7 +56,7 @@ cd QwenPaw
 bun install
 bun run server/src/cli/main.ts init --defaults   # 在工作目录生成 config.json
 bun run start:server                              # 后端，http://127.0.0.1:8088
-bun run --cwd console dev                         # 前端开发服务器（终端 2）
+bun run dev                                     # 一键开发：前端 watch + 后端热重载
 ```
 
 然后看下文的[接下来做什么](#接下来做什么)。

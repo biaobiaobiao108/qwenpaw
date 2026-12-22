@@ -66,7 +66,7 @@ qwenpaw tui /path/to/repo       # 将其他目录绑定为本次 TUI 会话的�
 
 若未构建前端，根路径会返回类似 `{"message": "QwenPaw Web Console is not available."}` 的提示信息（实际文案可能调整），API 仍可正常使用。
 
-**构建方式：** 在项目根目录执行 `bun run --cwd console build`，产物写入 `console/dist/`，由服务端直接提供。Docker 镜像已内置控制台。
+**构建方式：** 在项目根目录执行 `bun run build`。前端产物写入 `dist/client/`，后端 bundle 写入 `dist/server/`，由服务端直接提供。Docker 镜像已内置控制台。
 
 ### qwenpaw daemon
 

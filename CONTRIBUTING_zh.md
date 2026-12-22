@@ -20,15 +20,15 @@ fix(skills): correct SKILL.md front matter parsing
 ## 本地门禁
 
 ```bash
-bun install                       # 根工作区：server、console、packages
+bun install                       # 安装全部依赖
 bun run check                     # 类型检查（bun check）
 bun run lint                      # lint（允许 warning，不允许 error）
 bun run fmt:check                 # 格式检查（bun fmt）
 bun run test:server               # 后端测试
-bun run --cwd console test        # 前端测试
+bun run test:console              # 前端测试
 ```
 
-用 `bun fmt --write <文件>` 格式化（`console/` 用 `bun run --cwd console format`）。格式化改文件后把修改一并提交并重跑至干净。用户可见行为变化须同步 `docs/` 下成对的中英文文档（`*.en.md` 与 `*.zh.md`）。
+用 `bun fmt --write <文件>` 格式化。格式化改文件后把修改一并提交并重跑至干净。用户可见行为变化须同步 `docs/` 下成对的中英文文档（`*.en.md` 与 `*.zh.md`）。
 
 ## 新增模型提供商
 

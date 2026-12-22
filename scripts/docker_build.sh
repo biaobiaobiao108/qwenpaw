@@ -16,9 +16,9 @@ TAG="${1:-qwenpaw:latest}"
 shift || true
 
 ENABLED_CHANNELS="${QWENPAW_ENABLED_CHANNELS:-wechat,discord,feishu,telegram,qq}"
-QWENPAW_VERSION=$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' server/package.json | head -n 1)
+QWENPAW_VERSION=$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' package.json | head -n 1)
 if [ -z "$QWENPAW_VERSION" ]; then
-    echo "[docker_build] Failed to read version from server/package.json" >&2
+    echo "[docker_build] Failed to read version from package.json" >&2
     exit 1
 fi
 

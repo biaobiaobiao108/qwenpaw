@@ -9,7 +9,6 @@
 // whose path rides back in error.overflow_stdout_path.
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
 import { BrowserEngine } from "./engine.ts";
 import {
@@ -19,10 +18,9 @@ import {
   type BrowserExecutionContext,
 } from "./facade.ts";
 import { BrowserError } from "./errors.ts";
+import { resourceRoot } from "../config/resource-root.ts";
 
 const MAX_FRAME_BYTES = 1024 * 1024;
-const PKG_DIR = dirname(fileURLToPath(import.meta.url));
-
 export interface ExecRequestPayload {
   request_id: string;
   code: string;
@@ -59,7 +57,7 @@ function emit(packet: Record<string, unknown>): void {
 }
 
 function spillStdout(requestId: string, text: string): string {
-  const directory = join(PKG_DIR, "..", "..", ".browser-wire");
+  const directory = join(dirname(resourceRoot()), ".browser-wire");
   mkdirSync(directory, { recursive: true });
   const path = join(directory, `${requestId}-stdout.txt`);
   writeFileSync(path, text, "utf8");

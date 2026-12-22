@@ -144,7 +144,6 @@ export interface MailMcpServerDeps {
 export class MailMcpServer {
   private client: MailClient | null = null;
   private config: MailConfig | null;
-  private configSource: string;
   private store: ThreadStore | null = null;
   private storeQueue: Promise<unknown> = Promise.resolve();
   private readonly clientFactory: (config: MailConfig) => MailClient;
@@ -152,7 +151,6 @@ export class MailMcpServer {
 
   constructor(deps: MailMcpServerDeps = {}) {
     this.config = deps.config ?? null;
-    this.configSource = deps.config ? "env" : "none";
     this.clientFactory = deps.clientFactory ?? ((cfg) => new MailClient(cfg));
     this.tools = this.buildTools();
   }
@@ -175,7 +173,6 @@ export class MailMcpServer {
           throw exc;
         }
         this.config = cfg;
-        this.configSource = "env";
       }
       this.client = this.clientFactory(cfg);
     }
@@ -523,7 +520,6 @@ export class MailMcpServer {
           const cfg = loadConfig(env);
           this.config = cfg;
           this.client = null;
-          this.configSource = "runtime";
           const stateDir = resolveStateDir(cfg.email);
           this.store = ThreadStore.forEmail(stateDir, cfg.email);
           return {
@@ -550,7 +546,6 @@ export class MailMcpServer {
         this.runStoreOperation(async () => {
           this.config = null;
           this.client = null;
-          this.configSource = "none";
           this.store = null;
           return {
             cleared: true,

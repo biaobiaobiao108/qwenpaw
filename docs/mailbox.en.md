@@ -13,7 +13,7 @@ Two components work together to provide mailbox management:
 
 1. Make sure **IMAP/SMTP** is enabled with your mail provider.
 2. Obtain the authorization code, app password, or mailbox login password required by the provider. Credential requirements vary; do not assume your regular account password will work.
-3. New installations include qwenpawmail MCP. In a source checkout, run `make install-dev` from the repository root. If QwenPaw is already installed but the mail package is missing, run `make install-mail-mcp`. The Docker image installs the mail package with the main project.
+3. New installations include qwenpawmail MCP. In a source checkout, run `bun install` from the repository root. The mail MCP server is part of the server bundle (`dist/server/mail-mcp.js`); the Docker image includes it.
 4. In **Settings → Skill Pool**, make sure the built-in `mailbox` Skill is up to date. Then open **Workspace → Skills** for the target agent, load the Skill, and enable it. If you are upgrading from an older version, update the Skill Pool so that `mailbox` replaces the deprecated `himalaya` Skill.
 
 After you save the mail configuration, QwenPaw automatically creates and enables the `qwenpawmail` MCP driver card and initializes the mail files in the agent's workspace. You do not need to start the MCP server separately. New driver cards use the **ask** policy for mail tools by default. In **Workspace → MCP**, you can adjust access policy by tool and call origin. Later mail-configuration changes preserve any driver enabled state, tool scope, and access policy you have already set.

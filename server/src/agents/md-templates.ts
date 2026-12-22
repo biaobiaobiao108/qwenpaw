@@ -6,6 +6,7 @@ import {
   unlinkSync,
 } from "node:fs";
 import { join } from "node:path";
+import { resourceRoot } from "../config/resource-root.ts";
 // Port of copy_workspace_md_files in agents/utils/setup_utils.py over
 // the bundled md-files templates (byte-identical copies of
 // src/qwenpaw/agents/md_files). Template dirs: en/zh are languages,
@@ -19,7 +20,7 @@ const TEMPLATE_OVERRIDE_FILENAMES = new Set([
 ]);
 export const BUILTIN_QA_AGENT_ID = "QwenPaw_QA_Agent_0.2";
 export function mdFilesRoot(): string {
-  return join(import.meta.dir, "md-files");
+  return join(resourceRoot(), "agents", "md-files");
 }
 function langFallbackOrder(language: string): string[] {
   const ordered: string[] = [];

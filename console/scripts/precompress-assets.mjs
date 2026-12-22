@@ -6,7 +6,9 @@ import { brotliCompress, constants, gzip } from "node:zlib";
 
 const compressBrotli = promisify(brotliCompress);
 const compressGzip = promisify(gzip);
-const outputDirectory = new URL("../dist/", import.meta.url);
+const outputDirectory = process.argv[2]
+  ? new URL("file://" + process.argv[2] + "/")
+  : new URL("../dist/", import.meta.url);
 const compressibleExtensions = new Set([
   ".css",
   ".html",

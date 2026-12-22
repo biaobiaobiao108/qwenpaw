@@ -345,7 +345,7 @@ function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
       <input
         ref={dirInputRef}
         type="file"
-        webkitdirectory=""
+        {...{ webkitdirectory: "" }}
         multiple
         style={{ display: "none" }}
         onChange={handleDirPicked}

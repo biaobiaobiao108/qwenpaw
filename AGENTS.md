@@ -4,26 +4,26 @@ QwenPaw 是部署在用户自己环境中的个人 AI 助理，容器部署是�
 
 ## 项目结构
 
-工作区见根 `package.json`：
+单包结构见根 `package.json`（前端、后端共用一套依赖与构建）：
 
 - `server/src/`：Bun 后端，入口为 `server/src/index.ts`，领域目录包括 `agents/`、`channels/`、`providers/`、`chats/`、`mcp/`。内置频道在进程内运行，位于 `server/src/channels/builtin/<key>/`，现有频道为 `wechat`、`discord`、`feishu`、`telegram`、`qq`。
-- `console/src/`：`console/` 下的 React 19 + Vite 前端。修改 UI 前先读 `design.md`，样式 token 以 `console/src/styles/tokens.css` 为准。
-- `packages/qwenpawmail-mcp/`：邮箱 MCP 服务。
+- `console/src/`：`console/` 下的 React 19 前端，`Bun.build` 打包（无 Vite）。修改 UI 前先读 `design.md`，样式 token 以 `console/src/styles/tokens.css` 为准。
+- `server/src/mail/mcp/`：邮箱 MCP 服务源码，同时作为 stdio 子进程 bundle 入口。
 - `docs/*.en.md`、`docs/*.zh.md`：中英文成对文档。
 - `deploy/Dockerfile`、`deploy/entrypoint.sh`、`docker-compose.yml`：容器部署。本仓库不使用 Python，不另建插件系统。
 
 ## 构建、测试与开发命令
 
 ```bash
-bun install                        # 安装全部工作区依赖
-bun run dev:server                 # 启动后端，带热重载
-bun run --cwd console dev          # 启动前端开发服务器（Vite）
-bun run check                      # 全部工作区类型检查（bun check）
-bun run lint                       # 检查 console/src、server/src、packages
+bun install                        # 安装全部依赖
+bun run dev                        # 一键开发：前端 watch + 后端热重载，单端口 8088
+bun run build                      # 生产构建：dist/client + dist/server
+bun run start                      # 运行 dist/server/cli.js
+bun run check                      # 类型检查（bun check）
+bun run lint                       # 检查 console/src、server/src、scripts
 bun run fmt:check                  # 格式检查（bun fmt）
 bun run test:server                # 后端测试（bun test）
-bun run --cwd console test         # 前端测试（jsdom，模块隔离）
-bun run --cwd console build        # 生产构建前端并检查资源
+bun run test:console               # 前端测试（jsdom，模块隔离）
 bash scripts/docker_build.sh qwenpaw:latest  # 构建多阶段 Docker 镜像
 ```
 

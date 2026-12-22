@@ -51,7 +51,7 @@ export function openHtmlFile(options: OpenHtmlFileOptions): void {
   if (workspaceBacked && pywebviewApi?.open_workspace_html) {
     void pywebviewApi
       .open_workspace_html(resolverUrl, headers)
-      .catch((error) =>
+      .catch((error: unknown) =>
         console.warn("[html-preview] Native open failed", error),
       );
     return;

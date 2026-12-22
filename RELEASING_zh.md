@@ -4,15 +4,15 @@
 
 ## 发一个版本
 
-1. **改版本号。** `server/package.json` 是唯一版本源，改其 `"version"` 字段，如 `2.3.2b1` -> `2.3.3b1`（beta）或 `2.3.3`（正式版）。
+1. **改版本号。** `package.json` 是唯一版本源，改其 `"version"` 字段，如 `2.3.2b1` -> `2.3.3b1`（beta）或 `2.3.3`（正式版）。
 2. **跑门禁：**
    ```bash
    bun install
    bun run check && bun run lint && bun run fmt:check
    bun run test:server
-   bun run --cwd console test && bun run --cwd console build
+   bun run test:console && bun run build
    ```
-3. **构建并推送。** 镜像内版本取自 `server/package.json`：
+3. **构建并推送。** 镜像内版本取自 `package.json`：
    ```bash
    bash scripts/docker_build.sh <镜像仓库>/qwenpaw:<version>
    docker push <镜像仓库>/qwenpaw:<version>
@@ -30,7 +30,7 @@
 
 ## 版本类型
 
-| 类型 | `server/package.json` 版本 | 镜像 tag |
+| 类型 | `package.json` 版本 | 镜像 tag |
 |------|-------------------------------|------------|
 | beta / rc | `2.3.3b1`、`2.3.3rc1` | 只推 `<version>` |
 | 正式版 | `2.3.3` | `<version>` + `latest` |

@@ -62,6 +62,7 @@ describe("preserveReverseMessageViewport", () => {
     let resize!: () => void;
     const observer = vi.mocked(ResizeObserver);
     observer.mockImplementationOnce(function (
+      this: ResizeObserver,
       callback: ResizeObserverCallback,
     ) {
       resize = () => callback([], this);

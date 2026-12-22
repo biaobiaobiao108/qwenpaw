@@ -3,21 +3,14 @@
 // YAML (assets/skill-scanner/data/default_policy.yaml, byte-identical
 // to the Python data) or a user YAML merged on top of the defaults.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 import { parseYaml, type YamlValue } from "../../agents/skill-system/yaml.ts";
 import { compilePythonPattern } from "./python-regex.ts";
+import { resourceAssetsDir } from "../../config/resource-root.ts";
 
 const MAX_PATTERN_LENGTH = 1000;
 
-export const SCANNER_ASSET_DIR = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-  "..",
-  "assets",
-  "skill-scanner",
-);
+export const SCANNER_ASSET_DIR = join(resourceAssetsDir(), "skill-scanner");
 const DEFAULT_POLICY_PATH = join(
   SCANNER_ASSET_DIR,
   "data",

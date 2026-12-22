@@ -1,18 +1,6 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-const runNode = promisify(execFile);
-const buildMonitor = `
-  import { loadConfigFromFile } from "vite";
-  const loaded = await loadConfigFromFile(
-    { command: "build", mode: "production" }, "vite.config.ts",
-  );
-  const plugin = loaded.config.plugins.find(p => p.name === "console-startup-monitor");
-  const tags = await plugin.transformIndexHtml.handler("", { filename: "index.html", path: "/" });
-  process.stdout.write(tags[0].children);
-`;
+import { buildStartupMonitorScript } from "./startup-monitor-plugin";
 
 const originalUrl = location.href;
 let entry: HTMLScriptElement;
@@ -39,18 +27,11 @@ describe("standalone startup monitor bundle", () => {
   ])(
     "checks readiness with runtime %s and API base %s",
     async (base, apiBase, versionPath) => {
-      const { stdout: monitor } = await runNode(
-        process.execPath,
-        ["--input-type=module", "-e", buildMonitor],
-        {
-          cwd: process.cwd(),
-          env: { ...process.env, VITE_API_BASE_URL: apiBase },
-        },
-      );
+      const monitor = await buildStartupMonitorScript(apiBase);
       vi.useFakeTimers();
-      history.replaceState(null, "", `${base}/chat`);
+      history.replaceState(null, "", base + "/chat");
       baseElement = document.createElement("base");
-      baseElement.href = `${base}/`;
+      baseElement.href = base + "/";
       document.head.append(baseElement);
       baseMetaElement = document.createElement("meta");
       baseMetaElement.name = "qwenpaw-base-path";
@@ -60,7 +41,7 @@ describe("standalone startup monitor bundle", () => {
         '<div id="root"><div class="qwenpaw-boot"><div class="qwenpaw-boot__content">Loading</div></div></div>';
       entry = document.createElement("script");
       entry.type = "module";
-      entry.src = `${location.origin}${base}/assets/old-entry.js`;
+      entry.src = location.origin + base + "/assets/old-entry.js";
       document.head.append(entry);
       sessionStorage.setItem(
         "qwenpaw:chunk-reload-build",
@@ -69,12 +50,14 @@ describe("standalone startup monitor bundle", () => {
       const fetch = vi.fn(async (input: string) => {
         const path = new URL(input).pathname;
         if (path === versionPath) return Response.json({ version: "2.2.2" });
-        if (path === `${base}/chat`)
+        if (path === base + "/chat")
           return new Response(
-            `<base href="${base}/"><script type="module" src="./assets/new-entry.js"></script>`,
+            '<base href="' +
+              base +
+              '/"><script type="module" src="./assets/new-entry.js"></script>',
             { headers: { "content-type": "text/html" } },
           );
-        if (path === `${base}/assets/new-entry.js`)
+        if (path === base + "/assets/new-entry.js")
           return new Response("export default 42;", {
             headers: { "content-type": "text/javascript" },
           });
@@ -113,3 +96,4 @@ describe("standalone startup monitor bundle", () => {
     },
   );
 });
+

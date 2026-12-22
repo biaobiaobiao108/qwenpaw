@@ -13,7 +13,7 @@ QwenPaw 可以为每个智能体连接一个独立邮箱，通过 IMAP/SMTP 完�
 
 1. 确认邮箱服务商已经启用 **IMAP/SMTP**。
 2. 准备服务商提供的授权码、应用专用密码或邮箱登录密码。不同服务商的凭据类型不同，不要默认使用普通账户密码。
-3. 新安装会包含 qwenpawmail MCP。源码开发环境可在仓库根目录运行 `make install-dev`；如果 QwenPaw 已安装而邮箱子包缺失，可运行 `make install-mail-mcp`。Docker 镜像会随主项目安装邮箱子包。
+3. 新安装会包含 qwenpawmail MCP。源码开发环境在仓库根目录运行 `bun install`。邮箱 MCP 服务包含在服务端 bundle 中（`dist/server/mail-mcp.js`），Docker 镜像同样包含。
 4. 在 **设置 → 技能池** 中确认内置 `mailbox` Skill 已是最新版本，再到目标智能体的 **工作区 → 技能** 中载入并启用它。旧版本用户应更新技能池，让 `mailbox` 替换已废弃的 `himalaya` Skill。
 
 保存邮箱配置后，QwenPaw 会自动创建并启用 `qwenpawmail` MCP 驱动卡，同时初始化邮箱工作区文件，不需要另行启动 MCP server。新生成的驱动卡默认对邮箱工具采用 **审批（ask）** 策略；可以在 **工作区 → MCP** 中按工具和调用来源调整访问策略。后续修改邮箱配置时，系统会保留用户已经设置的驱动启用状态、工具范围和访问策略。

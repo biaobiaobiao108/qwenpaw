@@ -284,16 +284,13 @@ git clone https://github.com/agentscope-ai/QwenPaw.git
 cd QwenPaw
 bun install
 
-# 终端 1：后端（TypeScript 服务，http://127.0.0.1:8088）
-bun run start:server
-
-# 终端 2：前端开发服务器（API 请求代理到后端）
-bun run --cwd console dev
+# 一个终端：前端 watch 构建 + 后端热重载，http://127.0.0.1:8088
+bun run dev
 ```
 
 - 先运行一次 `bun run server/src/cli/main.ts init --defaults`，在工作目录生成 `config.json`。
-- 测试与门禁：`bun run test:server`、`bun run --cwd console test`、`bun run check`、`bun run lint`、`bun run fmt:check`。
-- 生产前端构建（Docker 镜像内执行）：`bun run --cwd console build`，产物在 `console/dist/`。
+- 测试与门禁：`bun run test:server`、`bun run test:console`、`bun run check`、`bun run lint`、`bun run fmt:check`。
+- 生产构建（Docker 镜像内执行）：`bun run build`，前端产物在 `dist/client/`，后端 bundle 在 `dist/server/`。
 
 ## 为什么叫 QwenPaw？
 

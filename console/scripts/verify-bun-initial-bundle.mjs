@@ -5,11 +5,7 @@ import {
   measureInitialBundle,
 } from "./bun-initial-bundle.mjs";
 
-const outputDirectory = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "dist",
-);
+const outputDirectory = process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const MiB = 1024 * 1024;
 // Budgets carried over from the Vite gate (see verify-initial-bundle.mjs).
 // The Bun.build graph differs (no manualChunks vendor groups, entry CSS

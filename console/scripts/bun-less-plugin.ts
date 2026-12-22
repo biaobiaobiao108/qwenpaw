@@ -30,7 +30,7 @@ async function compileLess(path: string): Promise<string> {
   // relative name resolved against the CSS file location instead.
   return out.css.replace(
     /url\((["']?)\/public\/([^)"']+)\1\)/g,
-    (_m, _q, rest) => `url("data:qp-public,${rest}")`,
+    (_m: string, _q: string, rest: string) => `url("data:qp-public,${rest}")`,
   );
 }
 

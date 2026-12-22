@@ -1,11 +1,12 @@
 import { createFetchHandler } from "./server.ts";
 import { resolveWorkingDir } from "../config/root-config.ts";
+import { packageJsonVersion, resourceRoot } from "../config/resource-root.ts";
 import type { HealthState } from "../health.ts";
 import { resolveSecretDir, EnvStore } from "../envs/store.ts";
 import { SecretStore } from "../security/secret-store.ts";
 import { tokenUsagePath, TokenUsageStore } from "../token-usage/store.ts";
 import { AvatarStore } from "../user-assets/avatars.ts";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { TaskTracker } from "./task-tracker.ts";
 import { AuthStore, LoginRateLimiter, isAuthEnabled } from "./auth-store.ts";
 import { TerminalManager } from "../services/terminal.ts";
@@ -146,10 +147,6 @@ import { TaskRuntimeRegistry } from "./task-runtime.ts";
 import { resolveBackupDir } from "../backup/signing.ts";
 import { cleanupStaleRestoreArtifacts } from "../backup/safe-swap.ts";
 import { join as pathJoin } from "node:path";
-import {
-  existsSync as fsExistsSync,
-  readFileSync as fsReadFileSync,
-} from "node:fs";
 import { readHeartbeat } from "./config-routes.ts";
 import { readFileSync, existsSync, renameSync, writeFileSync } from "node:fs";
 import { configPath } from "../config/root-config.ts";
@@ -212,7 +209,13 @@ export function createHealthState(
 }
 
 export function defaultStaticDir(): string {
-  return new URL("../../../console/dist", import.meta.url).pathname;
+  const envRoot = process.env.CLIENT_ROOT?.trim();
+  if (envRoot) return envRoot;
+  // resourceRoot 为 server/src（源码）或 dist/server（bundle），上两级是仓库根。
+  const repoRoot = dirname(dirname(resourceRoot()));
+  const distClient = join(repoRoot, "dist", "client");
+  if (existsSync(join(distClient, "index.html"))) return distClient;
+  return join(repoRoot, "console", "dist");
 }
 
 export function startServer(opts: StartOptions = {}) {
@@ -2335,16 +2338,5 @@ function expandHomePath(path: string): string {
   return path;
 }
 function serverVersion(): string {
-  try {
-    const pkgPath = new URL("../../package.json", import.meta.url).pathname;
-    if (fsExistsSync(pkgPath)) {
-      const pkg = JSON.parse(fsReadFileSync(pkgPath, "utf8")) as {
-        version?: string;
-      };
-      if (typeof pkg.version === "string") return pkg.version;
-    }
-  } catch {
-    void 0;
-  }
-  return "2.3.2b1";
+  return packageJsonVersion() ?? "2.3.2b1";
 }

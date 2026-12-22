@@ -1,14 +1,12 @@
 import { readFileSync } from "node:fs";
-import type { Plugin as OptimizerPlugin } from "esbuild";
-import type { Plugin } from "vite";
 
-const sdkPolicyPath =
+export const sdkPolicyPath =
   /[\\/]@agentscope-ai[\\/]chat[\\/]lib[\\/]AgentScopeRuntimeWebUI[\\/]core[\\/]Chat[\\/]MessageList[\\/]messageScrollPolicy\.js$/;
-const sdkMessageListPath =
+export const sdkMessageListPath =
   /[\\/]@agentscope-ai[\\/]chat[\\/]lib[\\/]AgentScopeRuntimeWebUI[\\/]core[\\/]Chat[\\/]MessageList[\\/]index\.js$/;
-const sdkBubbleListPath =
+export const sdkBubbleListPath =
   /[\\/]@agentscope-ai[\\/]chat[\\/]lib[\\/]Bubble[\\/]BubbleList\.js$/;
-const sdkScrollPaths = new RegExp(
+export const sdkScrollPaths = new RegExp(
   [sdkPolicyPath, sdkMessageListPath, sdkBubbleListPath]
     .map((pattern) => pattern.source)
     .join("|"),
@@ -80,24 +78,3 @@ export function patchSdkScroll(id: string, source: string): string | undefined {
   }
 }
 
-function loadSdkScrollPatch(id: string) {
-  if (!sdkScrollPaths.test(id)) return undefined;
-  return patchSdkScroll(id, readFileSync(id, "utf8"));
-}
-
-export const chatScrollPolicyPlugin: Plugin = {
-  // The optimizer uses the plugin name in its dependency cache key.
-  name: "qwenpaw-chat-scroll-policy-v3",
-  enforce: "pre",
-  load: loadSdkScrollPatch,
-};
-
-// Vite's dependency pre-bundle does not run the regular load hook.
-export const chatScrollPolicyOptimizer: OptimizerPlugin = {
-  name: chatScrollPolicyPlugin.name,
-  setup(build) {
-    build.onLoad({ filter: sdkScrollPaths }, ({ path }) => ({
-      contents: loadSdkScrollPatch(path),
-    }));
-  },
-};

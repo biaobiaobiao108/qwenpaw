@@ -271,7 +271,10 @@ describe("workspace skills routes", () => {
       },
     ]);
     const form = new FormData();
-    form.append("file", new File([zip], "s.zip", { type: "application/zip" }));
+    form.append(
+      "file",
+      new File([new Uint8Array(zip)], "s.zip", { type: "application/zip" }),
+    );
     const res = await call(h, "/api/skills/upload?enable=true", {
       method: "POST",
       body: form,
@@ -281,14 +284,20 @@ describe("workspace skills routes", () => {
       "zipped1",
     ]);
     const form2 = new FormData();
-    form2.append("file", new File([zip], "s.zip", { type: "application/zip" }));
+    form2.append(
+      "file",
+      new File([new Uint8Array(zip)], "s.zip", { type: "application/zip" }),
+    );
     const conflict = await call(h, "/api/skills/upload", {
       method: "POST",
       body: form2,
     });
     expect(conflict.status).toBe(409);
     const form3 = new FormData();
-    form3.append("file", new File([zip], "s.txt", { type: "text/plain" }));
+    form3.append(
+      "file",
+      new File([new Uint8Array(zip)], "s.txt", { type: "text/plain" }),
+    );
     const bad = await call(h, "/api/skills/upload", {
       method: "POST",
       body: form3,

@@ -4,8 +4,7 @@
 // YAML ships byte-identical under ../rules/.
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import {
   GuardFinding,
   type GuardSeverity,
@@ -17,6 +16,7 @@ import {
   isPathOutsideBoundary,
 } from "../safety-checks.ts";
 import { expandPathToken, resolvePath, shlexSplit } from "../shell-words.ts";
+import { resourceRoot } from "../../../config/resource-root.ts";
 import {
   guardianConfig,
   resolveProjectDirs,
@@ -26,8 +26,9 @@ import {
 } from "./context.ts";
 
 const DEFAULT_RULES_DIR = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
+  resourceRoot(),
+  "security",
+  "tool-guard",
   "rules",
 );
 const DEFAULT_RULE_FILES = ["dangerous_shell_commands.yaml"];

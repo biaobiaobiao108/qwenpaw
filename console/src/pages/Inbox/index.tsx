@@ -940,9 +940,7 @@ export default function InboxPage() {
                     </div>
                   ) : traceEvents.length > 0 ? (
                     <div
-                      ref={
-                        traceContainerRef as React.RefObject<HTMLDivElement | null>
-                      }
+                      ref={traceContainerRef as React.Ref<HTMLDivElement>}
                       className={styles.traceContainer}
                       onScroll={(event) => {
                         handleTraceScroll(event.currentTarget.scrollTop);

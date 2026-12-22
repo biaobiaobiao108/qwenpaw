@@ -9,18 +9,15 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { ImapConnection } from "qwenpawmail-mcp/src/imap-connection.ts";
-import {
-  checkResponse,
-  moveMessageOnConnection,
-} from "qwenpawmail-mcp/src/imap-ops.ts";
+import { ImapConnection } from "./mcp/imap-connection.ts";
+import { checkResponse, moveMessageOnConnection } from "./mcp/imap-ops.ts";
 import {
   providerForEmail,
   providerForImapHost,
   FULL_CAPS,
   type ProviderCapabilities,
-} from "qwenpawmail-mcp/src/providers.ts";
-import { encodeFolder } from "qwenpawmail-mcp/src/utf7.ts";
+} from "./mcp/providers.ts";
+import { encodeFolder } from "./mcp/utf7.ts";
 import type { MailAccessControlStore } from "./mail-access-control-store.ts";
 import { MailProcessingGuard } from "./processing-guard.ts";
 import {

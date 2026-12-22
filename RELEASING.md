@@ -4,15 +4,15 @@ The only distribution is the Docker image built from `deploy/Dockerfile`. There 
 
 ## Cut a release
 
-1. **Bump the version.** `server/package.json` is the single version source. Edit its `"version"` field, e.g. `2.3.2b1` -> `2.3.3b1` (beta) or `2.3.3` (stable).
+1. **Bump the version.** `package.json` is the single version source. Edit its `"version"` field, e.g. `2.3.2b1` -> `2.3.3b1` (beta) or `2.3.3` (stable).
 2. **Gate.** Run the local checks:
    ```bash
    bun install
    bun run check && bun run lint && bun run fmt:check
    bun run test:server
-   bun run --cwd console test && bun run --cwd console build
+   bun run test:console && bun run build
    ```
-3. **Build and push.** The tag inside the image comes from `server/package.json`:
+3. **Build and push.** The tag inside the image comes from `package.json`:
    ```bash
    bash scripts/docker_build.sh <registry>/qwenpaw:<version>
    docker push <registry>/qwenpaw:<version>
@@ -30,7 +30,7 @@ The only distribution is the Docker image built from `deploy/Dockerfile`. There 
 
 ## Version types
 
-| Type | `server/package.json` version | Image tags |
+| Type | `package.json` version | Image tags |
 |------|-------------------------------|------------|
 | beta / rc | `2.3.3b1`, `2.3.3rc1` | `<version>` only |
 | stable | `2.3.3` | `<version>` + `latest` |

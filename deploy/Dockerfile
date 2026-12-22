@@ -3,15 +3,17 @@
 ARG BUN_IMAGE=oven/bun:1.5.0
 
 # -----------------------------------------------------------------------------
-# Stage 1: build the console frontend with Bun.build.
+# Stage 1: build frontend and server bundles with Bun.build.
 # -----------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS console-builder
+FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS builder
 WORKDIR /app
 COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 COPY console ./console
 COPY server ./server
-COPY packages ./packages
-RUN bun install --frozen-lockfile && cd console && bun run build
+COPY scripts ./scripts
+COPY tsconfig.json bunfig.toml ./
+RUN bun run build
 
 # -----------------------------------------------------------------------------
 # Stage 2: runtime image.
@@ -69,9 +71,7 @@ RUN apt-get update && apt-get install -y --fix-missing \
 WORKDIR ${WORKSPACE_DIR}
 
 COPY package.json bun.lock ./
-COPY server ./server
-COPY packages ./packages
-COPY --from=console-builder /app/console/dist/ ./console/dist/
+COPY --from=builder /app/dist ./dist
 RUN bun install --production --frozen-lockfile \
   && mkdir -p ${QWENPAW_WORKING_DIR} ${QWENPAW_SECRET_DIR} ${QWENPAW_BACKUP_DIR}
 

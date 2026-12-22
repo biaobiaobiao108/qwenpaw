@@ -36,8 +36,8 @@ NOTICE
 }
 
 # TS CLI init writes default config.json only when missing.
-bun run /app/server/src/cli/main.ts init --defaults --accept-security
+bun run /app/dist/server/cli.js init --defaults --accept-security
 
 warn_if_auth_off_container_bind
 
-exec bun run /app/server/src/cli/main.ts app --host 0.0.0.0 --port "${QWENPAW_PORT}"
+exec bun /app/dist/server/cli.js app --host 0.0.0.0 --port "${QWENPAW_PORT}"

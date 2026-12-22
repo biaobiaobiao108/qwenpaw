@@ -1,8 +1,4 @@
-import { readFileSync } from "node:fs";
-import type { Plugin as OptimizerPlugin } from "esbuild";
-import type { Plugin } from "vite";
-
-const sdkInputPath =
+export const sdkInputPath =
   /[\\/]@agentscope-ai[\\/]chat[\\/]lib[\\/]AgentScopeRuntimeWebUI[\\/]core[\\/]Chat[\\/]Input[\\/]index\.js$/;
 
 export function patchSdkSubmitGuard(
@@ -96,23 +92,3 @@ ${keyDown}`,
     );
 }
 
-function loadSdkSubmitGuard(id: string) {
-  if (!sdkInputPath.test(id)) return undefined;
-  return patchSdkSubmitGuard(id, readFileSync(id, "utf8"));
-}
-
-export const chatSubmitGuardPlugin: Plugin = {
-  // Vite uses the plugin name in its dependency optimizer cache key.
-  name: "qwenpaw-chat-submit-guard-v4",
-  enforce: "pre",
-  load: loadSdkSubmitGuard,
-};
-
-export const chatSubmitGuardOptimizer: OptimizerPlugin = {
-  name: chatSubmitGuardPlugin.name,
-  setup(build) {
-    build.onLoad({ filter: sdkInputPath }, ({ path }) => ({
-      contents: loadSdkSubmitGuard(path),
-    }));
-  },
-};

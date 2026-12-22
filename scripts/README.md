@@ -9,7 +9,7 @@ bash scripts/docker_build.sh [IMAGE_TAG] [EXTRA_ARGS...]
 ```
 
 - Default tag: `qwenpaw:latest`. Uses `deploy/Dockerfile` (multi-stage: builds console with Bun, then runtime stage runs the TypeScript server on Bun).
-- Version is read from `server/package.json`.
+- Version is read from `package.json`.
 - Example: `bash scripts/docker_build.sh myreg/qwenpaw:v1 --no-cache`.
 
 ## Sync latest buildx tag

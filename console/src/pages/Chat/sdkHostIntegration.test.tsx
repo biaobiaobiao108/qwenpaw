@@ -1225,7 +1225,8 @@ describe("ChatPage coverage", () => {
       }),
     );
     expect(
-      mockQueueEnqueue.mock.calls.every(([queue]) => queue === source),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      mockQueueEnqueue.mock.calls.every(([queue]: any[]) => queue === source),
     ).toBe(true);
     expect(localStorage.getItem(draftKey)).toBe("new route draft");
     localStorage.removeItem(draftKey);

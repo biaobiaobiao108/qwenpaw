@@ -9,6 +9,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -18,6 +19,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resourceRoot } from "../config/resource-root.ts";
 import type { ExecRequestPayload, ExecResultPayload } from "./worker.ts";
 
 export interface BrowserKernelConfig {
@@ -59,7 +61,7 @@ interface WorkerEntry {
 const PKG_DIR = dirname(fileURLToPath(import.meta.url));
 
 function spillDir(): string {
-  const directory = join(PKG_DIR, "..", "..", ".browser-wire");
+  const directory = join(dirname(resourceRoot()), ".browser-wire");
   mkdirSync(directory, { recursive: true });
   return directory;
 }
@@ -108,11 +110,22 @@ export class BrowserKernel {
   }
 
   private spawnWorker(key: string): WorkerEntry {
-    const proc = spawn(process.execPath, [join(PKG_DIR, "worker.ts")], {
-      cwd: PKG_DIR,
-      env: process.env,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
+    const proc = spawn(
+      process.execPath,
+      [
+        join(
+          PKG_DIR,
+          existsSync(join(PKG_DIR, "browser-worker.js"))
+            ? "browser-worker.js"
+            : "worker.ts",
+        ),
+      ],
+      {
+        cwd: PKG_DIR,
+        env: process.env,
+        stdio: ["pipe", "pipe", "pipe"],
+      },
+    );
     const entry: WorkerEntry = {
       proc,
       buffer: "",

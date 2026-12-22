@@ -284,16 +284,13 @@ git clone https://github.com/agentscope-ai/QwenPaw.git
 cd QwenPaw
 bun install
 
-# Terminal 1: backend (TypeScript server on http://127.0.0.1:8088)
-bun run start:server
-
-# Terminal 2: frontend dev server (proxies API calls to the backend)
-bun run --cwd console dev
+# One terminal: frontend watch build + backend hot reload on http://127.0.0.1:8088
+bun run dev
 ```
 
 - Run `bun run server/src/cli/main.ts init --defaults` once to create `config.json` in the working directory.
-- Tests and gates: `bun run test:server`, `bun run --cwd console test`, `bun run check`, `bun run lint`, `bun run fmt:check`.
-- Production frontend build (what the Docker image runs): `bun run --cwd console build`, output in `console/dist/`.
+- Tests and gates: `bun run test:server`, `bun run test:console`, `bun run check`, `bun run lint`, `bun run fmt:check`.
+- Production build (what the Docker image runs): `bun run build`, frontend output in `dist/client/`, server bundles in `dist/server/`.
 
 ## Why QwenPaw?
 

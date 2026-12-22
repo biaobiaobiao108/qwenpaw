@@ -66,7 +66,7 @@ Once `qwenpaw app` is running, open `http://127.0.0.1:8088/` in your browser to 
 
 If the frontend was not built, the root URL returns a JSON message like `{"message": "QwenPaw Web Console is not available."}` but the API still works.
 
-**To build the frontend:** in the project root run `bun run --cwd console build`. The output goes to `console/dist/`, which the server serves directly. Docker images already include the Console.
+**To build:** in the project root run `bun run build`. Frontend output goes to `dist/client/` and server bundles to `dist/server/`; the server serves the frontend directly. Docker images already include the Console.
 
 ### qwenpaw daemon
 

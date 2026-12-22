@@ -1,10 +1,9 @@
 import { patchSdkScroll } from "./chat-scroll-policy-plugin";
 import { patchSdkSubmitGuard } from "./chat-submit-guard-plugin";
 
-// Bun.build equivalents of the Vite load hooks: intercept the pinned
-// @agentscope-ai/chat modules and apply the same source patches. The
-// patch functions anchor-check and throw when the SDK drifts, reused
-// from the Vite plugins so both build paths share one implementation.
+// Intercept the pinned @agentscope-ai/chat modules and apply the
+// scroll-policy and submit-guard source patches. The patch functions
+// anchor-check and throw when the SDK drifts.
 export function sdkPatchPlugin() {
   return {
     name: "qwenpaw-sdk-patches",

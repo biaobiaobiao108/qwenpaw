@@ -410,7 +410,7 @@ export async function handleFeatureRoute(
     const identifier = decodeURIComponent(avatarImage[1]!);
     try {
       const { data, mime } = avatarStore.image("console", identifier);
-      return new Response(data, {
+      return new Response(new Uint8Array(data), {
         headers: {
           "content-type": mime,
           "cache-control": "private, no-store",

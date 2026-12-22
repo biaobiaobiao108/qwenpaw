@@ -202,12 +202,14 @@ describe("SettingsCenter", () => {
   });
 
   it("keeps a saved config newer than an outstanding availability request", async () => {
-    let resolveRequest!: (config: AgentsRunningConfig) => void;
+    let resolveRequest!: (
+      value: AgentsRunningConfig | PromiseLike<AgentsRunningConfig>,
+    ) => void;
     vi.spyOn(apiRequest, "request").mockImplementation(
-      () =>
-        new Promise((resolve) => {
+      (() =>
+        new Promise<AgentsRunningConfig>((resolve) => {
           resolveRequest = resolve;
-        }),
+        })) as never,
     );
     function RuntimeSettings() {
       const updateSearch = useContext(SettingsRuntimeConfigContext);

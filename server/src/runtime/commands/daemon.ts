@@ -3,6 +3,7 @@
 // Python DaemonContext.load_config_fn seam.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { packageJsonVersion } from "../../config/resource-root.ts";
 import { textMsg, type Msg } from "../../agentscope/message.ts";
 import { resolveWorkingDir } from "../../config/root-config.ts";
 
@@ -28,15 +29,7 @@ export function daemonLogPath(workingDir?: string): string {
 }
 
 export function daemonVersion(): string {
-  try {
-    const pkgPath = new URL("../../../package.json", import.meta.url).pathname;
-    const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as {
-      version?: string;
-    };
-    return pkg.version ?? "unknown";
-  } catch {
-    return "unknown";
-  }
+  return packageJsonVersion() ?? "unknown";
 }
 
 export interface AgentManagerLike {

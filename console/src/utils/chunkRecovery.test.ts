@@ -79,7 +79,9 @@ describe("chunk-load error recognition", () => {
 
   it.each([new TypeError("Failed to fetch"), new Error("render failed"), null])(
     "does not classify unrelated errors as chunk failures",
-    (error) => expect(isChunkLoadError(error)).toBe(false),
+    (error) => {
+      expect(isChunkLoadError(error)).toBe(false);
+    },
   );
 });
 
@@ -88,7 +90,9 @@ describe("bounded document recovery", () => {
 
   it("persists the guard before reloading and prevents repeated reloads", () => {
     const { values, reload } = browser();
-    reload.mockImplementation(() => expect(values.size).toBe(1));
+    reload.mockImplementation(() => {
+      expect(values.size).toBe(1);
+    });
     expect(reloadAfterChunkError()).toBe(true);
     expect(reloadAfterChunkError()).toBe(true);
     expect(reloadAfterChunkError()).toBe(false);

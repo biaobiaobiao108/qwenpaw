@@ -15,7 +15,13 @@
 //   returned block's metadata (TS ToolOutput has no metadata field).
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -512,8 +518,10 @@ async function runCode(
   const pending = new Map<number, { resolve: () => void }>();
   const timeoutMs = deps.timeoutMs ?? SCRIPT_TIMEOUT_MS;
   try {
+    const workerDir = dirname(fileURLToPath(import.meta.url));
+    const bundled = join(workerDir, "code-worker.js");
     const workerSource = readFileSync(
-      join(dirname(fileURLToPath(import.meta.url)), "worker.ts"),
+      existsSync(bundled) ? bundled : join(workerDir, "worker.ts"),
       "utf8",
     );
     writeFileSync(join(dir, "worker.ts"), workerSource, "utf8");

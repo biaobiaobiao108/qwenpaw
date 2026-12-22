@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ImapConnection } from "qwenpawmail-mcp/src/imap-connection.ts";
+import type { ImapConnection } from "./mcp/imap-connection.ts";
 import { getMailAccessControlStore } from "./mail-access-control-store.ts";
 import { MailMonitorService, type MailMonitorDeps } from "./monitor.ts";
 import type { PushConfig, WakeDeltaMessage } from "./monitor-core.ts";

@@ -14,8 +14,8 @@ import {
   statSync,
 } from "node:fs";
 import { basename, delimiter, dirname, join, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { resolveWorkingDir } from "../../config/root-config.ts";
+import { resourceRoot } from "../../config/resource-root.ts";
 import { pythonJsonDumps } from "../../runtime/schemas.ts";
 import { parseYaml } from "./yaml.ts";
 import {
@@ -153,8 +153,7 @@ export function canonicalBuiltinSkillName(
 }
 
 export function getBuiltinSkillsDir(): string {
-  const here = dirname(fileURLToPath(import.meta.url));
-  return join(here, "..", "skills");
+  return join(resourceRoot(), "agents", "skills");
 }
 
 function iterPackagedBuiltinDirs(): string[] {

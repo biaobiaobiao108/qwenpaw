@@ -269,7 +269,9 @@ describe("background queue transport handoff", () => {
     "releases pending headers, keeps unknown receipt sending and cancels a late HTTP %s body",
     async (status) => {
       const headers = deferred<Response>();
-      const fetchFixture = vi.fn<typeof fetch>(() => headers.promise);
+      const fetchFixture = vi.fn<typeof fetch>(
+        (() => headers.promise) as unknown as typeof fetch,
+      );
       vi.stubGlobal("fetch", fetchFixture);
       const cancelFinished = deferred<void>();
       const cancel = vi.fn(() => cancelFinished.promise);

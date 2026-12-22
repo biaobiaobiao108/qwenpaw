@@ -131,7 +131,7 @@ Stability checks for touched flows: repeat the primary action rapidly (one inten
 
 Visual/accessibility review: one dominant task, aligned edges and baselines, no decorative elements without a job, real copy with recovery paths, both calm and busiest valid states inspected; unique contextual accessible names (no repeated bare "Settings"/"Delete"), labels/help/errors associated with controls, composite controls expose name/value/keyboard behavior, essential status in text or semantics.
 
-Focused validation: affected Vitest files, `tsc` via the supported command, ESLint/Prettier on changed files, browser checks on the affected route. Do not run the full frontend build or suite for a focused change unless the task requires it.
+Focused validation: affected test files, `bun run check`, `bun run lint` / `bun run fmt:check` on changed files, browser checks on the affected route. Do not run the full frontend build or suite for a focused change unless the task requires it.
 
 Completion record:
 

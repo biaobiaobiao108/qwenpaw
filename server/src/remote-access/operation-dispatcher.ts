@@ -218,7 +218,7 @@ export class RelayLocalApi {
     const response = await this.fetchFn(url, {
       method,
       headers: { ...runtimeHeaders, ...headers },
-      body: content.length > 0 ? content : undefined,
+      body: content.length > 0 ? new Uint8Array(content) : undefined,
       redirect: "manual",
     });
     const responseHeaders: Record<string, string> = {};

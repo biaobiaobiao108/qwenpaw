@@ -914,7 +914,7 @@ describe("feishu management device flow", () => {
   }
 
   test("fetch returns scan url with QwenPaw source and continuation", async () => {
-    const fetchFn = mgmtFetch((url, body) => {
+    const fetchFn = mgmtFetch((_url, body) => {
       if (body.includes("action=init")) {
         return { supported_auth_methods: ["client_secret"] };
       }

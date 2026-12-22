@@ -20,15 +20,15 @@ fix(skills): correct SKILL.md front matter parsing
 ## Local gate
 
 ```bash
-bun install                       # root workspace: server, console, packages
+bun install                       # install all dependencies
 bun run check                     # type check (bun check)
 bun run lint                      # lint (warnings allowed, no errors)
 bun run fmt:check                 # format check (bun fmt)
 bun run test:server               # server tests
-bun run --cwd console test        # console tests
+bun run test:console              # frontend tests
 ```
 
-Format with `bun fmt --write <files>` (console: `bun run --cwd console format`). If formatting modifies files, commit the changes and rerun until clean. Update the bilingual docs in `docs/` (`*.en.md` and `*.zh.md` as a pair) when user-facing behavior changes.
+Format with `bun fmt --write <files>`. If formatting modifies files, commit the changes and rerun until clean. Update the bilingual docs in `docs/` (`*.en.md` and `*.zh.md` as a pair) when user-facing behavior changes.
 
 ## Adding a model provider
 

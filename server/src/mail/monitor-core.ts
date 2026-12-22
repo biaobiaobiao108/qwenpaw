@@ -3,12 +3,12 @@
 // wake prompt/trace building, and body preview extraction.
 // Header parsing reuses the qwenpawmail-mcp package (same wire
 // behavior as Python email/lib for the fields used here).
-import { parseMessage, decodeMimeHeader } from "qwenpawmail-mcp/src/mime.ts";
+import { parseMessage, decodeMimeHeader } from "./mcp/mime.ts";
 import {
   ENTERPRISE_PROVIDERS,
   PROVIDERS,
   type ProviderCapabilities,
-} from "qwenpawmail-mcp/src/providers.ts";
+} from "./mcp/providers.ts";
 import { validateAclAddress } from "./mail-access-control-store.ts";
 import { WAKE_PROMPT_TEMPLATE } from "./wake-prompt.ts";
 

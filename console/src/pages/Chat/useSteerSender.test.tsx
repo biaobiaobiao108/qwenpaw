@@ -32,7 +32,8 @@ it.each([false, true])(
     vi.mocked(request).mockResolvedValue(status);
     const hook = renderHook(() => useSteerSender("A", "agent", true));
     await act(async () => {});
-    let resolve!: (value: unknown) => void;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let resolve!: (value: any) => void;
     vi.mocked(request).mockImplementationOnce(
       () =>
         new Promise((done) => {
@@ -66,17 +67,19 @@ it.each([false, true])(
 it("keeps the local submission time when the acknowledgment omits it", async () => {
   const now = 1_700_000_000_000;
   const nowSpy = vi.spyOn(Date, "now").mockReturnValue(now);
-  vi.mocked(request).mockImplementation(async (_url, options) => {
-    if (options?.method !== "POST") return status as never;
-    const payload = JSON.parse(String(options.body));
-    return {
-      ...payload,
-      status: "accepted",
-      user_message_id: "s1",
-      append_seq: 1,
-      revision: 1,
-    } as never;
-  });
+  vi.mocked(request).mockImplementation(
+    async (_url: string, options?: RequestInit) => {
+      if (options?.method !== "POST") return status as never;
+      const payload = JSON.parse(String(options.body));
+      return {
+        ...payload,
+        status: "accepted",
+        user_message_id: "s1",
+        append_seq: 1,
+        revision: 1,
+      } as never;
+    },
+  );
   const hook = renderHook(() => useSteerSender("chat", "agent", true));
   try {
     await act(async () => {
@@ -103,21 +106,23 @@ it("retries the same intent after reload and never delivers it to a newer turn",
     content: SteerContent;
   }> = [];
   let nextTurn = false;
-  vi.mocked(request).mockImplementation(async (_url, options) => {
-    if (options?.method === "POST") {
-      const payload = JSON.parse(String(options.body));
-      posts.push(payload);
-      if (posts.length === 1) throw new Error("response lost");
-      return {
-        ...payload,
-        status: "accepted",
-        user_message_id: "s1",
-        append_seq: 1,
-        revision: 1,
-      } as never;
-    }
-    return { ...status, turn_id: nextTurn ? "t2" : "t1" } as never;
-  });
+  vi.mocked(request).mockImplementation(
+    async (_url: string, options?: RequestInit) => {
+      if (options?.method === "POST") {
+        const payload = JSON.parse(String(options.body));
+        posts.push(payload);
+        if (posts.length === 1) throw new Error("response lost");
+        return {
+          ...payload,
+          status: "accepted",
+          user_message_id: "s1",
+          append_seq: 1,
+          revision: 1,
+        } as never;
+      }
+      return { ...status, turn_id: nextTurn ? "t2" : "t1" } as never;
+    },
+  );
   const first = renderHook(() => useSteerSender("chat", "agent", true));
   await act(async () => {
     await expect(first.result.current.submit(content)).rejects.toThrow(
@@ -145,13 +150,15 @@ it("retries the same intent after reload and never delivers it to a newer turn",
 
 it("keeps attachment drafts and cannot clear a new chat after a late acknowledgment", async () => {
   let acknowledge!: (value: unknown) => void;
-  vi.mocked(request).mockImplementation(async (_url, options) => {
-    if (options?.method === "POST")
-      return (await new Promise<unknown>((resolve) => {
-        acknowledge = resolve;
-      })) as never;
-    return status as never;
-  });
+  vi.mocked(request).mockImplementation(
+    async (_url: string, options?: RequestInit) => {
+      if (options?.method === "POST")
+        return (await new Promise<unknown>((resolve) => {
+          acknowledge = resolve;
+        })) as never;
+      return status as never;
+    },
+  );
   const hook = renderHook(({ chat }) => useSteerSender(chat, "agent", true), {
     initialProps: { chat: "A" },
   });
@@ -383,18 +390,20 @@ function overrideRandomUUID(value: (() => string) | undefined) {
 // request is ever built.
 it("submits steer input when crypto.randomUUID is unavailable", async () => {
   const posts: Array<{ client_message_id: string }> = [];
-  vi.mocked(request).mockImplementation(async (_url, options) => {
-    if (options?.method !== "POST") return status as never;
-    const payload = JSON.parse(String(options.body));
-    posts.push(payload);
-    return {
-      ...payload,
-      status: "accepted",
-      user_message_id: "s1",
-      append_seq: 1,
-      revision: 1,
-    } as never;
-  });
+  vi.mocked(request).mockImplementation(
+    async (_url: string, options?: RequestInit) => {
+      if (options?.method !== "POST") return status as never;
+      const payload = JSON.parse(String(options.body));
+      posts.push(payload);
+      return {
+        ...payload,
+        status: "accepted",
+        user_message_id: "s1",
+        append_seq: 1,
+        revision: 1,
+      } as never;
+    },
+  );
   overrideRandomUUID(undefined);
   try {
     const hook = renderHook(() => useSteerSender("chat", "agent", true));
@@ -412,18 +421,20 @@ it("submits steer input when crypto.randomUUID is unavailable", async () => {
 
 it("keeps using crypto.randomUUID in a secure context", async () => {
   const posts: Array<{ client_message_id: string }> = [];
-  vi.mocked(request).mockImplementation(async (_url, options) => {
-    if (options?.method !== "POST") return status as never;
-    const payload = JSON.parse(String(options.body));
-    posts.push(payload);
-    return {
-      ...payload,
-      status: "accepted",
-      user_message_id: "s1",
-      append_seq: 1,
-      revision: 1,
-    } as never;
-  });
+  vi.mocked(request).mockImplementation(
+    async (_url: string, options?: RequestInit) => {
+      if (options?.method !== "POST") return status as never;
+      const payload = JSON.parse(String(options.body));
+      posts.push(payload);
+      return {
+        ...payload,
+        status: "accepted",
+        user_message_id: "s1",
+        append_seq: 1,
+        revision: 1,
+      } as never;
+    },
+  );
   overrideRandomUUID(() => "uuid-fixed");
   try {
     const hook = renderHook(() => useSteerSender("chat", "agent", true));

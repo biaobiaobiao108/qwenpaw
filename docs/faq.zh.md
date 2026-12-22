@@ -17,7 +17,7 @@ bash scripts/docker_build.sh qwenpaw:latest
 docker compose up -d
 ```
 
-然后在浏览器打开 `http://127.0.0.1:8088/`。本地开发（源码，Bun 1.5+）：`bun install`、`bun run start:server`，另开终端运行 `bun run --cwd console dev`。
+然后在浏览器打开 `http://127.0.0.1:8088/`。本地开发（源码，Bun 1.5+）：`bun install` 后运行 `bun run dev`。
 
 ### QwenPaw如何更新
 
@@ -35,7 +35,7 @@ git pull
 bun install
 ```
 
-然后重启后端（`bun run start:server`）与前端开发服务器。`GET /api/version` 返回的版本号应为新版本。
+然后重启后端（`bun run start:server`）或开发服务器（`bun run dev`）。`GET /api/version` 返回的版本号应为新版本。
 
 原 CoPaw 用户升级 QwenPaw，下载最新的 QwenPaw 即可，无需做额外适配即可继续使用 CoPaw 时期的所有配置、记忆、技能等。
 

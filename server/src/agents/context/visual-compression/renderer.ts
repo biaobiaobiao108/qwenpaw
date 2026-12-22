@@ -6,9 +6,9 @@
 // zlib output is produced by node:zlib's deflateSync.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { deflateSync } from "node:zlib";
+import { resourceAssetsDir } from "../../../config/resource-root.ts";
 import {
   CANVAS_MAX_HEIGHT,
   CANVAS_PADDING,
@@ -61,15 +61,7 @@ interface RenderProfile {
   padding: number;
 }
 
-const ASSET_DIR = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-  "..",
-  "..",
-  "assets",
-  "visual-compression",
-);
+const ASSET_DIR = join(resourceAssetsDir(), "visual-compression");
 const ATLAS_FILES: Record<
   string,
   { file: string; cellWidth: number; cellHeight: number }

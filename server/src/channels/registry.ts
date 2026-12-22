@@ -2,6 +2,7 @@
 // loading. Driver factories exist for all five builtin keys.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { resourceRoot } from "../config/resource-root.ts";
 import {
   channelConfigDefaults,
   parseChannelDescriptor,
@@ -28,7 +29,7 @@ const descriptorCache = new Map<string, ChannelDescriptor>();
 export function loadBuiltinDescriptor(key: string): ChannelDescriptor {
   const cached = descriptorCache.get(key);
   if (cached) return cached;
-  const path = join(import.meta.dir, "builtin", key, "channel.json");
+  const path = join(resourceRoot(), "channels", "builtin", key, "channel.json");
   const descriptor = parseChannelDescriptor(
     JSON.parse(readFileSync(path, "utf8")) as unknown,
   );

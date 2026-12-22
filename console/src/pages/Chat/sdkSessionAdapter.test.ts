@@ -13,10 +13,12 @@ function deferred<T>() {
 }
 const session = (id: string) => ({ id, name: id, messages: [] });
 function source(
-  getSession = vi.fn<IAgentScopeRuntimeWebUISessionAPI["getSession"]>(),
+  getSession: unknown = vi.fn<
+    IAgentScopeRuntimeWebUISessionAPI["getSession"]
+  >(),
 ) {
   return {
-    getSession,
+    getSession: getSession as IAgentScopeRuntimeWebUISessionAPI["getSession"],
     getSessionList: vi.fn(async () => []),
     updateSession: vi.fn(async () => []),
     removeSession: vi.fn(async () => []),

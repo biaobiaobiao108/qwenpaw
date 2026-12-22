@@ -56,7 +56,7 @@ cd QwenPaw
 bun install
 bun run server/src/cli/main.ts init --defaults   # create config.json in the working directory
 bun run start:server                              # backend on http://127.0.0.1:8088
-bun run --cwd console dev                         # frontend dev server (terminal 2)
+bun run dev                                     # one-command dev: frontend watch + backend hot reload
 ```
 
 Then follow [What to do next](#what-to-do-next) below.

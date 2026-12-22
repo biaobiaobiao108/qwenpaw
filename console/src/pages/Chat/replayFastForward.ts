@@ -132,7 +132,8 @@ export function wrapReplayFastForward(
       try {
         for (;;) {
           const readPromise: Promise<ReadableStreamReadResult<Uint8Array>> =
-            pendingRead ?? reader.read();
+            pendingRead ??
+            (reader.read() as Promise<ReadableStreamReadResult<Uint8Array>>);
           pendingRead = readPromise;
 
           let result: ReadableStreamReadResult<Uint8Array>;

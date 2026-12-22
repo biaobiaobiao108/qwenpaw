@@ -157,6 +157,7 @@ const _alias = (spec: string): string | null => {
       return _join(_consoleRoot, "node_modules", spec);
     }
   }
+  if (spec === "vitest") return _join(_testDir, "vitest.ts");
   if (spec === "@qwenpaw/plugin-sdk")
     return _join(_consoleRoot, "..", "src/qwenpaw/plugins/frontend/index.js");
   return null;

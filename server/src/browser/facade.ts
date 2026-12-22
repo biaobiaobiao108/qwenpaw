@@ -110,7 +110,7 @@ export class Browser {
   }
 
   async handoff(
-    reason: string,
+    _reason: string,
     instructions = "",
   ): Promise<{ status: string; reason: string; instructions: string }> {
     void instructions;

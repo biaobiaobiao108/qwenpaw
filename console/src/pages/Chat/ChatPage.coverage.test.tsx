@@ -1106,9 +1106,11 @@ describe("ChatPage coverage", () => {
         : captureResumedTurn(original, visit)!;
       let current: any[] = [...original];
       mockGetSessionMessages.mockImplementation(() => current);
-      mockSetSessionMessages.mockImplementation((_id, messages) => {
-        current = messages;
-      });
+      mockSetSessionMessages.mockImplementation(
+        (_id: string, messages: any[]) => {
+          current = messages;
+        },
+      );
       const poll = intervals.mock.calls.find(
         ([, delay]) => delay === 5000,
       )![0] as () => void;
@@ -1762,7 +1764,8 @@ describe("ChatPage coverage", () => {
     expect(mockSessionProjectDirectory).not.toHaveBeenCalled();
     expect(
       mockSessionProjectDirectory.mock.calls.some(
-        ([props]) =>
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ([props]: any[]) =>
           (props as { scope?: { chatId?: string } }).scope?.chatId ===
           staleChatId,
       ),

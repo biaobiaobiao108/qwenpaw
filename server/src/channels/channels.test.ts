@@ -277,7 +277,7 @@ describe("telegram platform media and fallback", () => {
     const bodies: Record<string, unknown>[] = [];
     let first = true;
     const fetchFn = (async (
-      url: string | URL | Request,
+      _url: string | URL | Request,
       init: RequestInit = {},
     ) => {
       bodies.push(
