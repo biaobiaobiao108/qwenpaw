@@ -248,6 +248,53 @@ describe("AgentBuilder.build", () => {
     expect(captured[0]?.url).toBe("https://api.openai.com/v1/chat/completions");
   });
 
+  test("request_context session_model wins when no global active model", async () => {
+    const captured: CapturedRequest[] = [];
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+      workingDir: dir,
+      fetchFn: capturingFetch(captured),
+    });
+    const ctx = makeCtx({
+      agentConfig: profile({ active_model: null }),
+      request: {
+        channel: "console",
+        user_id: "u1",
+        request_context: {
+          session_model: { provider_id: "openai", model: "gpt-session" },
+        },
+      },
+    });
+    const agent = await builder.build(ctx);
+    await runOnce(agent);
+    expect(captured[0]?.body.model).toBe("gpt-session");
+  });
+
+  test("per-chat session model in chat meta wins over agent slot", async () => {
+    const captured: CapturedRequest[] = [];
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+      workingDir: dir,
+      fetchFn: capturingFetch(captured),
+    });
+    const ctx = makeCtx({ agentConfig: profile() });
+    (ctx as unknown as { workspace: unknown }).workspace = {
+      chatManager: {
+        getChatIdBySession: async () => "chat-1",
+        getChat: async () => ({
+          meta: {
+            runtime_context: {
+              model: { provider_id: "openai", model: "gpt-chat" },
+            },
+          },
+        }),
+      },
+    };
+    const agent = await builder.build(ctx);
+    await runOnce(agent);
+    expect(captured[0]?.body.model).toBe("gpt-chat");
+  });
+
   test("builds toolkit with builtin gates, subagent whitelist and session state", async () => {
     const captured: CapturedRequest[] = [];
     const builder = new AgentBuilder({

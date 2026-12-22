@@ -74,6 +74,11 @@ import {
 } from "../agents/context/scroll/recall-tool.ts";
 import { ChatsStore } from "../chats/store.ts";
 import { takePending as takeBrowserHandoffPending } from "../browser/handoff-signal.ts";
+import {
+  getSessionChat,
+  sessionModel,
+  type ChatManagerLike,
+} from "../services/session-thinking.ts";
 import { makeRecallContextTool } from "../agents/context/visual-compression/runtime/recall-tool.ts";
 import {
   ensureSkillsInitialized,
@@ -841,8 +846,26 @@ export class AgentBuilder {
 
     const overrideRaw = requestModelOverrideRaw(ctx.request);
     const requestOverride = parseModelSlot(overrideRaw);
+    // Session model (Python apply_session_thinking): the console picker
+    // sends a pending selection as request_context.session_model before a
+    // chat row exists, and per-chat selections persist in chat meta.
+    // Without this, chat runs only see the agent/global defaults.
+    let sessionSlot: ModelSlot | null = null;
+    if (!requestOverride) {
+      sessionSlot = parseModelSlot(requestContext["session_model"]);
+      if (!sessionSlot) {
+        const chat = await getSessionChat({
+          workspace: ctx.workspace as {
+            chatManager?: ChatManagerLike | null;
+          } | null,
+          request: ctx.request,
+          sessionId: ctx.session_id,
+        });
+        sessionSlot = sessionModel(chat?.meta ?? null);
+      }
+    }
     const slot = selectPrimaryModel(profile.active_model, {
-      requestModel: requestOverride,
+      requestModel: requestOverride ?? sessionSlot,
       defaultModel: this.deps.modelSource.loadActiveModel(),
     });
     if (!isCompleteSlot(slot)) {
