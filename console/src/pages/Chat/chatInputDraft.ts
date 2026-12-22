@@ -363,6 +363,8 @@ export function useChatInputDraft(
     // bypass DOM input events: the SDK updates textarea state without
     // dispatching one, so sync the draft from the DOM after clicks
     // and keydowns settle.
+    let cachedSavedRaw: string | null | undefined;
+    let cachedSavedValue: string | undefined;
     const syncDraftFromDom = () => {
       const textarea = getTextarea();
       if (!textarea) return;
@@ -370,9 +372,12 @@ export function useChatInputDraft(
       // the parsed value so an unchanged textarea is a no-op (writing
       // the same value back would churn SDK content revisions and
       // break its submission cleanup comparison).
-      const saved = submitScope.current.lastSaved
-        ? parseDraft(submitScope.current.lastSaved)?.value
-        : undefined;
+      const lastSaved = submitScope.current.lastSaved;
+      if (lastSaved !== cachedSavedRaw) {
+        cachedSavedRaw = lastSaved;
+        cachedSavedValue = lastSaved ? parseDraft(lastSaved)?.value : undefined;
+      }
+      const saved = cachedSavedValue;
       if (textarea.value === saved) return;
       onDraftChange(
         textarea.value,
@@ -402,6 +407,7 @@ export function useChatInputDraft(
       const textarea = getTextarea();
       if (textarea && restoreAttempts === 1) syncDraftFromDom();
       if (textarea) {
+        observeSender();
         clearInterval(restoreInterval);
         // A node that mounts later starts empty. Fill it from this session
         // only; do not wipe text the user already typed into it.
@@ -419,11 +425,43 @@ export function useChatInputDraft(
       }
     }, 100);
 
-    const syncInterval = setInterval(syncDraftFromDom, 100);
+    // The SDK can also mutate the textarea without input events
+    // (suggestion selection); watch its value directly instead of
+    // polling the sender subtree 10x/sec for the page's lifetime.
+    // Character/value edits don't fire childList/characterData on the
+    // textarea itself, so observe the sender subtree broadly and
+    // debounce one frame (batching bursts like scheduleSync does).
+    let syncFrame = 0;
+    let syncQueued = false;
+    const queueSync = () => {
+      if (syncQueued) return;
+      syncQueued = true;
+      syncFrame = requestAnimationFrame(() => {
+        syncQueued = false;
+        syncDraftFromDom();
+      });
+    };
+    let syncObserver: MutationObserver | null = null;
+    let observedRoot: Element | null = null;
+    const observeSender = () => {
+      const root = document.querySelector('[class*="sender"]');
+      if (!root || root === observedRoot) return;
+      if (typeof MutationObserver === "undefined") return;
+      syncObserver?.disconnect();
+      syncObserver = new MutationObserver(queueSync);
+      syncObserver.observe(root, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+      observedRoot = root;
+    };
+    observeSender();
 
     return () => {
       clearInterval(restoreInterval);
-      clearInterval(syncInterval);
+      syncObserver?.disconnect();
+      if (syncFrame) cancelAnimationFrame(syncFrame);
       document.removeEventListener("input", handleInput, true);
       document.removeEventListener("click", scheduleSync, true);
       document.removeEventListener("keydown", scheduleSync, true);
