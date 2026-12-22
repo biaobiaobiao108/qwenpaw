@@ -5,6 +5,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -36,6 +37,33 @@ import {
 export { TranscriptPageBudgetError };
 export type { TranscriptCursor, WireMessage };
 export const DEFAULT_CHANNEL = "console";
+
+// chats.json is tiny but load() re-reads and re-normalizes it on every
+// call (71 call sites, sidebar polls it every 10s). Cache the parsed
+// result per path, keyed by (mtimeMs, size): save() runs in-process
+// and updates the entry, external writes (backup restore, manual edit)
+// change the key, and a miss always re-reads from disk. Callers get a
+// deep copy so mutating a loaded value can never poison the cache.
+interface ChatsCacheEntry {
+  key: string;
+  data: ChatsFileData;
+}
+const chatsLoadCache = new Map<string, ChatsCacheEntry>();
+
+function chatsFileKey(path: string): string | null {
+  try {
+    const st = statSync(path);
+    return `${st.mtimeMs}:${st.size}`;
+  } catch {
+    return null;
+  }
+}
+
+export function invalidateChatsCache(path?: string): void {
+  if (path === undefined) chatsLoadCache.clear();
+  else chatsLoadCache.delete(path);
+}
+
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -190,6 +218,25 @@ export class ChatsStore {
         : null;
   }
   load(): ChatsFileData {
+    const key = chatsFileKey(this.chatsPath);
+    if (key !== null) {
+      const cached = chatsLoadCache.get(this.chatsPath);
+      if (cached && cached.key === key) {
+        return structuredClone(cached.data);
+      }
+    }
+    const data = this.loadFromDisk();
+    if (key !== null) {
+      chatsLoadCache.set(this.chatsPath, {
+        key,
+        data: structuredClone(data),
+      });
+    } else {
+      chatsLoadCache.delete(this.chatsPath);
+    }
+    return data;
+  }
+  private loadFromDisk(): ChatsFileData {
     let raw: Record<string, unknown> = {};
     if (existsSync(this.chatsPath)) {
       try {
@@ -247,6 +294,15 @@ export class ChatsStore {
     const tmp = this.chatsPath + ".tmp-" + process.pid;
     await writeFile(tmp, stableStringify(payload), "utf8");
     await rename(tmp, this.chatsPath);
+    // Cache exactly what was written so the next load() is a hit even
+    // before the filesystem mtime settles; key format matches load().
+    const key = chatsFileKey(this.chatsPath);
+    if (key !== null) {
+      chatsLoadCache.set(this.chatsPath, {
+        key,
+        data: structuredClone(data),
+      });
+    }
   }
   getChat(chatId: string): ChatSpec | null {
     return this.load().chats.find((c) => c.id === chatId) ?? null;
