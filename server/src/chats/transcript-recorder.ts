@@ -283,7 +283,23 @@ export class TranscriptRecorder {
     );
     if (this.degraded) return;
     for (const message of this.request.input ?? []) {
-      if (isMessageValue(message)) await this.recordMessage(message);
+      if (
+        typeof message !== "object" ||
+        message === null ||
+        !("content" in message) ||
+        "output" in message
+      ) {
+        continue;
+      }
+      const msg = message as RecorderMessage;
+      // The console SDK sends user input without an id (identity is
+      // metadata.qwenpaw_client_message_id). Recording under an
+      // undefined id skipped the write path entirely, so user turns
+      // never reached the transcript and vanished on reload.
+      if (typeof msg.id !== "string" || !msg.id) {
+        msg.id = `msg_${uuidHex()}`;
+      }
+      await this.recordMessage(msg);
     }
     this.context()[TRANSCRIPT_RECORDING_READY_KEY] = !this.degraded;
   }

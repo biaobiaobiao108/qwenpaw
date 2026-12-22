@@ -43,6 +43,41 @@ function request(): RecorderRequest {
 }
 
 describe("TranscriptRecorder", () => {
+  test("records id-less console user input under a generated id", async () => {
+    // The console SDK sends user input without an id; its identity is
+    // metadata.qwenpaw_client_message_id. Such input must still be
+    // persisted or the user turn disappears from history on reload.
+    const store = tmpStore();
+    const req: RecorderRequest = {
+      session_id: "session-1",
+      user_id: "user-1",
+      channel: "console",
+      input: [
+        {
+          role: "user",
+          content: [{ type: "text", text: "hello again" }],
+          metadata: { qwenpaw_client_message_id: "client-9" },
+        } as unknown as RecorderMessage,
+      ],
+    };
+    const recorder = new TranscriptRecorder({ store, request: req });
+    await recorder.start();
+    const assignedId = (req.input[0] as RecorderMessage).id;
+    expect(assignedId).toMatch(/^msg_[0-9a-f]{32}$/);
+    expect(
+      store.findTurnForMessage({
+        session_id: "session-1",
+        message_id: assignedId,
+      }),
+    ).toBe("client:client-9");
+    expect(
+      store.findTurnForMessage({
+        session_id: "session-1",
+        client_message_id: "client-9",
+      }),
+    ).toBe("client:client-9");
+  });
+
   test("records request and terminal response", async () => {
     const store = tmpStore();
     const req = request();
