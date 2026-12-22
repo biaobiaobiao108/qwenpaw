@@ -241,7 +241,7 @@ describe("Sidebar overflow layout", () => {
       stylesSource.indexOf(".collapsedHistoryPopover", popoverStart),
     );
 
-    expect(popoverRule).toContain(":global(.qwenpaw-popover-inner)");
+    expect(popoverRule).toContain(":global(.qwenpaw-popover-container)");
     expect(popoverRule).toContain("padding: 0 !important;");
     expect(popoverRule).toContain("background: transparent !important;");
     expect(popoverRule).toContain("box-shadow: none;");

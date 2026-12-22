@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { useEffect } from "react";
 import type { DiffOnMount } from "@monaco-editor/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCodingTabsStore } from "../../stores/codingTabsStore";
 import type { FileChangeEvent } from "../../hooks/useWorkspaceWatch";
 import FilesWorkspace from "./FilesWorkspace";
@@ -128,6 +128,11 @@ function currentDiff() {
 }
 
 describe("FilesWorkspace pending diff refresh", () => {
+  beforeAll(async () => {
+    // Load the real lazy editor outside the DOM assertion timeout, after the Monaco mocks.
+    await import("../../pages/Coding/TabbedEditor");
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     harness.loadFileText.mockReset();
