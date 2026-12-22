@@ -139,6 +139,165 @@ export function scopeModuleCss(
   css: string,
   path: string,
 ): { css: string; mapping: Record<string, string> } {
+  // Less compiles block-form `:global { ... }` (55+ call sites) to a
+  // bare `:global` combinator (`.a :global .b`), which browsers reject
+  // as an invalid selector, silently dropping the whole rule. Rewrite
+  // it to the functional form the parking step below already handles:
+  // everything after a bare `:global` up to the end of that selector
+  // is global. A selector list (`,` at depth 0) or the declaration
+  // block (`{`) ends the bare scope. Strings, attribute brackets,
+  // parens and comments are tracked so delimiters inside them do not
+  // end the scope early.
+  const normalizeBareGlobal = (input: string): string => {
+    let out = "";
+    let i = 0;
+    // Stack of open blocks: "at" for grouping at-rules (@media,
+    // @supports, @keyframes, ...) whose contents are again selector
+    // preludes, "rule" for style/declaration blocks. A bare :global
+    // can only appear in a selector prelude: at the top level or
+    // directly inside a grouping at-rule. The previous boolean flag
+    // lost the first rule inside every @media block.
+    const blockStack: Array<"at" | "rule"> = [];
+    let prelude = "";
+    const inSelector = () =>
+      blockStack.length === 0 || blockStack[blockStack.length - 1] === "at";
+    let paren = 0;
+    let bracket = 0;
+    type Mode = "normal" | "string" | "comment";
+    let mode: Mode = "normal";
+    let quote = "";
+    const bareAt = (pos: number) =>
+      input.startsWith(":global", pos) &&
+      !input.startsWith(":global(", pos) &&
+      !/[-_a-zA-Z0-9]/.test(input[pos + 7] ?? " ");
+    while (i < input.length) {
+      const ch = input[i] as string;
+      if (mode === "string") {
+        out += ch;
+        if (ch === "\\") {
+          if (i + 1 < input.length) {
+            out += input[i + 1];
+            i += 2;
+            continue;
+          }
+        } else if (ch === quote) {
+          mode = "normal";
+        }
+        i += 1;
+        continue;
+      }
+      if (mode === "comment") {
+        out += ch;
+        if (ch === "*" && input[i + 1] === "/") {
+          out += "/";
+          i += 2;
+          mode = "normal";
+          continue;
+        }
+        i += 1;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        mode = "string";
+        quote = ch;
+        out += ch;
+        i += 1;
+        continue;
+      }
+      if (ch === "/" && input[i + 1] === "*") {
+        mode = "comment";
+        out += "/*";
+        i += 2;
+        continue;
+      }
+      if (ch === "{") {
+        const head = prelude.trimStart();
+        blockStack.push(
+          /^@(?:media|supports|container|layer|scope|document|-moz-document|keyframes|-webkit-keyframes|-moz-keyframes)\b/.test(
+            head,
+          )
+            ? "at"
+            : "rule",
+        );
+        prelude = "";
+        paren = 0;
+        bracket = 0;
+        out += ch;
+        i += 1;
+        continue;
+      }
+      if (ch === "}") {
+        blockStack.pop();
+        prelude = "";
+        paren = 0;
+        bracket = 0;
+        out += ch;
+        i += 1;
+        continue;
+      }
+      prelude += ch;
+      if (ch === ";") prelude = "";
+      if (ch === "(") paren += 1;
+      else if (ch === ")") paren = Math.max(0, paren - 1);
+      else if (ch === "[") bracket += 1;
+      else if (ch === "]") bracket = Math.max(0, bracket - 1);
+      if (inSelector() && paren === 0 && bracket === 0 && bareAt(i)) {
+        // Capture the rest of this selector: up to a top-level
+        // separator (`,` ends this selector; `{` opens the block)
+        // or a line comment. Track nesting of (), [] and strings
+        // the same way so `:is(.a, .b)` commas stay inside.
+        let j = i + 7;
+        let depthParen = 0;
+        let depthBracket = 0;
+        let innerMode: Mode = "normal";
+        let innerQuote = "";
+        while (j < input.length) {
+          const c = input[j] as string;
+          if (innerMode === "string") {
+            if (c === "\\") j += 1;
+            else if (c === innerQuote) innerMode = "normal";
+            j += 1;
+            continue;
+          }
+          if (innerMode === "comment") {
+            if (c === "*" && input[j + 1] === "/") {
+              innerMode = "normal";
+              j += 2;
+              continue;
+            }
+            j += 1;
+            continue;
+          }
+          if (c === '"' || c === "'") {
+            innerMode = "string";
+            innerQuote = c;
+          } else if (c === "/" && input[j + 1] === "*") {
+            innerMode = "comment";
+            j += 1;
+          } else if (c === "(") depthParen += 1;
+          else if (c === ")") depthParen = Math.max(0, depthParen - 1);
+          else if (c === "[") depthBracket += 1;
+          else if (c === "]") depthBracket = Math.max(0, depthBracket - 1);
+          else if (
+            depthParen === 0 &&
+            depthBracket === 0 &&
+            (c === "{" || c === ",")
+          ) {
+            break;
+          }
+          j += 1;
+        }
+        const tail = input.slice(i + 7, j).trim();
+        out += tail ? `:global(${tail})` : "";
+        i = j;
+        continue;
+      }
+      out += ch;
+      i += 1;
+    }
+    return out;
+  };
+  css = normalizeBareGlobal(css);
   // url(...) contents (data URIs, /public placeholders) contain dots that
   // the class-name rewrite below would corrupt (e.g. turning
   // "qwenpawBack.png" into a scoped class). Park them first.
@@ -146,6 +305,13 @@ export function scopeModuleCss(
   let working0 = css.replace(/url\([^)]*\)/g, (m) => {
     urls.push(m);
     return `url(\u0003${urls.length - 1}\u0004)`;
+  });
+  // Quoted strings (content values, attribute selector values) must
+  // not have their dots rewritten as class names either.
+  const strings: string[] = [];
+  working0 = working0.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, (m) => {
+    strings.push(m);
+    return `\u0005${strings.length - 1}\u0006`;
   });
   // :global(...) contents must pass through unscoped (CSS Modules
   // semantics); park them behind placeholders before class rewriting.
@@ -183,6 +349,10 @@ export function scopeModuleCss(
   scopedCss = scopedCss.replace(
     /url\(\u0003(\d+)\u0004\)/g,
     (_m, i: string) => urls[Number(i)] ?? "",
+  );
+  scopedCss = scopedCss.replace(
+    /\u0005(\d+)\u0006/g,
+    (_m, i: string) => strings[Number(i)] ?? "",
   );
   const mapping: Record<string, string> = {};
   for (const cls of classes) mapping[camel(cls)] = scopedName(path, cls);
