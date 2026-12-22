@@ -48,6 +48,7 @@ import { setTextareaValue } from "../Chat/utils";
 import { fileTabTarget } from "../../features/files-workspace/fileIdentity";
 import type { FileTarget } from "../../features/files-workspace/types";
 import { clearLastEditorCopy, setLastEditorCopy } from "./lastEditorCopy";
+import { configureMonacoTypescript } from "./monacoDefaults";
 import {
   useCodingTabsStore,
   useDiffsForScope,
@@ -422,16 +423,7 @@ export default function TabbedEditor({
   // Monaco setup
 
   const handleBeforeMount = useCallback((monaco: Monaco) => {
-    monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
-      target: monaco.languages.typescript.ScriptTarget.ESNext,
-      moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
-      allowSyntheticDefaultImports: true,
-      jsx: monaco.languages.typescript.JsxEmit.ReactJSX,
-    });
-    monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
-      noSemanticValidation: false,
-      noSyntaxValidation: false,
-    });
+    configureMonacoTypescript(monaco);
   }, []);
 
   const revealNavigation = useCallback(
