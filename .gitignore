@@ -58,6 +58,7 @@ envs.json
 *.db
 *.rdb
 *.zip
+!server/src/backup/__fixtures__/py-backup.zip
 config.json
 
 # IDEs and editors
