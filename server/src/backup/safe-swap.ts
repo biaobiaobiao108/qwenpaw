@@ -15,6 +15,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import {
   extractEntryToFile,
   readCentralDirectory,
+  MAX_TOTAL_UNCOMPRESSED_BYTES,
   type ZipEntryInfo,
 } from "./zip.ts";
 const TMP_SUFFIX = ".restore_tmp";
@@ -236,6 +237,7 @@ export async function extractToTmp(opts: {
   mkdirSync(tmpDst, { recursive: true, mode: opts.dirMode });
   try {
     if (opts.dirMode !== undefined) chmodSync(tmpDst, opts.dirMode);
+    let producedTotal = 0;
     for (const entry of opts.entries) {
       if (entry.isDir || !entry.name.startsWith(opts.prefix)) continue;
       const rel = entry.name.slice(opts.prefix.length);
@@ -251,7 +253,10 @@ export async function extractToTmp(opts: {
       }
       const target = join(tmpDst, rel);
       mkdirSync(dirname(target), { recursive: true });
-      await extractEntryToFile(opts.zipPath, entry, target);
+      const { size } = await extractEntryToFile(opts.zipPath, entry, target, {
+        maxBytes: MAX_TOTAL_UNCOMPRESSED_BYTES - producedTotal,
+      });
+      producedTotal += size;
     }
     return tmpDst;
   } catch (error) {

@@ -80,12 +80,40 @@ const HASHED_ASSET = /(?:^|\/)(?:main|chunk)-[A-Za-z0-9_-]+\.(?:js|css)$/;
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
 const NO_CACHE = "no-cache";
 
+import { realpathSync } from "node:fs";
+import { resolve as resolvePath, sep as pathSep } from "node:path";
+
 async function serveStaticFile(
   staticDir: string,
   rel: string,
   req: Request,
 ): Promise<Response | null> {
-  const file = Bun.file(`${staticDir}${rel}`);
+  // pathname is %-encoded and dot-segments are already normalized
+  // by URL parsing, but a symlinked entry inside the static dir
+  // must not escape it.
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rel);
+  } catch {
+    return null;
+  }
+  const target = resolvePath(staticDir, "." + decoded);
+  let realRoot: string;
+  try {
+    realRoot = realpathSync(staticDir);
+  } catch {
+    return null;
+  }
+  let realTarget: string;
+  try {
+    realTarget = realpathSync(target);
+  } catch {
+    return null;
+  }
+  if (realTarget !== realRoot && !realTarget.startsWith(realRoot + pathSep)) {
+    return null;
+  }
+  const file = Bun.file(realTarget);
   if (!(await file.exists())) return null;
   const accept = req.headers.get("accept-encoding") ?? "";
   const isHashedAsset = HASHED_ASSET.test(rel);
@@ -97,7 +125,7 @@ async function serveStaticFile(
     ["gzip", ".gz"],
   ] as const) {
     if (!accept.includes(encoding)) continue;
-    const variant = Bun.file(`${staticDir}${rel}${suffix}`);
+    const variant = Bun.file(realTarget + suffix);
     if (await variant.exists()) {
       return new Response(variant, {
         headers: {
@@ -249,7 +277,7 @@ export function createFetchHandler(
   server?: { requestIP: (req: Request) => { address: string } | null },
 ) => Promise<Response> {
   const providers = deps.providers ?? BUILTIN_PROVIDERS;
-  return async (
+  const handle = async (
     req: Request,
     server?: { requestIP: (r: Request) => { address: string } | null },
   ) => {
@@ -257,8 +285,18 @@ export function createFetchHandler(
     const peerIp = server ? (server.requestIP(req)?.address ?? null) : null;
     const runtimeToken = process.env.QWENPAW_RUNTIME_INTERNAL_TOKEN ?? "";
     if (runtimeToken) {
+      // Internal runtime callers (agent tools calling back into this
+      // server) authenticate with this header instead of a user
+      // session. It must not lock out the browser console or the
+      // healthcheck: only /api/ requests that carry neither a valid
+      // runtime token nor an authenticated session are rejected
+      // here, and even those fall through to normal auth below when
+      // they present a user token. Requests without any credential
+      // are left to checkAuth so its allowlist/401 semantics apply.
       const supplied = req.headers.get("x-qwenpaw-runtime-token") ?? "";
-      if (!runtimeTokenMatches(runtimeToken, supplied)) {
+      const looksRuntime =
+        supplied.length > 0 || req.headers.get("x-qwenpaw-runtime-id") !== null;
+      if (looksRuntime && !runtimeTokenMatches(runtimeToken, supplied)) {
         return json({ detail: "Invalid runtime boundary token" }, 401);
       }
     }
@@ -503,5 +541,20 @@ export function createFetchHandler(
       if (index) return index;
     }
     return new Response("not found", { status: 404 });
+  };
+  return async (req, server) => {
+    try {
+      return await handle(req, server);
+    } catch (exc) {
+      // Malformed percent-encoding in a path makes decodeURIComponent
+      // in route handlers throw URIError; that is a client error,
+      // not a server fault. Anything else is a 500, but always JSON
+      // so the console's parser does not fail secondarily.
+      if (exc instanceof URIError) {
+        return json({ detail: "Malformed URL encoding" }, 400);
+      }
+      console.error("Unhandled request error", exc);
+      return json({ detail: "Internal server error" }, 500);
+    }
   };
 }

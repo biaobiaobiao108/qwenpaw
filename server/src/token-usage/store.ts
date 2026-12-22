@@ -220,10 +220,13 @@ export class TokenUsageStore {
   ): TokenUsageRecord[] {
     const cache = this.ensureCache();
     const out: TokenUsageRecord[] = [];
-    const startMs = Date.parse(`${start}T00:00:00Z`);
-    const endMs = Date.parse(`${end}T00:00:00Z`);
-    for (let t = startMs; t <= endMs; t += 86_400_000) {
-      const dateStr = new Date(t).toISOString().slice(0, 10);
+    // Records are bucketed by local calendar date at write time; enumerate
+    // calendar dates in [start, end] so keys line up regardless of timezone.
+    for (
+      let dateStr = start;
+      dateStr <= end;
+      dateStr = shiftIsoDate(dateStr, 1)
+    ) {
       const byKey = cache[dateStr] ?? {};
       for (const [key, entry] of Object.entries(byKey)) {
         const recProvider = entry.provider_id ?? "";

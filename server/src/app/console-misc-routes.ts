@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
-import { uploadMaxSizeMb } from "../config/settings.ts";
+import { declaredUploadTooLarge, uploadMaxSizeMb } from "../config/settings.ts";
 import { resolveAgent } from "./feature-routes.ts";
 import {
   consolePushStore,
@@ -219,6 +219,12 @@ export async function handleConsoleMiscRoute(
     mkdirSync(mediaDir, { recursive: true });
     let file: File | null = null;
     try {
+      if (declaredUploadTooLarge(req, uploadMaxSizeMb())) {
+        return detail(
+          `File too large. Maximum is ${uploadMaxSizeMb()} MB.`,
+          413,
+        );
+      }
       const form = await req.formData();
       const entry = form.get("file");
       if (entry instanceof File) file = entry;

@@ -27,6 +27,7 @@ import {
   DEFAULT_PAGE_SIZE,
   FileNotFoundError,
   FileVersionConflict,
+  assertRealPathInside,
   getFileMetadata,
   InvalidCursor,
   InvalidWorkspacePath,
@@ -129,12 +130,18 @@ function agentProjectDir(ctx: AgentContext): string {
   return entries[0]?.path ?? ctx.workspaceDir;
 }
 
+import { declaredUploadTooLarge, uploadMaxSizeMb } from "../config/settings.ts";
+
 function safeJoin(root: string, userPath: string): string | null {
   const rootResolved = resolve(root);
   const target = resolve(rootResolved, userPath);
   if (target !== rootResolved && !target.startsWith(rootResolved + sep))
     return null;
-  return target;
+  try {
+    return assertRealPathInside(root, target);
+  } catch {
+    return null;
+  }
 }
 
 function mdManager(ctx: AgentContext): AgentMdManager {
@@ -825,6 +832,12 @@ export async function handleWorkspaceRoute(
     }
     let form: Awaited<ReturnType<Request["formData"]>>;
     try {
+      if (declaredUploadTooLarge(req, uploadMaxSizeMb())) {
+        return detail(
+          "Upload exceeds the " + uploadMaxSizeMb() + " MB limit",
+          413,
+        );
+      }
       form = await req.formData();
     } catch {
       return detail("Invalid multipart form", 422);
@@ -832,6 +845,18 @@ export async function handleWorkspaceRoute(
     const uploads: File[] = [];
     for (const entry of form.getAll("files")) {
       if (entry instanceof File) uploads.push(entry);
+    }
+    const uploadLimitMb = uploadMaxSizeMb();
+    if (uploadLimitMb !== null) {
+      const maxBytes = uploadLimitMb * 1024 * 1024;
+      for (const file of uploads) {
+        if (file.size > maxBytes) {
+          return detail(
+            `File too large (${file.name}). Maximum is ${uploadLimitMb} MB.`,
+            413,
+          );
+        }
+      }
     }
     interface Prepared {
       file: File;

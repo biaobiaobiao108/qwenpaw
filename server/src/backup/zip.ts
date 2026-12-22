@@ -454,6 +454,14 @@ export async function readCentralDirectory(
     centralSize = Number(eocd64.readBigUInt64LE(40));
     centralOffset = Number(eocd64.readBigUInt64LE(48));
   }
+  if (centralSize > MAX_CENTRAL_DIRECTORY_BYTES) {
+    throw new ZipLimitError(
+      `zip central directory too large: ${centralSize} bytes`,
+    );
+  }
+  if (count > MAX_ZIP_ENTRIES) {
+    throw new ZipLimitError(`zip entry count too large: ${count}`);
+  }
   const central = await readRange(path, centralOffset, centralSize);
   const entries: ZipEntryInfo[] = [];
   let pos = 0;
@@ -521,10 +529,26 @@ async function entryDataRange(
   const start = entry.localHeaderOffset + 30 + nameLen + extraLen;
   return { start, end: start + entry.compressedSize };
 }
+// Hard caps against zip bombs. Central-directory sizes come from the
+// archive itself and can lie, so every read path also counts bytes
+// as they are produced and aborts past these limits.
+export const MAX_ZIP_ENTRIES = 100_000;
+export const MAX_CENTRAL_DIRECTORY_BYTES = 128 * 1024 * 1024;
+export const MAX_ENTRY_BYTES = 2 * 1024 * 1024 * 1024;
+export const MAX_TOTAL_UNCOMPRESSED_BYTES = 8 * 1024 * 1024 * 1024;
+
+class ZipLimitError extends Error {}
+export { ZipLimitError };
+
 export async function readEntryBytes(
   path: string,
   entry: ZipEntryInfo,
 ): Promise<Uint8Array> {
+  if (entry.uncompressedSize > MAX_ENTRY_BYTES) {
+    throw new ZipLimitError(
+      `zip entry too large: ${entry.name} (${entry.uncompressedSize} bytes)`,
+    );
+  }
   const { start, end } = await entryDataRange(path, entry);
   const raw = await readRange(path, start, end - start);
   let data: Buffer;
@@ -532,9 +556,14 @@ export async function readEntryBytes(
     data = raw;
   } else if (entry.method === 8) {
     const { inflateRawSync } = await import("node:zlib");
-    data = inflateRawSync(raw) as Buffer;
+    data = inflateRawSync(raw, {
+      maxOutputLength: MAX_ENTRY_BYTES,
+    }) as Buffer;
   } else {
     throw new Error(`unsupported zip compression method: ${entry.method}`);
+  }
+  if (data.length > MAX_ENTRY_BYTES) {
+    throw new ZipLimitError(`zip entry too large: ${entry.name}`);
   }
   if (crc32(data) !== entry.crc) {
     throw new Error(`zip CRC mismatch for entry: ${entry.name}`);
@@ -554,14 +583,20 @@ export async function hashEntry(
   path: string,
   entry: ZipEntryInfo,
   onChunk: (chunk: Uint8Array) => void,
+  opts: { maxBytes?: number } = {},
 ): Promise<{ size: number; crc: number }> {
+  const maxBytes = opts.maxBytes ?? MAX_ENTRY_BYTES;
   const { start, end } = await entryDataRange(path, entry);
   let crc = 0;
   let size = 0;
   const tap = new Writable({
     write: (chunk: Buffer, _enc, cb) => {
-      crc = crc32Update(crc, chunk);
       size += chunk.length;
+      if (size > maxBytes) {
+        cb(new ZipLimitError(`zip entry too large: ${entry.name}`));
+        return;
+      }
+      crc = crc32Update(crc, chunk);
       onChunk(chunk);
       cb();
     },
@@ -583,28 +618,42 @@ export async function extractEntryToFile(
   path: string,
   entry: ZipEntryInfo,
   destPath: string,
-): Promise<void> {
+  opts: { maxBytes?: number } = {},
+): Promise<{ size: number }> {
+  const maxBytes = opts.maxBytes ?? MAX_ENTRY_BYTES;
   const { start, end } = await entryDataRange(path, entry);
   const source = createReadStream(path, { start, end: end - 1 });
   const out = createWriteStream(destPath);
+  let crc = 0;
+  let size = 0;
   const tee = new Writable({
     write(chunk: Buffer, _enc, cb) {
+      size += chunk.length;
+      if (size > maxBytes) {
+        cb(new ZipLimitError(`zip entry too large: ${entry.name}`));
+        return;
+      }
+      crc = crc32Update(crc, chunk);
       out.write(chunk, cb);
     },
   });
-  if (entry.method === 8) {
-    await pipeline(source, createInflateRaw(), tee);
-  } else if (entry.method === 0) {
-    await pipeline(source, tee);
-  } else {
-    throw new Error(`unsupported zip compression method: ${entry.method}`);
+  try {
+    if (entry.method === 8) {
+      await pipeline(source, createInflateRaw(), tee);
+    } else if (entry.method === 0) {
+      await pipeline(source, tee);
+    } else {
+      throw new Error(`unsupported zip compression method: ${entry.method}`);
+    }
+  } catch (exc) {
+    out.destroy();
+    throw exc;
   }
   await new Promise<void>((resolvePromise) => out.end(resolvePromise));
-  const data = await readRange(destPath, 0, statSync(destPath).size);
-  const actualCrc = crc32(data);
-  if (actualCrc !== entry.crc) {
+  if (crc !== entry.crc) {
     throw new Error(`zip CRC mismatch for entry: ${entry.name}`);
   }
+  return { size };
 }
 export function isZipFile(path: string): boolean {
   try {

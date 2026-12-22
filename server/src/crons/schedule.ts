@@ -5,14 +5,16 @@ import type { CronJobSpec } from "./models.ts";
 // match), hour, minute. Seconds are always 0 (89 cron fields have no
 // seconds). All arithmetic happens in the schedule timezone by shifting
 // the instant with the zone offset at that instant.
+// Day-of-week numbering is 0=Sunday .. 6=Saturday (JS getUTCDay and
+// standard crontab). The numeric token 7 also means Sunday.
 const DOW_NAMES: Record<string, number> = {
+  sun: 0,
   mon: 1,
   tue: 2,
   wed: 3,
   thu: 4,
   fri: 5,
   sat: 6,
-  sun: 7,
 };
 interface ParsedField {
   matches: (value: number) => boolean;
@@ -22,13 +24,17 @@ function parseField(
   min: number,
   max: number,
   names?: Record<string, number>,
+  opts: { wrapRange?: boolean } = {},
 ): ParsedField {
   const values = new Set<number>();
   const norm = (v: string): number | null => {
     const lower = v.trim().toLowerCase();
     if (names && lower in names) return names[lower]!;
     const n = Number(lower);
-    return Number.isInteger(n) ? n : null;
+    if (!Number.isInteger(n)) return null;
+    // Standard crontab allows 7 for Sunday in the dow field.
+    if (names && n === 7) return 0;
+    return n;
   };
   for (const partRaw of raw.split(",")) {
     const part = partRaw.trim();
@@ -42,33 +48,43 @@ function parseField(
       if (!Number.isInteger(step) || step < 1)
         throw new Error(`Invalid cron step: ${part}`);
     }
-    let lo: number;
-    let hi: number;
+    let sequence: number[];
     if (base === "*") {
-      lo = min;
-      hi = max;
+      sequence = range(min, max);
     } else if (base.includes("-")) {
       const [a, b] = base.split("-");
       const av = norm(a ?? "");
       const bv = norm(b ?? "");
       if (av === null || bv === null)
         throw new Error(`Invalid cron range: ${part}`);
-      lo = av;
-      hi = bv;
-      if (hi < lo) [lo, hi] = [hi, lo];
+      if (av < min || av > max || bv < min || bv > max)
+        throw new Error(`Cron value out of range: ${part}`);
+      if (bv < av) {
+        // Only day-of-week ranges wrap (fri-sun); other fields must
+        // be written low-to-high so typos are not silently fixed.
+        if (!opts.wrapRange)
+          throw new Error(`Invalid cron range (reversed): ${part}`);
+        sequence = [...range(av, max), ...range(min, bv)];
+      } else {
+        sequence = range(av, bv);
+      }
     } else {
       const v = norm(base);
       if (v === null) throw new Error(`Invalid cron value: ${part}`);
-      lo = v;
-      hi = step > 1 ? max : v;
-    }
-    for (let v = lo; v <= hi; v += step) {
       if (v < min || v > max)
         throw new Error(`Cron value out of range: ${part}`);
-      values.add(v);
+      sequence = step > 1 ? range(v, max) : [v];
+    }
+    for (let i = 0; i < sequence.length; i += step) {
+      values.add(sequence[i]!);
     }
   }
   return { matches: (v: number) => values.has(v) };
+}
+function range(lo: number, hi: number): number[] {
+  const out: number[] = [];
+  for (let v = lo; v <= hi; v++) out.push(v);
+  return out;
 }
 export interface ParsedCron {
   minute: ParsedField;
@@ -86,7 +102,7 @@ export function parseCronExpression(cron: string): ParsedCron {
     hour: parseField(parts[1]!, 0, 23),
     day: parseField(parts[2]!, 1, 31),
     month: parseField(parts[3]!, 1, 12),
-    dow: parseField(parts[4]!, 1, 7, DOW_NAMES),
+    dow: parseField(parts[4]!, 0, 6, DOW_NAMES, { wrapRange: true }),
   };
 }
 function zoneOffsetMs(timeZone: string, date: Date): number {
@@ -134,7 +150,7 @@ function zonedParts(
     hour: shifted.getUTCHours(),
     minute: shifted.getUTCMinutes(),
     second: shifted.getUTCSeconds(),
-    weekday: dow === 0 ? 7 : dow,
+    weekday: dow,
   };
 }
 function zonedToUtc(
@@ -188,10 +204,7 @@ export function nextCronFire(
       year += 1;
       continue;
     }
-    const weekday = (() => {
-      const d = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-      return d === 0 ? 7 : d;
-    })();
+    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
     if (!parsed.month.matches(month)) {
       month += 1;
       day = 1;

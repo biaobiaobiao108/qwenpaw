@@ -1074,6 +1074,9 @@ export async function extractAndValidateZip(
       throw new SkillsError(`Symlink not allowed in zip: ${info.name}`);
     }
   }
+  // Declared sizes can lie; enforce the same budget on bytes
+  // actually produced while extracting.
+  let produced = 0;
   for (const info of entries) {
     const target = resolve(join(tmpDir, info.name));
     if (info.isDir) {
@@ -1081,7 +1084,10 @@ export async function extractAndValidateZip(
       continue;
     }
     mkdirSync(dirname(target), { recursive: true });
-    await extractEntryToFile(zipPath, info, target);
+    const { size } = await extractEntryToFile(zipPath, info, target, {
+      maxBytes: MAX_ZIP_BYTES - produced,
+    });
+    produced += size;
     try {
       utimesSync(target, info.date, info.date);
     } catch {

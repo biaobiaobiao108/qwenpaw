@@ -17,7 +17,13 @@ import {
   signTrustedBackup,
   verifySignature,
 } from "./signing.ts";
-import { ZipWriter, entryBytesByName, readCentralDirectory } from "./zip.ts";
+import {
+  ZipLimitError,
+  ZipWriter,
+  entryBytesByName,
+  extractEntryToFile,
+  readCentralDirectory,
+} from "./zip.ts";
 const FIXTURE_DIR = join(
   dirname(fileURLToPath(import.meta.url)),
   "__fixtures__",
@@ -196,5 +202,19 @@ describe("backup signing", () => {
     expect(Buffer.from(data!).equals(payload)).toBe(true);
     const raw = readFileSync(zipPath);
     expect(raw.subarray(0, 4).readUInt32LE(0)).toBe(0x04034b50);
+  });
+
+  test("extract rejects entries beyond the byte budget", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "qp-zip-limit-"));
+    const zipPath = join(dir, "big.zip");
+    const writer = new ZipWriter(zipPath);
+    await writer.addBytes("big.txt", Buffer.from("x".repeat(4096), "utf8"));
+    writer.close();
+    const [entry] = await readCentralDirectory(zipPath);
+    await expect(
+      extractEntryToFile(zipPath, entry!, join(dir, "out.txt"), {
+        maxBytes: 16,
+      }),
+    ).rejects.toBeInstanceOf(ZipLimitError);
   });
 });

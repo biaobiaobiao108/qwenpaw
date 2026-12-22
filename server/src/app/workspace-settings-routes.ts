@@ -6,7 +6,7 @@ import {
   workspaceMdTemplateId,
 } from "../agents/md-templates.ts";
 import { expandHome } from "../config/agent-config.ts";
-import { uploadMaxSizeMb } from "../config/settings.ts";
+import { declaredUploadTooLarge, uploadMaxSizeMb } from "../config/settings.ts";
 import { mutateRootConfig } from "../config/agent-config.ts";
 import type { ProviderStore } from "../providers/store.ts";
 import {
@@ -331,6 +331,12 @@ export async function handleWorkspaceSettingsRoute(
     }
     let form: Awaited<ReturnType<Request["formData"]>>;
     try {
+      if (declaredUploadTooLarge(req, uploadMaxSizeMb())) {
+        return detail(
+          "Upload exceeds the " + uploadMaxSizeMb() + " MB limit",
+          413,
+        );
+      }
       form = await req.formData();
     } catch {
       return detail("Invalid multipart form", 400);

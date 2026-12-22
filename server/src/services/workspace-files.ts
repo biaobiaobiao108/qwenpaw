@@ -7,6 +7,7 @@ import {
   openSync,
   readSync,
   readdirSync,
+  realpathSync,
   renameSync,
   statSync,
   unlinkSync,
@@ -119,6 +120,39 @@ function validateSegment(segment: string, portable: boolean): void {
   }
 }
 
+/**
+ * Resolve symlinks in the existing prefix of `target` and verify
+ * the real path stays inside the real root. Lexical checks alone
+ * let a symlink planted in the workspace escape the root.
+ * Returns the lexical target when no prefix exists yet.
+ */
+export function assertRealPathInside(root: string, target: string): string {
+  let realRoot: string;
+  try {
+    realRoot = realpathSync(root);
+  } catch {
+    return target;
+  }
+  let existing = target;
+  const suffix: string[] = [];
+  for (;;) {
+    try {
+      const real = realpathSync(existing);
+      const resolved = suffix.length ? join(real, ...suffix) : real;
+      if (resolved !== realRoot && !resolved.startsWith(realRoot + sep)) {
+        throw new InvalidWorkspacePath("Path resolves outside the workspace");
+      }
+      return target;
+    } catch (exc) {
+      if (exc instanceof InvalidWorkspacePath) throw exc;
+      const parent = dirname(existing);
+      if (parent === existing) return target;
+      suffix.unshift(basename(existing));
+      existing = parent;
+    }
+  }
+}
+
 export function resolveWorkspacePath(
   root: string,
   apiPath: string,
@@ -152,7 +186,7 @@ export function resolveWorkspacePath(
   if (target !== resolvedRoot && !target.startsWith(resolvedRoot + sep)) {
     throw new InvalidWorkspacePath("Path resolves outside the workspace");
   }
-  return target;
+  return assertRealPathInside(root, target);
 }
 
 function encodeCursor(offset: number): string {

@@ -18,7 +18,7 @@ import {
   readJsonBody,
   resolveAgent,
 } from "./feature-routes.ts";
-import { uploadMaxSizeMb } from "../config/settings.ts";
+import { declaredUploadTooLarge, uploadMaxSizeMb } from "../config/settings.ts";
 import { resolveWorkingDir } from "../config/root-config.ts";
 import {
   SkillsError,
@@ -1832,6 +1832,12 @@ async function handleZipUpload(
   const workingDir = workingDirOf(deps);
   let form: Awaited<ReturnType<Request["formData"]>>;
   try {
+    if (declaredUploadTooLarge(req, uploadMaxSizeMb())) {
+      return detail(
+        "File too large. Maximum is " + uploadMaxSizeMb() + " MB.",
+        413,
+      );
+    }
     form = await req.formData();
   } catch {
     return detail("file is required", 400);

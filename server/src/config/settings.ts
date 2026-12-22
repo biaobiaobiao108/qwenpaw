@@ -50,3 +50,25 @@ export function uploadMaxSizeMb(
   const n = Number(raw);
   return Number.isSafeInteger(n) ? n : null;
 }
+
+/**
+ * Cheap pre-check before the body is buffered: when the client
+ * declares a Content-Length above the configured upload limit,
+ * reject without reading the payload. Chunked bodies without a
+ * length are still bounded by Bun.serve's maxRequestBodySize and
+ * by the post-buffer checks at each route. `slackBytes` covers
+ * multipart framing around the file(s).
+ */
+export function declaredUploadTooLarge(
+  req: Request,
+  limitMb: number | null,
+  slackBytes: number = 1024 * 1024,
+): boolean {
+  if (limitMb === null) return false;
+  const raw = req.headers.get("content-length");
+  if (!raw) return false;
+  const declared = Number(raw);
+  return (
+    Number.isFinite(declared) && declared > limitMb * 1024 * 1024 + slackBytes
+  );
+}

@@ -25,7 +25,10 @@ import { getMailAccessControlStore } from "../mail/mail-access-control-store.ts"
 import { CredentialStore } from "../mcp/stores.ts";
 import { MailMonitorService, mailMonitorEligible } from "../mail/monitor.ts";
 import { parsePushConfig } from "../mail/monitor-core.ts";
-import { ensureWorkspaceMdFile } from "../agents/md-templates.ts";
+import {
+  copyWorkspaceMdFiles,
+  ensureWorkspaceMdFile,
+} from "../agents/md-templates.ts";
 import { CheckpointService } from "../checkpoints/service.ts";
 import { BackupManager } from "../backup/manager.ts";
 import {
@@ -144,7 +147,13 @@ import {
 } from "../backup/safe-swap.ts";
 import { join as pathJoin } from "node:path";
 import { readHeartbeat } from "./config-routes.ts";
-import { readFileSync, existsSync, renameSync, writeFileSync } from "node:fs";
+import {
+  readFileSync,
+  existsSync,
+  readdirSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { configPath } from "../config/root-config.ts";
 import { providerInfo } from "./server.ts";
 import { ChannelQRCodeSessions } from "./qrcode-sessions.ts";
@@ -266,6 +275,34 @@ export function startServer(opts: StartOptions = {}) {
     }
   } catch (error) {
     throw new Error("Startup restore recovery failed", { cause: error });
+  }
+  // A fresh install's default workspace has never been seeded
+  // (seeding otherwise happens only at agent creation): the first
+  // Files/Heartbeat page load 404s on the missing directory and
+  // HEARTBEAT.md. Seed templates when the workspace is brand new;
+  // existing workspaces keep their files untouched.
+  try {
+    const rootDoc = readJsonSync(configPath(workingDir));
+    const agentsDoc = rootDoc.agents as Record<string, unknown> | undefined;
+    const profiles = agentsDoc?.profiles as
+      Record<string, { workspace_dir?: string; language?: string }> | undefined;
+    const rootLanguage =
+      typeof agentsDoc?.language === "string" ? agentsDoc.language : "en";
+    for (const ref of Object.values(profiles ?? {})) {
+      if (typeof ref.workspace_dir !== "string" || !ref.workspace_dir) continue;
+      const workspaceDir = expandHomePath(ref.workspace_dir);
+      const fresh =
+        !existsSync(workspaceDir) ||
+        (!existsSync(join(workspaceDir, "agent.json")) &&
+          !readdirSync(workspaceDir).some((n) => n.endsWith(".md")));
+      if (fresh) {
+        copyWorkspaceMdFiles(ref.language ?? rootLanguage, workspaceDir);
+      }
+    }
+  } catch (exc) {
+    console.warn(
+      `workspace template seeding failed: ${exc instanceof Error ? exc.message : String(exc)}`,
+    );
   }
   const secretStore = new SecretStore(secretDir);
   const envStore = new EnvStore(workingDir, secretStore, secretDir);
@@ -793,6 +830,7 @@ export function startServer(opts: StartOptions = {}) {
             messages: systemText ? rest : messages,
           },
           fetch,
+          AbortSignal.timeout(180_000),
         );
         return text.trim() || null;
       };
@@ -2019,9 +2057,22 @@ export function startServer(opts: StartOptions = {}) {
       };
     });
   })();
+  // Bun.serve's default idleTimeout is 10s: any request or stream that
+  // goes quiet for that long is killed. Our SSE heartbeats are 15-30s,
+  // so this must exceed the largest heartbeat interval; 255 is Bun's
+  // maximum and covers all of them. Operations that can run longer
+  // than that must respond with a stream early (see backup/SSE routes).
+  const SERVER_IDLE_TIMEOUT_SECONDS = 255;
+  // Multipart uploads are fully buffered by req.formData() before
+  // route-level size checks run, so cap the body at the serve layer.
+  // 512 MiB leaves headroom over the 200 MB skill-zip limit.
+  const MAX_REQUEST_BODY_BYTES = 512 * 1024 * 1024;
+
   const server = Bun.serve({
     hostname,
     port,
+    idleTimeout: SERVER_IDLE_TIMEOUT_SECONDS,
+    maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
     fetch: createFetchHandler({
       health,
       version: serverVersion(),

@@ -40,6 +40,11 @@ interface RunOutcome {
   durationMs: number;
 }
 
+// Retained output per stream; the pipe keeps draining past the cap
+// so the child never blocks on a full pipe, excess is discarded.
+// Matches the shell tool's capture limit.
+const MAX_CAPTURE_BYTES = 1024 * 1024;
+
 async function runProcess(args: {
   argv: string[];
   cwd: string;
@@ -54,14 +59,24 @@ async function runProcess(args: {
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
     });
-    let stdout = "";
-    let stderr = "";
+    const stdoutParts: string[] = [];
+    const stderrParts: string[] = [];
+    let stdoutBytes = 0;
+    let stderrBytes = 0;
+    let stdoutTruncated = false;
+    let stderrTruncated = false;
     let timedOut = false;
     let settled = false;
     const finish = (exitCode: number) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      let stdout = stdoutParts.join("");
+      let stderr = stderrParts.join("");
+      if (stdoutTruncated)
+        stdout += `\n[output truncated at ${MAX_CAPTURE_BYTES} bytes]`;
+      if (stderrTruncated)
+        stderr += `\n[output truncated at ${MAX_CAPTURE_BYTES} bytes]`;
       resolvePromise({
         exitCode,
         stdout,
@@ -92,19 +107,38 @@ async function runProcess(args: {
     child.stdout?.setEncoding("utf8");
     child.stderr?.setEncoding("utf8");
     child.stdout?.on("data", (chunk: string) => {
-      stdout += chunk;
+      if (stdoutBytes >= MAX_CAPTURE_BYTES) {
+        stdoutTruncated = true;
+        return;
+      }
+      const room = MAX_CAPTURE_BYTES - stdoutBytes;
+      const kept = chunk.length <= room ? chunk : chunk.slice(0, room);
+      stdoutParts.push(kept);
+      stdoutBytes += kept.length;
+      if (kept.length < chunk.length) stdoutTruncated = true;
     });
     child.stderr?.on("data", (chunk: string) => {
-      stderr += chunk;
+      if (stderrBytes >= MAX_CAPTURE_BYTES) {
+        stderrTruncated = true;
+        return;
+      }
+      const room = MAX_CAPTURE_BYTES - stderrBytes;
+      const kept = chunk.length <= room ? chunk : chunk.slice(0, room);
+      stderrParts.push(kept);
+      stderrBytes += kept.length;
+      if (kept.length < chunk.length) stderrTruncated = true;
     });
     child.on("error", (err) => {
-      stderr += err.message;
+      stderrParts.push(err.message);
       finish(-1);
     });
     child.on("close", (code, signal) => {
       if (timedOut) {
-        stdout = "";
-        stderr = "Command timed out";
+        stdoutParts.length = 0;
+        stderrParts.length = 0;
+        stdoutTruncated = false;
+        stderrTruncated = false;
+        stderrParts.push("Command timed out");
         finish(-1);
         return;
       }
@@ -192,6 +226,7 @@ export function buildBwrapArgs(
   config: SandboxConfig,
   cmd: string,
   cwd: string,
+  shell: string = "/bin/sh",
 ): string[] {
   const args: string[] = ["--new-session", "--die-with-parent"];
   const exists = (p: string) => existsSync(p);
@@ -245,13 +280,13 @@ export function buildBwrapArgs(
   args.push("--unshare-pid");
   args.push("--proc", "/proc");
   if (cwd && exists(cwd)) args.push("--chdir", cwd);
-  args.push("--", "/bin/sh", "-c", cmd);
+  args.push("--", shell, "-c", cmd);
   return args;
 }
 
 export class BubblewrapSandbox extends LocalSandbox {
   protected override enforcedFieldsFor(): ReadonlySet<string> {
-    return new Set(["mounts", "deny_paths"]);
+    return new Set(["mounts", "deny_paths", "shell_executable"]);
   }
 
   constructor(config: SandboxConfig) {
@@ -273,8 +308,20 @@ export class BubblewrapSandbox extends LocalSandbox {
         sandboxViolation: null,
       };
     }
+    // Honor shell_executable like NoneSandbox does; the path is
+    // interpreted inside the sandbox, so only use values that also
+    // resolve on the host (same resolution rule as NoneSandbox).
+    const configured = this.config.shellExecutable;
+    const shell = configured
+      ? (resolveShell(configured) ?? configured)
+      : "/bin/sh";
+    if (configured && resolveShell(configured) === null) {
+      console.warn(
+        `BubblewrapSandbox: shell_executable=${configured} could not be resolved on the host; using it as-is inside the sandbox.`,
+      );
+    }
     const outcome = await runProcess({
-      argv: [bwrap, ...buildBwrapArgs(this.config, cmd, cwdResolved)],
+      argv: [bwrap, ...buildBwrapArgs(this.config, cmd, cwdResolved, shell)],
       cwd: cwdResolved,
       env: mergedEnv(this.config),
       timeoutMs: this.config.timeoutSeconds * 1000,

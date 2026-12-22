@@ -1,5 +1,6 @@
 import { existsSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import { assertRealPathInside } from "../services/workspace-files.ts";
 import { DEFAULT_GITIGNORE } from "../workspace-git/default-gitignore.ts";
 import {
   jsonResponse as json,
@@ -168,7 +169,11 @@ function safeJoin(root: string, userPath: string): string | null {
   const target = resolve(rootResolved, userPath);
   if (target !== rootResolved && !target.startsWith(rootResolved + sep))
     return null;
-  return target;
+  try {
+    return assertRealPathInside(root, target);
+  } catch {
+    return null;
+  }
 }
 
 async function projectDirFor(
