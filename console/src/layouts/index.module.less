@@ -1547,13 +1547,15 @@
   }
 }
 
-// One continuous workspace surface, including its utility toolbar.
+// Full-bleed workspace surface: the sidebar ends at a 1px divider and
+// the content runs edge to edge, so the two panes share one height
+// and reading/terminal widths are not boxed in by a floating panel.
 .mainContentLayout.mainContentLayout {
-  margin: 8px 8px 8px 0;
-  height: calc(100% - 16px);
+  margin: 0;
+  height: 100%;
   background: var(--app-surface);
-  border: 1px solid var(--app-border-subtle);
-  border-radius: 22px;
+  border: 0;
+  border-radius: 0;
   > :global(.page-container) {
     padding: 0;
   }
@@ -1569,14 +1571,6 @@
     background: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    border: 0;
-  }
-}
-@media (max-width: 768px) {
-  .mainContentLayout.mainContentLayout {
-    margin: 0;
-    height: 100%;
-    border-radius: 0;
     border: 0;
   }
 }
