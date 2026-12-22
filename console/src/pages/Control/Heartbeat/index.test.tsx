@@ -145,20 +145,22 @@ describe("Heartbeat schedule", () => {
     expect(
       await screen.findByRole("switch", { name: "heartbeat.enabled" }),
     ).toBeChecked();
-    expect(
-      screen.getByRole("button", { name: "12 heartbeat.unitHours" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(
-      screen.getByRole("radio", { name: "heartbeat.targetInbox" }),
-    ).toBeChecked();
-    expect(
-      screen.getByRole("switch", { name: "heartbeat.activeHours" }),
-    ).toBeChecked();
-    expect(
-      screen.getByRole("slider", { name: "heartbeat.timeoutSeconds" }),
-    ).toHaveAttribute("aria-valuenow", "900");
-    expect(screen.getByDisplayValue("09:00")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("21:00")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "12 heartbeat.unitHours" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      expect(
+        screen.getByRole("radio", { name: "heartbeat.targetInbox" }),
+      ).toBeChecked();
+      expect(
+        screen.getByRole("switch", { name: "heartbeat.activeHours" }),
+      ).toBeChecked();
+      expect(
+        screen.getByRole("slider", { name: "heartbeat.timeoutSeconds" }),
+      ).toHaveAttribute("aria-valuenow", "900");
+      expect(screen.getByDisplayValue("09:00")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("21:00")).toBeInTheDocument();
+    });
     expect(api.updateHeartbeatConfig).not.toHaveBeenCalled();
   });
 

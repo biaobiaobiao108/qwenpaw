@@ -1193,7 +1193,13 @@ describe("ModelSelector", () => {
       vi.mocked(providerApi.listProviders).mockResolvedValue([
         { ...mockProvider, models: [first] },
       ]);
-      fireEvent.click(saveButton);
+      // The popover content remounts on publish; the node found above
+      // can be detached by click time, and clicking it runs no handler.
+      const liveSaveButton = screen.getByRole("button", {
+        name: "save-first-model",
+      });
+      expect(liveSaveButton.isConnected).toBe(true);
+      fireEvent.click(liveSaveButton);
       await waitFor(
         () =>
           expect(
