@@ -14,10 +14,12 @@ export function setRuntimeApiBaseUrl(url: string): void {
 }
 
 export function getApiBaseUrl(): string {
+  const buildBase =
+    typeof VITE_API_BASE_URL !== "undefined" ? VITE_API_BASE_URL : "";
   return (
     consoleHost?.apiBase ??
     runtimeApiBaseUrl ??
-    (VITE_API_BASE_URL || getRuntimeBasePath())
+    (buildBase || getRuntimeBasePath())
   );
 }
 

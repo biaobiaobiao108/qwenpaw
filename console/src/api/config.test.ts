@@ -36,6 +36,11 @@ describe("getApiUrl", () => {
     expect(getApiUrl("/models")).toBe("/api/models");
   });
 
+  it("does not throw when the VITE_API_BASE_URL global is undefined", () => {
+    delete (globalThis as { VITE_API_BASE_URL?: string }).VITE_API_BASE_URL;
+    expect(getApiUrl("/models")).toBe("/api/models");
+  });
+
   it("auto-prepends / when path does not start with /", () => {
     expect(getApiUrl("models")).toBe("/api/models");
   });

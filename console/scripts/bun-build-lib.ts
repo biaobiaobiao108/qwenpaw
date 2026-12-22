@@ -51,7 +51,8 @@ async function generateHtml(
 ): Promise<void> {
   const template = await readFile(join(consoleDir, "index.html"), "utf8");
   const base = basename ? basename + "/" : "./";
-  const baseTag = base === "./" ? '<base href="/" />' : '<base href="' + base + '">';
+  const baseTag =
+    base === "./" ? '<base href="/" />' : '<base href="' + base + '">';
   let html = template
     .replace('<base href="/" />', baseTag)
     .replace(
@@ -157,11 +158,17 @@ export async function buildConsole(opts: ConsoleBuildOptions) {
       void finishBuild(rebuild).catch((err) => console.error(err));
     },
     define: {
+      // Bare identifier used by console/src/api/config.ts (former Vite
+      // define). Defining only the import.meta.env form leaves a free
+      // identifier in the bundle that throws ReferenceError at runtime.
+      VITE_API_BASE_URL: JSON.stringify(apiBaseUrl),
       "import.meta.env.VITE_API_BASE_URL": JSON.stringify(apiBaseUrl),
       "import.meta.env.VITE_CONSOLE_BASENAME": JSON.stringify(
         consoleBasenameRaw ?? "",
       ),
-      "import.meta.env.BASE_URL": JSON.stringify(basename ? basename + "/" : "/"),
+      "import.meta.env.BASE_URL": JSON.stringify(
+        basename ? basename + "/" : "/",
+      ),
       TOKEN: JSON.stringify(process.env.TOKEN ?? ""),
       MOBILE: "false",
       "process.env.NODE_ENV": JSON.stringify(
