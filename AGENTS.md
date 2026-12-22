@@ -27,6 +27,8 @@ bun run test:console               # 前端测试（jsdom，模块隔离）
 bash scripts/docker_build.sh qwenpaw:latest  # 构建多阶段 Docker 镜像
 ```
 
+CI 在 push 与 pull request 时运行（`.github/workflows/ci.yml`：三种时区全量测试 + audit/format/lint/typecheck/build + Docker 镜像构建与 smoke）。推送 `v*.*.*` tag 触发 `.github/workflows/docker.yml`，发布 GHCR 多架构镜像并创建 Release；本地 Docker 构建仅作调试。
+
 ## 代码风格与命名
 
 - TypeScript 严格模式、ESM、2 空格缩进、双引号、分号结尾。用 `bun fmt` 格式化，lint 规则写在 `bunfig.toml`。

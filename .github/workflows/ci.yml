@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (${{ matrix.timezone }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        timezone:
+          - UTC
+          - Asia/Shanghai
+          - America/Los_Angeles
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Test
+        env:
+          TZ: ${{ matrix.timezone }}
+        run: bun run test
+
+  verify:
+    name: Check Bun application
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Audit dependencies
+        run: bun audit
+
+      - name: Format check
+        run: bun run fmt:check
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Typecheck
+        run: bun run check
+
+      - name: Build application
+        run: bun run build
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Validate Docker image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Dockerfile
+          push: false
+          load: true
+          tags: qwenpaw:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run Docker image smoke check
+        shell: bash
+        run: |
+          set -euo pipefail
+          container_name=qwenpaw-ci
+          volume_name=qwenpaw-ci-data
+          secret_volume_name=qwenpaw-ci-secrets
+          login_response="$(mktemp)"
+          cleanup() {
+            docker rm --force "$container_name" >/dev/null 2>&1 || true
+            docker volume rm "$volume_name" >/dev/null 2>&1 || true
+            docker volume rm "$secret_volume_name" >/dev/null 2>&1 || true
+            rm -f "$login_response"
+          }
+          trap cleanup EXIT
+          docker volume create "$volume_name" >/dev/null
+          docker volume create "$secret_volume_name" >/dev/null
+          docker run --detach --name "$container_name" --publish 127.0.0.1:18088:8088 \
+            --volume "$volume_name:/app/working" \
+            --volume "$secret_volume_name:/app/working.secret" \
+            --env QWENPAW_AUTH_ENABLED=true \
+            --env QWENPAW_AUTH_USERNAME=ci \
+            --env QWENPAW_AUTH_PASSWORD=ci-smoke-password \
+            qwenpaw:ci
+          for attempt in {1..60}; do
+            if curl --fail --silent "http://127.0.0.1:18088/api/healthz" >/dev/null; then
+              health_status="$(docker inspect --format='{{.State.Health.Status}}' "$container_name")"
+              if [[ "$health_status" == healthy ]]; then
+                break
+              fi
+            fi
+            sleep 2
+          done
+          health_status="$(docker inspect --format='{{.State.Health.Status}}' "$container_name")"
+          if [[ "$health_status" != healthy ]]; then
+            docker logs "$container_name"
+            exit 1
+          fi
+          curl --fail --silent "http://127.0.0.1:18088/api/healthz"
+          curl --fail --silent "http://127.0.0.1:18088/api/version"
+          curl --fail --silent "http://127.0.0.1:18088/" | grep -q "qwenpaw-base-path"
+          curl --fail --silent --show-error \
+            --header 'Content-Type: application/json' \
+            --data '{"username":"ci","password":"ci-smoke-password"}' \
+            --output "$login_response" \
+            http://127.0.0.1:18088/api/auth/login
+          auth_token="$(jq -er '.token | select(length > 0)' "$login_response")"
+          protected_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18088/api/models)"
+          if [[ "$protected_status" != 401 ]]; then
+            echo "Expected unauthenticated /api/models to return 401, got $protected_status" >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $auth_token" \
+            http://127.0.0.1:18088/api/models >/dev/null
+          docker exec "$container_name" sh -c 'test -w /app/working && test -w /app/working.secret && : > /app/working/.write-check && rm /app/working/.write-check'

@@ -1,0 +1,137 @@
+name: Publish Docker image
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  publish:
+    name: Build and publish image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify tag matches package.json version
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg_version="$(jq -r .version package.json)"
+          tag_version="${GITHUB_REF_NAME#v}"
+          if [[ "$pkg_version" != "$tag_version" ]]; then
+            echo "package.json version $pkg_version does not match tag $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=tag
+            type=pep440,pattern={{version}}
+            type=pep440,pattern={{major}}.{{minor}}
+            type=pep440,pattern={{major}}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, 'b') && !contains(github.ref_name, 'rc') && !contains(github.ref_name, 'a') && !contains(github.ref_name, 'post') && !contains(github.ref_name, 'dev') }}
+          flavor: latest=false
+
+      - name: Build and push image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/Dockerfile
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max,ignore-error=true
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ github.ref_name }}
+          IMAGE: ghcr.io/${{ github.repository }}
+        shell: bash
+        run: |
+          image_name="$(printf '%s' "$IMAGE" | tr '[:upper:]' '[:lower:]')"
+          cat > release-notes.md <<EOF
+          ## QwenPaw $VERSION
+
+          版本：$VERSION
+          镜像：$image_name:$VERSION
+          架构：linux/amd64、linux/arm64（同一 tag 按架构自动匹配）。
+
+          ### 使用此版本镜像
+
+          1. 使用仓库的 docker-compose.yml（镜像名改为 $image_name:$VERSION），或直接运行：
+
+              docker volume create qwenpaw-data
+              docker volume create qwenpaw-secrets
+              docker volume create qwenpaw-backups
+              docker run -d --name qwenpaw --restart unless-stopped -p 127.0.0.1:8088:8088 -v qwenpaw-data:/app/working -v qwenpaw-secrets:/app/working.secret -v qwenpaw-backups:/app/working.backups $image_name:$VERSION
+
+          2. 如需登录鉴权，在启动命令加环境变量（不要写进镜像或仓库）：
+
+              -e QWENPAW_AUTH_ENABLED=true -e QWENPAW_AUTH_USERNAME=<用户名> -e QWENPAW_AUTH_PASSWORD=<密码>
+
+          3. 打开 http://127.0.0.1:8088/。
+
+          ### 健康检查
+
+              curl http://127.0.0.1:8088/api/healthz
+
+          数据保存在 qwenpaw-data 卷，密钥保存在 qwenpaw-secrets 卷。升级时继续使用同一组卷启动新镜像。
+          EOF
+
+          release_args=(--verify-tag --generate-notes --title "$VERSION" --notes-file release-notes.md)
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            release_args+=(--prerelease)
+          fi
+          for attempt in {1..5}; do
+            if gh release view "$VERSION" >/dev/null 2>&1; then
+              echo "Release $VERSION already exists."
+              exit 0
+            fi
+            if gh release create "$VERSION" "${release_args[@]}"; then
+              exit 0
+            fi
+            if gh release view "$VERSION" >/dev/null 2>&1; then
+              echo "Release $VERSION was created despite a failed response."
+              exit 0
+            fi
+            if [[ "$attempt" -lt 5 ]]; then
+              delay=$((attempt * 5))
+              echo "GitHub Release API failed; retrying in ${delay}s (attempt $attempt/5)."
+              sleep "$delay"
+            fi
+          done
+          echo "Could not create GitHub Release $VERSION after 5 attempts." >&2
+          exit 1

@@ -1,14 +1,14 @@
 version: 2
 
-# Dependabot: automated dependency updates for npm.
-# Checks weekly, opens PRs with changelogs and test results.
+# Dependabot: weekly updates for Bun dependencies and GitHub Actions.
+# Bun ecosystem reads bun.lock and updates package.json together.
 # Only minor/patch updates by default — major versions need manual review.
+# No labels configured: the repository has no "dependencies"/"ci" labels,
+# and a missing label fails the update job instead of creating the PR.
 
 updates:
-
-  # Console frontend dependencies (package.json)
-  - package-ecosystem: "npm"
-    directory: "/console"
+  - package-ecosystem: "bun"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -21,6 +21,14 @@ updates:
     commit-message:
       prefix: "deps"
       include: scope
-    labels:
-      - "dependencies"
-      - "frontend"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+      include: scope

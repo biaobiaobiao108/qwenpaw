@@ -1,6 +1,6 @@
 # 发布 QwenPaw
 
-唯一分发物是 `deploy/Dockerfile` 构建的 Docker 镜像。没有 CI：GitHub workflow 已删除，发布全程手动。
+唯一分发物是 `deploy/Dockerfile` 构建的 Docker 镜像。CI（`.github/workflows/ci.yml`）在 push 与 pull request 时触发；推送 `v*.*.*` tag 触发镜像 workflow（`.github/workflows/docker.yml`），构建并发布到 GHCR（`ghcr.io/<owner>/<repo>:<version>`），同时自动创建 GitHub Release。
 
 ## 发一个版本
 
@@ -12,27 +12,18 @@
    bun run test:server
    bun run test:console && bun run build
    ```
-3. **构建并推送。** 镜像内版本取自 `package.json`：
-   ```bash
-   bash scripts/docker_build.sh <镜像仓库>/qwenpaw:<version>
-   docker push <镜像仓库>/qwenpaw:<version>
-   ```
-   正式版再同步 `latest`：
-   ```bash
-   docker tag <镜像仓库>/qwenpaw:<version> <镜像仓库>/qwenpaw:latest
-   docker push <镜像仓库>/qwenpaw:latest
-   ```
-4. **打 tag（可选，仅作发布记录）：**
+3. **打 tag 并推送。** 确认 `package.json` 的 `"version"` 与 tag 一致，然后推送：
    ```bash
    git tag v<version>
    git push origin v<version>
    ```
+   tag 与 `package.json` 版本不一致时镜像 workflow 直接失败。镜像 workflow 发布 `ghcr.io/<owner>/<repo>:<version>`（`linux/amd64` 与 `linux/arm64`），正式版同时获得 `<major>.<minor>`、`<major>`、`latest` tag；beta/rc 只有 `<version>` 与 `v<version>` 两个 tag。GitHub Release 自动创建（beta/rc 标记为 prerelease）。本地构建仍可用 `bash scripts/docker_build.sh qwenpaw:latest`。
 
 ## 版本类型
 
 | 类型 | `package.json` 版本 | 镜像 tag |
 |------|-------------------------------|------------|
-| beta / rc | `2.3.3b1`、`2.3.3rc1` | 只推 `<version>` |
-| 正式版 | `2.3.3` | `<version>` + `latest` |
+| beta / rc | `2.3.3b1`、`2.3.3rc1` | `v<version>`、`<version>` |
+| 正式版 | `2.3.3` | `v<version>`、`<version>`、`<major>.<minor>`、`<major>`、`latest` |
 
 版本号可通过 `GET /api/version` 查看，Console 中也会显示。
