@@ -309,16 +309,6 @@ export const workspaceApi = {
       },
     ),
 
-  // System prompt files management
-  getSystemPromptFiles: () =>
-    request<string[]>("/workspace/system-prompt-files"),
-
-  setSystemPromptFiles: (files: string[]) =>
-    request<string[]>("/workspace/system-prompt-files", {
-      method: "PUT",
-      body: JSON.stringify(files),
-    }),
-
   // Coding Mode – full file tree (all file types)
   listCodeFiles: () =>
     request<MdFileInfo[]>("/workspace/code-files").then((files) =>

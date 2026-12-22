@@ -388,30 +388,6 @@ describe("workspaceApi.saveDailyMemory", () => {
   });
 });
 
-describe("workspaceApi.getSystemPromptFiles", () => {
-  afterEach(() => vi.clearAllMocks());
-
-  it("calls /workspace/system-prompt-files", async () => {
-    vi.mocked(request).mockResolvedValue(["file1.md"]);
-    const result = await workspaceApi.getSystemPromptFiles();
-    expect(request).toHaveBeenCalledWith("/workspace/system-prompt-files");
-    expect(result).toEqual(["file1.md"]);
-  });
-});
-
-describe("workspaceApi.setSystemPromptFiles", () => {
-  afterEach(() => vi.clearAllMocks());
-
-  it("sends PUT with JSON array of filenames", async () => {
-    vi.mocked(request).mockResolvedValue(["a.md", "b.md"]);
-    await workspaceApi.setSystemPromptFiles(["a.md", "b.md"]);
-    expect(request).toHaveBeenCalledWith("/workspace/system-prompt-files", {
-      method: "PUT",
-      body: JSON.stringify(["a.md", "b.md"]),
-    });
-  });
-});
-
 describe("workspace markdown agent scope", () => {
   it("keeps a pending heartbeat save bound to its original agent", async () => {
     vi.mocked(request).mockResolvedValue({ content: "check" });

@@ -1,7 +1,3 @@
-// Port of runtime/prompt_contributors.py. Contributors read
-// configuration from ctx.extras (plus workspace_dir/agent_id).
-// Divergence: file reading goes through decodeTextBytes directly
-// instead of the Python snapshot cache; output is identical.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { decodeTextBytes } from "../agents/agent-md.ts";
@@ -10,12 +6,6 @@ import { CODING_GUIDELINES } from "../modes/coding/prompt.ts";
 import type { HookContext } from "./hooks.ts";
 import { PromptManager, SyncPromptContributor } from "./prompt-manager.ts";
 import { PROTECTED_EXECUTION_CONTRACT_PROMPT } from "./protected-prompt.ts";
-
-export const DEFAULT_SYSTEM_PROMPT_FILES = [
-  "AGENTS.md",
-  "SOUL.md",
-  "PROFILE.md",
-] as const;
 
 const HEARTBEAT_PATTERN = /<!-- heartbeat:start -->.*?<!-- heartbeat:end -->/gs;
 const MEMORY_PATTERN = /<!-- memory:start -->.*?<!-- memory:end -->/gs;
@@ -38,10 +28,9 @@ export function readPromptFile(
     }
     if (!existsSync(path) || !statSync(path).isFile()) return null;
     let content = decodeTextBytes(readFileSync(path)).trim();
-    if (content.startsWith("---")) {
-      const parts = content.split("---", 3);
-      if (parts.length >= 3) content = (parts[2] as string).trim();
-    }
+    content = content
+      .replace(/^---\r?\n(?:[^\n]*\n)*?---[ \t]*(?:\r?\n|$)/, "")
+      .trim();
     return content === "" ? null : content;
   } catch {
     console.warn(`Failed to read ${filename}, skipping`);
@@ -51,17 +40,6 @@ export function readPromptFile(
 
 function extrasOf(ctx: HookContext): Record<string, unknown> {
   return ctx.extras ?? {};
-}
-
-function systemPromptFiles(ctx: HookContext): string[] {
-  const agentConfig = extrasOf(ctx)["agent_config"] as
-    Record<string, unknown> | null | undefined;
-  if (agentConfig === null || agentConfig === undefined)
-    return [...DEFAULT_SYSTEM_PROMPT_FILES];
-  const files = agentConfig["system_prompt_files"];
-  if (files === null || files === undefined)
-    return [...DEFAULT_SYSTEM_PROMPT_FILES];
-  return (files as unknown[]).map((f) => String(f));
 }
 
 function processHeartbeatSection(content: string, enabled: boolean): string {
@@ -79,45 +57,6 @@ interface MemoryManagerLike {
   getMemoryPrompt?: () => string;
 }
 
-function processMemorySection(
-  content: string,
-  memoryManager: MemoryManagerLike | null | undefined,
-): string {
-  if (content.includes("<!-- memory:start -->")) {
-    content = content.replace(MEMORY_PATTERN, "").trim();
-  }
-  let memorySection = "";
-  if (memoryManager && typeof memoryManager.getMemoryPrompt === "function") {
-    memorySection = memoryManager.getMemoryPrompt();
-  }
-  if (content && memorySection) return `${content}\n\n${memorySection}`.trim();
-  return (content || memorySection).trim();
-}
-
-function processAgentsMd(
-  content: string,
-  extras: Record<string, unknown>,
-): string {
-  const heartbeatEnabled = Boolean(extras["heartbeat_enabled"] ?? false);
-  try {
-    content = processHeartbeatSection(content, heartbeatEnabled);
-  } catch (exc) {
-    console.warn(
-      `Failed to process heartbeat: ${exc instanceof Error ? exc.message : String(exc)}`,
-    );
-  }
-  const memoryManager = extras["memory_manager"] as
-    MemoryManagerLike | undefined;
-  try {
-    content = processMemorySection(content, memoryManager);
-  } catch (exc) {
-    console.warn(
-      `Failed to process memory section: ${exc instanceof Error ? exc.message : String(exc)}`,
-    );
-  }
-  return content;
-}
-
 export class ProtectedExecutionContractContributor extends SyncPromptContributor {
   readonly name = "protected_execution_contract";
   override priority = 5;
@@ -133,54 +72,23 @@ export class AgentsMdContributor extends SyncPromptContributor {
   contributeSync(ctx: HookContext): string | null {
     const wd = ctx.workspace_dir;
     if (!wd) return null;
-    const content = readPromptFile(wd, "AGENTS.md");
-    if (!content) return null;
-    const processed = processAgentsMd(content, extrasOf(ctx));
-    if (!processed) return null;
-    return `# AGENTS.md\n\n${processed}`;
+    const content = processHeartbeatSection(
+      readPromptFile(wd, "AGENTS.md") ?? "",
+      Boolean(extrasOf(ctx)["heartbeat_enabled"]),
+    )
+      .replace(MEMORY_PATTERN, "")
+      .trim();
+    return content ? `# AGENTS.md\n\n${content}` : null;
   }
 }
 
-export class SoulMdContributor extends SyncPromptContributor {
-  readonly name = "soul_md";
+class MemoryPromptContributor extends SyncPromptContributor {
+  readonly name = "memory_prompt";
   override priority = 20;
   contributeSync(ctx: HookContext): string | null {
-    const wd = ctx.workspace_dir;
-    if (!wd) return null;
-    const content = readPromptFile(wd, "SOUL.md");
-    if (!content) return null;
-    return `# SOUL.md\n\n${content}`;
-  }
-}
-
-export class ProfileMdContributor extends SyncPromptContributor {
-  readonly name = "profile_md";
-  override priority = 30;
-  contributeSync(ctx: HookContext): string | null {
-    const wd = ctx.workspace_dir;
-    if (!wd) return null;
-    const content = readPromptFile(wd, "PROFILE.md");
-    if (!content) return null;
-    return `# PROFILE.md\n\n${content}`;
-  }
-}
-
-export class WorkspacePromptFilesContributor extends SyncPromptContributor {
-  readonly name = "workspace_prompt_files";
-  override priority = 10;
-  contributeSync(ctx: HookContext): string | null {
-    const wd = ctx.workspace_dir;
-    if (!wd) return null;
-    const extras = extrasOf(ctx);
-    const parts: string[] = [];
-    for (const filename of systemPromptFiles(ctx)) {
-      let content = readPromptFile(wd, filename);
-      if (!content) continue;
-      if (filename === "AGENTS.md") content = processAgentsMd(content, extras);
-      if (!content) continue;
-      parts.push(`# ${filename}\n\n${content}`);
-    }
-    return parts.length ? parts.join("\n\n") : null;
+    const manager = extrasOf(ctx)["memory_manager"] as
+      MemoryManagerLike | undefined;
+    return manager?.getMemoryPrompt?.()?.trim() || null;
   }
 }
 
@@ -426,7 +334,8 @@ export function buildDefaultPromptManager(): PromptManager {
   const pm = new PromptManager();
   for (const contributor of [
     new ProtectedExecutionContractContributor(),
-    new WorkspacePromptFilesContributor(),
+    new AgentsMdContributor(),
+    new MemoryPromptContributor(),
     new MultimodalHintContributor(),
     new DirectoryContextContributor(),
     new CodingModeContributor(),

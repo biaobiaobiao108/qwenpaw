@@ -239,6 +239,11 @@ describe("prompt contributors", () => {
     const dir = mkdtempSync(join(tmpdir(), "qp-prompt-"));
     writeFileSync(join(dir, "AGENTS.md"), "---\ntitle: x\n---\nbody text\n");
     expect(readPromptFile(dir, "AGENTS.md")).toBe("body text");
+    writeFileSync(
+      join(dir, "AGENTS.md"),
+      "---\ntitle: x\n---\nfirst\n---\nsecond",
+    );
+    expect(readPromptFile(dir, "AGENTS.md")).toBe("first\n---\nsecond");
     expect(readPromptFile(dir, "../outside.md")).toBe(null);
     expect(readPromptFile(dir, "missing.md")).toBe(null);
   });
@@ -250,15 +255,34 @@ describe("prompt contributors", () => {
     writeFileSync(join(dir, "ws", "SOUL.md"), "Soul here.\n");
     const pm = buildDefaultPromptManager();
     const out = await pm.build(
-      ctx({ env_context: "ENVBLOCK" }, join(dir, "ws")),
+      ctx(
+        {
+          agent_config: { system_prompt_files: ["SOUL.md"] },
+          env_context: "ENVBLOCK",
+        },
+        join(dir, "ws"),
+      ),
     );
-    expect(out).toContain("# Protected execution contract");
+    expect(out).toContain("# QwenPaw");
     expect(out).toContain("# AGENTS.md\n\n# Rules\nBe kind.");
-    expect(out).toContain("# SOUL.md\n\nSoul here.");
+    expect(out).not.toContain("Soul here.");
+    expect(out.split("# QwenPaw")).toHaveLength(2);
     expect(out).toContain("ENVBLOCK");
-    expect(out.indexOf("Protected execution")).toBeLessThan(
-      out.indexOf("# AGENTS.md"),
-    );
+    expect(out.indexOf("QwenPaw")).toBeLessThan(out.indexOf("# AGENTS.md"));
+  });
+  test("memory survives a missing or empty AGENTS.md", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "qp-memory-"));
+    for (const empty of [false, true]) {
+      if (empty) writeFileSync(join(dir, "AGENTS.md"), "");
+      const out = await buildDefaultPromptManager().build(
+        ctx(
+          { memory_manager: { getMemoryPrompt: () => "memory-marker" } },
+          dir,
+        ),
+      );
+      expect(out).toContain("memory-marker");
+      expect(out).not.toContain("# AGENTS.md");
+    }
   });
 
   test("directory context same-path collapses; missing warns", () => {

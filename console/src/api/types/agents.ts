@@ -146,7 +146,6 @@ export interface AgentProfileConfig {
   heartbeat?: unknown;
   running?: unknown;
   llm_routing?: unknown;
-  system_prompt_files?: string[];
   tools?: unknown;
   security?: unknown;
   mail?: AgentMailConfig | null;

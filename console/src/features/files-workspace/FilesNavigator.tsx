@@ -1,29 +1,12 @@
-import {
-  DndContext,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { Dropdown, Modal, Switch, type MenuProps } from "antd";
+import { Dropdown, Modal, type MenuProps } from "antd";
 import {
   Check,
   ChevronDown,
   ChevronRight,
   Folder,
   FolderOpen,
-  GripVertical,
   LoaderCircle,
   Network,
-  Plus,
   Settings2,
   RefreshCw,
   Upload,
@@ -66,7 +49,7 @@ import {
   buildMemoryTree,
   type MemoryTreeEntry,
 } from "./memoryTree";
-import { selectProfileFiles } from "./profileFileSelection";
+import { isDefaultWorkspaceMarkdown } from "./defaultWorkspaceMarkdown";
 import { useDirectoryListing } from "./useDirectoryListing";
 import type {
   DirectoryEntry,
@@ -88,17 +71,6 @@ interface DirectoryNodeProps {
   revision: number;
   expandedPaths: ReadonlySet<string>;
   onToggle: (path: string) => void;
-  activeTreeItemPath: string | null;
-  defaultTreeItemPath?: string;
-  onTreeItemFocus: (path: string) => void;
-}
-
-interface ProfileFileRowProps {
-  entry: DirectoryEntry;
-  enabled: boolean;
-  selected: boolean;
-  onSelect: () => void;
-  onToggle: () => void;
   activeTreeItemPath: string | null;
   defaultTreeItemPath?: string;
   onTreeItemFocus: (path: string) => void;
@@ -174,79 +146,6 @@ const WorkspaceFileRow = memo(function WorkspaceFileRow({
 function basenameOf(path: string): string {
   const trimmed = path.replace(/[\\/]+$/, "");
   return trimmed.split(/[\\/]/).pop() || trimmed;
-}
-
-function ProfileFileRow({
-  entry,
-  enabled,
-  selected,
-  onSelect,
-  onToggle,
-  activeTreeItemPath,
-  defaultTreeItemPath,
-  onTreeItemFocus,
-}: ProfileFileRowProps) {
-  const { t } = useTranslation();
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: entry.path,
-    disabled: !enabled,
-  });
-
-  return (
-    <div
-      ref={setNodeRef}
-      className={`${styles.profileRow} ${
-        selected ? styles.treeRowSelected : ""
-      } ${isDragging ? styles.profileRowDragging : ""}`}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-      }}
-    >
-      <button
-        type="button"
-        className={styles.profileOpen}
-        onClick={onSelect}
-        {...treeItemAttributes(
-          entry.path,
-          1,
-          selected,
-          activeTreeItemPath,
-          defaultTreeItemPath,
-          onTreeItemFocus,
-        )}
-      >
-        {enabled && (
-          <span
-            className={styles.dragHandle}
-            {...attributes}
-            {...listeners}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <GripVertical size={13} />
-          </span>
-        )}
-        <FileGlyph name={entry.name} />
-        <span>{entry.name}</span>
-      </button>
-      <Switch
-        size="small"
-        checked={enabled}
-        aria-label={t("files.promptToggle", { name: entry.name })}
-        onClick={(_checked, event) => {
-          event.stopPropagation();
-          onToggle();
-        }}
-      />
-    </div>
-  );
 }
 
 function DirectoryNode({
@@ -541,13 +440,10 @@ export default function FilesNavigator({
   const [allProfileFiles, setAllProfileFiles] = useState<DirectoryEntry[]>([]);
   const [dailyFiles, setDailyFiles] = useState<MemoryTreeEntry[]>([]);
   const [digestFiles, setDigestFiles] = useState<MemoryTreeEntry[]>([]);
-  const [enabledFiles, setEnabledFiles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [pendingUploads, setPendingUploads] = useState<File[] | null>(null);
   const [conflictingNames, setConflictingNames] = useState<string[]>([]);
-  const [profilePickerOpen, setProfilePickerOpen] = useState(false);
-  const [profileSearch, setProfileSearch] = useState("");
   const [source, setSource] = useState<NavigatorSource>("workspace");
   const activeSource = memoryTagsActive ? "tags" : source;
   const [activeTreeItemPath, setActiveTreeItemPath] = useState<string | null>(
@@ -604,9 +500,6 @@ export default function FilesNavigator({
   const uploadRef = useRef<HTMLInputElement>(null);
   const treeRef = useRef<HTMLDivElement>(null);
   const rootSwitchRef = useRef<HTMLButtonElement>(null);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-  );
 
   useEffect(() => {
     setPendingProjectDir(initialProjectDirOverride);
@@ -693,8 +586,9 @@ export default function FilesNavigator({
   );
   const roots = useMemo(() => workspaceRoots(rootDirs), [rootDirs]);
   const profileFiles = useMemo(
-    () => selectProfileFiles(allProfileFiles, enabledFiles),
-    [allProfileFiles, enabledFiles],
+    () =>
+      allProfileFiles.filter((file) => isDefaultWorkspaceMarkdown(file.path)),
+    [allProfileFiles],
   );
   /** Coarse flavour for styling; the precise root lives in `workspaceRoot`. */
   const rootFlavour = isProjectRoot(workspaceRoot) ? "project" : "workspace";
@@ -797,18 +691,6 @@ export default function FilesNavigator({
     }
     return items;
   }, [describeRoot, pendingRootCount, roots, scopeKind, t, workspaceRoot]);
-  const managedProfileNames = useMemo(
-    () => new Set(profileFiles.map((file) => file.path)),
-    [profileFiles],
-  );
-  const availableProfileFiles = useMemo(() => {
-    const query = profileSearch.trim().toLocaleLowerCase();
-    return allProfileFiles.filter(
-      (file) =>
-        !managedProfileNames.has(file.path) &&
-        (!query || file.name.toLocaleLowerCase().includes(query)),
-    );
-  }, [allProfileFiles, managedProfileNames, profileSearch]);
 
   const loadDirectoryIdentity = useCallback(async () => {
     const seq = ++directoryIdentitySeq.current;
@@ -840,11 +722,7 @@ export default function FilesNavigator({
   const loadProfile = useCallback(async () => {
     setLoading(true);
     try {
-      const [files, enabled] = await Promise.all([
-        workspaceApi.listFiles(),
-        workspaceApi.getSystemPromptFiles(),
-      ]);
-      const order = Array.isArray(enabled) ? enabled : [];
+      const files = await workspaceApi.listFiles();
       const mappedFiles = files.map((file) => ({
         name: file.filename.split("/").pop() ?? file.filename,
         path: file.filename,
@@ -853,7 +731,6 @@ export default function FilesNavigator({
         modified_at: file.modified_time,
         preview_kind: "text" as const,
       }));
-      setEnabledFiles(order);
       setAllProfileFiles(mappedFiles);
     } finally {
       setLoading(false);
@@ -960,33 +837,6 @@ export default function FilesNavigator({
     } finally {
       setUploading(false);
     }
-  };
-
-  const toggleProfileFile = async (filename: string) => {
-    const next = enabledFiles.includes(filename)
-      ? enabledFiles.filter((file) => file !== filename)
-      : [...enabledFiles, filename];
-    await workspaceApi.setSystemPromptFiles(next);
-    setEnabledFiles(next);
-  };
-
-  const addProfileFile = async (filename: string) => {
-    if (enabledFiles.includes(filename)) return;
-    const next = [...enabledFiles, filename];
-    await workspaceApi.setSystemPromptFiles(next);
-    setEnabledFiles(next);
-    setProfilePickerOpen(false);
-    setProfileSearch("");
-  };
-
-  const reorderProfileFiles = async (event: DragEndEvent) => {
-    if (!event.over || event.active.id === event.over.id) return;
-    const oldIndex = enabledFiles.indexOf(String(event.active.id));
-    const newIndex = enabledFiles.indexOf(String(event.over.id));
-    if (oldIndex < 0 || newIndex < 0) return;
-    const next = arrayMove(enabledFiles, oldIndex, newIndex);
-    await workspaceApi.setSystemPromptFiles(next);
-    setEnabledFiles(next);
   };
 
   const displayEntries = useMemo(() => {
@@ -1256,217 +1106,137 @@ export default function FilesNavigator({
         ))}
       </div>
       {memoryTagsActive && memoryTagsPanel}
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={(event) => void reorderProfileFiles(event)}
+      {source === "profile" && (
+        <p className={styles.promptHelp}>{t("files.promptHelp")}</p>
+      )}
+      <div
+        ref={treeRef}
+        className={styles.tree}
+        hidden={memoryTagsActive}
+        role="tree"
+        aria-busy={navigatorLoading}
+        onKeyDown={handleTreeKeyDown}
       >
-        <SortableContext
-          items={enabledFiles}
-          strategy={verticalListSortingStrategy}
-        >
-          <div
-            ref={treeRef}
-            className={styles.tree}
-            hidden={memoryTagsActive}
-            role="tree"
-            aria-busy={navigatorLoading}
-            onKeyDown={handleTreeKeyDown}
-          >
-            {source === "profile" && (
-              <button
-                type="button"
-                className={styles.profileAddButton}
-                onClick={() => setProfilePickerOpen(true)}
-              >
-                <Plus size={14} />
-                <span>{t("files.addSystemPrompt")}</span>
-              </button>
-            )}
-            {navigatorLoading && displayEntries.length === 0 ? (
-              <div className={styles.empty}>
-                <LoaderCircle className={styles.spin} size={16} />
-                {t("common.loading")}
-              </div>
-            ) : (
-              displayEntries.map((entry) => {
-                if (entry.kind === "directory") {
-                  if (source === "daily" || source === "digest") {
-                    return (
-                      <MemoryDirectoryNode
-                        key={entry.path}
-                        entry={entry}
-                        selectedPath={selectedPath}
-                        onSelect={onSelect}
-                        depth={0}
-                        source={source}
-                        activeGraphRoot={activeMemoryGraphRoot}
-                        onShowGraph={onShowMemoryGraph}
-                        activeTreeItemPath={activeTreeItemPath}
-                        defaultTreeItemPath={defaultTreeItemPath}
-                        onTreeItemFocus={setActiveTreeItemPath}
-                      />
-                    );
-                  }
-                  return (
-                    <DirectoryNode
-                      key={`${directoryIdentity}:${entry.path}`}
-                      entry={entry}
-                      chatId={chatId}
-                      projectDirOverride={projectDirOverride}
-                      depth={0}
-                      selectedPath={selectedPath}
-                      onSelect={onSelect}
-                      root={workspaceRoot}
-                      scopeKey={scopeKey}
-                      revision={directoryRevision}
-                      expandedPaths={expandedPaths}
-                      onToggle={toggleDirectory}
-                      activeTreeItemPath={activeTreeItemPath}
-                      defaultTreeItemPath={defaultTreeItemPath}
-                      onTreeItemFocus={setActiveTreeItemPath}
-                    />
-                  );
-                }
-                const isProfileFile =
-                  source === "profile" && managedProfileNames.has(entry.path);
-                if (isProfileFile) {
-                  return (
-                    <ProfileFileRow
-                      key={entry.path}
-                      entry={entry}
-                      enabled={enabledFiles.includes(entry.path)}
-                      selected={entry.path === selectedPath}
-                      onSelect={() =>
-                        onSelect({ source: "profile", path: entry.path })
-                      }
-                      onToggle={() => void toggleProfileFile(entry.path)}
-                      activeTreeItemPath={activeTreeItemPath}
-                      defaultTreeItemPath={defaultTreeItemPath}
-                      onTreeItemFocus={setActiveTreeItemPath}
-                    />
-                  );
-                }
-                if (source === "workspace") {
-                  return (
-                    <WorkspaceFileRow
-                      key={entry.path}
-                      entry={entry}
-                      level={1}
-                      root={workspaceRoot}
-                      selected={entry.path === selectedPath}
-                      tabbable={
-                        (activeTreeItemPath ?? defaultTreeItemPath) ===
-                        entry.path
-                      }
-                      onSelect={onSelect}
-                      onTreeItemFocus={setActiveTreeItemPath}
-                    />
-                  );
-                }
-                return (
-                  <button
-                    type="button"
-                    key={entry.path}
-                    className={`${styles.treeRow} ${
-                      entry.path === selectedPath ? styles.treeRowSelected : ""
-                    }`}
-                    onClick={() =>
-                      onSelect({
-                        source,
-                        path: entry.path,
-                        root: undefined,
-                      })
-                    }
-                    {...treeItemAttributes(
-                      entry.path,
-                      1,
-                      entry.path === selectedPath,
-                      activeTreeItemPath,
-                      defaultTreeItemPath,
-                      setActiveTreeItemPath,
-                    )}
-                  >
-                    <FileGlyph name={entry.name} />
-                    <span>{entry.name}</span>
-                  </button>
-                );
-              })
-            )}
-            {source === "workspace" && rootFailed && (
-              <div className={styles.listingError} role="alert">
-                <span>{t("files.listFailed")}</span>
-                <button
-                  type="button"
-                  className={styles.loadMore}
-                  onClick={() => void retryRoot()}
-                  disabled={rootLoading}
-                >
-                  <RefreshCw size={14} aria-hidden="true" />
-                  {t("common.retry")}
-                </button>
-              </div>
-            )}
-            {!navigatorLoading &&
-              !(source === "workspace" && rootFailed) &&
-              displayEntries.length === 0 && (
-                <div className={styles.empty}>{t("files.sourceEmpty")}</div>
-              )}
-            {source === "workspace" && hasMore && (
-              <button
-                type="button"
-                className={styles.loadMore}
-                onClick={() => void loadMoreRoot()}
-                disabled={rootLoading || rootFailed}
-              >
-                {t("files.loadMore")}
-              </button>
-            )}
+        {navigatorLoading && displayEntries.length === 0 ? (
+          <div className={styles.empty}>
+            <LoaderCircle className={styles.spin} size={16} />
+            {t("common.loading")}
           </div>
-        </SortableContext>
-      </DndContext>
-      <Modal
-        className={styles.profilePickerModal}
-        open={profilePickerOpen}
-        title={t("files.addSystemPromptTitle")}
-        footer={null}
-        centered
-        onCancel={() => {
-          setProfilePickerOpen(false);
-          setProfileSearch("");
-        }}
-      >
-        <p className={styles.profilePickerDescription}>
-          {t("files.addSystemPromptDescription")}
-        </p>
-        <input
-          className={styles.profilePickerSearch}
-          value={profileSearch}
-          onChange={(event) => setProfileSearch(event.target.value)}
-          placeholder={t("files.searchSystemPromptFiles")}
-          aria-label={t("files.searchSystemPromptFiles")}
-          autoFocus
-        />
-        <div className={styles.profilePickerList}>
-          {availableProfileFiles.map((file) => (
+        ) : (
+          displayEntries.map((entry) => {
+            if (entry.kind === "directory") {
+              if (source === "daily" || source === "digest") {
+                return (
+                  <MemoryDirectoryNode
+                    key={entry.path}
+                    entry={entry}
+                    selectedPath={selectedPath}
+                    onSelect={onSelect}
+                    depth={0}
+                    source={source}
+                    activeGraphRoot={activeMemoryGraphRoot}
+                    onShowGraph={onShowMemoryGraph}
+                    activeTreeItemPath={activeTreeItemPath}
+                    defaultTreeItemPath={defaultTreeItemPath}
+                    onTreeItemFocus={setActiveTreeItemPath}
+                  />
+                );
+              }
+              return (
+                <DirectoryNode
+                  key={`${directoryIdentity}:${entry.path}`}
+                  entry={entry}
+                  chatId={chatId}
+                  projectDirOverride={projectDirOverride}
+                  depth={0}
+                  selectedPath={selectedPath}
+                  onSelect={onSelect}
+                  root={workspaceRoot}
+                  scopeKey={scopeKey}
+                  revision={directoryRevision}
+                  expandedPaths={expandedPaths}
+                  onToggle={toggleDirectory}
+                  activeTreeItemPath={activeTreeItemPath}
+                  defaultTreeItemPath={defaultTreeItemPath}
+                  onTreeItemFocus={setActiveTreeItemPath}
+                />
+              );
+            }
+            if (source === "workspace") {
+              return (
+                <WorkspaceFileRow
+                  key={entry.path}
+                  entry={entry}
+                  level={1}
+                  root={workspaceRoot}
+                  selected={entry.path === selectedPath}
+                  tabbable={
+                    (activeTreeItemPath ?? defaultTreeItemPath) === entry.path
+                  }
+                  onSelect={onSelect}
+                  onTreeItemFocus={setActiveTreeItemPath}
+                />
+              );
+            }
+            return (
+              <button
+                type="button"
+                key={entry.path}
+                className={`${styles.treeRow} ${
+                  entry.path === selectedPath ? styles.treeRowSelected : ""
+                }`}
+                onClick={() =>
+                  onSelect({
+                    source,
+                    path: entry.path,
+                    root: undefined,
+                  })
+                }
+                {...treeItemAttributes(
+                  entry.path,
+                  1,
+                  entry.path === selectedPath,
+                  activeTreeItemPath,
+                  defaultTreeItemPath,
+                  setActiveTreeItemPath,
+                )}
+              >
+                <FileGlyph name={entry.name} />
+                <span>{entry.name}</span>
+              </button>
+            );
+          })
+        )}
+        {source === "workspace" && rootFailed && (
+          <div className={styles.listingError} role="alert">
+            <span>{t("files.listFailed")}</span>
             <button
               type="button"
-              key={file.path}
-              className={styles.profilePickerItem}
-              onClick={() => void addProfileFile(file.path)}
+              className={styles.loadMore}
+              onClick={() => void retryRoot()}
+              disabled={rootLoading}
             >
-              <FileGlyph name={file.name} />
-              <span>{file.name}</span>
-              <Plus size={14} />
+              <RefreshCw size={14} aria-hidden="true" />
+              {t("common.retry")}
             </button>
-          ))}
-          {availableProfileFiles.length === 0 && (
-            <div className={styles.profilePickerEmpty}>
-              {t("files.noSystemPromptCandidates")}
-            </div>
+          </div>
+        )}
+        {!navigatorLoading &&
+          !(source === "workspace" && rootFailed) &&
+          displayEntries.length === 0 && (
+            <div className={styles.empty}>{t("files.sourceEmpty")}</div>
           )}
-        </div>
-      </Modal>
+        {source === "workspace" && hasMore && (
+          <button
+            type="button"
+            className={styles.loadMore}
+            onClick={() => void loadMoreRoot()}
+            disabled={rootLoading || rootFailed}
+          >
+            {t("files.loadMore")}
+          </button>
+        )}
+      </div>
       <Modal
         className={styles.conflictModal}
         open={pendingUploads !== null}

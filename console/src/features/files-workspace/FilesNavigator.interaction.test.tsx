@@ -13,17 +13,15 @@ import type { DirectoryEntry, DirectoryPage, FileTarget } from "./types";
 
 const mocks = vi.hoisted(() => ({
   getProjectDirectory: vi.fn(),
-  getSystemPromptFiles: vi.fn(),
   listDirectory: vi.fn(),
   listFiles: vi.fn(),
   listMemoryFiles: vi.fn(),
-  setSystemPromptFiles: vi.fn(),
   fileGlyphRender: vi.fn(),
 }));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, values?: { name?: string }) => {
+    t: (key: string) => {
       const labels: Record<string, string> = {
         "files.workspace": "Workspace",
         "files.profile": "Profile",
@@ -31,13 +29,7 @@ vi.mock("react-i18next", () => ({
         "files.digest": "Digest",
         "files.memoryTagsLabel": "Tags",
         "files.upload": "Upload",
-        "files.addSystemPrompt": "Add from workspace",
-        "files.addSystemPromptTitle": "Add a system prompt file",
-        "files.addSystemPromptDescription": "Choose a file",
-        "files.searchSystemPromptFiles": "Search files",
-        "files.noSystemPromptCandidates": "No files",
       };
-      if (key === "files.promptToggle") return `Toggle ${values?.name}`;
       return labels[key] ?? key;
     },
   }),
@@ -46,11 +38,9 @@ vi.mock("react-i18next", () => ({
 vi.mock("../../api/modules/workspace", () => ({
   UploadConflictError: class extends Error {},
   workspaceApi: {
-    getSystemPromptFiles: mocks.getSystemPromptFiles,
     listDirectory: mocks.listDirectory,
     listFiles: mocks.listFiles,
     listMemoryFiles: mocks.listMemoryFiles,
-    setSystemPromptFiles: mocks.setSystemPromptFiles,
   },
 }));
 
@@ -164,8 +154,6 @@ describe("FilesNavigator interactions", () => {
     });
     mocks.listMemoryFiles.mockResolvedValue([]);
     mocks.listFiles.mockResolvedValue([]);
-    mocks.getSystemPromptFiles.mockResolvedValue([]);
-    mocks.setSystemPromptFiles.mockImplementation(async (files) => files);
     mocks.fileGlyphRender.mockClear();
   });
 
@@ -711,7 +699,6 @@ describe("FilesNavigator interactions", () => {
 
   it("shows upload only in the workspace tab", async () => {
     mocks.listFiles.mockResolvedValue([]);
-    mocks.getSystemPromptFiles.mockResolvedValue([]);
 
     renderNavigator();
     expect(
@@ -729,38 +716,17 @@ describe("FilesNavigator interactions", () => {
     expect(screen.getByRole("button", { name: "Upload" })).toBeInTheDocument();
   });
 
-  it("can add a custom prompt again after disabling it", async () => {
+  it("shows AGENTS without prompt selection controls", async () => {
     mocks.listFiles.mockResolvedValue([
       mdFile("AGENTS.md"),
+      mdFile("SOUL.md"),
       mdFile("custom.md"),
-      mdFile("notes.md"),
     ]);
-    mocks.getSystemPromptFiles.mockResolvedValue(["AGENTS.md", "custom.md"]);
-
     renderNavigator();
     await openProfile();
-
-    fireEvent.click(
-      await screen.findByRole("switch", { name: "Toggle custom.md" }),
-    );
-    await waitFor(() =>
-      expect(mocks.setSystemPromptFiles).toHaveBeenCalledWith(["AGENTS.md"]),
-    );
-    await waitFor(() =>
-      expect(screen.queryByText("custom.md")).not.toBeInTheDocument(),
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Add from workspace" }));
-    fireEvent.click(await screen.findByRole("button", { name: /custom\.md/ }));
-
-    await waitFor(() =>
-      expect(mocks.setSystemPromptFiles).toHaveBeenLastCalledWith([
-        "AGENTS.md",
-        "custom.md",
-      ]),
-    );
-    expect(
-      await screen.findByRole("switch", { name: "Toggle custom.md" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("AGENTS.md")).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByText("SOUL.md")).toBeNull();
+    expect(screen.queryByText("custom.md")).toBeNull();
   });
 });

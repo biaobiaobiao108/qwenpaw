@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Msg } from "../agentscope/message.ts";
 import { textMsg } from "../agentscope/message.ts";
 import { HookContext } from "./hooks.ts";
 import {
-  BootstrapHook,
   CancelCleanupHook,
   CheckpointAutoSnapshotHook,
   CronContextHook,
@@ -14,9 +13,7 @@ import {
   CronMemoryRestoreHook,
   ErrorNormalizeHook,
   archivedCronMessages,
-  buildBootstrapGuidance,
   isSlashLikeInput,
-  prependToMessageContent,
   restoreCronContext,
 } from "./builtin-hooks.ts";
 import { CheckpointRuntime } from "../checkpoints/runtime.ts";
@@ -111,54 +108,6 @@ describe("cron hooks", () => {
     expect(() => restoreCronContext(ctx)).toThrow(
       "Cannot restore isolated cron session history",
     );
-  });
-});
-
-describe("bootstrap hook", () => {
-  test("guidance strings match Python wording", () => {
-    expect(buildBootstrapGuidance("zh")).toContain("# 引导模式");
-    expect(buildBootstrapGuidance("en")).toContain("# BOOTSTRAP MODE");
-    expect(buildBootstrapGuidance("fr")).toContain("# BOOTSTRAP MODE");
-  });
-
-  test("injects into first user message once and touches flag", async () => {
-    writeFileSync(join(dir, "BOOTSTRAP.md"), "# mine");
-    const ctx = makeCtx({});
-    await new BootstrapHook().run(ctx);
-    const first = ctx.input_msgs[0] as Msg;
-    const text = (first.content[0] as { text: string }).text;
-    expect(text.startsWith("# 引导模式")).toBe(true);
-    expect(text).toContain("hello");
-    expect(existsSync(join(dir, ".bootstrap_completed"))).toBe(true);
-    // Second run: flag exists, no double injection.
-    const ctx2 = makeCtx({});
-    await new BootstrapHook().run(ctx2);
-    const text2 = ((ctx2.input_msgs[0] as Msg).content[0] as { text: string })
-      .text;
-    expect(text2).toBe("hello");
-  });
-
-  test("skips for cron, missing BOOTSTRAP.md, and completed flag", async () => {
-    const cronCtx = makeCtx({});
-    cronCtx.extras["is_cron"] = true;
-    writeFileSync(join(dir, "BOOTSTRAP.md"), "# mine");
-    await new BootstrapHook().run(cronCtx);
-    expect(
-      ((cronCtx.input_msgs[0] as Msg).content[0] as { text: string }).text,
-    ).toBe("hello");
-    expect(existsSync(join(dir, ".bootstrap_completed"))).toBe(false);
-  });
-
-  test("prepend handles string content and insert-when-no-text-block", () => {
-    const withString = { role: "user", content: "abc" };
-    prependToMessageContent(withString, "G");
-    expect(withString.content).toBe("G\n\nabc");
-    const noText: { role: string; content: Array<Record<string, unknown>> } = {
-      role: "user",
-      content: [{ type: "tool_result", id: "c1", output: "x" }],
-    };
-    prependToMessageContent(noText, "G");
-    expect(noText.content[0]).toEqual({ type: "text", text: "G" });
   });
 });
 

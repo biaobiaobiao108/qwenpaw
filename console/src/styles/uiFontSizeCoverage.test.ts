@@ -374,9 +374,9 @@ describe("console font-size coverage", () => {
     expect(readRule(filesWorkspaceStyles, ".directoryContextLabel")).toContain(
       "font-size: var(--app-font-caption)",
     );
-    expect(
-      readRule(filesWorkspaceStyles, ".profilePickerDescription"),
-    ).toContain("font-size: var(--app-font-secondary)");
+    expect(readRule(filesWorkspaceStyles, ".promptHelp")).toContain(
+      "font-size: var(--app-font-secondary)",
+    );
     expect(readRule(filesWorkspaceStyles, ".conflictChoice")).toContain(
       "font-size: var(--app-font-secondary)",
     );

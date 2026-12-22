@@ -107,30 +107,6 @@ export function displayAgentOrder(root: RootConfig): string[] {
   return out;
 }
 
-export async function readProfileDescription(
-  workspaceDir: string,
-): Promise<string> {
-  // Mirrors _read_profile_description: PROFILE.md, lines under the
-  // "## Identity" / "## 身份" heading until the next heading.
-  const file = Bun.file(join(expandHome(workspaceDir), "PROFILE.md"));
-  if (!(await file.exists())) return "";
-  const text = (await file.text()).trim();
-  const lines: string[] = [];
-  let inIdentity = false;
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    if (line.startsWith("## 身份") || line.startsWith("## Identity")) {
-      inIdentity = true;
-      continue;
-    }
-    if (inIdentity) {
-      if (line.startsWith("##")) break;
-      if (line && !line.startsWith("#")) lines.push(line);
-    }
-  }
-  return lines.length ? lines.join(" ").slice(0, 200) : "";
-}
-
 export async function saveRootConfigFile(
   workingDir: string,
   root: RootConfig,

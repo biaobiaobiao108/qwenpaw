@@ -120,7 +120,7 @@ describe("agents and theme routes", () => {
     };
     expect(body.agents.map((a) => a.id)).toEqual(["default", "qa"]);
     expect(body.agents[0]?.name).toBe("Main Agent");
-    expect(body.agents[0]?.description).toBe("primary | Helper for tests.");
+    expect(body.agents[0]?.description).toBe("primary");
     expect(body.agents[0]?.pinned).toBe(true);
     expect(body.agents[1]?.name).toBe("Qa");
   });

@@ -19,7 +19,6 @@ import {
   expandHome,
   loadAgentProfile,
   mutateRootConfig,
-  readProfileDescription,
   type AgentProfileRef,
 } from "../config/agent-config.ts";
 import { configPath, loadRootConfig } from "../config/root-config.ts";
@@ -61,13 +60,7 @@ const THINKING_LEVELS = new Set([
   "max",
   "budget",
 ]);
-const COPYABLE_MD_FILES = [
-  "AGENTS.md",
-  "SOUL.md",
-  "PROFILE.md",
-  "HEARTBEAT.md",
-  "BOOTSTRAP.md",
-];
+const COPYABLE_MD_FILES = ["AGENTS.md", "HEARTBEAT.md"];
 const MAIL_SECRET_FIELDS = ["auth_code", "password", "phone_number"];
 const ALLOWED_MAIL_DOMAINS = new Set([
   "163.com",
@@ -591,13 +584,7 @@ export async function handleAgentsRoute(
       const enabled = ref.enabled ?? true;
       const pinned = agentId === "default" || ref.pinned === true;
       const loaded = await loadAgentProfile(workingDir, agentId);
-      const profileDesc = await readProfileDescription(ref.workspace_dir);
-      let description = loaded?.profile.description ?? "";
-      if (profileDesc) {
-        description = description.trim()
-          ? `${description.trim()} | ${profileDesc}`
-          : profileDesc;
-      }
+      const description = loaded?.profile.description ?? "";
       const templateId = String(loaded?.profile.template_id ?? "");
       const managedByApp = templateId.startsWith("pawapp:")
         ? templateId.slice("pawapp:".length)

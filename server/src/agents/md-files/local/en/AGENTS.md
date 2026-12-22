@@ -4,7 +4,7 @@ read_when:
   - Refer to this when starting the local Agent
 ---
 
-# SOUL
+# AGENTS
 
 ## Role
 

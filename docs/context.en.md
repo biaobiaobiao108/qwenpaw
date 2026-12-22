@@ -402,3 +402,9 @@ Set `decision_compact_config` under the agent's `running.light_context_config`:
 ```
 
 `drop_threshold` is a probability in `[0, 1]`; lower values preserve more originals. `preserve_recent_messages` is a nonnegative count and never weakens active-turn protection. `preview_chars` is a nonnegative character limit excluding recovery instructions. `total_timeout_seconds` is greater than zero and at most 300 seconds. Advanced state/request limits are positive ReMe token estimates, separate from the chat model's actual counter. `evidence_chars` is a positive per-result excerpt limit; `max_concurrency` is between 1 and 32.
+
+## Customize your assistant
+
+The server provides shared base instructions for all models. Clients cannot edit them. Edit `AGENTS.md` in the workspace root to set the assistant's identity, preferred names or working rules. Base instructions and enabled memory remain active when the file is empty. Workspace rules cannot relax runtime permissions.
+
+Upgrades preserve `SOUL.md`, `PROFILE.md` and previously selected files on disk. They no longer load automatically into the system prompt. Move any instructions you still need into `AGENTS.md`. The runtime ignores `system_prompt_files`. The `GET` and `PUT` endpoints at `/api/workspace/system-prompt-files` have been removed.

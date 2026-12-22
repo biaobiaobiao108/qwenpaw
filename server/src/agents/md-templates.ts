@@ -1,23 +1,8 @@
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  copyFileSync,
-  unlinkSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { resourceRoot } from "../config/resource-root.ts";
-// Port of copy_workspace_md_files in agents/utils/setup_utils.py over
-// the bundled md-files templates (byte-identical copies of
-// src/qwenpaw/agents/md_files). Template dirs: en/zh are languages,
-// local/qa are template overrides with per-language subdirs.
 export const SUPPORTED_AGENT_LANGUAGES = new Set(["en", "zh"]);
-const TEMPLATE_OVERRIDE_FILENAMES = new Set([
-  "AGENTS.md",
-  "BOOTSTRAP.md",
-  "PROFILE.md",
-  "SOUL.md",
-]);
+const TEMPLATE_OVERRIDE_FILENAMES = new Set(["AGENTS.md"]);
 export const BUILTIN_QA_AGENT_ID = "QwenPaw_QA_Agent_0.2";
 export function mdFilesRoot(): string {
   return join(resourceRoot(), "agents", "md-files");
@@ -98,12 +83,6 @@ function copyTemplateMdFiles(
     } catch (exc) {
       console.error("Failed to copy md file '" + name + "': " + String(exc));
     }
-  }
-  try {
-    const bootstrap = join(workspaceDir, "BOOTSTRAP.md");
-    if (existsSync(bootstrap)) unlinkSync(bootstrap);
-  } catch {
-    void 0;
   }
   return copied;
 }

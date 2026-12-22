@@ -130,13 +130,15 @@ describe("workspace language", () => {
       copied_files: string[];
     };
     expect(body.language).toBe("zh");
-    expect(body.copied_files).toContain("SOUL.md");
-    expect(existsSync(join(s.workspaceDir, "SOUL.md"))).toBe(true);
+    for (const name of ["SOUL.md", "PROFILE.md", "BOOTSTRAP.md"])
+      expect(existsSync(join(s.workspaceDir, name))).toBe(false);
+    expect(body.copied_files).toContain("AGENTS.md");
+    expect(existsSync(join(s.workspaceDir, "AGENTS.md"))).toBe(true);
     const zhTemplate = readFileSync(
-      join(import.meta.dir, "../agents/md-files/zh/SOUL.md"),
+      join(import.meta.dir, "../agents/md-files/zh/AGENTS.md"),
       "utf8",
     );
-    expect(readFileSync(join(s.workspaceDir, "SOUL.md"), "utf8")).toBe(
+    expect(readFileSync(join(s.workspaceDir, "AGENTS.md"), "utf8")).toBe(
       zhTemplate,
     );
     expect(agentDoc(s.workspaceDir).language).toBe("zh");
@@ -399,36 +401,11 @@ describe("running config and prompt files", () => {
     });
     expect(s.reloads).toContain("default");
   });
-  test("system-prompt-files roundtrip and validation", async () => {
+  test("retired prompt file settings cannot be written", async () => {
     const s = await setup();
-    expect(
-      await (
-        await call(s.handler, "/api/workspace/system-prompt-files")
-      ).json(),
-    ).toEqual([]);
-    const res = await call(
-      s.handler,
-      "/api/workspace/system-prompt-files",
-      put(["A.md", "B.md"]),
-    );
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(["A.md", "B.md"]);
-    expect(agentDoc(s.workspaceDir).system_prompt_files).toEqual([
-      "A.md",
-      "B.md",
-    ]);
-    const bad = await call(
-      s.handler,
-      "/api/workspace/system-prompt-files",
-      put(["ok", 1]),
-    );
-    expect(bad.status).toBe(422);
-    const bad2 = await call(
-      s.handler,
-      "/api/workspace/system-prompt-files",
-      put({ files: [] }),
-    );
-    expect(bad2.status).toBe(422);
+    const path = "/api/workspace/system-prompt-files";
+    expect((await call(s.handler, path)).status).toBe(404);
+    expect((await call(s.handler, path, put(["custom.md"]))).status).toBe(404);
   });
   test("commands available defaults to empty list", async () => {
     const s = await setup();

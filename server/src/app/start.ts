@@ -77,7 +77,6 @@ import {
 } from "../runtime/session-hooks.ts";
 import {
   AgentContextVarsSetupHook,
-  BootstrapHook,
   CancelCleanupHook,
   CheckpointAutoSnapshotHook,
   CheckpointQueryGateHook,
@@ -1785,7 +1784,6 @@ export function startServer(opts: StartOptions = {}) {
         }),
       );
       hooks.register(new CronMemoryIsolateHook());
-      hooks.register(new BootstrapHook());
       hooks.register(
         new SkillEnvHook({
           applySkillEnvOverrides: (workspaceDir, channel) => {

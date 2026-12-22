@@ -395,3 +395,9 @@ QwenPaw 验证提案仅修改允许的输出，并确认实际模型输入 token
 ```
 
 `drop_threshold` 为 `[0, 1]` 的概率，越低越保守。`preserve_recent_messages` 为非负消息数，不会削弱当前轮次保护。 `preview_chars` 为非负预览字符上限，不含恢复指令。`total_timeout_seconds` 大于 0 且不超过 300 秒。高级状态／请求预算为正数，使用 ReMe 的 token 估算，与聊天模型实际计数独立。 `evidence_chars` 为每条结果的正数证据字符上限；`max_concurrency` 范围为 1 至 32。
+
+## 自定义助手
+
+服务端为所有模型提供统一的基础系统提示词，客户端无法修改。打开工作区根目录的 `AGENTS.md`，填写助手身份、称呼或工作规则。留空时仍会加载基础规则和已启用的记忆。工作区规则不能放宽运行时权限。
+
+升级后，原有 `SOUL.md`、`PROFILE.md` 和自选文件保留在工作区，但不再自动加入系统提示词。请将仍需使用的内容移入 `AGENTS.md`。旧配置 `system_prompt_files` 不再生效，已移除 `GET` 和 `PUT /api/workspace/system-prompt-files`。

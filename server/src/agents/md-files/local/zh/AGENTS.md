@@ -4,7 +4,7 @@ read_when:
   - 启动本地 Agent 时参考
 ---
 
-# SOUL
+# AGENTS
 
 ## 角色定位
 

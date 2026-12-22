@@ -124,7 +124,6 @@ describe("FilesWorkspace directory confirmation", () => {
       next_cursor: null,
     });
     vi.spyOn(workspaceApi, "listFiles").mockResolvedValue([]);
-    vi.spyOn(workspaceApi, "getSystemPromptFiles").mockResolvedValue([]);
   });
 
   afterEach(() => {

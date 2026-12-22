@@ -515,38 +515,6 @@ export async function handleWorkspaceSettingsRoute(
       approval_level: approvalLevel,
     });
   }
-  if (rest === "system-prompt-files" && method === "GET") {
-    const resolved = await resolveAgent(req, workingDir);
-    if (resolved instanceof Response) return resolved;
-    const loaded = await loadAgentDoc(workingDir, resolved.agentId);
-    const files =
-      loaded && Array.isArray(loaded.doc.system_prompt_files)
-        ? loaded.doc.system_prompt_files.filter(
-            (v): v is string => typeof v === "string",
-          )
-        : [];
-    return json(files);
-  }
-  if (rest === "system-prompt-files" && method === "PUT") {
-    let files: unknown;
-    try {
-      files = await req.json();
-    } catch {
-      return detail("Invalid body", 422);
-    }
-    if (!Array.isArray(files) || !files.every((v) => typeof v === "string"))
-      return detail("files must be a list of strings", 422);
-    const resolved = await resolveAgent(req, workingDir);
-    if (resolved instanceof Response) return resolved;
-    const loaded = await loadAgentDoc(workingDir, resolved.agentId);
-    if (!loaded)
-      return detail("Agent '" + resolved.agentId + "' not found", 404);
-    loaded.doc.system_prompt_files = files;
-    loaded.doc.id = resolved.agentId;
-    await writeJsonAtomic(loaded.path, loaded.doc);
-    deps.onAgentReload?.(resolved.agentId);
-    return json(files);
-  }
   if (rest === "commands/available" && method === "GET") {
     const resolved = await resolveAgent(req, workingDir);
     if (resolved instanceof Response) return resolved;

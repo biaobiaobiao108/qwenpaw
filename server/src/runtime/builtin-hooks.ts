@@ -1,10 +1,8 @@
 // Ports of the concrete lifecycle hooks under hooks/ plus
-// checkpoints/hooks.py: cron context isolation, bootstrap guidance,
+// checkpoints/hooks.py: cron context isolation,
 // checkpoint query gate + auto snapshot, agent context capture,
 // skill-env pairs (seam-gated until the skills slice lands),
 // and the ON_ERROR pair.
-import { existsSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { Phase } from "./phases.ts";
 import {
   HookBase,
@@ -122,100 +120,6 @@ export class CronMemoryRestoreHook extends HookBase {
   }
   async run(ctx: HookContext): Promise<HookResult> {
     if (!this.hasIsolatedTurnUsage()) restoreCronContext(ctx);
-    return continueResult();
-  }
-}
-
-// --- bootstrap hook (hooks/bootstrap/bootstrap_hook.py) ---
-
-export function buildBootstrapGuidance(language: string): string {
-  if (language === "zh") {
-    return (
-      "# 引导模式\n" +
-      "\n" +
-      "工作目录中存在 `BOOTSTRAP.md` — 首次设置。\n" +
-      "\n" +
-      "1. 阅读 BOOTSTRAP.md，友好地表示初次见面，引导用户完成设置。\n" +
-      "2. 按照 BOOTSTRAP.md 的指示，帮助用户定义你的身份和偏好。\n" +
-      "3. 按指南创建/更新必要文件（PROFILE.md、MEMORY.md 等）。\n" +
-      "4. 完成后删除 BOOTSTRAP.md。\n" +
-      "\n" +
-      "如果用户希望跳过，直接回答下面的问题即可。\n" +
-      "\n" +
-      "---\n" +
-      "\n"
-    );
-  }
-  return (
-    "# BOOTSTRAP MODE\n" +
-    "\n" +
-    "`BOOTSTRAP.md` exists — first-time setup.\n" +
-    "\n" +
-    "1. Read BOOTSTRAP.md, greet the user, and guide them through setup.\n" +
-    "2. Follow BOOTSTRAP.md instructions to define identity and preferences.\n" +
-    "3. Create/update files (PROFILE.md, MEMORY.md, etc.) as described.\n" +
-    "4. Delete BOOTSTRAP.md when done.\n" +
-    "\n" +
-    "If the user wants to skip, answer their question directly instead.\n" +
-    "\n" +
-    "---\n" +
-    "\n"
-  );
-}
-
-export function prependToMessageContent(msg: unknown, guidance: string): void {
-  const rec = asRecord(msg);
-  if (!rec) return;
-  const content = rec["content"];
-  if (typeof content === "string") {
-    rec["content"] = `${guidance}\n\n${content}`;
-    return;
-  }
-  if (!Array.isArray(content)) return;
-  for (const block of content) {
-    const blockRec = asRecord(block);
-    if (blockRec && blockRec["type"] === "text") {
-      blockRec["text"] = `${guidance}\n\n${String(blockRec["text"] ?? "")}`;
-      return;
-    }
-  }
-  content.unshift({ type: "text", text: guidance });
-}
-
-export class BootstrapHook extends HookBase {
-  constructor() {
-    super({ phase: Phase.PreExecute, name: "bootstrap", priority: 20 });
-  }
-  async run(ctx: HookContext): Promise<HookResult> {
-    if (ctx.extras[IS_CRON_KEY]) return continueResult();
-    const wd = ctx.workspace_dir;
-    if (!wd) return continueResult();
-    const bootstrapPath = join(wd, "BOOTSTRAP.md");
-    const completedFlag = join(wd, ".bootstrap_completed");
-    if (existsSync(completedFlag)) return continueResult();
-    if (!existsSync(bootstrapPath)) return continueResult();
-    if (ctx.input_msgs.length === 0) return continueResult();
-    try {
-      const agentConfig = asRecord(ctx.agent_config);
-      const language =
-        (typeof agentConfig?.["language"] === "string" &&
-          (agentConfig["language"] as string)) ||
-        "zh";
-      const guidance = buildBootstrapGuidance(language);
-      for (const msg of ctx.input_msgs) {
-        const rec = asRecord(msg);
-        if (rec && rec["role"] === "user") {
-          prependToMessageContent(msg, guidance);
-          break;
-        }
-      }
-      writeFileSync(completedFlag, "", "utf8");
-      console.debug("Bootstrap guidance injected into input_msgs");
-    } catch (exc) {
-      console.debug(
-        `bootstrap: injection failed: ${exc instanceof Error ? exc.message : String(exc)}`,
-      );
-    }
     return continueResult();
   }
 }

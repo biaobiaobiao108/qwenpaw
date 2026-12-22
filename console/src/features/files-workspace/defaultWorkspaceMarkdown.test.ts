@@ -8,11 +8,8 @@ describe("defaultWorkspaceMarkdown", () => {
   it("recognizes every built-in workspace Markdown file", () => {
     expect(DEFAULT_WORKSPACE_MARKDOWN_FILENAMES).toEqual([
       "AGENTS.md",
-      "SOUL.md",
-      "PROFILE.md",
       "MEMORY.md",
       "HEARTBEAT.md",
-      "BOOTSTRAP.md",
     ]);
     expect(
       DEFAULT_WORKSPACE_MARKDOWN_FILENAMES.every(isDefaultWorkspaceMarkdown),
