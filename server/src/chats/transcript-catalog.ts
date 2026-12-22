@@ -780,6 +780,14 @@ export class TranscriptCatalog {
     );
   }
 
+  recordedTurnStatus(identity: SessionIdentity, turnId: string): string | null {
+    return this.withLease(
+      { identity, create: false },
+      (handle) =>
+        handle?.store.recordedTurnStatus(identity.session_id, turnId) ?? null,
+    );
+  }
+
   isEmptySession(identity: SessionIdentity): boolean {
     return this.withLease({ identity, create: false }, (handle) =>
       handle === null ? false : handle.store.isEmptySession(identity),

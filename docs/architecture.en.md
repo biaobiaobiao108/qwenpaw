@@ -471,3 +471,5 @@ Batch steps run sequentially through the tool coordinator. Cancellation also int
 The console distinguishes expired sign-ins, permission errors, busy chats, oversized inputs, rate limits and service failures. Approval cards remain visible if a stop request is unconfirmed.
 
 When reconnecting with `materialized_replay=1`, the console receives `replay_end` between buffered and live frames. Each run retains a replay window of up to 8 MiB or 32,768 frames, keeping a single oversized frame intact. Subscribers outside this window receive `reconnect_required`. The console refreshes history once the task ends.
+
+With transcript recording enabled, a normal console message's client ID identifies a persisted turn. Reusing that ID returns `submission_recorded` and the recorded status to prevent repeated tool execution. Use a fresh ID for new submissions, including changed content. Explicit regeneration creates a separate turn.

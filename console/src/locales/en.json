@@ -4207,6 +4207,8 @@
       "stop": "Stop generating",
       "stopFailed": "Could not stop the current run. Try again."
     },
+    "submissionRecorded": "This submission was already recorded. Check the conversation before starting a new turn.",
+    "stepLimitReached": "The step limit was reached. The last proposed tool calls did not run. Review progress before continuing.",
     "emptyOutputError": "The assistant returned an empty response.",
     "commands": {
       "clear": {

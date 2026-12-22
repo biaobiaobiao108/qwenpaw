@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { rejectionKey, rejectedChatResponse } from "./chatTransport";
+import {
+  parseChatFrame,
+  rejectionKey,
+  rejectedChatResponse,
+} from "./chatTransport";
 
 it("distinguishes busy sessions, authentication, permissions, size, limits, and service errors", () => {
   expect([409, 401, 403, 413, 429, 503, 400].map(rejectionKey)).toEqual(
@@ -28,4 +32,48 @@ it("delivers one safe SDK error without exposing the server body", async () => {
     status: "failed",
     error: { http_status: 429, message: "retry later" },
   });
+});
+
+it("normalizes cancelled output without rewriting completed content", () => {
+  const frame = parseChatFrame(
+    JSON.stringify({
+      object: "response",
+      status: "cancelled",
+      output: [
+        {
+          status: "in_progress",
+          content: [{ status: "completed" }, { status: "created" }],
+        },
+      ],
+    }),
+    (key) => key,
+  );
+  expect(frame).toMatchObject({
+    status: "canceled",
+    output: [
+      {
+        status: "canceled",
+        content: [{ status: "completed" }, { status: "canceled" }],
+      },
+    ],
+  });
+});
+it("only translates the marked budget notice", () => {
+  const metadata = { stop_reason: "max_iterations" };
+  const frame = parseChatFrame(
+    JSON.stringify({
+      object: "response",
+      status: "completed",
+      metadata,
+      output: [
+        { content: [{ text: "result" }] },
+        { metadata, content: [{ text: "warning" }] },
+      ],
+    }),
+    (key) => key,
+  );
+  expect(frame.output).toMatchObject([
+    { content: [{ text: "result" }] },
+    { content: [{ text: "chat.stepLimitReached" }] },
+  ]);
 });

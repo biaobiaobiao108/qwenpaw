@@ -1,4 +1,8 @@
-import { rejectionKey, rejectedChatResponse } from "./chatTransport";
+import {
+  parseChatFrame,
+  rejectionKey,
+  rejectedChatResponse,
+} from "./chatTransport";
 import { TurnForkAction } from "./TurnForkAction";
 import {
   sessionSwitch,
@@ -5361,31 +5365,7 @@ export default function ChatPage() {
         ...defaultConfig.api,
         fetch: customFetch,
         responseParser: (chunk: string) => {
-          const payload = JSON.parse(chunk) as Record<string, unknown>;
-          // CoPaw's wire enum uses "cancelled"; the SDK uses "canceled".
-          // Preserve cancellation instead of fabricating a completed, empty
-          // assistant reply, including unfinished tool/content statuses.
-          if (payload.object === "response" && payload.status === "cancelled") {
-            payload.status = "canceled";
-            for (const output of Array.isArray(payload.output)
-              ? payload.output
-              : []) {
-              if (
-                ["created", "in_progress", "cancelled"].includes(output.status)
-              )
-                output.status = "canceled";
-              for (const content of Array.isArray(output.content)
-                ? output.content
-                : []) {
-                if (
-                  ["created", "in_progress", "cancelled"].includes(
-                    content.status,
-                  )
-                )
-                  content.status = "canceled";
-              }
-            }
-          }
+          const payload = parseChatFrame(chunk, (key) => t(key));
           markLoopModeRunning();
           sanitizeHeadlinePayload(payload, headlineStreamFilterRef.current);
 
@@ -5550,9 +5530,8 @@ export default function ChatPage() {
               );
             },
           });
-          if (stopped) {
-            markTurnStopped(data.session_id || data.chatSessionId);
-          }
+          if (!stopped) throw new Error(t("chat.composer.stopFailed"));
+          markTurnStopped(data.session_id || data.chatSessionId);
         },
         async reconnect(
           data: IAgentScopeRuntimeWebUITransportContext & {

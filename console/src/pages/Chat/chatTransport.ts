@@ -28,10 +28,68 @@ export function rejectedChatResponse(
     object: "response",
     session_id: sessionId,
     status: "failed",
-    error: { code: "sdk_error", message, http_status: response.status },
+    error: {
+      code: "sdk_error",
+      message:
+        response.status >= 500
+          ? `${message} (HTTP ${response.status})`
+          : message,
+      http_status: response.status,
+    },
   };
   return new Response(`data: ${JSON.stringify(envelope)}\n\n`, {
     status: 200,
     headers: { "content-type": "text/event-stream" },
   });
+}
+
+type Frame = Record<string, unknown>;
+function record(value: unknown): value is Frame {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function cancelPending(value: unknown) {
+  if (
+    record(value) &&
+    ["created", "in_progress", "cancelled"].includes(String(value.status))
+  )
+    value.status = "canceled";
+}
+
+// Normalize the wire vocabulary in a fresh parsed object. Already completed
+// content stays completed, even when its enclosing turn was interrupted.
+export function parseChatFrame(
+  chunk: string,
+  translate: (key: string) => string,
+): Frame {
+  const frame = JSON.parse(chunk) as Frame;
+  if (frame.object !== "response") return frame;
+  if (record(frame.error) && frame.error.code === "submission_recorded")
+    frame.error.message = translate("chat.submissionRecorded");
+  if (frame.status === "cancelled") {
+    frame.status = "canceled";
+    if (Array.isArray(frame.output))
+      for (const message of frame.output) {
+        cancelPending(message);
+        if (record(message) && Array.isArray(message.content))
+          message.content.forEach(cancelPending);
+      }
+  }
+  if (
+    record(frame.metadata) &&
+    frame.metadata.stop_reason === "max_iterations" &&
+    Array.isArray(frame.output)
+  ) {
+    for (const message of frame.output) {
+      if (
+        !record(message) ||
+        !record(message.metadata) ||
+        message.metadata.stop_reason !== "max_iterations"
+      )
+        continue;
+      if (Array.isArray(message.content) && record(message.content[0]))
+        message.content[0].text = translate("chat.stepLimitReached");
+    }
+  }
+  return frame;
 }

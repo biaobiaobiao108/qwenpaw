@@ -768,6 +768,7 @@ export class Envelope {
         status: "in_progress",
       });
       errMessage.name = "assistant";
+      errMessage.metadata = { stop_reason: "max_iterations" };
       errMessage.object = "message";
       yield this.tagSeq(errMessage);
       const errText = textContent({

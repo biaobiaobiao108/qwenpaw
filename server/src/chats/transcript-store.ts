@@ -395,6 +395,15 @@ export class TranscriptStore {
     });
   }
 
+  recordedTurnStatus(sessionId: string, turnId: string): string | null {
+    const row = this.conn
+      .query(
+        "SELECT status FROM transcript_turns WHERE session_id=? AND turn_id=?",
+      )
+      .get(sessionId, turnId) as { status: string } | null;
+    return row?.status ?? null;
+  }
+
   startTurn(args: {
     session_id: string;
     user_id: string;

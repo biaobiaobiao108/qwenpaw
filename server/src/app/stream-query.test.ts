@@ -14,7 +14,6 @@ import {
 import {
   SteerRegistry,
   WorkspaceStreamQuery,
-  createSteerHolder,
   steerScopeKey,
 } from "./stream-query.ts";
 import { SlashCommandRegistry } from "../runtime/slash-command-registry.ts";
@@ -61,6 +60,7 @@ function makeQuery(
   registry: SteerRegistry,
   duringTurn: Array<boolean>,
   extras: {
+    modelFetch?: typeof fetch;
     slashCommands?: ConstructorParameters<
       typeof WorkspaceStreamQuery
     >[0]["slashCommands"];
@@ -69,7 +69,6 @@ function makeQuery(
     >[0]["workspaceFor"];
   } = {},
 ): WorkspaceStreamQuery {
-  const holder = createSteerHolder();
   const hooks = new HookRegistry();
   hooks.register(
     new SessionLoadHook({ loader: transcriptSessionStateLoader(catalog) }),
@@ -93,8 +92,7 @@ function makeQuery(
   const builder = new AgentBuilder({
     modelSource: fakeSource(),
     workingDir: dir,
-    fetchFn,
-    steerControl: () => holder.current,
+    fetchFn: extras.modelFetch ?? fetchFn,
   });
   return new WorkspaceStreamQuery({
     agentId: "default",
@@ -195,7 +193,6 @@ describe("WorkspaceStreamQuery", () => {
   });
 
   test("builder failure surfaces ConfigurationException and settles failed", async () => {
-    const holder = createSteerHolder();
     const hooks = new HookRegistry();
     hooks.register(
       new SessionLoadHook({ loader: transcriptSessionStateLoader(catalog) }),
@@ -204,7 +201,6 @@ describe("WorkspaceStreamQuery", () => {
     const builder = new AgentBuilder({
       modelSource: { loadAll: () => [], loadActiveModel: () => null },
       workingDir: dir,
-      steerControl: () => holder.current,
     });
     const query = new WorkspaceStreamQuery({
       agentId: "default",
@@ -260,3 +256,68 @@ describe("WorkspaceStreamQuery", () => {
     expect(captured).toEqual([]);
   });
 });
+
+test("a recorded client turn survives a new query instance without repeating the model call", async () => {
+  const captured: Record<string, unknown>[] = [];
+  const submit = async (text: string) => {
+    const request = userRequest(text, crypto.randomUUID());
+    const input = request.input.map((msg) => ({
+      ...msg,
+      metadata: { qwenpaw_client_message_id: "stable-client-id" },
+    }));
+    const query = makeQuery(captured, new SteerRegistry(), []);
+    const events = [];
+    for await (const event of query.streamQuery({ ...request, input }))
+      events.push(event);
+    return events.at(-1);
+  };
+  expect(await submit("first")).toMatchObject({ status: "completed" });
+  const count = captured.length;
+  expect(count).toBeGreaterThan(0);
+  for (const text of ["first", "changed"]) {
+    expect(await submit(text)).toMatchObject({
+      status: "failed",
+      error: { code: "submission_recorded" },
+      metadata: { recorded_status: "completed" },
+    });
+  }
+  expect(captured).toHaveLength(count);
+});
+
+test("stop reaches the provider fetch and clears the live turn", async () => {
+  const registry = new SteerRegistry();
+  let ready!: () => void;
+  const started = new Promise<void>((resolve) => {
+    ready = resolve;
+  });
+  let aborted = false;
+  const query = makeQuery([], registry, [], {
+    modelFetch: (async (_url: unknown, init?: RequestInit) => {
+      ready();
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener(
+          "abort",
+          () => {
+            aborted = true;
+            reject(new DOMException("stopped", "AbortError"));
+          },
+          { once: true },
+        );
+      });
+    }) as typeof fetch,
+  });
+  const controller = new AbortController();
+  const draining = (async () => {
+    for await (const event of query.streamQuery(
+      userRequest("stop me", "m-stop"),
+      controller.signal,
+    ))
+      void event;
+  })();
+  await started;
+  controller.abort();
+  await draining;
+  expect(aborted).toBe(true);
+  expect(query.isRunning("sess-1")).toBe(false);
+  expect(registry.isRunning("default", "sess-1")).toBe(false);
+}, 15000);

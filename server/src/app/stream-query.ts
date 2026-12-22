@@ -394,6 +394,30 @@ export class WorkspaceStreamQuery {
         legacy_messages: legacyMessages,
       });
       const requestChannel = String(request.channel ?? "") || "";
+      // This runs under the identity lock and before any model/tool work.
+      // An explicit regenerate has its own turn ID. Never restart a recorded
+      // client submission, even if a previous process died during a side effect.
+      if (
+        requestChannel === "console" &&
+        store &&
+        recorder.turnId.startsWith("client:")
+      ) {
+        const recorded = store.recordedTurnStatus(identity, recorder.turnId);
+        if (recorded) {
+          pump.push({
+            object: "response",
+            session_id: identity.session_id,
+            status: "failed",
+            metadata: { turn_id: recorder.turnId, recorded_status: recorded },
+            error: {
+              code: "submission_recorded",
+              message:
+                "This submission was already recorded. Check the conversation before starting a new turn.",
+            },
+          });
+          return;
+        }
+      }
       const scope = steerScopeKey(
         this.deps.agentId,
         identity.session_id,
