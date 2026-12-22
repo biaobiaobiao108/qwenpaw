@@ -3829,14 +3829,6 @@
         "name": "增强并生成图片",
         "description": "完善图片描述，再生成所需画面。"
       },
-      "web_search": {
-        "name": "搜索网页",
-        "description": "搜索互联网，获取最新信息与来源。"
-      },
-      "web_fetch": {
-        "name": "读取网页",
-        "description": "提取指定网页的内容，供阅读和分析。"
-      },
       "browser": {
         "name": "浏览器操作",
         "description": "浏览网页，并与页面上的内容和控件交互。"

@@ -197,11 +197,6 @@ export function describeCatalogText(catalog: CodeModeCatalogEntry[]): string {
   }
   const examples: string[] = [];
   const names = new Set(catalog.map((c) => c.name));
-  if (names.has("web_search")) {
-    examples.push(
-      'const r = await tools.web_search({search_term: "weather today"}); text(r.content)',
-    );
-  }
   if (names.has("execute_shell_command")) {
     examples.push(
       'const r = await tools.execute_shell_command({command: "pwd", title: "Inspect the working directory"}); text(r.content)',

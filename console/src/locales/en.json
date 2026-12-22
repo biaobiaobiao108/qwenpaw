@@ -4016,14 +4016,6 @@
         "name": "Enhance and generate images",
         "description": "Refine an image prompt and generate the result."
       },
-      "web_search": {
-        "name": "Search the web",
-        "description": "Find current information and sources online."
-      },
-      "web_fetch": {
-        "name": "Read web pages",
-        "description": "Retrieve page content for reading and analysis."
-      },
       "browser": {
         "name": "Use the browser",
         "description": "Browse pages and interact with web content."
