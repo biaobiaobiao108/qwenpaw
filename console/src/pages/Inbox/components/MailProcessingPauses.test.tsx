@@ -181,13 +181,18 @@ describe("MailProcessingPauses", () => {
         name: "inbox.mailProcessingReview",
       }),
     );
-    const confirm = within(screen.getByRole("dialog")).getByRole("button", {
-      name: /inbox.mailProcessingConfirmBatch.*1033/,
+    const confirm = () =>
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: /inbox.mailProcessingConfirmBatch.*1033/,
+      });
+    await act(async () => {
+      fireEvent.click(confirm());
     });
-    fireEvent.click(confirm);
-    await waitFor(() => expect(mocks.error).toHaveBeenCalled());
-    expect(confirm).toBeEnabled();
-    fireEvent.click(confirm);
+    expect(mocks.error).toHaveBeenCalled();
+    // The modal may replace its footer when confirmLoading changes.
+    const retry = confirm();
+    expect(retry).toBeEnabled();
+    fireEvent.click(retry);
     await waitFor(() => expect(mocks.success).toHaveBeenCalled());
     expect(mocks.resume).toHaveBeenNthCalledWith(
       2,
