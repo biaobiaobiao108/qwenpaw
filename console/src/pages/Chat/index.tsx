@@ -2649,7 +2649,6 @@ export default function ChatPage() {
 
   const whisperSpeechRef = useRef<WhisperSpeechButtonRef>(null);
   const [whisperEnabled, setWhisperEnabled] = useState(false);
-  const [whisperChecked, setWhisperChecked] = useState(false);
 
   // Check if Whisper transcription is configured
   useEffect(() => {
@@ -2658,8 +2657,7 @@ export default function ChatPage() {
       .then((res) => {
         setWhisperEnabled(res.transcription_provider_type !== "disabled");
       })
-      .catch(() => setWhisperEnabled(false))
-      .finally(() => setWhisperChecked(true));
+      .catch(() => setWhisperEnabled(false));
   }, []);
 
   const handleWhisperTranscription = useCallback((text: string) => {
@@ -5161,7 +5159,11 @@ export default function ChatPage() {
                   message.warning(t("chat.steer.statusUnknown")),
               }
             : false,
-        allowSpeech: whisperChecked && !whisperEnabled,
+        // No SDK speech button: it renders a permanently disabled mic
+        // in browsers without Web Speech recognition. Transcription
+        // runs through WhisperSpeechButton below when a provider is
+        // configured (local Whisper is unavailable in this deployment).
+        allowSpeech: false,
         beforeUI: showSenderBeforeUI ? (
           <>
             {isQueueOnlyTab && (
@@ -5777,7 +5779,6 @@ export default function ChatPage() {
     captureRequestContext,
     queueSessionId,
     onFileCardClick,
-    whisperChecked,
     whisperEnabled,
     handleWhisperTranscription,
     isWideMode,

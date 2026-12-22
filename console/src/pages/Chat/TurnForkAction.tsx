@@ -1,8 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GitFork } from "lucide-react";
 import { IconButton } from "@agentscope-ai/design";
 import { chatApi } from "../../api/modules/chat";
 import { extractTranscriptTurnId, type CopyableResponse } from "./utils";
+
+// Capability answers are stable for a given turn+status key. Cache
+// positive confirmations across remounts and effect re-runs (the
+// options object is rebuilt on unrelated state changes, which
+// remounts these actions): without this, every rebuild cleared the
+// state and the fork icon flashed out until the async check landed.
+const confirmedForks = new Set<string>();
 
 export function TurnForkAction({
   data,
@@ -30,14 +37,22 @@ export function TurnForkAction({
           )),
   );
   const turnId = extractTranscriptTurnId(data);
-  const [available, setAvailable] = useState<string>();
   const status = (data as { status?: string }).status;
   const history =
     Boolean(data.metadata?.qwenpaw_history) &&
     data.metadata?.fork_capability_status !== "in_progress";
   const key = `${agentId}:${chatId}:${turnId}:${status}`;
+  const [available, setAvailable] = useState<string | undefined>(() =>
+    confirmedForks.has(key) ? key : undefined,
+  );
+  const availableKeyRef = useRef(available);
   useEffect(() => {
-    setAvailable(undefined);
+    // Only reset when the turn itself changed; a re-run for the same
+    // key (parent re-render) must keep the confirmed state visible.
+    if (availableKeyRef.current !== key) {
+      availableKeyRef.current = undefined;
+      setAvailable(undefined);
+    }
     if (!hasOutput || history) return;
     if (!status || status === "in_progress" || !chatId || !turnId) return;
     let cancelled = false;
@@ -46,7 +61,11 @@ export function TurnForkAction({
       try {
         const result = await chatApi.forkCapability(chatId, turnId, agentId);
         if (cancelled) return;
-        if (result.can_fork) setAvailable(key);
+        if (result.can_fork) {
+          confirmedForks.add(key);
+          availableKeyRef.current = key;
+          setAvailable(key);
+        }
         // Local stop can precede the final persistence acknowledgement.
         else if (status === "canceled" && attempt < 5)
           timer = setTimeout(() => void check(attempt + 1), 500);

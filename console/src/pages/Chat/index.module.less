@@ -44,6 +44,13 @@
     textarea[data-sender-input="true"] {
       font-size: var(--app-font-body) !important;
       line-height: 1.5 !important;
+      // Borderless antd inputs draw a :focus-visible outline; inside
+      // the Sender that puts a stray frame around the text area while
+      // the container already carries the focus state. Autosize sets
+      // the height per keystroke: transition so growing/shrinking by
+      // a line animates instead of jumping.
+      outline: none !important;
+      transition: height var(--app-motion-base) var(--app-easing-standard);
     }
 
     [class$="-welcome-prompts-greeting"] {
