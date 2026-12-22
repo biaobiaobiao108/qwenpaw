@@ -603,6 +603,7 @@ export default function FilesNavigator({
   const [managingDirs, setManagingDirs] = useState(false);
   const uploadRef = useRef<HTMLInputElement>(null);
   const treeRef = useRef<HTMLDivElement>(null);
+  const rootSwitchRef = useRef<HTMLButtonElement>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
@@ -1165,9 +1166,15 @@ export default function FilesNavigator({
                 }}
                 trigger={["click"]}
                 placement="bottomRight"
+                onOpenChange={(next) => {
+                  // antd 6 no longer returns focus to the trigger when the
+                  // menu closes (Escape leaves focus on <body>).
+                  if (!next) rootSwitchRef.current?.focus();
+                }}
               >
                 <button
                   type="button"
+                  ref={rootSwitchRef}
                   className={styles.directorySwitch}
                   aria-label={t("files.switchRoot")}
                   title={t("files.switchRoot")}

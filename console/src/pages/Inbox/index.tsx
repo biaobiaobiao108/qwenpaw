@@ -816,7 +816,7 @@ export default function InboxPage() {
       <Modal
         open={detailOpen}
         className={styles.messageDetailModal}
-        styles={{ content: { padding: "20px 24px" } }}
+        styles={{ container: { padding: "20px 24px" } }}
         onCancel={closeDetail}
         footer={null}
         width={820}

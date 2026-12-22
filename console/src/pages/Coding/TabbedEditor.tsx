@@ -1482,7 +1482,7 @@ export default function TabbedEditor({
                 quickSuggestions: true,
                 readOnly: activeTab.readOnly,
                 parameterHints: { enabled: true },
-                hover: { enabled: true },
+                hover: { enabled: "on" },
                 gotoLocation: { multiple: "goto" },
               }}
             />

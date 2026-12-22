@@ -96,7 +96,7 @@ export function getAppComponentTokens(
   fontSize: number = UI_FONT_SIZE_DEFAULT,
 ): AppComponentTokens {
   const titleFontSize = base.Modal?.titleFontSize;
-  if (titleFontSize === undefined) return base;
+  if (typeof titleFontSize !== "number") return base;
   return {
     ...base,
     Modal: {

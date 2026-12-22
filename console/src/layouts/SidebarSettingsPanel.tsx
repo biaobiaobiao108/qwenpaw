@@ -1,7 +1,6 @@
 import { Popover, message } from "antd";
 import {
   BookOpen,
-  Github,
   CirclePlay,
   BrainCircuit,
   Check,
@@ -22,6 +21,7 @@ import {
   UserRound,
   Wrench,
 } from "lucide-react";
+import GithubIcon from "../components/GithubIcon";
 import {
   createContext,
   useCallback,
@@ -484,7 +484,7 @@ export default function SidebarSettingsPanel({
         className={styles.menuItem}
         onClick={() => openLink(GITHUB_URL)}
       >
-        <Github size={16} />
+        <GithubIcon size={16} />
         <span>{t("header.github")}</span>
       </button>
       <div className={styles.divider} />

@@ -29,7 +29,7 @@ export function ProviderSelectCard({
         <Alert
           type="warning"
           showIcon
-          message={t("voiceTranscription.noProvidersWarning")}
+          title={t("voiceTranscription.noProvidersWarning")}
         />
       ) : (
         <Select

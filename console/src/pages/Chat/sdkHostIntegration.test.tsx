@@ -16,7 +16,6 @@ import {
   fireEvent,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import {
   forwardRef,
   useEffect,
@@ -1756,9 +1755,16 @@ describe("ChatPage coverage", () => {
     expect(input).not.toBeNull();
     if (!input) return;
     expect(input).toBeEnabled();
-    const user = userEvent.setup();
-    await user.type(input, "queue while disconnected");
-    await user.keyboard("{Enter}");
+    // user.type drops spaces into the antd 6 Sender under jsdom; set the
+    // value through the native setter so this test exercises the queue
+    // path, not keystrokes.
+    const nativeSetter = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )!.set!;
+    nativeSetter.call(input, "queue while disconnected");
+    fireEvent.input(input);
+    fireEvent.keyDown(input, { key: "Enter", code: "Enter", keyCode: 13 });
     await waitFor(() =>
       expect(mockQueueEnqueue).toHaveBeenCalledWith(
         "test-session",

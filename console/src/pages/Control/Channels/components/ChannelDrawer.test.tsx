@@ -325,7 +325,9 @@ describe("ChannelDrawer builtin channel rendering", () => {
         onSubmitSnapshot,
       });
       fireEvent.click(
-        screen.getByRole("button", { name: "collapsed Advanced settings" }),
+        // antd 6 Collapse headers no longer prefix the accessible name
+        // with "collapsed ".
+        screen.getByRole("button", { name: "Advanced settings" }),
       );
       const ignoreMentionAll = screen.getByRole("switch", {
         name: /^channels\.ignoreMentionAll\b/,
@@ -388,7 +390,10 @@ describe("ChannelDrawer builtin channel rendering", () => {
     });
     expect(screen.getByText(`channels.${length}`)).toBeTruthy();
     fireEvent.click(document.getElementById(field)!);
-    expect(screen.queryByText(`channels.${length}`)).toBeNull();
+    await waitFor(
+      () => expect(screen.queryByText(`channels.${length}`)).toBeNull(),
+      { timeout: 2000 },
+    );
     await waitFor(
       () =>
         expect(onSubmit).toHaveBeenCalledWith(

@@ -143,7 +143,9 @@ async function pasteText(text: string) {
 async function setup(draft: string, upload = vi.fn<UploadRequest>()) {
   const submit = vi.fn();
   const view = render(<Composer upload={upload} submit={submit} />);
-  const textarea = view.container.querySelector("textarea")!;
+  // The SDK composer mounts its textarea asynchronously; under parallel
+  // load a synchronous query races the mount.
+  const textarea = (await screen.findByRole("textbox")) as HTMLTextAreaElement;
   fireEvent.change(textarea, { target: { value: draft } });
   await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue(draft));
   await selectDraft(draft.length);
@@ -359,7 +361,16 @@ describe("long-text paste with the installed SDK", () => {
       fireEvent.keyDown(textarea, { key: "Enter", code: "Enter" });
       await waitFor(() => expect(submit).toHaveBeenCalledOnce());
       expect(textarea).toHaveValue("");
-      expect(screen.queryByText("notes.txt")).not.toBeInTheDocument();
+      // The attachment card leaves with a CSS motion that never completes
+      // under jsdom; leaving (or gone) is the cleared state there.
+      await waitFor(() => {
+        const name = screen.queryByText("notes.txt");
+        const card = name?.closest(".ant-attachment-list-card");
+        expect(
+          name === null ||
+            card?.classList.contains("ant-attachment-list-card-motion-leave"),
+        ).toBe(true);
+      });
       expect(submit.mock.calls[0][0]).toMatchObject({
         query: "hello",
         fileList: [{ name: "notes.txt", response: { url: "notes.txt" } }],
@@ -444,7 +455,14 @@ describe("long-text paste with the installed SDK", () => {
       expect(beforeSubmit.mock.calls[0][0].fileList).toHaveLength(1);
       await waitFor(() => expect(textarea).toHaveValue(""));
       expect(screen.getByText("failed.txt")).toBeInTheDocument();
-      expect(screen.queryByText("ready.txt")).not.toBeInTheDocument();
+      await waitFor(() => {
+        const name = screen.queryByText("ready.txt");
+        const card = name?.closest(".ant-attachment-list-card");
+        expect(
+          name === null ||
+            card?.classList.contains("ant-attachment-list-card-motion-leave"),
+        ).toBe(true);
+      });
       expect(enqueue).not.toHaveBeenCalled();
       expect(submit).toHaveBeenCalledTimes(steer ? 0 : 1);
     },

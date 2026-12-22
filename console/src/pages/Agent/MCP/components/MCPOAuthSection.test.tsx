@@ -266,7 +266,9 @@ describe("the status badge matrix", () => {
     const badge = badgeOf(container);
     expect(badge.textContent).toContain("mcp.oauth.notAuthorized");
     expect(badge.style.color).toBe("rgb(127, 140, 141)");
-    expect(iconClasses(container)).toContain("lucide lucide-shield-x");
+    expect(
+      iconClasses(container).some((c) => c.includes("lucide-shield-x")),
+    ).toBe(true);
   });
 
   it("shows the same grey fallback when a status object exists but is not authorized", () => {
@@ -295,7 +297,9 @@ describe("the status badge matrix", () => {
     const badge = badgeOf(container);
     expect(badge.textContent).toContain("mcp.oauth.authorized");
     expect(badge.style.color).toBe("rgb(39, 174, 96)");
-    expect(iconClasses(container)).toContain("lucide lucide-shield-check");
+    expect(
+      iconClasses(container).some((c) => c.includes("lucide-shield-check")),
+    ).toBe(true);
   });
 
   it("shows the orange ShieldAlert when the stored token is past its expiry", () => {
@@ -310,7 +314,9 @@ describe("the status badge matrix", () => {
     const badge = badgeOf(container);
     expect(badge.textContent).toContain("mcp.oauth.expired");
     expect(badge.style.color).toBe("rgb(230, 126, 34)");
-    expect(iconClasses(container)).toContain("lucide lucide-shield-alert");
+    expect(
+      iconClasses(container).some((c) => c.includes("lucide-shield-alert")),
+    ).toBe(true);
   });
 
   it("paints the badge border with the same colour as its text", () => {
@@ -325,7 +331,7 @@ describe("the status badge matrix", () => {
     const badge = badgeOf(container);
     // jsdom folds borderColor into the border shorthand and drops `solid`.
     expect(badge.getAttribute("style")).toContain(
-      "border: 1px rgb(39, 174, 96)",
+      "border: 1px solid rgb(39, 174, 96)",
     );
     expect(badge.style.color).toBe("rgb(39, 174, 96)");
   });
@@ -423,7 +429,9 @@ describe("the authorize button", () => {
     const btn = authorizeButton(container);
     expect(btn.getAttribute("type")).toBe("primary");
     expect(btn.textContent).toContain("mcp.oauth.authorize");
-    expect(iconClasses(container)).toContain("lucide lucide-external-link");
+    expect(
+      iconClasses(container).some((c) => c.includes("lucide-external-link")),
+    ).toBe(true);
   });
 
   it("downgrades to a default button reading re-authorize once authorized", () => {
@@ -552,7 +560,9 @@ describe("starting the OAuth flow", () => {
     const badge = badgeOf(container);
     expect(badge.textContent).toContain("mcp.oauth.waiting");
     expect(badge.style.color).toBe("rgb(41, 128, 185)");
-    expect(iconClasses(container)).toContain("lucide lucide-key-round");
+    expect(
+      iconClasses(container).some((c) => c.includes("lucide-key-round")),
+    ).toBe(true);
   });
 
   it("never reaches the API for a blank URL, which is the positive control for the disabled button", async () => {
@@ -725,7 +735,9 @@ describe("a rejected start", () => {
     const badge = badgeOf(container);
     expect(badge.textContent).toContain("mcp.oauth.failed");
     expect(badge.style.color).toBe("rgb(192, 57, 43)");
-    expect(iconClasses(container)).toContain("lucide lucide-shield-x");
+    expect(
+      iconClasses(container).some((c) => c.includes("lucide-shield-x")),
+    ).toBe(true);
     expect(h.openExternalLink).not.toHaveBeenCalled();
   });
 
@@ -1076,7 +1088,9 @@ describe("the revoke button's render condition", () => {
     const btn = revokeButton(container);
     expect(btn).not.toBeNull();
     expect(btn?.textContent).toContain("confirmation.revokeMcpOAuth");
-    expect(iconClasses(container)).toContain("lucide lucide-unlink");
+    expect(
+      iconClasses(container).some((c) => c.includes("lucide-unlink")),
+    ).toBe(true);
   });
 
   it("is present for an expired client that has a key", () => {
@@ -1288,7 +1302,9 @@ describe("the advanced disclosure", () => {
     expect(screen.getByText("mcp.oauth.showAdvanced")).toBeInTheDocument();
     expect(screen.queryByText("mcp.oauth.hideAdvanced")).toBeNull();
     expect(container.querySelectorAll("input")).toHaveLength(0);
-    expect(iconClasses(container)).toContain("lucide lucide-info");
+    expect(iconClasses(container).some((c) => c.includes("lucide-info"))).toBe(
+      true,
+    );
   });
 
   it("expands on click and swaps its own label", () => {

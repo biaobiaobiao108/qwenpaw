@@ -55,7 +55,7 @@ export default function BackupTrustDialog({
       <Alert
         type="warning"
         showIcon
-        message={
+        title={
           backupName ||
           t("backup.unknownBackupName", { defaultValue: "Backup archive" })
         }

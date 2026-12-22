@@ -4,13 +4,13 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Checkbox, Form, Input, Modal } from "antd";
 import { useAppMessage } from "../../hooks/useAppMessage";
 import {
-  Github,
   Globe2,
   Languages,
   LockKeyhole,
   ShieldAlert,
   UserRound,
 } from "lucide-react";
+import GithubIcon from "../../components/GithubIcon";
 import { authApi } from "../../api/modules/auth";
 import { setAuthToken } from "../../api/config";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -319,7 +319,7 @@ export default function LoginPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Github size={14} strokeWidth={1.8} aria-hidden="true" />
+              <GithubIcon size={14} strokeWidth={1.8} aria-hidden="true" />
               GitHub
             </a>
             <span aria-hidden="true" />

@@ -151,7 +151,7 @@ const footerButtons = (): HTMLButtonElement[] =>
 
 const titleText = () => document.querySelector(".ant-modal-title")?.textContent;
 const alertMessage = () =>
-  document.querySelector(".ant-alert-message")?.textContent;
+  document.querySelector(".ant-alert-title")?.textContent;
 const alertDescription = () =>
   document.querySelector(".ant-alert-description")?.textContent;
 

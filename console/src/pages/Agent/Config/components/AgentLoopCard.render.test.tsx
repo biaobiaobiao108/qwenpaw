@@ -133,7 +133,9 @@ describe("AgentLoopCard custom mode rendering", () => {
     fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
     expect(onEdit).toHaveBeenCalledOnce();
     onEdit.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    // Tabs mounts the duplicated mode panel asynchronously under antd 6;
+    // wait for its Delete button instead of querying synchronously.
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
     expect(onEdit).toHaveBeenCalledOnce();
   }, 15_000);
 
@@ -159,15 +161,15 @@ describe("AgentLoopCard custom mode rendering", () => {
       await screen.findByRole("menuitem", { name: "Iteration limit" }),
     );
 
-    expect(editor.getByText("Iteration limit")).toBeInTheDocument();
+    await editor.findByText("Iteration limit");
     expect(form?.getFieldValue(["loop", "custom_modes", 0, "enabled"])).toBe(
       true,
     );
     onEdit.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Duplicate" }));
     expect(onEdit).toHaveBeenCalledOnce();
     onEdit.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
     expect(onEdit).toHaveBeenCalledOnce();
   }, 15_000);
 

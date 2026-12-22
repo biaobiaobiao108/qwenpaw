@@ -46,7 +46,8 @@ it.each([201, 1000])("keeps %i rows scrollable with bounded DOM", (count) => {
   );
   const table = view.getByRole("table");
   expect(table).not.toHaveAttribute("data-chat-scroll-table");
-  expect(table).toHaveStyle({ minWidth: "32em", tableLayout: "fixed" });
+  expect((table as HTMLElement).style.minWidth).toBe("32em");
+  expect((table as HTMLElement).style.tableLayout).toBe("fixed");
   expect(table.parentElement).toHaveAttribute("tabindex", "0");
   expect(
     view.container.querySelectorAll("tbody > tr[data-window-row]"),

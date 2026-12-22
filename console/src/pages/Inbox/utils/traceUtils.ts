@@ -1,5 +1,8 @@
 import type { PushMessage } from "../types";
 import { stripScrollHeadlines } from "../../Chat/headlineFilter";
+import type { TFunction } from "i18next";
+
+export type TranslateFn = TFunction<"translation", undefined>;
 
 export type TraceDisplayItem = {
   at: number;
@@ -227,7 +230,7 @@ export const normalizeDetailTaskName = (title: string): string => {
 
 export const getDetailModalTitle = (
   messageItem: PushMessage | null,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TranslateFn,
 ): string => {
   if (!messageItem) return t("inbox.messageDetailTitle");
   const sourceType = (messageItem.metadata?.sourceType || "").toLowerCase();

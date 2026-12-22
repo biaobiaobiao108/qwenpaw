@@ -149,11 +149,14 @@ describe("configuration editor dismissal", () => {
         name: "common.discardAndClose",
       }),
     );
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: "Configuration" }),
-      ).not.toBeInTheDocument(),
-    );
+    // Vaul/Radix keeps the closed sheet mounted in jsdom (its close
+    // animation end never fires there); closed is data-state="closed".
+    await waitFor(() => {
+      const dialog = screen.queryByRole("dialog", {
+        name: "Configuration",
+      });
+      expect(dialog === null || dialog.dataset.state === "closed").toBe(true);
+    });
     expect(onSave).not.toHaveBeenCalled();
   });
 });

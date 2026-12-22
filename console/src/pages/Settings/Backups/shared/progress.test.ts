@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import type { BackupProgressEvent } from "@/api/types/backup";
-import { handleBackupProgressEvent } from "./progress";
+import { handleBackupProgressEvent, type TranslateFn } from "./progress";
 
 const t = vi.fn((key: string, params?: Record<string, unknown>) =>
   params ? `${key}:${JSON.stringify(params)}` : key,
@@ -11,7 +11,7 @@ describe("handleBackupProgressEvent", () => {
     t.mockClear();
     const result = handleBackupProgressEvent(
       { type: "start", total_agents: 3, percent: 0 },
-      t,
+      t as unknown as TranslateFn,
     );
     expect(result).toEqual({ progress: 0, msg: "backup.progressStarting" });
     expect(t).toHaveBeenCalledWith("backup.progressStarting");
@@ -26,7 +26,10 @@ describe("handleBackupProgressEvent", () => {
       total: 5,
       percent: 40,
     };
-    const result = handleBackupProgressEvent(event, t);
+    const result = handleBackupProgressEvent(
+      event,
+      t as unknown as TranslateFn,
+    );
     expect(result.progress).toBe(40);
     expect(t).toHaveBeenCalledWith("backup.progressAgent", {
       index: 3,
@@ -39,7 +42,7 @@ describe("handleBackupProgressEvent", () => {
     t.mockClear();
     const result = handleBackupProgressEvent(
       { type: "saving", percent: 80 },
-      t,
+      t as unknown as TranslateFn,
     );
     expect(result).toEqual({ progress: 80, msg: "backup.progressSaving" });
   });
@@ -64,7 +67,7 @@ describe("handleBackupProgressEvent", () => {
           },
         },
       },
-      t,
+      t as unknown as TranslateFn,
     );
     expect(result).toEqual({ progress: 100, msg: "backup.progressDone" });
   });
@@ -73,7 +76,7 @@ describe("handleBackupProgressEvent", () => {
     t.mockClear();
     const result = handleBackupProgressEvent(
       { type: "error", message: "boom" } as unknown as BackupProgressEvent,
-      t,
+      t as unknown as TranslateFn,
     );
     expect(result).toEqual({ progress: 0, msg: "" });
     expect(t).not.toHaveBeenCalled();

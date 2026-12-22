@@ -18,6 +18,11 @@ export function SharedModal({
   useEffect(() => {
     if (open) setVisible(true);
   }, [open]);
+  // antd 6 styles can be a function; only a plain object carries a mask style.
+  const baseStyles =
+    typeof modalStyles === "object" && modalStyles !== null
+      ? modalStyles
+      : undefined;
   return (
     <Modal
       centered
@@ -28,9 +33,11 @@ export function SharedModal({
       transitionName=""
       maskTransitionName=""
       styles={{
-        ...modalStyles,
+        ...baseStyles,
         mask: {
-          ...modalStyles?.mask,
+          ...(typeof baseStyles?.mask === "object"
+            ? baseStyles.mask
+            : undefined),
           opacity: open ? 1 : 0,
           transition:
             reduced || open

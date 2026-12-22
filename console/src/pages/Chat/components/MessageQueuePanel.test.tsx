@@ -158,12 +158,12 @@ describe("MessageQueuePanel theme tokens", () => {
       />,
     );
 
-    expect(screen.getByText("chat.queue.paused")).toHaveStyle({
-      color: "var(--app-warning-text)",
-    });
-    expect(screen.getByText("sending item")).toHaveStyle({
-      color: "var(--app-accent-text)",
-    });
+    expect(
+      (screen.getByText("chat.queue.paused") as HTMLElement).style.color,
+    ).toBe("var(--app-warning-text)");
+    expect((screen.getByText("sending item") as HTMLElement).style.color).toBe(
+      "var(--app-accent-text)",
+    );
 
     view.rerender(
       <div className="dark-mode">
@@ -175,11 +175,11 @@ describe("MessageQueuePanel theme tokens", () => {
       </div>,
     );
 
-    expect(screen.getByText("chat.queue.sendFailed")).toHaveStyle({
-      color: "var(--app-error-text)",
-    });
-    expect(screen.getByText("failed item")).toHaveStyle({
-      color: "var(--app-error-text)",
-    });
+    expect(
+      (screen.getByText("chat.queue.sendFailed") as HTMLElement).style.color,
+    ).toBe("var(--app-error-text)");
+    expect((screen.getByText("failed item") as HTMLElement).style.color).toBe(
+      "var(--app-error-text)",
+    );
   });
 });

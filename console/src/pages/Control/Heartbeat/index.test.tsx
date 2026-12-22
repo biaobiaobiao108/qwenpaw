@@ -82,11 +82,16 @@ describe("Heartbeat schedule", () => {
       "heartbeat.targetLast",
       "heartbeat.targetInbox",
     ]) {
-      const target = screen.getByRole("radio", { name });
-      const targetItem = target.closest(".ant-segmented-item");
+      // Antd 6 replaces these nodes during post-hydration re-renders, so
+      // re-query at click/assert time instead of holding references.
+      const targetItem = screen
+        .getByRole("radio", { name })
+        .closest(".ant-segmented-item");
       expect(targetItem).toBeVisible();
       fireEvent.click(targetItem!);
-      expect(target).toBeChecked();
+      await waitFor(() =>
+        expect(screen.getByRole("radio", { name })).toBeChecked(),
+      );
     }
   });
 
@@ -173,20 +178,27 @@ describe("Heartbeat schedule", () => {
     await waitFor(() =>
       expect(api.getHeartbeatConfig).toHaveBeenCalledWith("agent-b"),
     );
-    expect(
-      await screen.findByRole("button", { name: "12 heartbeat.unitHours" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await screen.findByRole("button", { name: "12 heartbeat.unitHours" });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "12 heartbeat.unitHours" }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
 
     await act(async () => {
       agentA.resolve(config("1h", "inbox"));
       await agentA.promise;
     });
-    expect(
-      screen.getByRole("button", { name: "12 heartbeat.unitHours" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(
-      screen.getByRole("radio", { name: "heartbeat.targetMain" }),
-    ).toBeChecked();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "12 heartbeat.unitHours" }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("radio", { name: "heartbeat.targetMain" }),
+      ).toBeChecked(),
+    );
     expect(api.updateHeartbeatConfig).not.toHaveBeenCalled();
 
     fireEvent.click(
@@ -255,7 +267,7 @@ describe("Heartbeat schedule", () => {
         timeoutSeconds: 300,
       });
       render(<HeartbeatPage />);
-      const enabled = await screen.findByRole("switch", {
+      await screen.findByRole("switch", {
         name: "heartbeat.enabled",
       });
       await waitFor(() =>
@@ -263,7 +275,9 @@ describe("Heartbeat schedule", () => {
           screen.getByRole("spinbutton", { name: "heartbeat.unitHours" }),
         ).toHaveAttribute("aria-valuenow", String(Number.parseInt(every))),
       );
-      fireEvent.click(enabled);
+      fireEvent.click(
+        screen.getByRole("switch", { name: "heartbeat.enabled" }),
+      );
       await waitFor(
         () =>
           expect(api.updateHeartbeatConfig).toHaveBeenCalledWith(
@@ -276,8 +290,9 @@ describe("Heartbeat schedule", () => {
   );
   it("saves a preset and delivery choice while preserving advanced settings", async () => {
     render(<HeartbeatPage />);
+    await screen.findByRole("button", { name: "3 heartbeat.unitHours" });
     fireEvent.click(
-      await screen.findByRole("button", { name: "3 heartbeat.unitHours" }),
+      screen.getByRole("button", { name: "3 heartbeat.unitHours" }),
     );
     fireEvent.click(
       screen.getByRole("radio", { name: "heartbeat.targetInbox" }),
@@ -304,8 +319,9 @@ describe("Heartbeat schedule", () => {
       .mockResolvedValueOnce({});
     render(<HeartbeatPage />);
 
+    await screen.findByRole("button", { name: "3 heartbeat.unitHours" });
     fireEvent.click(
-      await screen.findByRole("button", { name: "3 heartbeat.unitHours" }),
+      screen.getByRole("button", { name: "3 heartbeat.unitHours" }),
     );
     await waitFor(
       () => expect(api.updateHeartbeatConfig).toHaveBeenCalledTimes(1),

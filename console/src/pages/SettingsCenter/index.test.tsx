@@ -387,7 +387,7 @@ describe("SettingsCenter", () => {
     expect(
       screen
         .getAllByText("Dracula")
-        .some((element) => element.closest(".ant-select-selection-item")),
+        .some((element) => element.closest(".ant-select-content")),
     ).toBe(true);
   });
 

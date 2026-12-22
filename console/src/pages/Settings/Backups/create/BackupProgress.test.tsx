@@ -66,7 +66,8 @@ const bar = (root: ParentNode) => root.querySelector(".ant-progress");
 const barEl = (root: ParentNode) =>
   root.querySelector<HTMLElement>('[role="progressbar"]');
 const percentText = (root: ParentNode) =>
-  root.querySelector(".ant-progress-text")?.textContent;
+  // antd 6 renamed the percent readout class from -text to -indicator.
+  root.querySelector(".ant-progress-indicator")?.textContent;
 const messageEl = (root: ParentNode) => root.querySelector(".ant-typography");
 
 describe("BackupProgress - the number it reports", () => {
@@ -136,7 +137,8 @@ describe("BackupProgress - active versus success", () => {
     expect(bar(container)?.className).not.toContain(
       "ant-progress-status-active",
     );
-    expect(barEl(container)?.getAttribute("aria-valuenow")).toBe("101");
+    // antd 6 clamps aria-valuenow into 0..100 (antd 5 passed 101 through).
+    expect(barEl(container)?.getAttribute("aria-valuenow")).toBe("100");
   });
 
   it("swaps the percent text for a check icon once it succeeds", () => {

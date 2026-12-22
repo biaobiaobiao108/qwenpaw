@@ -102,7 +102,10 @@ async function selectProviderAndModel(desktop: boolean) {
     // Desktop modal mounts popups on document.body, outside the dialog.
     expect(providerOption.closest('[role="dialog"]')).toBeNull();
   } else {
-    expect(popup!.parentElement).toHaveAttribute("data-vaul-drawer");
+    // antd 6 inserts its own popup wrapper between the drawer container
+    // and the dropdown; the contract is that the popup lives inside the
+    // vaul drawer subtree.
+    expect(popup!.closest("[data-vaul-drawer]")).not.toBeNull();
   }
   await user.click(providerOptionTarget!);
 

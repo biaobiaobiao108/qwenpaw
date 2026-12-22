@@ -67,7 +67,7 @@ export function DeleteAction({
         arrow={false}
         destroyOnHidden
         styles={{
-          body: { padding: 0, background: "transparent", boxShadow: "none" },
+          content: { padding: 0, background: "transparent", boxShadow: "none" },
         }}
         onOpenChange={(next) => {
           if (submitting.current) return;

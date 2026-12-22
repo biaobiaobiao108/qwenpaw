@@ -8,8 +8,7 @@
 import React, { useCallback, useEffect, useId, useState } from "react";
 import { Attachments } from "@agentscope-ai/chat";
 import { Audio, Video } from "@agentscope-ai/design";
-import { Image, ConfigProvider, Tooltip } from "antd";
-import type { Locale } from "antd/es/locale";
+import { Image, Tooltip } from "antd";
 import { ChevronRight, FileX2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { MediaInfo } from "./utils";
@@ -147,16 +146,14 @@ const MediaPreview: React.FC<MediaPreviewProps> = ({ media, onFileOpen }) => {
   return (
     <div className={styles.toolCallMediaPreview}>
       {media.type === "image" && (
-        <ConfigProvider locale={{ Image: { preview: "" } } as Locale}>
-          <div className={styles.toolCallImage}>
-            <Image
-              src={media.url}
-              style={{ width: "100%", objectFit: "contain" }}
-              preview={{ transitionName: "" }}
-              onError={handleMediaError}
-            />
-          </div>
-        </ConfigProvider>
+        <div className={styles.toolCallImage}>
+          <Image
+            src={media.url}
+            style={{ width: "100%", objectFit: "contain" }}
+            preview={{ motionName: "" }}
+            onError={handleMediaError}
+          />
+        </div>
       )}
       {media.type === "video" && (
         <div className={styles.bubbleVideo}>

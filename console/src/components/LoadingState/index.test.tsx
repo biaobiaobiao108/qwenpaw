@@ -25,7 +25,12 @@ describe("shared LoadingState", () => {
       expect(container.firstElementChild).toHaveClass("existing-state");
       const message = screen.getByText("Request failed");
       expect(message).toHaveClass("existing-message");
-      expect(message).toHaveStyle({ color });
+      // jest-dom 8 resolves var() against computed style and loses it;
+      // the contract here is the inline style the caller passed.
+      // jsdom serializes hex colors to rgb() in the style getter.
+      expect((message as HTMLElement).style.color).toBe(
+        color === "#ff4d4f" ? "rgb(255, 77, 79)" : color,
+      );
       const retry = screen.getByRole("button", { name: label });
       expect(retry).toHaveStyle({ marginTop: "12px" });
       fireEvent.click(retry);
@@ -57,9 +62,9 @@ describe("shared LoadingState", () => {
       />,
     );
 
-    expect(screen.getByText("Request failed")).toHaveStyle({
-      color: "var(--app-error-text)",
-    });
+    expect(
+      (screen.getByText("Request failed") as HTMLElement).style.color,
+    ).toBe("var(--app-error-text)");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

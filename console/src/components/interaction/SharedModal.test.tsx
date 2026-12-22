@@ -33,15 +33,14 @@ describe("SharedModal", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     // The backdrop fades with the surface, not after its exit completes.
-    expect(document.querySelector(".ant-modal-mask")).toHaveStyle({
-      opacity: "0",
-      transition: "opacity var(--app-motion-fast) var(--app-easing-standard)",
-    });
+    const mask = document.querySelector(".ant-modal-mask") as HTMLElement;
+    expect(mask.style.opacity).toBe("0");
+    expect(mask.style.transition).toBe(
+      "opacity var(--app-motion-fast) var(--app-easing-standard)",
+    );
     fireEvent.click(trigger);
-    expect(document.querySelector(".ant-modal-mask")).toHaveStyle({
-      opacity: "1",
-      transition: "none",
-    });
+    expect(mask.style.opacity).toBe("1");
+    expect(mask.style.transition).toBe("none");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),

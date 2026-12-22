@@ -100,7 +100,9 @@ function Harness({
 }
 
 function selector(): HTMLElement {
-  const el = document.querySelector(".ant-select-selector");
+  const el =
+    document.querySelector(".ant-select") ??
+    document.querySelector(".ant-select-selector");
   if (!el) throw new Error("select was not rendered");
   return el as HTMLElement;
 }
@@ -137,9 +139,9 @@ function checkedFlags(): boolean[] {
 describe("AgentMultiSelect closed state", () => {
   it("shows the translated placeholder and renders no options until opened", () => {
     render(<AgentMultiSelect agents={AGENTS} value={[]} onChange={vi.fn()} />);
-    expect(
-      document.querySelector(".ant-select-selection-placeholder")?.textContent,
-    ).toBe(PLACEHOLDER);
+    expect(document.querySelector(".ant-select-placeholder")?.textContent).toBe(
+      PLACEHOLDER,
+    );
     expect(document.querySelectorAll(".ant-select-item-option").length).toBe(0);
   });
 
@@ -211,7 +213,10 @@ describe("AgentMultiSelect option list", () => {
     const many = Array.from({ length: 40 }, (_, i) => makeAgent(`agent-${i}`));
     render(<AgentMultiSelect agents={many} value={[]} onChange={vi.fn()} />);
     openDropdown();
-    expect(dropdown().querySelector(".rc-virtual-list")).not.toBeNull();
+    // antd 6 passes its own prefix to the virtual list root.
+    expect(
+      dropdown().querySelector(".ant-select-dropdown-list"),
+    ).not.toBeNull();
     // 41 entries exist, but the virtual list renders only a window of them.
     expect(options().length).toBeLessThan(41);
     expect(options().length).toBeGreaterThan(0);
@@ -314,7 +319,7 @@ describe("AgentMultiSelect ordinary option handling", () => {
     render(<AgentMultiSelect agents={AGENTS} value={[]} onChange={vi.fn()} />);
     openDropdown();
     const input = document.querySelector(
-      ".ant-select-selection-search-input",
+      ".ant-select-input",
     ) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "a2" } });
     expect(optionTexts()).toEqual(["Name-a2 (a2)"]);
@@ -327,7 +332,8 @@ describe("AgentMultiSelect ordinary option handling", () => {
     );
     const clear = document.querySelector(".ant-select-clear");
     expect(clear).not.toBeNull();
-    fireEvent.mouseDown(clear as HTMLElement);
+    // antd 6 clear is a real <button> that clears on click, not mouseDown.
+    fireEvent.click(clear as HTMLElement);
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0][0]).toEqual([]);
   });

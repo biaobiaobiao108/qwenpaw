@@ -57,10 +57,10 @@ describe("MarkdownCopy", () => {
 
   it("renders markdown content in preview mode by default", () => {
     renderWithProviders(<MarkdownCopy content="# Hello World" />);
-    expect(screen.getByTestId("x-markdown")).toHaveStyle({
-      backgroundColor: "var(--app-surface)",
-      color: "var(--app-text)",
-    });
+    // Inline style assertion: jest-dom 8 drops var() from computed style.
+    const markdown = screen.getByTestId("x-markdown") as HTMLElement;
+    expect(markdown.style.backgroundColor).toBe("var(--app-surface)");
+    expect(markdown.style.color).toBe("var(--app-text)");
   });
 
   it("allows custom markdown viewer styles to override the theme defaults", () => {

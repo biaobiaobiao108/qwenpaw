@@ -100,7 +100,8 @@ function selectOf(container: HTMLElement): HTMLElement | null {
 /** Opens the dropdown; antd renders the options into the document body. */
 function openDropdown(container: HTMLElement): void {
   fireEvent.mouseDown(
-    container.querySelector(".ant-select-selector") as HTMLElement,
+    (container.querySelector(".ant-select") ??
+      container.querySelector(".ant-select-selector")) as HTMLElement,
   );
 }
 
@@ -150,7 +151,7 @@ describe("ProviderSelectCard", () => {
   it("keeps the empty-state warning to a message only", () => {
     const { container } = renderCard({ availableProviders: [] });
     const alert = container.querySelector(".ant-alert");
-    expect(alert?.querySelector(".ant-alert-message")?.textContent).toBe(
+    expect(alert?.querySelector(".ant-alert-title")?.textContent).toBe(
       "voiceTranscription.noProvidersWarning",
     );
     expect(alert?.querySelector(".ant-alert-description")).toBeNull();
@@ -164,18 +165,19 @@ describe("ProviderSelectCard", () => {
   it("shows the translated placeholder while nothing is selected", () => {
     const { container } = renderCard({ selectedProviderId: "" });
     expect(
-      container.querySelector(".ant-select-selection-placeholder")?.textContent,
+      container.querySelector(".ant-select-placeholder")?.textContent,
     ).toBe("voiceTranscription.providerPlaceholder");
-    expect(container.querySelector(".ant-select-selection-item")).toBeNull();
+    expect(container.querySelector(".ant-select-content-value")).toBeNull();
   });
 
   it("shows the selected provider name instead of the placeholder", () => {
     const { container } = renderCard({ selectedProviderId: "ollama" });
-    const item = container.querySelector(".ant-select-selection-item");
+    // antd 6 renders the single-select value as bare text inside
+    // .ant-select-content (no wrapper element unless the option has a
+    // custom class/style).
+    const item = container.querySelector(".ant-select-content");
     expect(item?.textContent).toBe("Ollama Local");
-    expect(
-      container.querySelector(".ant-select-selection-placeholder"),
-    ).toBeNull();
+    expect(container.querySelector(".ant-select-placeholder")).toBeNull();
   });
 
   it("lists one option per provider, in the order given", () => {
@@ -222,7 +224,7 @@ describe("ProviderSelectCard", () => {
   it("lists no option when there are no providers", () => {
     const { container } = renderCard({ availableProviders: [] });
     // No select is rendered at all, so the dropdown can never be opened.
-    expect(container.querySelector(".ant-select-selector")).toBeNull();
+    expect(container.querySelector(".ant-select")).toBeNull();
     expect(optionsOf()).toHaveLength(0);
   });
 

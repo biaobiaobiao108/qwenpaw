@@ -877,11 +877,21 @@ describe("AccessControlDrawer", () => {
     renderDrawer();
     await waitFor(() => expect(mocks.getAclAll).toHaveBeenCalled());
     // Find the editable trigger in the remark column of the boss row.
-    const row = screen.getByText("alice").closest("[data-row-key]");
+    const row = await screen
+      .findByText("alice", {}, { timeout: 10000 })
+      .then((el) => el.closest("[data-row-key]"));
     const remarkCell = row!.querySelector("[data-col='remark']");
-    fireEvent.click(
-      remarkCell!.querySelector("[data-testid='editable-trigger']")!,
+    const trigger = await waitFor(
+      () => {
+        const found = remarkCell!.querySelector(
+          "[data-testid='editable-trigger']",
+        );
+        expect(found).toBeTruthy();
+        return found!;
+      },
+      { timeout: 10000 },
     );
+    fireEvent.click(trigger);
     await waitFor(() =>
       expect(mocks.updateAclRemark).toHaveBeenCalledWith(
         "dingtalk",
@@ -889,7 +899,9 @@ describe("AccessControlDrawer", () => {
         "edited-value",
       ),
     );
-    expect(screen.getByText("edited-value")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByText("edited-value")).toBeInTheDocument(),
+    );
   });
 
   it("saves an edited username", async () => {

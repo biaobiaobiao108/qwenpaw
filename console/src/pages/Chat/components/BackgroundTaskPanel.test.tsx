@@ -166,21 +166,22 @@ describe("BackgroundTaskPanel finished filter and statuses", () => {
     );
 
     const badge = screen.getByText("1");
-    expect(badge).toHaveStyle({
-      background: "var(--app-warning-bg)",
-      color: "var(--app-warning-text)",
-    });
+    // Inline style assertions: jest-dom 8 drops var() from computed style.
+    expect((badge as HTMLElement).style.background).toBe(
+      "var(--app-warning-bg)",
+    );
+    expect((badge as HTMLElement).style.color).toBe("var(--app-warning-text)");
 
     fireEvent.click(screen.getByText("Background tasks"));
     const runningRow = screen
       .getByText("running-tool")
       .closest<HTMLElement>("[role=button]")!;
-    expect(runningRow.querySelector("span")).toHaveStyle({
-      background: "var(--app-accent)",
-    });
-    expect(screen.getByText("Cancel")).toHaveStyle({
-      color: "var(--app-error-text)",
-    });
+    expect(
+      (runningRow.querySelector("span") as HTMLElement).style.background,
+    ).toBe("var(--app-accent)");
+    expect((screen.getByText("Cancel") as HTMLElement).style.color).toBe(
+      "var(--app-error-text)",
+    );
 
     fireEvent.click(screen.getByLabelText("Show completed"));
     const doneRow = screen
@@ -189,12 +190,12 @@ describe("BackgroundTaskPanel finished filter and statuses", () => {
     const cancelledRow = screen
       .getByText("cancelled-tool")
       .closest<HTMLElement>("[role=button]")!;
-    expect(doneRow.querySelector("span")).toHaveStyle({
-      background: "var(--app-success)",
-    });
-    expect(cancelledRow.querySelector("span")).toHaveStyle({
-      background: "var(--app-status-idle)",
-    });
+    expect(
+      (doneRow.querySelector("span") as HTMLElement).style.background,
+    ).toBe("var(--app-success)");
+    expect(
+      (cancelledRow.querySelector("span") as HTMLElement).style.background,
+    ).toBe("var(--app-status-idle)");
   });
 
   it("formats done and cancelled status texts with durations", () => {

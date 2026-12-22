@@ -211,7 +211,7 @@ describe("RenderableCodeBlock", () => {
       const code = container.querySelector("code");
 
       expect(pre).toHaveStyle({ color });
-      expect(code).toHaveStyle({ background: "transparent" });
+      expect((code as HTMLElement).style.backgroundColor).toBe("transparent");
       expect(document.documentElement.classList.contains("dark-mode")).toBe(
         isDark,
       );

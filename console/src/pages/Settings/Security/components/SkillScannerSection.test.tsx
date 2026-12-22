@@ -41,7 +41,8 @@ describe("SkillScannerSection pagination", () => {
   it("uses the original record index for removal and allowing on the second page", async () => {
     render(<SkillScannerSection />);
     expect(screen.queryByText("skill-10")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTitle("2"));
+    // antd 6 pager clicks land on the inner <a>; clicking the <li> no-ops.
+    fireEvent.click(document.querySelector(".ant-pagination-item-2 a")!);
     expect(await screen.findByText("skill-10")).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", {

@@ -23,6 +23,7 @@ import {
   normalizeDetailTaskName,
   getDetailModalTitle,
   buildTraceDisplayItems,
+  type TranslateFn,
 } from "./traceUtils";
 
 const makeMessage = (overrides: Partial<PushMessage> = {}): PushMessage =>
@@ -403,7 +404,9 @@ describe("getDetailModalTitle", () => {
   });
 
   it("returns messageDetailTitle for null message", () => {
-    expect(getDetailModalTitle(null, t)).toBe("inbox.messageDetailTitle");
+    expect(getDetailModalTitle(null, t as unknown as TranslateFn)).toBe(
+      "inbox.messageDetailTitle",
+    );
     expect(t).toHaveBeenCalledWith("inbox.messageDetailTitle");
   });
 
@@ -412,14 +415,16 @@ describe("getDetailModalTitle", () => {
       title: "cron result: Job A",
       metadata: { sourceType: "cron" },
     });
-    expect(getDetailModalTitle(msg, t)).toBe(
+    expect(getDetailModalTitle(msg, t as unknown as TranslateFn)).toBe(
       `inbox.detailCronTitle:${JSON.stringify({ name: "Job A" })}`,
     );
   });
 
   it("returns detailHeartbeatTitle for heartbeat source", () => {
     const msg = makeMessage({ metadata: { sourceType: "heartbeat" } });
-    expect(getDetailModalTitle(msg, t)).toBe("inbox.detailHeartbeatTitle");
+    expect(getDetailModalTitle(msg, t as unknown as TranslateFn)).toBe(
+      "inbox.detailHeartbeatTitle",
+    );
   });
 
   it("returns title for other sources", () => {
@@ -427,12 +432,14 @@ describe("getDetailModalTitle", () => {
       title: "Hey",
       metadata: { sourceType: "wechat" },
     });
-    expect(getDetailModalTitle(msg, t)).toBe("Hey");
+    expect(getDetailModalTitle(msg, t as unknown as TranslateFn)).toBe("Hey");
   });
 
   it("falls back to messageDetailTitle when title empty and unknown source", () => {
     const msg = makeMessage({ title: "", metadata: { sourceType: "wechat" } });
-    expect(getDetailModalTitle(msg, t)).toBe("inbox.messageDetailTitle");
+    expect(getDetailModalTitle(msg, t as unknown as TranslateFn)).toBe(
+      "inbox.messageDetailTitle",
+    );
   });
 });
 

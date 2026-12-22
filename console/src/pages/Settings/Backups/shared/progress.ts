@@ -7,13 +7,16 @@ import type {
   BackupJobSnapshot,
   BackupProgressEvent,
 } from "@/api/types/backup";
+import type { TFunction } from "i18next";
+
+export type TranslateFn = TFunction<"translation", undefined>;
 
 /**
  * Maps one legacy SSE event to { progress (0-100), msg }.
  */
 export function handleBackupProgressEvent(
   event: BackupProgressEvent,
-  t: (key: string, params?: Record<string, unknown>) => string,
+  t: TranslateFn,
 ): { progress: number; msg: string } {
   switch (event.type) {
     case "start":
@@ -40,7 +43,7 @@ export function handleBackupProgressEvent(
  */
 export function handleBackupJobSnapshot(
   snapshot: BackupJobSnapshot,
-  t: (key: string, params?: Record<string, unknown>) => string,
+  t: TranslateFn,
 ): { progress: number; msg: string } {
   if (snapshot.status === "completed") {
     return { progress: 100, msg: t("backup.progressDone") };

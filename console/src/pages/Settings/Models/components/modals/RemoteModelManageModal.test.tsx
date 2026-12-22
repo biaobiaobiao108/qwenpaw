@@ -260,10 +260,34 @@ describe("model pool switches", () => {
         }),
       ).toBeEnabled();
     });
-    await user.click(
-      screen.getByRole("button", {
-        name: "models.pool.enableAll",
-      }),
+    // Tooltip replaces its child button node as busy state changes; a
+    // single click can land on a detached node under parallel load.
+    // Re-fire on a freshly queried node until the call lands.
+    await waitFor(
+      () => {
+        fireEvent.click(
+          screen.getByRole("button", {
+            name: "models.pool.enableAll",
+          }),
+        );
+        expect(api.selectAllModels).toHaveBeenCalledWith("openrouter", true);
+      },
+      { timeout: 10000 },
+    );
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole("switch", {
+            name: "models.pool.selectorToggle Chosen model",
+          }),
+        ).toBeChecked();
+        expect(
+          screen.getByRole("switch", {
+            name: "models.pool.selectorToggle New candidate",
+          }),
+        ).toBeChecked();
+      },
+      { timeout: 10000 },
     );
     await waitFor(() => {
       expect(

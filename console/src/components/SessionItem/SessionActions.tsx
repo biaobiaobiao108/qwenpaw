@@ -209,7 +209,7 @@ export default function SessionActions({
         trigger={context ? ["contextMenu"] : ["click"]}
         placement="bottomRight"
         arrow={false}
-        transitionName=""
+        motion={{ motionName: "" }}
         classNames={{ root: styles.popover }}
         content={
           <motion.div

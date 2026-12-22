@@ -367,7 +367,7 @@ export function ChatUserMessageNavigation({
                 }
                 overlayClassName={styles.navigationDirectoryPopover}
                 placement="left"
-                styles={{ body: { padding: 0 } }}
+                styles={{ content: { padding: 0 } }}
                 trigger="click"
               >
                 <button type="button" aria-label="User message directory">

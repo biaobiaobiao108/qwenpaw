@@ -3,11 +3,11 @@ import type { MenuProps } from "antd";
 import { Button } from "@agentscope-ai/design";
 import {
   FileText as FileTextOutlined,
-  Github as GithubOutlined,
   Info as InfoCircleOutlined,
   CirclePlay as PlayCircleOutlined,
   BookOpen as ReadOutlined,
 } from "lucide-react";
+import GithubIcon from "../components/GithubIcon";
 import { useTranslation } from "react-i18next";
 import LanguageSwitcher, {
   LANGUAGE_LIST,
@@ -66,7 +66,7 @@ export default function Header({ showBrand = false }: { showBrand?: boolean }) {
   const githubMenuItem: MenuProps["items"] = [
     {
       key: "github",
-      icon: <GithubOutlined size="1em" />,
+      icon: <GithubIcon size="1em" />,
       label: t("header.github"),
       onClick: () => handleNavClick(GITHUB_URL),
     },
@@ -137,7 +137,7 @@ export default function Header({ showBrand = false }: { showBrand?: boolean }) {
               <Tooltip title={t("header.github")}>
                 <Button
                   type="text"
-                  icon={<GithubOutlined size="1em" />}
+                  icon={<GithubIcon size="1em" />}
                   onClick={() => handleNavClick(GITHUB_URL)}
                   className={styles.hideOnMobile}
                   aria-label={t("header.github")}

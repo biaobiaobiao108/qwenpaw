@@ -6039,7 +6039,7 @@ export default function ChatPage() {
             footer={null}
             width={480}
             styles={{
-              content: isDark
+              container: isDark
                 ? {
                     background: "var(--app-surface)",
                     boxShadow: "0 8px 32px rgba(0,0,0,0.5)",

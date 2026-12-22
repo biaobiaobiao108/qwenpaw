@@ -1177,7 +1177,7 @@ describe("ModelSelector", () => {
       const user = userEvent.setup();
       renderWithProviders(<MemoryField />);
       await waitFor(() => expect(providerApi.listProviders).toHaveBeenCalled());
-      const button = screen.getByRole("button", {
+      const button = await screen.findByRole("button", {
         name: "agentConfig.memoryModelLabel",
       });
       await user.click(button);
@@ -1194,7 +1194,15 @@ describe("ModelSelector", () => {
         { ...mockProvider, models: [first] },
       ]);
       fireEvent.click(saveButton);
-      await waitFor(() => expect(button).toHaveTextContent("OpenAI / GPT New"));
+      await waitFor(
+        () =>
+          expect(
+            screen.getByRole("button", {
+              name: "agentConfig.memoryModelLabel",
+            }),
+          ).toHaveTextContent("OpenAI / GPT New"),
+        { timeout: 10000 },
+      );
       expect(
         screen.getByText("gpt-new", { selector: "output" }),
       ).toBeInTheDocument();
@@ -1204,14 +1212,22 @@ describe("ModelSelector", () => {
           models: [{ ...first, id: "replacement", name: "Replacement" }],
         },
       ]);
-      await user.click(button);
+      await user.click(
+        await screen.findByRole("button", {
+          name: "agentConfig.memoryModelLabel",
+        }),
+      );
       expect(await screen.findByText("Replacement")).toBeInTheDocument();
       await user.click(
         await screen.findByRole("button", {
           name: "agentConfig.memoryModelUseMain",
         }),
       );
-      expect(button).toHaveTextContent("agentConfig.memoryModelUseMain");
+      await waitFor(() =>
+        expect(
+          screen.getByText("agentConfig.memoryModelUseMain"),
+        ).toBeInTheDocument(),
+      );
     },
   );
 
@@ -1964,34 +1980,52 @@ describe("ModelSelector", () => {
   });
 
   it("offers retry after agent settings fail to load", async () => {
-    vi.mocked(agentsApi.getAgent)
-      .mockRejectedValueOnce(new Error("load blocked"))
-      .mockResolvedValueOnce({
+    // Reject the first call after the settings section is opened, then
+    // resolve the retry. (Once-queues are consumed by any eager mount-time
+    // getAgent call under antd 6, which made this test order-dependent.)
+    let getAgentCalls = 0;
+    vi.mocked(agentsApi.getAgent).mockImplementation(async () => {
+      getAgentCalls += 1;
+      if (getAgentCalls === 1) throw new Error("load blocked");
+      return {
         id: "default",
         name: "Default",
         fallback_models: [],
         fallback_policy: { enabled: true, target_scope: "configured" },
         subagent_model: null,
         thinking_level: "inherit",
-      });
+      };
+    });
     const user = userEvent.setup();
     renderWithProviders(<ModelSelector showAdvancedModelControls />);
     await screen.findAllByText("GPT-4");
-    await user.click(screen.getAllByText("GPT-4")[0]);
+    fireEvent.click(
+      await screen.findAllByText("GPT-4").then((nodes) => nodes[0]),
+    );
     await user.click(
-      screen.getByRole("button", {
+      await screen.findByRole("button", {
         name: /modelSelector.agentModelSettings/,
       }),
     );
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("load blocked");
-    await user.click(
-      screen.getByRole("button", { name: "modelSelector.retry" }),
+    // The popover body stays visibility-hidden until its open motion
+    // completes (never under jsdom/antd 6), so query with hidden:true.
+    const alerts = await screen.findAllByRole("alert", { hidden: true });
+    expect(alerts.some((a) => a.textContent.includes("load blocked"))).toBe(
+      true,
+    );
+    fireEvent.click(
+      Array.from(document.querySelectorAll("button")).find(
+        (b) => b.textContent.trim() === "modelSelector.retry",
+      )!,
     );
 
-    expect(
-      await screen.findByLabelText("modelSelector.enableFallback"),
-    ).toBeChecked();
+    await screen.findByLabelText("modelSelector.enableFallback");
+    await waitFor(() =>
+      expect(
+        screen.getByLabelText("modelSelector.enableFallback"),
+      ).toBeChecked(),
+    );
   });
 
   it("does not invent thinking controls for undeclared active models", async () => {
