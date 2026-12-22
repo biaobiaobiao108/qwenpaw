@@ -66,3 +66,35 @@ describe("telegram channel", () => {
     );
   });
 });
+
+test("stop aborts the active long poll without waiting for a response", async () => {
+  let aborted = false;
+  const fetchFn = ((_url: unknown, init?: RequestInit) =>
+    new Promise<Response>((_, reject) => {
+      init?.signal?.addEventListener(
+        "abort",
+        () => {
+          aborted = true;
+          reject(init.signal?.reason);
+        },
+        { once: true },
+      );
+    })) as typeof fetch;
+  const channel = new TelegramChannel("test", fetchFn);
+  await channel.start(async () => {});
+  await channel.stop();
+  expect(aborted).toBe(true);
+}, 1000);
+
+test("stop interrupts the polling retry delay", async () => {
+  let requests = 0;
+  const fetchFn = (async () => {
+    requests++;
+    throw Error("offline");
+  }) as unknown as typeof fetch;
+  const channel = new TelegramChannel("test", fetchFn);
+  await channel.start(async () => {});
+  await Bun.sleep(0);
+  await channel.stop();
+  expect(requests).toBe(1);
+}, 800);

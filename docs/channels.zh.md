@@ -387,6 +387,8 @@ WECHAT_GROUP_POLICY=open
 
 ## Telegram
 
+停用或重载 Telegram 频道时，系统会取消正在进行的长轮询、接收中的媒体下载和重试等待。
+
 ### 获取 Telegram 机器人凭证
 
 1. 打开 Telegram 并搜索 `@BotFather` 添加 Bot（注意需要是官方 @BotFather，有蓝色认证标识）。

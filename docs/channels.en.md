@@ -384,6 +384,8 @@ WECHAT_GROUP_POLICY=open
 
 ## Telegram
 
+Disabling or reloading Telegram cancels the active long poll, inbound media downloads, and any pending retry delay.
+
 ### Get Telegram bot credentials
 
 1. Open Telegram and search for `@BotFather` to add a Bot (make sure it is the official @BotFather with a blue verified badge).

@@ -5,6 +5,7 @@
 // covers inbound normalize (text/photo/document/video/audio with
 // getFile downloads), HTML sending with plain-text fallback, media
 // sends, and UTF-16-safe chunking.
+import { setTimeout as delay } from "node:timers/promises";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, resolve, sep } from "node:path";
@@ -172,7 +173,7 @@ export function chunkTextByUtf16(text: string, maxUnits = 4096): string[] {
 
 export interface TelegramPlatformOpts {
   fetchFn?: typeof fetch;
-  sleep?: (ms: number) => Promise<void>;
+  sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 
 export interface TelegramPlatformConfig {
@@ -189,7 +190,7 @@ type JsonObj = Record<string, unknown>;
 export class TelegramChannel {
   private readonly token: string;
   private readonly fetchFn: typeof fetch;
-  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   private readonly baseUrl: string;
   private readonly mediaDir: string | null;
   private readonly roots: string[];
@@ -206,13 +207,14 @@ export class TelegramChannel {
       mediaDir?: string;
       workspaceDir?: string;
       proxyUrl?: string;
-      sleep?: (ms: number) => Promise<void>;
+      sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
     } = {},
   ) {
     this.token = token;
     this.fetchFn = fetchFn;
     this.proxyUrl = opts.proxyUrl;
-    this.sleep = opts.sleep ?? ((ms) => Bun.sleep(ms));
+    this.sleep =
+      opts.sleep ?? ((ms, signal) => delay(ms, undefined, { signal }));
     this.baseUrl = (opts.baseUrl ?? "https://api.telegram.org").replace(
       /\/+$/,
       "",
@@ -237,6 +239,7 @@ export class TelegramChannel {
   private async call(
     method: string,
     body: Record<string, unknown>,
+    signal?: AbortSignal,
   ): Promise<unknown> {
     const res = await this.fetchWithProxy(
       `${this.baseUrl}/bot${this.token}/${method}`,
@@ -244,6 +247,7 @@ export class TelegramChannel {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
+        signal,
       },
     );
     const json = (await res.json().catch(() => ({}))) as JsonObj;
@@ -260,16 +264,24 @@ export class TelegramChannel {
     return json.result;
   }
 
-  async pollOnce(timeoutSeconds = 30): Promise<InboundNormalized[]> {
-    const result = (await this.call("getUpdates", {
-      offset: this.offset,
-      timeout: timeoutSeconds,
-      allowed_updates: ["message"],
-    })) as TelegramUpdate[];
+  async pollOnce(
+    timeoutSeconds = 30,
+    signal?: AbortSignal,
+  ): Promise<InboundNormalized[]> {
+    const result = (await this.call(
+      "getUpdates",
+      {
+        offset: this.offset,
+        timeout: timeoutSeconds,
+        allowed_updates: ["message"],
+      },
+      signal,
+    )) as TelegramUpdate[];
     const out: InboundNormalized[] = [];
     for (const update of result) {
+      signal?.throwIfAborted();
       this.offset = Math.max(this.offset, update.update_id + 1);
-      const normalized = await this.normalizeWithMedia(update);
+      const normalized = await this.normalizeWithMedia(update, signal);
       if (normalized) out.push(normalized);
     }
     return out;
@@ -283,16 +295,21 @@ export class TelegramChannel {
   private async downloadFile(
     fileId: string,
     filenameHint: string,
+    signal?: AbortSignal,
   ): Promise<string | null> {
     if (!this.mediaDir) return null;
     try {
-      const fileInfo = (await this.call("getFile", {
-        file_id: fileId,
-      })) as JsonObj;
+      const fileInfo = (await this.call(
+        "getFile",
+        {
+          file_id: fileId,
+        },
+        signal,
+      )) as JsonObj;
       const filePath = String(fileInfo.file_path ?? "");
       if (!filePath) return null;
       const url = `${this.baseUrl}/file/bot${this.token}/${filePath}`;
-      const response = await this.fetchWithProxy(url);
+      const response = await this.fetchWithProxy(url, { signal });
       if (!response.ok) return null;
       const bytes = Buffer.from(await response.arrayBuffer());
       mkdirSync(this.mediaDir, { recursive: true });
@@ -305,6 +322,7 @@ export class TelegramChannel {
       writeFileSync(path, bytes);
       return path;
     } catch {
+      signal?.throwIfAborted();
       return null;
     }
   }
@@ -315,6 +333,7 @@ export class TelegramChannel {
 
   async normalizeWithMedia(
     update: TelegramUpdate,
+    signal?: AbortSignal,
   ): Promise<InboundNormalized | null> {
     const message = update.message ?? update.edited_message;
     if (!message) return null;
@@ -327,7 +346,11 @@ export class TelegramChannel {
       const largest = message.photo[
         message.photo.length - 1
       ] as TelegramPhotoSize;
-      const local = await this.downloadFile(largest.file_id, "photo.jpg");
+      const local = await this.downloadFile(
+        largest.file_id,
+        "photo.jpg",
+        signal,
+      );
       if (local) {
         parts.push(
           validateContentPart({
@@ -374,6 +397,7 @@ export class TelegramChannel {
       const local = await this.downloadFile(
         mediaObj.file_id,
         mediaObj.file_name ?? spec.fallbackName,
+        signal,
       );
       if (!local) continue;
       const part: Record<string, unknown> = {
@@ -430,7 +454,7 @@ export class TelegramChannel {
       let failures = 0;
       while (!signal.aborted) {
         try {
-          const updates = await this.pollOnce(30);
+          const updates = await this.pollOnce(30, signal);
           failures = 0;
           for (const normalized of updates) {
             if (signal.aborted) return;
@@ -449,7 +473,12 @@ export class TelegramChannel {
             `Telegram polling failed (${exc instanceof Error ? exc.name : typeof exc}); retrying in ${delay}ms`,
           );
           failures++;
-          await this.sleep(delay).catch(() => undefined);
+          try {
+            await this.sleep(delay, signal);
+          } catch (error) {
+            if (signal.aborted) return;
+            throw error;
+          }
         }
       }
     })();
@@ -457,8 +486,12 @@ export class TelegramChannel {
 
   async stop(): Promise<void> {
     this.abort?.abort();
-    await this.pollPromise?.catch(() => undefined);
-    this.pollPromise = null;
+    try {
+      await this.pollPromise;
+    } finally {
+      this.pollPromise = null;
+      this.abort = null;
+    }
   }
 
   async sendText(chatId: string | number, text: string): Promise<void> {
