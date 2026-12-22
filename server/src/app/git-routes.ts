@@ -98,7 +98,7 @@ async function excludeNestedRepos(cwd: string): Promise<void> {
   }
 }
 
-async function autoInitRepo(cwd: string): Promise<string> {
+export async function autoInitRepo(cwd: string): Promise<string> {
   const init = await git(cwd, "init");
   if (init.returncode !== 0) {
     console.warn("git init failed in " + cwd + ": " + init.stderr);
@@ -122,7 +122,7 @@ async function autoInitRepo(cwd: string): Promise<string> {
   return branch.returncode === 0 ? branch.stdout.trim() : "main";
 }
 
-async function resolveBranch(
+export async function resolveBranch(
   cwd: string,
 ): Promise<{ branch: string; needsInit: boolean }> {
   const top = await git(cwd, "rev-parse", "--show-toplevel");

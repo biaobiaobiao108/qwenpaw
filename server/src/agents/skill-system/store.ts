@@ -1046,7 +1046,7 @@ export function isIgnoredSkillEntry(name: string): boolean {
   );
 }
 
-async function extractAndValidateZip(
+export async function extractAndValidateZip(
   data: Uint8Array,
   tmpDir: string,
 ): Promise<void> {

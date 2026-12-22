@@ -18,6 +18,7 @@ import { handleConfigRoute } from "./config-routes.ts";
 import { handleGitRoute } from "./git-routes.ts";
 import { handleTerminalRoute } from "./terminal-routes.ts";
 import { handleWorkspaceRoute } from "./workspace-routes.ts";
+import { handleProjectDirectoryRoute } from "./project-directory-routes.ts";
 import { handleProvidersRoute } from "./providers-routes.ts";
 import { handleWorkspaceSettingsRoute } from "./workspace-settings-routes.ts";
 import { handleChatsRoute, type SteerIdentity } from "./chats-routes.ts";
@@ -237,6 +238,12 @@ export function createFetchHandler(
     if (gitResponse) return gitResponse;
     const terminalResponse = await handleTerminalRoute(req, deps, pathname);
     if (terminalResponse) return terminalResponse;
+    const projectDirectoryResponse = await handleProjectDirectoryRoute(
+      req,
+      deps,
+      pathname,
+    );
+    if (projectDirectoryResponse) return projectDirectoryResponse;
     const workspaceResponse = await handleWorkspaceRoute(req, deps, pathname);
     if (workspaceResponse) return workspaceResponse;
     const providersResponse = await handleProvidersRoute(req, deps, pathname);
