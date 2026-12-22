@@ -290,7 +290,17 @@ describe("Heartbeat schedule", () => {
   );
   it("saves a preset and delivery choice while preserving advanced settings", async () => {
     render(<HeartbeatPage />);
-    await screen.findByRole("button", { name: "3 heartbeat.unitHours" });
+    const preset = await screen.findByRole("button", {
+      name: "3 heartbeat.unitHours",
+    });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("switch", { name: "heartbeat.enabled" }),
+      ).toBeChecked(),
+    );
+    // Hydration remounts the form, leaving the node found above detached;
+    // click the live node so the handler actually runs.
+    expect(preset.isConnected).toBe(false);
     fireEvent.click(
       screen.getByRole("button", { name: "3 heartbeat.unitHours" }),
     );
