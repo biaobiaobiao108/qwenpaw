@@ -4311,6 +4311,7 @@
       "title": "Message Queue",
       "paused": "Paused",
       "sendFailed": "Send failed",
+      "taskAlreadyRunning": "The previous message is still being processed. Wait for it to finish before sending.",
       "resume": "Resume queue",
       "pause": "Pause queue",
       "clear": "Clear queue",

@@ -4123,6 +4123,7 @@
       "title": "消息队列",
       "paused": "已暂停",
       "sendFailed": "发送失败",
+      "taskAlreadyRunning": "上一条消息还在处理中，请等它完成后再发送。",
       "resume": "继续发送队列",
       "pause": "暂停发送队列",
       "clear": "清空队列",

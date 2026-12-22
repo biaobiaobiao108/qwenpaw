@@ -2958,7 +2958,7 @@ describe("ChatPage coverage", () => {
   });
 
   // customFetch: non-ok response passthrough
-  it("customFetch returns a non-ok response", async () => {
+  it("customFetch converts a non-ok response to a failed envelope", async () => {
     const mockResponse = { ok: false, status: 500, body: null };
     global.fetch = vi.fn().mockResolvedValue(mockResponse) as any;
 
@@ -2972,7 +2972,10 @@ describe("ChatPage coverage", () => {
         input: [{ role: "user", content: "hello" }],
         signal: undefined,
       });
-      expect(result.ok).toBe(false);
+      expect(result.ok).toBe(true);
+      const text = await result.text();
+      expect(text).toContain('"status":"failed"');
+      expect(text).toContain("HTTP 500");
     }
   });
 

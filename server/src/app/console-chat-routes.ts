@@ -288,29 +288,35 @@ async function runProducer(
   } catch (exc) {
     failure = exc;
   } finally {
-    if (heldCompleted !== null) {
-      hub.emit(run, `data: ${pythonJsonDumps(heldCompleted)}\n\n`);
-    } else if (!terminalSeen && !run.aborted) {
-      const message =
-        failure instanceof Error
-          ? failure.message
-          : failure !== null
-            ? String(failure)
-            : "An error occurred while processing.";
-      hub.emit(
-        run,
-        `data: ${pythonJsonDumps({
-          object: "response",
-          session_id: chat.session_id,
-          status: "failed",
-          error: { code: "sdk_error", message },
-        })}\n\n`,
-      );
+    // The run marker must be released even if emitting the terminal
+    // item or persisting the finish time fails; otherwise every
+    // later send to this chat is rejected with 409 forever.
+    try {
+      if (heldCompleted !== null) {
+        hub.emit(run, `data: ${pythonJsonDumps(heldCompleted)}\n\n`);
+      } else if (!terminalSeen && !run.aborted) {
+        const message =
+          failure instanceof Error
+            ? failure.message
+            : failure !== null
+              ? String(failure)
+              : "An error occurred while processing.";
+        hub.emit(
+          run,
+          `data: ${pythonJsonDumps({
+            object: "response",
+            session_id: chat.session_id,
+            status: "failed",
+            error: { code: "sdk_error", message },
+          })}\n\n`,
+        );
+      }
+      if (heldCompleted !== null) {
+        await markFinished(store, chat.id).catch(() => undefined);
+      }
+    } finally {
+      hub.finish(run);
     }
-    if (heldCompleted !== null) {
-      await markFinished(store, chat.id).catch(() => undefined);
-    }
-    hub.finish(run);
   }
 }
 

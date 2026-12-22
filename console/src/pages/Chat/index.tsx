@@ -3967,6 +3967,28 @@ export default function ChatPage() {
       }
 
       const localIdToResolve = fallbackLocalChatId;
+      if (!response.ok) {
+        // A rejected submission (e.g. 409 while the previous turn is
+        // still running) must not reach the SDK stream parser: it
+        // renders the raw error body as a chat bubble. Convert it to
+        // the same failed-response envelope the backend emits for
+        // in-stream failures, and return that instead.
+        await response.body?.cancel().catch(() => undefined);
+        const failureMessage =
+          response.status === 409
+            ? t("chat.queue.taskAlreadyRunning")
+            : `HTTP ${response.status}`;
+        const envelope = {
+          object: "response",
+          session_id: requestSnapshot.sessionId,
+          status: "failed",
+          error: { code: "sdk_error", message: failureMessage },
+        };
+        return new Response(`data: ${JSON.stringify(envelope)}\n\n`, {
+          status: 200,
+          headers: { "content-type": "text/event-stream" },
+        });
+      }
       if (response.ok) submission?.onAccepted?.();
       if (response.ok && projectSessionId) {
         setPendingThinking(requestSnapshot.agentId, projectSessionId, null);
@@ -4020,6 +4042,7 @@ export default function ChatPage() {
       usesQwenPawBackend,
       recoverReplayOverflow,
       restoreLatestHistory,
+      t,
     ],
   );
 
