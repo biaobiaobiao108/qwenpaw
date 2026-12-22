@@ -8,9 +8,7 @@ metadata:
 
 <!-- Modified by QwenPaw. -->
 
-> **Important:** All `scripts/` paths are relative to this skill directory.
-> Run with: `cd {this_skill_dir} && python scripts/...`
-> Or use the `cwd` parameter of `execute_shell_command`.
+> **Important:** All `scripts/` paths are relative to this skill directory. Run with: `cd {this_skill_dir} && python scripts/...` Or use the `cwd` parameter of `execute_shell_command`.
 
 # DOCX creation, editing, and analysis
 

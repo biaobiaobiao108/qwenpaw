@@ -11,8 +11,7 @@ metadata:
 
 ## When to Use
 
-Use this skill only when the **user explicitly asks you to send a message to a channel/session**, or when you need to **proactively push a notification** (e.g., task completion, reminders, alerts).
-This is a **one-way send** — **no reply is returned**.
+Use this skill only when the **user explicitly asks you to send a message to a channel/session**, or when you need to **proactively push a notification** (e.g., task completion, reminders, alerts). This is a **one-way send** — **no reply is returned**.
 
 ### Should Use
 

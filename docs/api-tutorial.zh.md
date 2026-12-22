@@ -2,13 +2,9 @@
 
 本文档将指导你如何使用 RESTful API 调用 QwenPaw 的 Agent。
 
-> **协议详情**：QwenPaw 的 API 基于 AgentScope Runtime 协议的拓展。更多详细信息请参考：
-> [AgentScope Runtime 协议文档（中文）](https://runtime.agentscope.io/zh/protocol.html)
+> **协议详情**：QwenPaw 的 API 基于 AgentScope Runtime 协议的拓展。更多详细信息请参考： [AgentScope Runtime 协议文档（中文）](https://runtime.agentscope.io/zh/protocol.html)
 
-> ⚠️ **安全提醒**：
-> 如果您的 QwenPaw 实例对**公网开放**，强烈建议启用 [Web 登录认证](./security#Web-登录认证)！
-> 未启用认证的公网实例存在严重安全风险，任何人都可以访问和控制您的 Agent。
-> 详见文档末尾的 [Web 认证令牌](#web-认证令牌可选) 章节。
+> ⚠️ **安全提醒**：如果您的 QwenPaw 实例对**公网开放**，强烈建议启用 [Web 登录认证](./security#Web-登录认证)！未启用认证的公网实例存在严重安全风险，任何人都可以访问和控制您的 Agent。详见文档末尾的 [Web 认证令牌](#web-认证令牌可选) 章节。
 
 ## 概述
 

@@ -11,8 +11,7 @@ metadata:
 
 ## When to Use
 
-Use this skill when you **need another agent's expertise, context, workspace content, or collaborative support**.
-If the **user explicitly asks a specific agent to participate/assist/answer**, you should also use this skill.
+Use this skill when you **need another agent's expertise, context, workspace content, or collaborative support**. If the **user explicitly asks a specific agent to participate/assist/answer**, you should also use this skill.
 
 ### Should Use
 

@@ -8,9 +8,7 @@ metadata:
 
 <!-- Modified by QwenPaw. -->
 
-> **Important:** All `scripts/` paths are relative to this skill directory.
-> Run with: `cd {this_skill_dir} && python scripts/...`
-> Or use the `cwd` parameter of `execute_shell_command`.
+> **Important:** All `scripts/` paths are relative to this skill directory. Run with: `cd {this_skill_dir} && python scripts/...` Or use the `cwd` parameter of `execute_shell_command`.
 
 # PPTX creation, editing, and analysis
 
@@ -212,16 +210,9 @@ python scripts/office/validate.py output.pptx                      # built from 
 python scripts/office/validate.py output.pptx --original src.pptx  # built from a template
 ```
 
-**If the deck came from a template, always pass `--original`.** A template may itself
-contain parts the XSD rejects, so a bare run can report failures you never caused — and
-a genuine regression can hide among them. `--original` baselines
-the schema and slide checks against the template, suppressing errors it already had.
-The structural checks — relationships, content types, charts — ignore `--original` and
-report template-inherited problems either way, so read those on their own merits.
+**If the deck came from a template, always pass `--original`.** A template may itself contain parts the XSD rejects, so a bare run can report failures you never caused — and a genuine regression can hide among them. `--original` baselines the schema and slide checks against the template, suppressing errors it already had. The structural checks — relationships, content types, charts — ignore `--original` and report template-inherited problems either way, so read those on their own merits.
 
-pptxgenjs emits chart XML PowerPoint refuses to open, and every other tool
-accepts: python-pptx opens those decks, LibreOffice renders them, the XSD
-passes them. Every failure names its fix. Fix it in the generator and rebuild.
+pptxgenjs emits chart XML PowerPoint refuses to open, and every other tool accepts: python-pptx opens those decks, LibreOffice renders them, the XSD passes them. Every failure names its fix. Fix it in the generator and rebuild.
 
 ### Visual QA
 

@@ -11,8 +11,7 @@ metadata:
 
 ## When to Use
 
-Use this skill when you need to **ask another agent a question, seek help, request a plan, request a review, request decision support, or engage in any form of communication**.
-If the **user explicitly asks to talk to a specific agent**, you should also use this skill.
+Use this skill when you need to **ask another agent a question, seek help, request a plan, request a review, request decision support, or engage in any form of communication**. If the **user explicitly asks to talk to a specific agent**, you should also use this skill.
 
 ### Should Use
 

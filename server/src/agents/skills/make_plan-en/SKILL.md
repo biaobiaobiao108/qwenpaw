@@ -45,8 +45,7 @@ This Skill handles one thing only:
 3. Require the plan to be step-by-step, actionable, and in sequential order
 4. You execute the plan yourself rather than asking the other Agent to do it for you
 
-If what you truly need is a "plan", use this Skill.
-If what you need is a final answer, architectural judgment, review conclusion, or direct execution, do not misuse this Skill.
+If what you truly need is a "plan", use this Skill. If what you need is a final answer, architectural judgment, review conclusion, or direct execution, do not misuse this Skill.
 
 ## Applicable Scenarios
 
@@ -104,14 +103,11 @@ Notes:
 
 ## Request Template
 
-Please help me create an execution plan for the following task.
-You **do not need to execute the task itself** -- just output the plan.
+Please help me create an execution plan for the following task. You **do not need to execute the task itself** -- just output the plan.
 
-Task:
-[What needs to be done]
+Task: [What needs to be done]
 
-Goal:
-[What the final outcome should be]
+Goal: [What the final outcome should be]
 
 Constraints:
 
@@ -125,8 +121,7 @@ Plan requirements:
 3. Point out dependencies, checkpoints, or verification methods where necessary
 4. If there are obvious risks, include key points to watch out for
 
-Output format:
-[e.g., Output 5-8 numbered steps, 1-3 sentences each]
+Output format: [e.g., Output 5-8 numbered steps, 1-3 sentences each]
 
 Example:
 
@@ -205,7 +200,4 @@ If what you receive is vague advice such as "first analyze, then implement, then
 
 ## Final Principle
 
-When you lack an execution path, request a plan first.
-The plan must be step-by-step, specific, and actionable.
-The consulted Agent is responsible for producing the plan, not for executing it.
-After receiving the plan, the requester executes it themselves.
+When you lack an execution path, request a plan first. The plan must be step-by-step, specific, and actionable. The consulted Agent is responsible for producing the plan, not for executing it. After receiving the plan, the requester executes it themselves.

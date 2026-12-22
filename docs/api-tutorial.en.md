@@ -2,13 +2,9 @@
 
 This document will guide you through using the RESTful API to interact with QwenPaw Agents.
 
-> **Protocol Details**: QwenPaw's API is based on an extension of the AgentScope Runtime protocol. For more details, see:
-> [AgentScope Runtime Protocol Documentation (English)](https://runtime.agentscope.io/en/protocol.html)
+> **Protocol Details**: QwenPaw's API is based on an extension of the AgentScope Runtime protocol. For more details, see: [AgentScope Runtime Protocol Documentation (English)](https://runtime.agentscope.io/en/protocol.html)
 
-> ⚠️ **Security Warning**:
-> If your QwenPaw instance is **exposed to the public internet**, strongly recommend enabling [Web Login Authentication](./security#web-authentication)!
-> Public instances without authentication pose serious security risks, allowing anyone to access and control your Agents.
-> See the [Web Authentication Token](#web-authentication-token-optional) section at the end of this document.
+> ⚠️ **Security Warning**: If your QwenPaw instance is **exposed to the public internet**, strongly recommend enabling [Web Login Authentication](./security#web-authentication)! Public instances without authentication pose serious security risks, allowing anyone to access and control your Agents. See the [Web Authentication Token](#web-authentication-token-optional) section at the end of this document.
 
 ## Overview
 

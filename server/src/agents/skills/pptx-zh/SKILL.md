@@ -8,9 +8,7 @@ metadata:
 
 <!-- Modified by QwenPaw. -->
 
-> **重要说明:** 所有 `scripts/` 路径均相对于本技能目录。
-> 运行方式: `cd {this_skill_dir} && python scripts/...`
-> 或使用 `execute_shell_command` 的 `cwd` 参数。
+> **重要说明:** 所有 `scripts/` 路径均相对于本技能目录。运行方式: `cd {this_skill_dir} && python scripts/...` 或使用 `execute_shell_command` 的 `cwd` 参数。
 
 # PPTX 创建、编辑与分析
 

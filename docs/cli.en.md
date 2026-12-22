@@ -1,11 +1,8 @@
 # CLI
 
-`qwenpaw` is the command-line tool for QwenPaw. This page is organized from
-"get-up-and-running" to "advanced management" — read from top to bottom if
-you're new, or jump to the section you need.
+`qwenpaw` is the command-line tool for QwenPaw. This page is organized from "get-up-and-running" to "advanced management" — read from top to bottom if you're new, or jump to the section you need.
 
-> Not sure what "channels", "heartbeat", or "cron" mean? See
-> [Introduction](./intro) first.
+> Not sure what "channels", "heartbeat", or "cron" mean? See [Introduction](./intro) first.
 
 ---
 
@@ -26,15 +23,13 @@ qwenpaw init --force      # Overwrite existing config files
 **What the interactive flow covers (in order):**
 
 1. **Default Workspace Initialization** — automatically create default workspace and configuration files.
-2. **LLM provider** — select provider, enter API key, choose model
-   (**required**).
+2. **LLM provider** — select provider, enter API key, choose model (**required**).
 3. **Environment variables** — optionally add key-value pairs for tools.
 4. **HEARTBEAT.md** — edit the heartbeat checklist in your default editor.
 
 ### qwenpaw app
 
-Start the QwenPaw server. Everything else — channels, cron jobs, the Console
-UI — depends on this.
+Start the QwenPaw server. Everything else — channels, cron jobs, the Console UI — depends on this.
 
 ```bash
 qwenpaw app                             # Start on 127.0.0.1:8088
@@ -54,9 +49,7 @@ qwenpaw app --log-level debug           # Verbose logging
 
 ### qwenpaw tui
 
-Open the bundled terminal chat UI. It runs QwenPaw through the current Python
-environment, so it is useful for development installs and shell-first
-workflows.
+Open the bundled terminal chat UI. It runs QwenPaw through the current Python environment, so it is useful for development installs and shell-first workflows.
 
 ```bash
 qwenpaw                         # Open the TUI with the active agent
@@ -65,15 +58,11 @@ qwenpaw .                       # Bind this TUI session to the current project
 qwenpaw tui /path/to/repo       # Bind this TUI session to another project
 ```
 
-Passing a project directory enables Coding Mode for that TUI session and uses
-the directory as the active project. This is session-scoped; it does not write
-to `agent.json` or change the project selected in the Console.
+Passing a project directory enables Coding Mode for that TUI session and uses the directory as the active project. This is session-scoped; it does not write to `agent.json` or change the project selected in the Console.
 
 ### Console
 
-Once `qwenpaw app` is running, open `http://127.0.0.1:8088/` in your browser to
-access the **Console** — a web UI for chat, channels, cron, skills, models,
-and more. See [Console](./console) for a full walkthrough.
+Once `qwenpaw app` is running, open `http://127.0.0.1:8088/` in your browser to access the **Console** — a web UI for chat, channels, cron, skills, models, and more. See [Console](./console) for a full walkthrough.
 
 If the frontend was not built, the root URL returns a JSON message like `{"message": "QwenPaw Web Console is not available."}` but the API still works.
 
@@ -81,9 +70,7 @@ If the frontend was not built, the root URL returns a JSON message like `{"messa
 
 ### qwenpaw daemon
 
-Inspect status, version, and recent logs without starting a conversation. Same
-behavior as sending `/daemon status` etc. in chat (CLI can show local info when
-the app is not running).
+Inspect status, version, and recent logs without starting a conversation. Same behavior as sending `/daemon status` etc. in chat (CLI can show local info when the app is not running).
 
 | Command                        | Description                                                                               |
 | ------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -104,11 +91,7 @@ qwenpaw daemon logs -n 50
 
 ### qwenpaw doctor
 
-Read-only diagnostics for your install: root `config.json` validation,
-workspaces, `agent.json`, channels, MCP, static console bundle, API
-reachability, active LLM / per-agent model checks, and more. **`doctor` by
-itself does not repair files** — use the separate **`doctor fix`** subcommand
-when you intend to change disk (that path creates backups by default).
+Read-only diagnostics for your install: root `config.json` validation, workspaces, `agent.json`, channels, MCP, static console bundle, API reachability, active LLM / per-agent model checks, and more. **`doctor` by itself does not repair files** — use the separate **`doctor fix`** subcommand when you intend to change disk (that path creates backups by default).
 
 ```bash
 qwenpaw doctor                      # Default checks
@@ -124,15 +107,9 @@ qwenpaw doctor fix -y --only …      # Apply allowlisted fixes (see --help)
 | `--llm-timeout` | `doctor`   | Timeout for model “ping” checks (default 15s)                         |
 | `--deep`        | `doctor`   | Outbound probes for enabled channels; extra notes for `qwenpaw-local` |
 
-**Which host/port does `doctor` hit?** Global `qwenpaw --host` / `--port`
-apply to every subcommand, including `doctor`. If you omit them, the CLI
-fills missing values from **`last_api` in `config.json`** (updated when
-`qwenpaw app` last ran). Only when `last_api` is absent do you get
-`127.0.0.1:8088`. If checks target the wrong port, pass `--port` explicitly or
-update `last_api`.
+**Which host/port does `doctor` hit?** Global `qwenpaw --host` / `--port` apply to every subcommand, including `doctor`. If you omit them, the CLI fills missing values from **`last_api` in `config.json`** (updated when `qwenpaw app` last ran). Only when `last_api` is absent do you get `127.0.0.1:8088`. If checks target the wrong port, pass `--port` explicitly or update `last_api`.
 
-**`doctor fix`** applies conservative repairs under the working directory
-only.
+**`doctor fix`** applies conservative repairs under the working directory only.
 
 #### Recommended workflow (preview before apply)
 
@@ -146,8 +123,7 @@ qwenpaw doctor fix --only ensure-working-dir,ensure-workspace-dirs
 ```
 
 - `--dry-run` prints planned operations and does not write files.
-- Read-only validations in the plan (such as jobs.json validation) can still
-  return non-zero exit codes on FAIL (useful for CI gates).
+- Read-only validations in the plan (such as jobs.json validation) can still return non-zero exit codes on FAIL (useful for CI gates).
 
 #### Fix ids at a glance
 
@@ -158,8 +134,7 @@ Pass comma-separated ids with `--only`.
   - `ensure-workspace-dirs` - create missing agent workspace directories
 - For the full list of fix ids and risk semantics, run:
   - `qwenpaw doctor fix --help`
-- When `qwenpaw doctor` detects issues, output includes matching fix hints,
-  including suggested `doctor fix --dry-run --only ...` commands.
+- When `qwenpaw doctor` detects issues, output includes matching fix hints, including suggested `doctor fix --dry-run --only ...` commands.
 
 #### Applying risky ids safely
 
@@ -169,8 +144,7 @@ qwenpaw doctor fix -y --only seed-missing-agent-json,reset-invalid-agent-json
 ```
 
 - Risky ids require `-y` only when applying (without `--dry-run`).
-- `--non-interactive` allows only safe + read-only + skill-sync ids and still
-  rejects risky ids even with `-y`.
+- `--non-interactive` allows only safe + read-only + skill-sync ids and still rejects risky ids even with `-y`.
 
 #### Backups and restore
 
@@ -178,8 +152,7 @@ By default, `doctor fix` writes backups to:
 
 - `doctor-fix-backups/<timestamp>/files/`
 
-Restore by copying files from the `files/` subtree back into your working
-directory using the same relative paths.
+Restore by copying files from the `files/` subtree back into your working directory using the same relative paths.
 
 > Avoid `--no-backup` unless you are sure you do not need rollback.
 
@@ -187,8 +160,7 @@ directory using the same relative paths.
 
 ## Models & environment variables
 
-Before using QwenPaw you need at least one LLM provider configured. Environment
-variables power many built-in tools (e.g. web search).
+Before using QwenPaw you need at least one LLM provider configured. Environment variables power many built-in tools (e.g. web search).
 
 ### qwenpaw models
 
@@ -240,8 +212,7 @@ qwenpaw models set-llm          # Switch to a different Ollama model
 - Use `ollama` CLI to manage models
 - After adding or removing weights in Ollama, use **Update model list** in the Console to refresh the candidates
 
-> **Note:** You are responsible for ensuring the API key is valid. QwenPaw does
-> not verify key correctness. See [Config — LLM Providers](./config#llm-providers).
+> **Note:** You are responsible for ensuring the API key is valid. QwenPaw does not verify key correctness. See [Config — LLM Providers](./config#llm-providers).
 
 ### qwenpaw env
 
@@ -260,9 +231,7 @@ qwenpaw env set GITHUB_TOKEN "ghp_xxxxxxxx"  # fine-grained PATs starting with g
 qwenpaw env delete TAVILY_API_KEY
 ```
 
-> **Note:** QwenPaw only stores and loads these values; you are responsible for
-> ensuring they are correct. See
-> [Config — Environment Variables](./config#environment-variables).
+> **Note:** QwenPaw only stores and loads these values; you are responsible for ensuring they are correct. See [Config — Environment Variables](./config#environment-variables).
 
 ---
 
@@ -272,9 +241,7 @@ Connect QwenPaw to messaging platforms.
 
 ### qwenpaw channels
 
-Manage channel configuration (iMessage, Discord, DingTalk, Feishu, QQ,
-Console, etc.) and send messages to channels. **Note:** Use `config` for interactive setup (no `configure`
-subcommand); use `remove` to uninstall custom channels (no `uninstall`).
+Manage channel configuration (iMessage, Discord, DingTalk, Feishu, QQ, Console, etc.) and send messages to channels. **Note:** Use `config` for interactive setup (no `configure` subcommand); use `remove` to uninstall custom channels (no `uninstall`).
 
 **Alias:** You can use `qwenpaw channel` (singular) as a shorthand for `qwenpaw channels`.
 
@@ -473,8 +440,7 @@ When tasks are complex (e.g., data analysis, batch processing, report generation
 
 ## Cron (scheduled tasks)
 
-Create jobs that run on a timed schedule — "every day at 9am", "every 2 hours
-ask QwenPaw and send the reply". **Requires `qwenpaw app` to be running.**
+Create jobs that run on a timed schedule — "every day at 9am", "every 2 hours ask QwenPaw and send the reply". **Requires `qwenpaw app` to be running.**
 
 ### qwenpaw cron
 
@@ -691,26 +657,13 @@ qwenpaw skills test ./my_skill --agent-id abc123
 qwenpaw skills test ./my_skill --workspace /path/to/workspace --json
 ```
 
-`install` downloads a skill from a URL, or copies and registers a local directory
-in the workspace. Local installs never overwrite existing skills and require
-`--agent-id` or `--workspace`; these options and `--pool` are mutually exclusive.
+`install` downloads a skill from a URL, or copies and registers a local directory in the workspace. Local installs never overwrite existing skills and require `--agent-id` or `--workspace`; these options and `--pool` are mutually exclusive.
 
-`test` checks package format, security, and declared dependencies without
-executing the skill. `test` and `install` support `--json`; results include
-`ok`, and failures return a nonzero exit code.
+`test` checks package format, security, and declared dependencies without executing the skill. `test` and `install` support `--json`; results include `ok`, and failures return a nonzero exit code.
 
-Security checks, including make-skill publication, follow
-`security.skill_scanner.mode`: `block` rejects unsafe results, `warn` warns
-and allows continuing, and `off` skips scanning. `QWENPAW_SKILL_SCAN_MODE`
-overrides this setting.
+Security checks, including make-skill publication, follow `security.skill_scanner.mode`: `block` rejects unsafe results, `warn` warns and allows continuing, and `off` skips scanning. `QWENPAW_SKILL_SCAN_MODE` overrides this setting.
 
-In the `skills config` checkbox, type a contiguous substring to narrow the
-choices immediately instead of stepping through them one by one. Use ↑/↓ to
-navigate, Space to toggle, and Enter to confirm. Enabled choices
-remain selected while hidden by a filter. A preview is shown before applying.
-`config`, `enable`, and `disable` are workspace-only because the shared Pool
-has no enabled state. For commands that support `--pool`, it cannot be combined
-with `--agent-id`.
+In the `skills config` checkbox, type a contiguous substring to narrow the choices immediately instead of stepping through them one by one. Use ↑/↓ to navigate, Space to toggle, and Enter to confirm. Enabled choices remain selected while hidden by a filter. A preview is shown before applying. `config`, `enable`, and `disable` are workspace-only because the shared Pool has no enabled state. For commands that support `--pool`, it cannot be combined with `--agent-id`.
 
 > For built-in skill details and custom skill authoring, see [Skills](./skills).
 

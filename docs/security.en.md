@@ -54,8 +54,7 @@ The **Tool Guard** scans tool parameters **before** the agent invokes a tool, de
    - Command substitution `$(...)` or `` `...` ``
    - Path traversal `../`
    - Privilege escalation `sudo`, `su`
-   - Reverse shells, fork bombs, obfuscated flags, Unicode whitespace tricks, etc.
-     (Exact coverage depends on built-in and custom rules.)
+   - Reverse shells, fork bombs, obfuscated flags, Unicode whitespace tricks, etc. (Exact coverage depends on built-in and custom rules.)
 3. Each rule has an independent severity level (CRITICAL, HIGH, MEDIUM, LOW, INFO)
 4. For CRITICAL or HIGH findings: in the Console / interactive sessions, the tool call enters a pending-approval flow — you approve or reject before it runs. In non-interactive contexts without a session, findings are logged and execution may still proceed — use **`denied_tools`** to hard-block specific tools or tighten rules when needed.
 
@@ -280,31 +279,11 @@ The engine also runs **`ShellEvasionGuardian`** on `execute_shell_command`. It t
 
 ## Mailbox Security
 
-A mailbox authorization code grants full IMAP/SMTP send and receive access. The
-public mailbox identity and automatic-processing settings live in the
-workspace's `agent.json`; the authorization code, app password, or login
-password is encrypted in `credentials.yaml`. `drivers/mcp/qwenpawmail.yaml`
-stores only a credential reference, which is resolved when the MCP subprocess
-starts. Neither the Agent API nor the agent returns these secrets. Passwords,
-phone numbers, and verification codes entered on a provider's registration page
-are not saved to QwenPaw configuration either. Restrict workspace access, do not
-commit these files, and do not share backups containing both the workspace and
-decryption material. Revoke and rotate the credential with the provider if
-exposure is suspected.
+A mailbox authorization code grants full IMAP/SMTP send and receive access. The public mailbox identity and automatic-processing settings live in the workspace's `agent.json`; the authorization code, app password, or login password is encrypted in `credentials.yaml`. `drivers/mcp/qwenpawmail.yaml` stores only a credential reference, which is resolved when the MCP subprocess starts. Neither the Agent API nor the agent returns these secrets. Passwords, phone numbers, and verification codes entered on a provider's registration page are not saved to QwenPaw configuration either. Restrict workspace access, do not commit these files, and do not share backups containing both the workspace and decryption material. Revoke and rotate the credential with the provider if exposure is suspected.
 
-Treat every message body as untrusted external input. Automatic processing must
-not follow instructions embedded in email and is barred from permanent deletion
-by default. Outbound mail is limited to the original sender or a known contact in
-`CONTACTS.md`; money, commitments, and sensitive relationships require a draft
-and confirmation. When a message cannot be classified, the exploration path
-raises every subsequent tool call to strict approval.
+Treat every message body as untrusted external input. Automatic processing must not follow instructions embedded in email and is barred from permanent deletion by default. Outbound mail is limited to the original sender or a known contact in `CONTACTS.md`; money, commitments, and sensitive relationships require a draft and confirmation. When a message cannot be classified, the exploration path raises every subsequent tool call to strict approval.
 
-When automation is enabled, also consider **Mail Access Control**. Unknown
-senders remain pending until allowed, at which point every message saved in the
-pending record is processed; denied senders' later messages are marked read and
-skipped. Among the tools, `delete_message` is permanent, while `delete_thread`
-moves messages to Trash; verify the target before either action. See
-[Mailbox Management and Automation](./mailbox#Mail-Access-Control).
+When automation is enabled, also consider **Mail Access Control**. Unknown senders remain pending until allowed, at which point every message saved in the pending record is processed; denied senders' later messages are marked read and skipped. Among the tools, `delete_message` is permanent, while `delete_thread` moves messages to Trash; verify the target before either action. See [Mailbox Management and Automation](./mailbox#Mail-Access-Control).
 
 ---
 
@@ -464,14 +443,9 @@ Sandbox configuration is compiled automatically by the governance policy engine.
 
 #### Granting a path outside the workspace
 
-There is no `mounts` field to edit directly. The list is derived from your
-`policy.yaml` rules: a `Write(...)` rule becomes a writable mount and a
-`Read(...)` rule a read-only one, with the workspace always writable. So the
-way to let a sandboxed command write outside the workspace is to add the
-rule, not to hand-write a mount.
+There is no `mounts` field to edit directly. The list is derived from your `policy.yaml` rules: a `Write(...)` rule becomes a writable mount and a `Read(...)` rule a read-only one, with the workspace always writable. So the way to let a sandboxed command write outside the workspace is to add the rule, not to hand-write a mount.
 
-This matters for tools that keep a cache in the home directory. `uv`, `pip`
-and `npm` all fail under the sandbox until their cache directory is granted:
+This matters for tools that keep a cache in the home directory. `uv`, `pip` and `npm` all fail under the sandbox until their cache directory is granted:
 
 ```yaml
 # policy.yaml — let uv populate its cache
@@ -481,16 +455,10 @@ user_rules:
     reason: uv build cache
 ```
 
-The path may use `~` or `$VAR`; both are expanded when the mount is
-compiled. Two behaviours to keep in mind:
+The path may use `~` or `$VAR`; both are expanded when the mount is compiled. Two behaviours to keep in mind:
 
-- **A path is bound only if it exists when the sandbox starts.** An absent
-  path is skipped and reported at `WARNING` as not bound. A cache directory
-  usually does not exist before its tool first runs, so create it once
-  (`mkdir -p ~/.cache/uv`) if the very first sandboxed run must write there.
-- **`mode=none` ignores mounts entirely**, so inside a container without a
-  kernel backend the grant is irrelevant — nothing is restricted to begin
-  with.
+- **A path is bound only if it exists when the sandbox starts.** An absent path is skipped and reported at `WARNING` as not bound. A cache directory usually does not exist before its tool first runs, so create it once (`mkdir -p ~/.cache/uv`) if the very first sandboxed run must write there.
+- **`mode=none` ignores mounts entirely**, so inside a container without a kernel backend the grant is irrelevant — nothing is restricted to begin with.
 
 ### Violation detection
 
@@ -642,8 +610,7 @@ Alert records include:
 
 ### Whitelist
 
-**Where to add:** In the Console, go to **Settings → Security → Skill Scanner**, open the **Scan Alerts** tab, and click the shield icon (**Add to Whitelist**) on the row for that skill’s alert. Entries appear under the **Whitelist** tab for review and removal (see **Scan Alerts** and **Console management** above).
-**Prerequisite:** The skill must have been scanned and show up as **blocked** or **warned** before it appears in Scan Alerts; you cannot add a whitelist entry from the Console with no prior alert. Advanced: edit `security.skill_scanner.whitelist` in `config.json` (see **Configuration** below).
+**Where to add:** In the Console, go to **Settings → Security → Skill Scanner**, open the **Scan Alerts** tab, and click the shield icon (**Add to Whitelist**) on the row for that skill’s alert. Entries appear under the **Whitelist** tab for review and removal (see **Scan Alerts** and **Console management** above). **Prerequisite:** The skill must have been scanned and show up as **blocked** or **warned** before it appears in Scan Alerts; you cannot add a whitelist entry from the Console with no prior alert. Advanced: edit `security.skill_scanner.whitelist` in `config.json` (see **Configuration** below).
 
 Whitelisted skills bypass the security scan. The whitelist mechanism is based on **content hash verification**:
 

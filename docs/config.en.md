@@ -156,8 +156,7 @@ export QWENPAW_WORKING_DIR=/home/me/my_qwenpaw
 qwenpaw app
 ```
 
-Config, HEARTBEAT, jobs, memory, etc. will be read/written under
-`/home/me/my_qwenpaw`.
+Config, HEARTBEAT, jobs, memory, etc. will be read/written under `/home/me/my_qwenpaw`.
 
 ---
 
@@ -168,12 +167,7 @@ Starting from **v0.1.0**, configuration is split into two layers:
 1. **Global config** - `~/.qwenpaw/config.json` (providers, environment variables, agent list)
 2. **Agent config** - `~/.qwenpaw/workspaces/{agent_id}/agent.json` (per-agent settings)
 
-QwenPaw serializes agent configuration writes within its single server
-process and rejects saves based on an older on-disk snapshot. Atomic file
-replacement prevents partial JSON. External editors do not participate in
-this lock, so changes made during the final validation-and-replace interval
-are outside the strict consistency guarantee; reload before retrying a 409
-conflict.
+QwenPaw serializes agent configuration writes within its single server process and rejects saves based on an older on-disk snapshot. Atomic file replacement prevents partial JSON. External editors do not participate in this lock, so changes made during the final validation-and-replace interval are outside the strict consistency guarantee; reload before retrying a 409 conflict.
 
 ### Global config.json
 
@@ -231,8 +225,7 @@ Stores globally shared configuration:
 >
 > **Configuration priority:** The agent's `agent.json` takes precedence over the global `config.json`. When the same field is configured in both places, the system uses the value from `agent.json`. For multi-agent mode, it's recommended to put all configurations in each agent's `agent.json`.
 
-> **Model provider configuration** is stored in `$QWENPAW_SECRET_DIR/providers.json` (default `~/.qwenpaw.secret/providers.json`).
-> **Environment variables** are stored in `$QWENPAW_SECRET_DIR/envs.json` (default `~/.qwenpaw.secret/envs.json`).
+> **Model provider configuration** is stored in `$QWENPAW_SECRET_DIR/providers.json` (default `~/.qwenpaw.secret/providers.json`). **Environment variables** are stored in `$QWENPAW_SECRET_DIR/envs.json` (default `~/.qwenpaw.secret/envs.json`).
 
 ### Agent config (agent.json)
 
@@ -378,9 +371,7 @@ Management: Console (Agent → MCP) or directly edit `agent.json`.
 
 #### `mail` — Mailbox configuration
 
-Mailbox configuration is available only for the native QwenPaw backend. Prefer
-**Settings → Agent management → Email Management** in the Console so QwenPaw
-also creates the qwenpawmail MCP driver card and workspace files.
+Mailbox configuration is available only for the native QwenPaw backend. Prefer **Settings → Agent management → Email Management** in the Console so QwenPaw also creates the qwenpawmail MCP driver card and workspace files.
 
 | Field                         | Type           | Default     | Description                                                                                                                |
 | ----------------------------- | -------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -397,21 +388,9 @@ also creates the qwenpawmail MCP driver card and workspace files.
 | `push.poll_interval_seconds`  | int            | `120`       | Polling interval after IMAP IDLE failure; runtime minimum is 10 seconds                                                    |
 | `push.access_control_enabled` | bool           | `false`     | Check sender allowlist, blocklist, and pending state before automatic processing                                           |
 
-Each `push.rules` entry has `field` (`from` / `content` / `keyword`, with
-`subject` as a legacy alias), `contains`, `action` (`mark_read` / `move` /
-`notify` / `wake_agent`), and `param`. The current Console focuses on **Off** and
-**Wake the agent for every email**. Existing rule modes continue to load but are
-not the recommended setup path for new configurations.
+Each `push.rules` entry has `field` (`from` / `content` / `keyword`, with `subject` as a legacy alias), `contains`, `action` (`mark_read` / `move` / `notify` / `wake_agent`), and `param`. The current Console focuses on **Off** and **Wake the agent for every email**. Existing rule modes continue to load but are not the recommended setup path for new configurations.
 
-The public mailbox identity and automatic-processing settings are stored in
-`agent.json`. `auth_code`, `password`, and `phone_number` are write-only secrets:
-QwenPaw excludes them from public configuration and encrypts them in the
-workspace's `credentials.yaml`. `drivers/mcp/qwenpawmail.yaml` stores only a
-credential reference, which is resolved when the MCP subprocess starts. Do not
-assume that a missing `auth_code` in the API or `agent.json` means no credential
-is configured, and do not write credentials directly into these public files.
-See [Mailbox Management and Automation](./mailbox) for setup, automation, and
-provider details.
+The public mailbox identity and automatic-processing settings are stored in `agent.json`. `auth_code`, `password`, and `phone_number` are write-only secrets: QwenPaw excludes them from public configuration and encrypts them in the workspace's `credentials.yaml`. `drivers/mcp/qwenpawmail.yaml` stores only a credential reference, which is resolved when the MCP subprocess starts. Do not assume that a missing `auth_code` in the API or `agent.json` means no credential is configured, and do not write credentials directly into these public files. See [Mailbox Management and Automation](./mailbox) for setup, automation, and provider details.
 
 ---
 
@@ -479,8 +458,7 @@ Controls agent runtime behavior, retry strategies, context management, and memor
 
 **Plugin Memory Backend Configuration (`memory_backend_configs` object):**
 
-Each key is a normalized memory backend ID and each value is that plugin's
-configuration object. For example:
+Each key is a normalized memory backend ID and each value is that plugin's configuration object. For example:
 
 ```json
 {
@@ -494,13 +472,7 @@ configuration object. For example:
 }
 ```
 
-QwenPaw keeps these settings per Agent. When the corresponding plugin is
-installed, its Pydantic schema validates and normalizes the object before it is
-saved. Fields declared by the plugin as secrets are returned as `"***"` by the
-running-config API, and submitting that mask preserves the existing value.
-Selecting an unregistered backend is rejected instead of falling back to a
-different memory store. See [Long-Term Memory](./memory) for the bundled ADBPG
-and PowerContext plugin configurations.
+QwenPaw keeps these settings per Agent. When the corresponding plugin is installed, its Pydantic schema validates and normalizes the object before it is saved. Fields declared by the plugin as secrets are returned as `"***"` by the running-config API, and submitting that mask preserves the existing value. Selecting an unregistered backend is rejected instead of falling back to a different memory store. See [Long-Term Memory](./memory) for the bundled ADBPG and PowerContext plugin configurations.
 
 **Light Context Configuration (`light_context_config` object):**
 
@@ -519,8 +491,7 @@ and PowerContext plugin configurations.
 
 **Decision model compaction (`light_context_config.decision_compact_config` object):**
 
-Optional enhancement for both Scroll and native compression. Uses the agent decision model, falling back to the global
-default decision model. Independent of long-term memory and the chat decision toggle; requires automatic context compaction.
+Optional enhancement for both Scroll and native compression. Uses the agent decision model, falling back to the global default decision model. Independent of long-term memory and the chat decision toggle; requires automatic context compaction.
 
 | Field                      | Type  | Default | Description                                                      |
 | -------------------------- | ----- | ------- | ---------------------------------------------------------------- |
@@ -579,21 +550,15 @@ See [Decision model compaction](./context#optional-decision-model-compaction) fo
 | `memory_model`                   | object \| string \| null | `null`                           | Optional model slot for memory-writing jobs (auto-memory / auto-dream / Daily Paper / Auto Fin). The canonical form is `{"provider_id": "...", "model": "..."}`; a string is always treated as a bare model name and inherits the main model's provider, including version-tagged names such as `qwen2.5:7b`. Unset uses the agent's main model. |
 | `needs_reindex`                  | bool                     | `false`                          | Runtime-maintained flag indicating that the saved vector space changed and a manual index rebuild is required                                                                                                                                                                                                                                    |
 
-Enable **Include images in auto-memory** in the Agent's memory settings to remember visual details. ReMe uses `memory_model`
-when set, otherwise the Agent's main model (or the inherited global model); a chat session's temporary model selection does not change it.
+Enable **Include images in auto-memory** in the Agent's memory settings to remember visual details. ReMe uses `memory_model` when set, otherwise the Agent's main model (or the inherited global model); a chat session's temporary model selection does not change it.
 
 When an explicit `memory_model` is configured, it can still run if the main model cannot be constructed; the main model is then omitted from the fallback chain. When both models cannot be constructed, the memory job reports an error. Unset or `null` retains the existing main-model behavior.
 
-Image support must be recognized (`supports_image: true`); unknown capability leaves images disabled. Image jobs retain
-only fallback models with confirmed image support, including the Agent's main model when used as a fallback for `memory_model`. The default ReMe
-wrapper limit is **5 images per Auto-Memory invocation**, including all conversation turns submitted together.
-LLM-backed memory jobs run sequentially, so a long Dream or Daily Paper job can delay Auto-Memory; memory searches remain independent.
+Image support must be recognized (`supports_image: true`); unknown capability leaves images disabled. Image jobs retain only fallback models with confirmed image support, including the Agent's main model when used as a fallback for `memory_model`. The default ReMe wrapper limit is **5 images per Auto-Memory invocation**, including all conversation turns submitted together. LLM-backed memory jobs run sequentially, so a long Dream or Daily Paper job can delay Auto-Memory; memory searches remain independent.
 
-> `rebuild_memory_index_on_start` is no longer supported. Rebuild an index only when needed from the Console or the
-> maintenance API described in [Rebuilding the Memory Search Index](./memory#runtime-status-and-rebuilding-the-index).
+> `rebuild_memory_index_on_start` is no longer supported. Rebuild an index only when needed from the Console or the maintenance API described in [Rebuilding the Memory Search Index](./memory#runtime-status-and-rebuilding-the-index).
 
-The deprecated `inbox_push_enabled` field is accepted only for migration. Its value initializes any missing per-job
-Inbox switches, then the field is excluded from serialized configuration.
+The deprecated `inbox_push_enabled` field is accepted only for migration. Its value initializes any missing per-job Inbox switches, then the field is excluded from serialized configuration.
 
 **Auto Memory Search Configuration (`reme_light_memory_config.auto_memory_search_config` object):**
 
@@ -618,14 +583,9 @@ Inbox switches, then the field is excluded from serialized configuration.
 | `max_batch_size`       | int    | `10`       | Maximum batch size for batch processing                                                                             |
 | `health_check_timeout` | float  | `15.0`     | Per-attempt timeout in seconds for Embedding connection tests and ReMe startup health checks; must be in `(0, 300]` |
 
-`use_dimensions` only controls whether OpenAI-compatible requests include the `dimensions` parameter. When it is
-disabled, `dimensions` is still used to validate returned vectors and configure indexes and caches, so it must match
-the model's actual output dimensions. Disable `use_dimensions` for OpenAI-compatible services, including some vLLM
-deployments, that do not support this request parameter.
+`use_dimensions` only controls whether OpenAI-compatible requests include the `dimensions` parameter. When it is disabled, `dimensions` is still used to validate returned vectors and configure indexes and caches, so it must match the model's actual output dimensions. Disable `use_dimensions` for OpenAI-compatible services, including some vLLM deployments, that do not support this request parameter.
 
-Each Embedding input is truncated separately before the request according to `max_input_length`. This is a
-character-based estimate: Chinese, CJK, and other full-width characters use a more conservative weight with a safety
-margin. ReMe does not invoke the model tokenizer to calculate an exact token count.
+Each Embedding input is truncated separately before the request according to `max_input_length`. This is a character-based estimate: Chinese, CJK, and other full-width characters use a more conservative weight with a safety margin. ReMe does not invoke the model tokenizer to calculate an exact token count.
 
 Vector retrieval is enabled only when the selected backend has the minimum runnable configuration. These conditions are aligned with AgentScope credential requirements:
 
@@ -637,26 +597,11 @@ Vector retrieval is enabled only when the selected backend has the minimum runna
 
 When the enable condition is not met, ReMe still keeps keyword indexes and wikilink graph indexes, but the embedding vector index is disabled.
 
-These settings can also be changed in the Console under **Agent → Runtime Config**. Fields read on demand, such as
-auto-memory cadence and auto-search limits, apply to later turns after saving. An Embedding save is
-transactional: QwenPaw persists the submitted running config, then tries to apply it to the live ReMe runtime. If the
-current service fingerprint was successfully tested, the running embedding model can be replaced in place; otherwise
-QwenPaw recreates the embedded ReMe application. If neither path succeeds, it rolls back the submitted fields when it
-can do so without overwriting a concurrent edit and reports an error. Saving always schedules the normal Agent reload,
-so no manual restart is required. An Embedding change is rejected with HTTP `409` while an index rebuild is active.
+These settings can also be changed in the Console under **Agent → Runtime Config**. Fields read on demand, such as auto-memory cadence and auto-search limits, apply to later turns after saving. An Embedding save is transactional: QwenPaw persists the submitted running config, then tries to apply it to the live ReMe runtime. If the current service fingerprint was successfully tested, the running embedding model can be replaced in place; otherwise QwenPaw recreates the embedded ReMe application. If neither path succeeds, it rolls back the submitted fields when it can do so without overwriting a concurrent edit and reports an error. Saving always schedules the normal Agent reload, so no manual restart is required. An Embedding change is rejected with HTTP `409` while an index rebuild is active.
 
-Changes to `backend`, normalized `base_url`, `model_name`, `dimensions`, or `use_dimensions` set `needs_reindex=true`.
-Changing only the API key or cache/batch limits does not. A hot vector-space change clears the Embedding cache, but it
-does **not** rebuild existing file vectors automatically. Vector search remains unavailable while BM25 continues to
-work. Complete an explicit `scope=embedding` or `scope=all` rebuild in the Console or maintenance API; only a successful
-rebuild for the still-current vector-space fingerprint clears `needs_reindex`. To abandon a change that has not yet
-been rebuilt, use the Console undo action or call `POST /api/agents/{agentId}/memory/reindex/undo` to restore the
-previous configuration that matches the existing vectors. See [Runtime Status and Rebuilding the Index](./memory#runtime-status-and-rebuilding-the-index).
+Changes to `backend`, normalized `base_url`, `model_name`, `dimensions`, or `use_dimensions` set `needs_reindex=true`. Changing only the API key or cache/batch limits does not. A hot vector-space change clears the Embedding cache, but it does **not** rebuild existing file vectors automatically. Vector search remains unavailable while BM25 continues to work. Complete an explicit `scope=embedding` or `scope=all` rebuild in the Console or maintenance API; only a successful rebuild for the still-current vector-space fingerprint clears `needs_reindex`. To abandon a change that has not yet been rebuilt, use the Console undo action or call `POST /api/agents/{agentId}/memory/reindex/undo` to restore the previous configuration that matches the existing vectors. See [Runtime Status and Rebuilding the Index](./memory#runtime-status-and-rebuilding-the-index).
 
-The Console's Embedding **Enabled/Disabled** status is calculated in real time from the current unsaved form. It only
-indicates whether the Backend, model name, and required credentials meet the enable conditions above; it does not prove
-that the service is reachable or that the draft has been applied to the running agent. **Verified** means a real test
-request succeeded. Changes affect runtime state only after the configuration is saved.
+The Console's Embedding **Enabled/Disabled** status is calculated in real time from the current unsaved form. It only indicates whether the Backend, model name, and required credentials meet the enable conditions above; it does not prove that the service is reachable or that the draft has been applied to the running agent. **Verified** means a real test request succeeded. Changes affect runtime state only after the configuration is saved.
 
 ---
 
@@ -747,9 +692,7 @@ Management: Console (Settings → Security Config) or directly edit `agent.json`
 
 #### `state/last_dispatch.json` — Last message dispatch state
 
-Records the last user message source, used for sending messages when heartbeat `target = "last"`.
-This runtime state lives in the agent workspace and is not part of
-`agent.json` configuration.
+Records the last user message source, used for sending messages when heartbeat `target = "last"`. This runtime state lives in the agent workspace and is not part of `agent.json` configuration.
 
 | Field        | Type   | Default | Description                                   |
 | ------------ | ------ | ------- | --------------------------------------------- |
@@ -814,37 +757,29 @@ Then choose which provider + model to activate:
 | `provider_id` | Which provider to use (e.g. `dashscope`) |
 | `model`       | Which model to use (e.g. `qwen3-max`)    |
 
-> **Tip:** Run `qwenpaw init` and follow the prompts — it will list available
-> models for each provider so you can pick one directly.
+> **Tip:** Run `qwenpaw init` and follow the prompts — it will list available models for each provider so you can pick one directly.
 >
-> **Note:** You are responsible for ensuring the API key and base URL are valid.
-> QwenPaw does not verify whether the key is correct or has sufficient quota —
-> make sure the chosen provider and model are accessible.
+> **Note:** You are responsible for ensuring the API key and base URL are valid. QwenPaw does not verify whether the key is correct or has sufficient quota — make sure the chosen provider and model are accessible.
 
 ---
 
 ## Tool Environment Variables
 
-Some tools and MCP services need extra API keys (e.g. `TAVILY_API_KEY` for the Tavily MCP client). You can
-manage them in three ways:
+Some tools and MCP services need extra API keys (e.g. `TAVILY_API_KEY` for the Tavily MCP client). You can manage them in three ways:
 
 - **`qwenpaw init`** — prompts "Configure environment variables?" during setup
 - **Console UI** — edit on the settings page
 - **API** — `GET/PUT/DELETE /envs`
 
-Set variables are auto-loaded at app startup, so all tools and child processes
-can read them via `os.environ`.
+Set variables are auto-loaded at app startup, so all tools and child processes can read them via `os.environ`.
 
-> **Note:** You are responsible for ensuring the values (e.g. third-party API
-> keys) are valid. QwenPaw only stores and injects them — it does not verify
-> correctness.
+> **Note:** You are responsible for ensuring the values (e.g. third-party API keys) are valid. QwenPaw only stores and injects them — it does not verify correctness.
 
 ---
 
 ## Browser
 
-Browser settings live in the `browser` block of the global
-`~/.qwenpaw/config.json` and apply to every agent:
+Browser settings live in the `browser` block of the global `~/.qwenpaw/config.json` and apply to every agent:
 
 ```json
 {
@@ -866,15 +801,9 @@ Common fields:
 | `identity`     | string | `"auto"` | Browser identity: `auto` / `user` / `avatar` / `guest`                                    |
 | `headless`     | string | `"auto"` | `auto` runs headless in containers or without a display; `"true"` / `"false"` force it    |
 
-Browser data is isolated per agent workspace under
-`workspaces/{agent_id}/.browser-profile/` (`managed_cdp` uses `.browser-cdp/`,
-and the legacy implementation uses `browser/`). The `user` identity uses your
-own Chrome profile and writes to none of these.
+Browser data is isolated per agent workspace under `workspaces/{agent_id}/.browser-profile/` (`managed_cdp` uses `.browser-cdp/`, and the legacy implementation uses `browser/`). The `user` identity uses your own Chrome profile and writes to none of these.
 
-> **Full reference:** for every field — launch arguments, viewport, proxy, idle
-> reclamation — and for choosing an identity and backend, see
-> [Browser](./browser). Using your own Chrome requires the
-> [Chrome extension](./chrome).
+> **Full reference:** for every field — launch arguments, viewport, proxy, idle reclamation — and for choosing an identity and backend, see [Browser](./browser). Using your own Chrome requires the [Chrome extension](./chrome).
 
 ---
 

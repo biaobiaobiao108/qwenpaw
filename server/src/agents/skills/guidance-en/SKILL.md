@@ -63,8 +63,7 @@ fi
 echo "Detected QwenPaw Root: $QWENPAW_ROOT"
 ```
 
-Verify and list the documentation directory:
-Use the derived $QWENPAW_ROOT to locate the documentation:
+Verify and list the documentation directory: Use the derived $QWENPAW_ROOT to locate the documentation:
 
 ```bash
 # Construct the standard documentation path

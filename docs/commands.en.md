@@ -42,8 +42,7 @@ Optionally, add a one-shot instruction to guide which supported information the 
 - Older turns remain recoverable through Scroll history
 ```
 
-> 💡 `/compact` requests compaction immediately, but still protects the configured recent tail and active turn.
-> 💡 The extra instruction only applies to this manual `/compact` run. Auto-compaction behavior is unchanged.
+> 💡 `/compact` requests compaction immediately, but still protects the configured recent tail and active turn. 💡 The extra instruction only applies to this manual `/compact` run. Auto-compaction behavior is unchanged.
 
 ---
 
@@ -93,8 +92,7 @@ After `/clear` or a successful `/new`, reopening the cleared chat or reloading t
 
 **State checkpoints** maintain a local, restorable history for the current Agent workspace. You can restore an earlier conversation state and optionally restore long-term memory or selected workspace files with it.
 
-> Console: **Agent → Checkpoints**
-> Chat: send `/checkpoint`
+> Console: **Agent → Checkpoints** Chat: send `/checkpoint`
 
 Checkpoints are designed for frequent saves and quick rollbacks. They are not full-instance backups and never rewrite your project's own Git history. To migrate an instance or preserve global settings and secrets, use [Backup & Restore](./backup).
 
@@ -672,21 +670,17 @@ Load conversation history from a JSONL file into current memory. **Existing memo
 
 ## Skill Chat Commands
 
-These commands let you inspect skill status in chat and force the agent to use
-a specific skill.
+These commands let you inspect skill status in chat and force the agent to use a specific skill.
 
 - `/skills` lists skills available in the current channel in a compact format.
-- `/<skill_name>` shows detailed information for that skill, including its
-  description and local path.
-- `/<skill_name> <input>` forces the agent to use `skill_name` to solve the
-  input, usually a task.
+- `/<skill_name>` shows detailed information for that skill, including its description and local path.
+- `/<skill_name> <input>` forces the agent to use `skill_name` to solve the input, usually a task.
 - `/[skill_name]` is also supported as an alternate form.
 
 Notes:
 
 - `skill_name` must match the skill command name shown in `/skills`.
-- These slash commands only work for skills that are enabled and routed to the
-  current channel.
+- These slash commands only work for skills that are enabled and routed to the current channel.
 
 ---
 
@@ -1021,11 +1015,7 @@ qwenpaw daemon logs -n 200   # From terminal, specify 200 lines
 
 ### /approval - Tool Execution Approval Commands
 
-Manage tool guard and command approval requests. When `approval_level` is set
-to `STRICT` or `SMART`, tools with CRITICAL or HIGH findings enter a
-pending-approval flow. Side-effecting `/reme` generation commands also use
-this flow with exact-requester identity isolation. Use these commands to
-approve, deny, list, or cancel requests visible to the current caller.
+Manage tool guard and command approval requests. When `approval_level` is set to `STRICT` or `SMART`, tools with CRITICAL or HIGH findings enter a pending-approval flow. Side-effecting `/reme` generation commands also use this flow with exact-requester identity isolation. Use these commands to approve, deny, list, or cancel requests visible to the current caller.
 
 **Usage:**
 
@@ -1046,11 +1036,7 @@ approve, deny, list, or cancel requests visible to the current caller.
 /deny <request_id> <reason>              # Same as /approval deny <request_id> <reason>
 ```
 
-> `/approval list` shows caller-visible approvals for the current session
-> (including permitted child sessions). Use `--all` or `-a` to search the
-> current Agent's other sessions. Exact-requester approvals remain visible and
-> resolvable only to their originating Agent, user, channel, session, and root
-> session; the authenticated Console is an explicit administrator.
+> `/approval list` shows caller-visible approvals for the current session (including permitted child sessions). Use `--all` or `-a` to search the current Agent's other sessions. Exact-requester approvals remain visible and resolvable only to their originating Agent, user, channel, session, and root session; the authenticated Console is an explicit administrator.
 
 ---
 
@@ -1119,8 +1105,7 @@ For a full guide, see [Loop Engineering](./loop-engineering).
 
 ## ReMe Memory Commands
 
-Use the single `/reme` entry point for QwenPaw's explicitly chat-safe ReMe
-actions:
+Use the single `/reme` entry point for QwenPaw's explicitly chat-safe ReMe actions:
 
 ```text
 /reme help
@@ -1133,45 +1118,15 @@ actions:
 /reme auto_fin topics="gold,robotics" window_hours=12
 ```
 
-The chat allowlist is `status`, `search`, `proactive`, `auto_memory`,
-`auto_dream`, `daily_paper`, and `auto_fin`. Backend availability alone does
-not make an action callable from chat. Raw vault actions such as `read`,
-`read_image`, `write`, `edit`, `delete`, `move`, `list`, `stat`,
-`daily_write`, `daily_list`, `frontmatter_*`, and `node_search` are excluded.
-Global maintenance actions such as `reindex`, `undo_reindex`, and
-`daily_reindex` must instead use the authenticated Console or maintenance API.
+The chat allowlist is `status`, `search`, `proactive`, `auto_memory`, `auto_dream`, `daily_paper`, and `auto_fin`. Backend availability alone does not make an action callable from chat. Raw vault actions such as `read`, `read_image`, `write`, `edit`, `delete`, `move`, `list`, `stat`, `daily_write`, `daily_list`, `frontmatter_*`, and `node_search` are excluded. Global maintenance actions such as `reindex`, `undo_reindex`, and `daily_reindex` must instead use the authenticated Console or maintenance API.
 
-The syntax is `/reme <action> key=value`. Wrap values containing spaces in
-double quotes. Wrap JSON lists and objects in single quotes so their inner
-double quotes are preserved, for example `tags='["a","b"]'` or
-`filter='{"kind":"decision"}'`. Values use ReMe's CLI parsing, so numbers,
-booleans, lists, and objects keep their native types. `/reme help` intersects
-the live backend catalog with QwenPaw's chat allowlist, shows the parameters
-accepted by this ReMe version, and marks required arguments with `*`.
-Validation therefore stays aligned with the running backend without allowing a
-new backend job to expand chat permissions automatically.
+The syntax is `/reme <action> key=value`. Wrap values containing spaces in double quotes. Wrap JSON lists and objects in single quotes so their inner double quotes are preserved, for example `tags='["a","b"]'` or `filter='{"kind":"decision"}'`. Values use ReMe's CLI parsing, so numbers, booleans, lists, and objects keep their native types. `/reme help` intersects the live backend catalog with QwenPaw's chat allowlist, shows the parameters accepted by this ReMe version, and marks required arguments with `*`. Validation therefore stays aligned with the running backend without allowing a new backend job to expand chat permissions automatically.
 
-`auto_memory` is QwenPaw-managed: `count` selects recent assistant reply
-groups from the current conversation (default `1`), `memory_hint` optionally
-guides extraction, and QwenPaw supplies the messages and session ID. Add
-`show_metadata=true` to another action to include its metadata in the visible
-response. The complete visible response is truncated at 20,000 characters to
-protect the chat context. Structured metadata is attached to the message up to
-8,000 serialized characters; larger metadata is replaced by a bounded preview.
+`auto_memory` is QwenPaw-managed: `count` selects recent assistant reply groups from the current conversation (default `1`), `memory_hint` optionally guides extraction, and QwenPaw supplies the messages and session ID. Add `show_metadata=true` to another action to include its metadata in the visible response. The complete visible response is truncated at 20,000 characters to protect the chat context. Structured metadata is attached to the message up to 8,000 serialized characters; larger metadata is replaced by a bounded preview.
 
-Generation actions such as `daily_paper` and `auto_fin` use the same command
-surface. They require approval before running, then the command waits for the
-action result. Each approval is bound to the originating Agent, user, channel,
-session, and root session. Another chat participant or session cannot list,
-approve, deny, or cancel it; the authenticated Console remains an explicit
-administrator. Canceling the originating request also removes its pending
-approval. Unlike `auto_memory`, these actions are not submitted to the
-conversation Auto-Memory queue. Their `*_cron_enabled` settings control
-scheduled runs only and do not gate manual `/reme` execution. Use `/reme help`
-for the exact live parameters supported by the installed ReMe plugins.
+Generation actions such as `daily_paper` and `auto_fin` use the same command surface. They require approval before running, then the command waits for the action result. Each approval is bound to the originating Agent, user, channel, session, and root session. Another chat participant or session cannot list, approve, deny, or cancel it; the authenticated Console remains an explicit administrator. Canceling the originating request also removes its pending approval. Unlike `auto_memory`, these actions are not submitted to the conversation Auto-Memory queue. Their `*_cron_enabled` settings control scheduled runs only and do not gate manual `/reme` execution. Use `/reme help` for the exact live parameters supported by the installed ReMe plugins.
 
-The former `/dream`, `/memorize`, and `/reme_status` commands have been
-removed. Use `/reme auto_dream`, `/reme auto_memory`, and `/reme status`.
+The former `/dream`, `/memorize`, and `/reme_status` commands have been removed. Use `/reme auto_dream`, `/reme auto_memory`, and `/reme status`.
 
 ---
 

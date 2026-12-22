@@ -1,7 +1,6 @@
 # Console
 
-The **Console** is QwenPaw's built-in web interface. After running `qwenpaw app`,
-open `http://127.0.0.1:8088/` in your browser to enter the Console.
+The **Console** is QwenPaw's built-in web interface. After running `qwenpaw app`, open `http://127.0.0.1:8088/` in your browser to enter the Console.
 
 **In the Console, you can:**
 
@@ -23,37 +22,23 @@ open `http://127.0.0.1:8088/` in your browser to enter the Console.
 - View LLM token usage statistics
 - Configure how voice messages are handled
 
-The sidebar on the left lists all features in four groups — **Chat**, **Control**,
-**Workspace**, and **Settings**. Click an item to switch pages. The sections below
-walk through each feature in order.
+The sidebar on the left lists all features in four groups — **Chat**, **Control**, **Workspace**, and **Settings**. Click an item to switch pages. The sections below walk through each feature in order.
 
-> **Not seeing the Console?** Make sure the frontend has been built. See
-> [CLI](./cli).
+> **Not seeing the Console?** Make sure the frontend has been built. See [CLI](./cli).
 
 ## Reverse-proxy subpath deployment
 
-To serve the Console and API at a path such as `https://example.com/qwenpaw/`,
-set the runtime base path before starting QwenPaw:
+To serve the Console and API at a path such as `https://example.com/qwenpaw/`, set the runtime base path before starting QwenPaw:
 
 ```bash
 QWENPAW_BASE_PATH=/qwenpaw qwenpaw app
 ```
 
-The prefix must be an absolute URL path without a query, fragment, or control
-characters. Nested prefixes such as `/apps/qwenpaw` are supported. Use decoded
-path segments, not percent-encoded values such as `/apps/%71wenpaw`. Spaces
-inside a name are allowed (`/my console/`), but a space immediately before
-the trailing slash (`/demo /`) is invalid. Leave the prefix unset or set it to
-`/` for the existing root and `/console` behavior. The same runtime setting
-covers SPA routes, static assets, API requests, and WebSockets; no frontend
-rebuild is required.
+The prefix must be an absolute URL path without a query, fragment, or control characters. Nested prefixes such as `/apps/qwenpaw` are supported. Use decoded path segments, not percent-encoded values such as `/apps/%71wenpaw`. Spaces inside a name are allowed (`/my console/`), but a space immediately before the trailing slash (`/demo /`) is invalid. Leave the prefix unset or set it to `/` for the existing root and `/console` behavior. The same runtime setting covers SPA routes, static assets, API requests, and WebSockets; no frontend rebuild is required.
 
-The Console and `qwenpaw env set` reject invalid prefixes before saving.
-Saved changes take effect after restarting QwenPaw. An invalid prefix supplied
-directly in the process environment prevents startup.
+The Console and `qwenpaw env set` reject invalid prefixes before saving. Saved changes take effect after restarting QwenPaw. An invalid prefix supplied directly in the process environment prevents startup.
 
-Configure the proxy to preserve the prefix when forwarding requests. Do not use
-a path-stripping proxy directive. For example, with Caddy:
+Configure the proxy to preserve the prefix when forwarding requests. Do not use a path-stripping proxy directive. For example, with Caddy:
 
 ```caddyfile
 example.com {
@@ -64,55 +49,25 @@ example.com {
 }
 ```
 
-Open `https://example.com/qwenpaw/`. QwenPaw redirects the prefix without a
-trailing slash to this URL. You can also open the Console at `/qwenpaw/console/`
-or go directly to chat at `/qwenpaw/console/chat`. Requests outside the
-configured prefix return 404.
+Open `https://example.com/qwenpaw/`. QwenPaw redirects the prefix without a trailing slash to this URL. You can also open the Console at `/qwenpaw/console/` or go directly to chat at `/qwenpaw/console/chat`. Requests outside the configured prefix return 404.
 
-The plugin SDK includes the active prefix in `Attachment.preview_url` for local
-media files. With this configuration, preview links start with
-`/qwenpaw/api/files/preview/`. Use the link directly without adding the prefix again.
-After you change the prefix and restart the server, the SDK uses the new prefix
-when restoring these attachments from message history. The files stay in place.
+The plugin SDK includes the active prefix in `Attachment.preview_url` for local media files. With this configuration, preview links start with `/qwenpaw/api/files/preview/`. Use the link directly without adding the prefix again. After you change the prefix and restart the server, the SDK uses the new prefix when restoring these attachments from message history. The files stay in place.
 
-Local CLI commands such as `qwenpaw chats list`, Agent tools, and Chrome Bridge
-setup use the mount recorded by the standalone server for its host and port.
-After you save a new prefix, even newly launched clients keep using the current
-mount (including `/`) until the server restarts.
+Local CLI commands such as `qwenpaw chats list`, Agent tools, and Chrome Bridge setup use the mount recorded by the standalone server for its host and port. After you save a new prefix, even newly launched clients keep using the current mount (including `/`) until the server restarts.
 
-When targeting another address or connecting to an older server that did not
-record its mount, set `QWENPAW_BASE_PATH` to that server's prefix. An explicit
-CLI `--base-url` takes precedence, for example `http://127.0.0.1:8088/qwenpaw`.
+When targeting another address or connecting to an older server that did not record its mount, set `QWENPAW_BASE_PATH` to that server's prefix. An explicit CLI `--base-url` takes precedence, for example `http://127.0.0.1:8088/qwenpaw`.
 
-Before switching an existing deployment to a non-root prefix, update installed
-plugins while the server is still at `/`: Chrome requires `0.1.2` or later and
-Voice requires `0.1.3` or later. Set the prefix, restart QwenPaw, and rerun
-Chrome Bridge setup if you use it, so the native host records the new WebSocket URL.
+Before switching an existing deployment to a non-root prefix, update installed plugins while the server is still at `/`: Chrome requires `0.1.2` or later and Voice requires `0.1.3` or later. Set the prefix, restart QwenPaw, and rerun Chrome Bridge setup if you use it, so the native host records the new WebSocket URL.
 
-If the deployment prefix itself ends in `/api`, keep it unchanged in
-`QWENPAW_BASE_PATH`. When specifying an explicit API base for a command such as
-`qwenpaw cron list`, include both segments: for a deployment at `/tenant/api`,
-use `--base-url http://127.0.0.1:8088/tenant/api/api`.
+If the deployment prefix itself ends in `/api`, keep it unchanged in `QWENPAW_BASE_PATH`. When specifying an explicit API base for a command such as `qwenpaw cron list`, include both segments: for a deployment at `/tenant/api`, use `--base-url http://127.0.0.1:8088/tenant/api/api`.
 
-Configure the whole external prefix in one place; do not split it between an
-outer ASGI mount (or Uvicorn `--root-path`) and `QWENPAW_BASE_PATH`. Desktop's
-private backend always starts at `/`, without changing the saved web setting.
+Configure the whole external prefix in one place; do not split it between an outer ASGI mount (or Uvicorn `--root-path`) and `QWENPAW_BASE_PATH`. Desktop's private backend always starts at `/`, without changing the saved web setting.
 
 ### Build-time custom Console
 
-For a separately built Console, `VITE_CONSOLE_BASENAME` and
-`VITE_API_BASE_URL` remain available in `console/.env.production.local`.
-They set the router/asset prefix and the backend URL before `/api`, respectively.
-Build with `cd console && npm install && npm run build`, then point
-`QWENPAW_CONSOLE_STATIC_DIR` to the absolute path of `console/dist`.
+For a separately built Console, `VITE_CONSOLE_BASENAME` and `VITE_API_BASE_URL` remain available in `console/.env.production.local`. They set the router/asset prefix and the backend URL before `/api`, respectively. Build with `cd console && npm install && npm run build`, then point `QWENPAW_CONSOLE_STATIC_DIR` to the absolute path of `console/dist`.
 
-Changing these build-time variables requires rebuilding the frontend.
-For example, if both are `/qwenpaw` and the backend serves
-at `/`, leave `QWENPAW_BASE_PATH` unset. In the Caddy example above, change
-`handle /qwenpaw/*` to `handle_path /qwenpaw/*` so the proxy strips the prefix:
-`/qwenpaw/api/version` reaches the backend as `/api/version`. With the runtime
-setting, keep `handle` so the backend receives `/qwenpaw/api/version` instead.
-Do not combine the two modes.
+Changing these build-time variables requires rebuilding the frontend. For example, if both are `/qwenpaw` and the backend serves at `/`, leave `QWENPAW_BASE_PATH` unset. In the Caddy example above, change `handle /qwenpaw/*` to `handle_path /qwenpaw/*` so the proxy strips the prefix: `/qwenpaw/api/version` reaches the backend as `/api/version`. With the runtime setting, keep `handle` so the backend receives `/qwenpaw/api/version` instead. Do not combine the two modes.
 
 ---
 
@@ -124,51 +79,23 @@ This is where you talk to QwenPaw. It is the default page when the Console opens
 
 ![Chat](https://img.alicdn.com/imgextra/i4/O1CN01AR8EW7fRoYD3FPfU_!!6000000003768-2-tps-1600-1000.png)
 
-**Choose a model:**
-Use the model selector in the chat input area to pick the model for the
-current conversation. This selection is saved with the conversation and leaves
-the agent default unchanged. Clear the conversation override in the selector to
-inherit the agent default again.
+**Choose a model:** Use the model selector in the chat input area to pick the model for the current conversation. This selection is saved with the conversation and leaves the agent default unchanged. Clear the conversation override in the selector to inherit the agent default again.
 
-Normal replies, manual `/compact`, `/history` context limits, and automatic
-chat-title generation follow this selection. Reasoning preferences are stored
-separately for each provider/model in the conversation. Image/video capability
-checks and on-demand probes follow the model executing the turn, including a
-configured fallback model when one is used.
+Normal replies, manual `/compact`, `/history` context limits, and automatic chat-title generation follow this selection. Reasoning preferences are stored separately for each provider/model in the conversation. Image/video capability checks and on-demand probes follow the model executing the turn, including a configured fallback model when one is used.
 
-**Send a message:**
-Type in the input box at the bottom, then press **Enter** or click the send
-button (↑). QwenPaw replies in real time.
+**Send a message:** Type in the input box at the bottom, then press **Enter** or click the send button (↑). QwenPaw replies in real time.
 
-**Quote a response:**
-Select text in an assistant reply (including code), then click **Quote to follow-up**.
-On touch screens, long-press to select text; keyboard users can press
-**Alt+Shift+Q** after selecting. **Escape** dismisses the action.
-The selected text is appended to your current draft as an editable Markdown
-blockquote (`>`), with line breaks and indentation preserved. Add your question
-and send normally; the quote is part of your user message. Drafts stay separate
-for each conversation and agent.
+**Quote a response:** Select text in an assistant reply (including code), then click **Quote to follow-up**. On touch screens, long-press to select text; keyboard users can press **Alt+Shift+Q** after selecting. **Escape** dismisses the action. The selected text is appended to your current draft as an editable Markdown blockquote (`>`), with line breaks and indentation preserved. Add your question and send normally; the quote is part of your user message. Drafts stay separate for each conversation and agent.
 
-**Voice input:**
-The composer supports **voice input** (browser and OS microphone permission
-required). Behavior matches **Voice transcription** settings (e.g. transcribe
-first, then send text to the model).
+**Voice input:** The composer supports **voice input** (browser and OS microphone permission required). Behavior matches **Voice transcription** settings (e.g. transcribe first, then send text to the model).
 
-**Attachments:**
-You can attach **files** such as documents, images, and audio/video (follow
-on-screen limits; per-file size caps apply).
+**Attachments:** You can attach **files** such as documents, images, and audio/video (follow on-screen limits; per-file size caps apply).
 
-**Create a new session:**
-Click the **New Chat** button at the top-right of the chat page to start a new
-conversation. Each session keeps separate history.
+**Create a new session:** Click the **New Chat** button at the top-right of the chat page to start a new conversation. Each session keeps separate history.
 
-**Switch sessions:**
-Click the **Chat history** button at the top-right to view and switch between
-past conversations.
+**Switch sessions:** Click the **Chat history** button at the top-right to view and switch between past conversations.
 
-**Delete a session:**
-In the chat history panel, click the **trash** button on the right of a session
-row to delete it.
+**Delete a session:** In the chat history panel, click the **trash** button on the right of a session row to delete it.
 
 ---
 
@@ -176,40 +103,21 @@ row to delete it.
 
 > Sidebar: **Inbox → Inbox**
 
-Inbox is the centralized place to handle approvals and review execution results
-from cron jobs, heartbeat runs, and automatic new-mail processing.
+Inbox is the centralized place to handle approvals and review execution results from cron jobs, heartbeat runs, and automatic new-mail processing.
 
-**Unread indicator:**
-The Inbox entry shows an unread dot. Open Inbox regularly to avoid missing
-important notifications.
+**Unread indicator:** The Inbox entry shows an unread dot. Open Inbox regularly to avoid missing important notifications.
 
-**Approvals:**
-Approval-required actions triggered from any agent chat in the Console channel
-appear in the Inbox approval page.
+**Approvals:** Approval-required actions triggered from any agent chat in the Console channel appear in the Inbox approval page.
 
 ![Approvals tab with no requests pending](https://img.alicdn.com/imgextra/i1/O1CN01NxxfS5sBF9D3FPfU_!!6000000002304-2-tps-1600-1000.png)
 
-You can handle approvals from all agents in one place (approve / reject /
-cancel task). Approval cards include a countdown; if no action is taken before
-timeout, the request is **rejected by default**. Actions taken here stay in sync
-with approval popups in chat.
+You can handle approvals from all agents in one place (approve / reject / cancel task). Approval cards include a countdown; if no action is taken before timeout, the request is **rejected by default**. Actions taken here stay in sync with approval popups in chat.
 
-**Push messages:**
-For cron jobs and heartbeat, users can choose whether execution results should
-be pushed to Inbox. Click a message to view execution details, including traces.
+**Push messages:** For cron jobs and heartbeat, users can choose whether execution results should be pushed to Inbox. Click a message to view execution details, including traces.
 
-After new-mail automation is enabled for an agent, each message not blocked by
-mail access control creates an event here. When processing finishes, Inbox also
-shows the final summary and tool execution trace. The first monitor start only establishes the current UID
-baseline; it does not process historical messages. See
-[Mailbox Management](./mailbox#Automate-New-Mail) for the full pipeline.
+After new-mail automation is enabled for an agent, each message not blocked by mail access control creates an event here. When processing finishes, Inbox also shows the final summary and tool execution trace. The first monitor start only establishes the current UID baseline; it does not process historical messages. See [Mailbox Management](./mailbox#Automate-New-Mail) for the full pipeline.
 
-**Mail access control:**
-When mailbox access control is enabled, Inbox shows a **Mail access control**
-entry and pending count. Review unknown senders per agent; approve, block, or
-dismiss them; and maintain exact-address or `*@example.com` domain allowlists
-and blocklists. Approving a pending sender processes every message saved in that
-pending record; failed work remains in a retry queue that survives restarts.
+**Mail access control:** When mailbox access control is enabled, Inbox shows a **Mail access control** entry and pending count. Review unknown senders per agent; approve, block, or dismiss them; and maintain exact-address or `*@example.com` domain allowlists and blocklists. Approving a pending sender processes every message saved in that pending record; failed work remains in a retry queue that survives restarts.
 
 ![todo](https://img.alicdn.com/imgextra/i2/O1CN01wUx1CopuimE3FPfU_!!6000000002803-2-tps-1600-1000.png)
 
@@ -219,8 +127,7 @@ pending record; failed work remains in a retry queue that survives restarts.
 
 > Sidebar: **Control → Channels**
 
-Manage messaging channels (Console, DingTalk, Feishu, Discord, QQ, WeChat,
-iMessage, etc.): enable/disable and credentials.
+Manage messaging channels (Console, DingTalk, Feishu, Discord, QQ, WeChat, iMessage, etc.): enable/disable and credentials.
 
 ![Channels](https://img.alicdn.com/imgextra/i4/O1CN01koo5WKo8OnK3FPfU_!!6000000001886-2-tps-1600-1000.png)
 
@@ -231,8 +138,7 @@ iMessage, etc.): enable/disable and credentials.
 3. Fill in required credentials — each channel differs; see [Channels](./channels).
 4. Click **Save**. Changes take effect in seconds, no restart required.
 
-**Disable a channel:**
-Open the same panel, turn off **Enable**, then click **Save**.
+**Disable a channel:** Open the same panel, turn off **Enable**, then click **Save**.
 
 > For credential setup details, see [Channels](./channels).
 
@@ -246,18 +152,13 @@ View, filter, and clean up chat sessions across all channels.
 
 ![Sessions](https://img.alicdn.com/imgextra/i2/O1CN01TW0PZ6qEgIG3FPfU_!!6000000003094-2-tps-1600-1000.png)
 
-**Find sessions:**
-Use the search box to filter by user, or use the dropdown to filter by
-channel. The table updates immediately.
+**Find sessions:** Use the search box to filter by user, or use the dropdown to filter by channel. The table updates immediately.
 
-**Rename a session:**
-Click **Edit** on a row → change the name → click **Save**.
+**Rename a session:** Click **Edit** on a row → change the name → click **Save**.
 
-**Delete one session:**
-Click **Delete** on a row → confirm.
+**Delete one session:** Click **Delete** on a row → confirm.
 
-**Batch delete:**
-Select rows → click **Batch Delete** → confirm.
+**Batch delete:** Select rows → click **Batch Delete** → confirm.
 
 ---
 
@@ -279,31 +180,20 @@ Alternatively, you can create tasks directly via the Console interface:
 
 1. Click **+ Create Job**.
 2. Fill in each section:
-   - **Basic info** — Job ID (e.g. `job-001`), display name (e.g. "Daily summary"),
-     and enable the job.
-   - **Schedule** — Pick a schedule; if presets are not enough, enter a **cron
-     expression** (five fields, e.g. `0 9 * * *` = 9:00 daily). Timezone defaults
-     to the current agent's user timezone; you can change it here.
-   - **Task type & content** — **Text**: send fixed text from **Message content**.
-     **Agent**: fill **Request content**; on each run QwenPaw receives the text
-     from `content.text` as the request.
-   - **Delivery** — Target channel (Console, DingTalk, etc.), target user,
-     target session id, and mode (**Stream** = token stream, **Final** = one
-     complete reply).
+   - **Basic info** — Job ID (e.g. `job-001`), display name (e.g. "Daily summary"), and enable the job.
+   - **Schedule** — Pick a schedule; if presets are not enough, enter a **cron expression** (five fields, e.g. `0 9 * * *` = 9:00 daily). Timezone defaults to the current agent's user timezone; you can change it here.
+   - **Task type & content** — **Text**: send fixed text from **Message content**. **Agent**: fill **Request content**; on each run QwenPaw receives the text from `content.text` as the request.
+   - **Delivery** — Target channel (Console, DingTalk, etc.), target user, target session id, and mode (**Stream** = token stream, **Final** = one complete reply).
    - **Advanced** — Optional: max concurrency, timeout, misfire grace time.
 3. Click **Save**.
 
-**Enable/disable a job:**
-Toggle the switch in the row.
+**Enable/disable a job:** Toggle the switch in the row.
 
-**Edit a job:**
-**Disable** the job first, click **Edit** → change fields → **Save**.
+**Edit a job:** **Disable** the job first, click **Edit** → change fields → **Save**.
 
-**Run once immediately:**
-Click **Execute Now** → confirm.
+**Run once immediately:** Click **Execute Now** → confirm.
 
-**Delete a job:**
-**Disable** the job first, click **Delete** → confirm.
+**Delete a job:** **Disable** the job first, click **Delete** → confirm.
 
 ---
 
@@ -313,18 +203,14 @@ Click **Execute Now** → confirm.
 
 ![Heartbeat](https://img.alicdn.com/imgextra/i3/O1CN01Uxe4I3CvGVL3FPfU_!!6000000001569-2-tps-1600-1000.png)
 
-Configure periodic "self-check" for the **currently selected agent**: on each
-tick, send the contents of `HEARTBEAT.md` as a user message to QwenPaw, and
-optionally deliver the reply to a chosen target.
+Configure periodic "self-check" for the **currently selected agent**: on each tick, send the contents of `HEARTBEAT.md` as a user message to QwenPaw, and optionally deliver the reply to a chosen target.
 
 **Common options:**
 
 - **Enable** — Must be on for the schedule to run.
 - **Interval** — Number + unit (minutes / hours).
-- **Delivery target** — `main` runs in the main session only; `last` can send
-  results to the channel from your last user conversation.
-- **Active hours** (optional) — Only fire within a daily window to avoid night
-  noise.
+- **Delivery target** — `main` runs in the main session only; `last` can send results to the channel from your last user conversation.
+- **Active hours** (optional) — Only fire within a daily window to avoid night noise.
 
 Click **Save** to apply. See [Heartbeat](./heartbeat) for wording and semantics.
 
@@ -334,14 +220,9 @@ Click **Save** to apply. See [Heartbeat](./heartbeat) for wording and semantics.
 
 > Sidebar: **Workspace → Files**
 
-Edit files that define QwenPaw's persona and behavior — `SOUL.md`, `AGENTS.md`,
-`HEARTBEAT.md`, etc. — directly in the browser.
+Edit files that define QwenPaw's persona and behavior — `SOUL.md`, `AGENTS.md`, `HEARTBEAT.md`, etc. — directly in the browser.
 
-> **Multi-agent:** Starting from **v0.1.0**, QwenPaw supports **multi-agent** mode.
-> You can run multiple independent agents in one QwenPaw instance, each with its own
-> workspace, configuration, memory, and history. Agents can collaborate. Use the
-> switcher at the top of the Console to change the active agent. See
-> [Multi-Agent](./multi-agent).
+> **Multi-agent:** Starting from **v0.1.0**, QwenPaw supports **multi-agent** mode. You can run multiple independent agents in one QwenPaw instance, each with its own workspace, configuration, memory, and history. Agents can collaborate. Use the switcher at the top of the Console to change the active agent. See [Multi-Agent](./multi-agent).
 
 ![Files](https://img.alicdn.com/imgextra/i4/O1CN01t4qBnMuxFiE3FPfU_!!6000000007331-2-tps-1600-1000.png)
 
@@ -351,30 +232,13 @@ Edit files that define QwenPaw's persona and behavior — `SOUL.md`, `AGENTS.md`
 2. The editor shows file content. Turn off preview if needed, then edit.
 3. Click **Save** to apply, or **Reset** to discard and reload.
 
-**View daily memory:**
-If `MEMORY.md` exists, click the **▶** arrow to expand date-based entries. Click a
-date to view or edit that day's memory.
+**View daily memory:** If `MEMORY.md` exists, click the **▶** arrow to expand date-based entries. Click a date to view or edit that day's memory.
 
-**Browse memory tags:**
-With ReMe Light, select **Tags** beside Workspace, Profile, Daily and Knowledge
-Base to see tags and their file counts. Select a tag to browse matching files,
-or click a tag in a memory file's preview to open the same list. Results are
-paginated, and opening a result reuses the existing file editor.
-Tag browsing searches the existing memory index, which automatically indexes
-the configured daily and digest directories. A preview tag can find related
-indexed memories even when the current workspace file is outside those
-directories; that file will not appear unless it has been indexed. Other
-memory backends do not expose the Tags tab or clickable preview tags.
+**Browse memory tags:** With ReMe Light, select **Tags** beside Workspace, Profile, Daily and Knowledge Base to see tags and their file counts. Select a tag to browse matching files, or click a tag in a memory file's preview to open the same list. Results are paginated, and opening a result reuses the existing file editor. Tag browsing searches the existing memory index, which automatically indexes the configured daily and digest directories. A preview tag can find related indexed memories even when the current workspace file is outside those directories; that file will not appear unless it has been indexed. Other memory backends do not expose the Tags tab or clickable preview tags.
 
-**Workspace backup and restore:**
-Use **Settings → Backup** to create, export, import, and restore backups.
-See [Backup & Restore](./backup).
+**Workspace backup and restore:** Use **Settings → Backup** to create, export, import, and restore backups. See [Backup & Restore](./backup).
 
-The legacy `GET /api/workspace/download` and `POST /api/workspace/upload`
-endpoints, including their `/api/agents/{agentId}/workspace/...` variants,
-have been removed. API clients must migrate to the `/api/backups` APIs.
-Legacy workspace ZIPs are not compatible with the backup format; extract
-individual files locally and upload them through Files if needed.
+The legacy `GET /api/workspace/download` and `POST /api/workspace/upload` endpoints, including their `/api/agents/{agentId}/workspace/...` variants, have been removed. API clients must migrate to the `/api/backups` APIs. Legacy workspace ZIPs are not compatible with the backup format; extract individual files locally and upload them through Files if needed.
 
 ---
 
@@ -382,38 +246,27 @@ individual files locally and upload them through Files if needed.
 
 > Sidebar: **Workspace → Skills**
 
-Manage skills that extend QwenPaw (e.g. read PDF, create Word, fetch news). More
-detail: [Skills](./skills).
+Manage skills that extend QwenPaw (e.g. read PDF, create Word, fetch news). More detail: [Skills](./skills).
 
 ![Skills](https://img.alicdn.com/imgextra/i1/O1CN01WZVqv54JHFG3FPfU_!!6000000003648-2-tps-1600-1000.png)
 
-**Enable a skill:**
-Click **Enable** at the bottom of a skill card. It takes effect immediately.
+**Enable a skill:** Click **Enable** at the bottom of a skill card. It takes effect immediately.
 
-**Disable a skill:**
-Click **Disable**. It also takes effect immediately.
+**Disable a skill:** Click **Disable**. It also takes effect immediately.
 
-**View skill details:**
-Click a skill card for the full description.
+**View skill details:** Click a skill card for the full description.
 
-**Edit a skill:**
-Click a skill card → turn off content preview → edit → **Save**.
+**Edit a skill:** Click a skill card → turn off content preview → edit → **Save**.
 
 **Add a skill:**
 
-The **Add Skill** dropdown at the top right is the unified entry for every way
-of adding a skill:
+The **Add Skill** dropdown at the top right is the unified entry for every way of adding a skill:
 
-- **Create Skill**: enter a skill name (e.g. `weather_query`) and skill content
-  in Markdown (must include `name` and `description`), then click **Create**.
-- **Load from Skill Pool**: pick skills to add to the current agent in the
-  dialog, then click **Confirm**.
+- **Create Skill**: enter a skill name (e.g. `weather_query`) and skill content in Markdown (must include `name` and `description`), then click **Create**.
+- **Load from Skill Pool**: pick skills to add to the current agent in the dialog, then click **Confirm**.
 - **Upload via Zip**: choose a local skill **zip** file to import.
-- **Upload via URL**: paste a skill URL (the dialog lists supported sources
-  with example URLs — click one to fill it in), then click **Confirm**.
-- **Browse Market**: the page switches to the embedded Skill Market; search or
-  filter by category, then click **Save** on a card to install it into the
-  current agent. Click **Back** (or use browser back) to return to the list.
+- **Upload via URL**: paste a skill URL (the dialog lists supported sources with example URLs — click one to fill it in), then click **Confirm**.
+- **Browse Market**: the page switches to the embedded Skill Market; search or filter by category, then click **Save** on a card to install it into the current agent. Click **Back** (or use browser back) to return to the list.
 
 **Sync to skill pool:**
 
@@ -421,9 +274,7 @@ of adding a skill:
 2. Select skills to push to the pool.
 3. Click **Confirm**.
 
-**Delete a skill:**
-Click **Delete** on the card and confirm. If the skill is enabled, it is
-automatically disabled first.
+**Delete a skill:** Click **Delete** on the card and confirm. If the skill is enabled, it is automatically disabled first.
 
 ---
 
@@ -433,16 +284,11 @@ automatically disabled first.
 
 ![Tools](https://img.alicdn.com/imgextra/i3/O1CN01xbqxmkOa1wB3FPfU_!!6000000006028-2-tps-1600-1000.png)
 
-Toggle **built-in tools** by name (read files, run commands, browser, etc.). When
-off, this agent cannot call that tool in chat.
+Toggle **built-in tools** by name (read files, run commands, browser, etc.). When off, this agent cannot call that tool in chat.
 
-Use **Enable all** / **Disable all** at the top for batch changes. Changes apply
-to the **current agent** immediately.
+Use **Enable all** / **Disable all** at the top for batch changes. Changes apply to the **current agent** immediately.
 
-The **browser** tool card carries one extra button that switches between the
-**New (Beta)** and **Legacy (compat)** browser implementations. It is written to
-the global configuration, applies to every agent, and takes effect only after a
-service restart — see [Browser](./browser).
+The **browser** tool card carries one extra button that switches between the **New (Beta)** and **Legacy (compat)** browser implementations. It is written to the global configuration, applies to every agent, and takes effect only after a service restart — see [Browser](./browser).
 
 ---
 
@@ -454,9 +300,7 @@ Enable/disable/delete **MCP** clients here, or create new ones.
 
 ![MCP Clients list with the Create Client button in the upper right](https://img.alicdn.com/imgextra/i4/O1CN01NeffbT6Yg2D3FPfU_!!6000000007368-2-tps-1600-1000.png)
 
-**Create a client**
-Click **Create Client** in the top-right, fill in required fields, then **Create**.
-The new client appears in the list.
+**Create a client** Click **Create Client** in the top-right, fill in required fields, then **Create**. The new client appears in the list.
 
 ---
 
@@ -466,8 +310,7 @@ The new client appears in the list.
 
 ![Runtime Config](https://img.alicdn.com/imgextra/i2/O1CN01rcV4TwJyzqK3FPfU_!!6000000007421-2-tps-1600-1000.png)
 
-This page configures **runtime parameters for the current agent**, grouped in
-cards. Click **Save** at the bottom (**Reset** reloads from the server).
+This page configures **runtime parameters for the current agent**, grouped in cards. Click **Save** at the bottom (**Reset** reloads from the server).
 
 - **ReAct Agent** — UI language, user timezone, max iterations, max context length, etc.
 - **LLM auto-retry** — Max retries, etc.
@@ -475,17 +318,10 @@ cards. Click **Save** at the bottom (**Reset** reloads from the server).
 - **Context management** — Max input length, etc.
 - **Context compaction** — Compaction threshold ratio, etc.
 - **Tool result compaction** — Recent tool result window, etc.
-- **Long-term memory** — Select ReMeLight, disabled memory, or an installed
-  memory-backend plugin. The selector is populated from the runtime registry;
-  the selected plugin can add its own configuration tab. ReMeLight exposes
-  Auto-Memory cadence; Auto-Dream, Daily Paper, and Auto Fin schedules and Inbox
-  delivery; automatic memory search; and index maintenance.
+- **Long-term memory** — Select ReMeLight, disabled memory, or an installed memory-backend plugin. The selector is populated from the runtime registry; the selected plugin can add its own configuration tab. ReMeLight exposes Auto-Memory cadence; Auto-Dream, Daily Paper, and Auto Fin schedules and Inbox delivery; automatic memory search; and index maintenance.
 - **Embedding model** — Embedding service, dimensions, cache, health checks, and pending-rebuild state.
 
-Saving a backend selection or plugin-owned memory configuration schedules an
-Agent reload. If a previously selected plugin is unavailable, the Console keeps
-the selection visible as unavailable instead of silently changing the Agent to
-another memory store.
+Saving a backend selection or plugin-owned memory configuration schedules an Agent reload. If a previously selected plugin is unavailable, the Console keeps the selection visible as unavailable instead of silently changing the Agent to another memory store.
 
 For mechanics, see [Context](./context), [Long-term Memory](./memory), [Embedding Models](./embedding), and [Config & working directory](./config).
 
@@ -497,19 +333,11 @@ For mechanics, see [Context](./context), [Long-term Memory](./memory), [Embeddin
 
 ![Agent management](https://img.alicdn.com/imgextra/i4/O1CN01U7JjNUTWOWK3FPfU_!!6000000000044-2-tps-1600-1000.png)
 
-Create, edit, enable/disable, or delete agents. The **Description** field is used
-when multiple agents collaborate — write a clear role.
+Create, edit, enable/disable, or delete agents. The **Description** field is used when multiple agents collaborate — write a clear role.
 
-**Current agent** at the top-left of the Console selects which agent you operate
-on; this page edits each agent's metadata (name, description, custom workspace
-path, etc.). See [Multi-Agent](./multi-agent).
+**Current agent** at the top-left of the Console selects which agent you operate on; this page edits each agent's metadata (name, description, custom workspace path, etc.). See [Multi-Agent](./multi-agent).
 
-For a native QwenPaw agent, this page also configures **Email Management**.
-Connect an existing personal mailbox or prepare a dedicated mailbox for later
-registration, then keep automation off or wake the agent for every new message.
-Mail access control is available when automation is on. Third-party agent
-backends do not support mail configuration. See
-[Mailbox Management and Automation](./mailbox) for setup and supported providers.
+For a native QwenPaw agent, this page also configures **Email Management**. Connect an existing personal mailbox or prepare a dedicated mailbox for later registration, then keep automation off or wake the agent for every new message. Mail access control is available when automation is on. Third-party agent backends do not support mail configuration. See [Mailbox Management and Automation](./mailbox) for setup and supported providers.
 
 ---
 
@@ -542,11 +370,8 @@ On this page you can:
 
 - Broadcast skills to specific agents
 - Update built-in skills to the current packaged version
-- Configure built-in **Auto Update** (packaged version → Skill Pool) and
-  **Auto Sync** (Skill Pool → agent workspaces) independently in skill details
-- Add skills through the **Add Skill** entry: Create Skill, Upload via
-  Zip, Upload via URL, or Browse Market (clicking **Save** in the market saves
-  into the pool)
+- Configure built-in **Auto Update** (packaged version → Skill Pool) and **Auto Sync** (Skill Pool → agent workspaces) independently in skill details
+- Add skills through the **Add Skill** entry: Create Skill, Upload via Zip, Upload via URL, or Browse Market (clicking **Save** in the market saves into the pool)
 - Edit skills
 - Delete skills
 
@@ -556,8 +381,7 @@ On this page you can:
 
 > Sidebar: **Settings → Environments**
 
-Manage runtime environment variables needed by QwenPaw tools and skills (e.g.
-`TAVILY_API_KEY`).
+Manage runtime environment variables needed by QwenPaw tools and skills (e.g. `TAVILY_API_KEY`).
 
 ![Environment Variables](https://img.alicdn.com/imgextra/i3/O1CN01LDUTWBkhuiE3FPfU_!!6000000000511-2-tps-1600-1000.png)
 
@@ -567,18 +391,13 @@ Manage runtime environment variables needed by QwenPaw tools and skills (e.g.
 2. Enter the variable name (e.g. `TAVILY_API_KEY`) and value.
 3. Click **Save**.
 
-**Edit a variable:**
-Change the **Value** field, then click **Save**.
-(Variable names are read-only after save; to rename, delete and recreate.)
+**Edit a variable:** Change the **Value** field, then click **Save**. (Variable names are read-only after save; to rename, delete and recreate.)
 
-**Delete a variable:**
-Click the **🗑** icon on a row → confirm.
+**Delete a variable:** Click the **🗑** icon on a row → confirm.
 
-**Batch delete:**
-Select rows → click **Delete** in the toolbar → confirm.
+**Batch delete:** Select rows → click **Delete** in the toolbar → confirm.
 
-> **Note:** Variable validity is your responsibility. QwenPaw only stores and loads
-> values.
+> **Note:** Variable validity is your responsibility. QwenPaw only stores and loads values.
 >
 > See [Config — Environment variables](./config#environment-variables).
 
@@ -586,14 +405,9 @@ Select rows → click **Delete** in the toolbar → confirm.
 
 ## Import
 
-The **Import** page brings supported local Codex and Qoder conversations, memory,
-Skills, MCP, plugins, and scheduled tasks into the selected QwenPaw agent.
+The **Import** page brings supported local Codex and Qoder conversations, memory, Skills, MCP, plugins, and scheduled tasks into the selected QwenPaw agent.
 
-Select a destination agent using the native QwenPaw backend, then follow
-**Applications → Choose content → Import**. Plugins are not selected by default.
-Afterwards, check Skill/MCP activation and review imported schedules separately.
-Import endpoints allow local access only. See [Import](./import) for the
-complete workflow.
+Select a destination agent using the native QwenPaw backend, then follow **Applications → Choose content → Import**. Plugins are not selected by default. Afterwards, check Skill/MCP activation and review imported schedules separately. Import endpoints allow local access only. See [Import](./import) for the complete workflow.
 
 ---
 
@@ -605,11 +419,8 @@ complete workflow.
 
 Configure the default action when a tool reaches its offload deadline:
 
-- **Keep Foreground** (product default) — do not auto-offload when the offload
-  countdown ends; the tool keeps running in the chat foreground until it
-  finishes or hits its execution timeout.
-- **Auto Offload to Background** — when the offload countdown ends, move the
-  call to the background so the agent can continue other work.
+- **Keep Foreground** (product default) — do not auto-offload when the offload countdown ends; the tool keeps running in the chat foreground until it finishes or hits its execution timeout.
+- **Auto Offload to Background** — when the offload countdown ends, move the call to the background so the agent can continue other work.
 
 ---
 
@@ -619,9 +430,7 @@ Configure the default action when a tool reaches its offload deadline:
 
 ![Security](https://img.alicdn.com/imgextra/i4/O1CN01B9x5NxvxPiC3FPfU_!!6000000005334-2-tps-1600-1000.png)
 
-Tabs for **tool guard**, **file guard**, **skill scanner**, etc.: control
-dangerous-tool parameter blocking, sensitive path access, and skill package
-scanning policy.
+Tabs for **tool guard**, **file guard**, **skill scanner**, etc.: control dangerous-tool parameter blocking, sensitive path access, and skill package scanning policy.
 
 Click **Save** after changing toggles or rules. Details: [Security](./security).
 
@@ -639,12 +448,9 @@ Switch to **Activity** and select a year to see daily usage on a heatmap. Both s
 
 ![Annual heatmap of daily token usage](https://img.alicdn.com/imgextra/i4/O1CN01HExoJmPAX3D3FPfU_!!6000000003481-2-tps-1600-1000.png)
 
-**Query via chat:**
-Ask e.g. "How many tokens have I used?" or "Show token usage." The agent calls
-`get_token_usage` and returns stats.
+**Query via chat:** Ask e.g. "How many tokens have I used?" or "Show token usage." The agent calls `get_token_usage` and returns stats.
 
-> Data is stored in `~/.qwenpaw/token_usage.json`. Override the filename with
-> `QWENPAW_TOKEN_USAGE_FILE`. See [Config — Environment variables](./config#environment-variables).
+> Data is stored in `~/.qwenpaw/token_usage.json`. Override the filename with `QWENPAW_TOKEN_USAGE_FILE`. See [Config — Environment variables](./config#environment-variables).
 
 ---
 
@@ -654,19 +460,15 @@ Ask e.g. "How many tokens have I used?" or "Show token usage." The agent calls
 
 ![Voice transcription](https://img.alicdn.com/imgextra/i3/O1CN01fo8QlBC5R6D3FPfU_!!6000000005925-2-tps-1600-1000.png)
 
-Configure how **voice/audio from channels** is handled before it reaches the
-model (same settings apply to voice input in chat and channel voice messages).
+Configure how **voice/audio from channels** is handled before it reaches the model (same settings apply to voice input in chat and channel voice messages).
 
-- **Audio mode** — **Auto**: transcribe per settings below, then send text
-  (works for most models). **Native**: send audio as an attachment (only for
-  models that support audio).
+- **Audio mode** — **Auto**: transcribe per settings below, then send text (works for most models). **Native**: send audio as an attachment (only for models that support audio).
 - **Transcription backend** — **Off**; **Whisper API**; **Local Whisper**.
 
 **Whisper API setup:**
 
 1. Add an OpenAI-compatible provider under [Models](#models).
-2. Make sure the provider supports `audio/transcriptions` and has a valid API
-   key.
+2. Make sure the provider supports `audio/transcriptions` and has a valid API key.
 3. Return here and select that provider as the Whisper API backend.
 
 **Local Whisper:** not available in this deployment. Voice transcription uses the Whisper API backend above.

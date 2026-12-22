@@ -6,9 +6,7 @@ metadata:
   builtin_skill_version: "1.1"
 ---
 
-> **Important:** All `scripts/` paths are relative to this skill directory.
-> Run with: `cd {this_skill_dir} && python scripts/...`
-> Or use the `cwd` parameter of `execute_shell_command`.
+> **Important:** All `scripts/` paths are relative to this skill directory. Run with: `cd {this_skill_dir} && python scripts/...` Or use the `cwd` parameter of `execute_shell_command`.
 
 # PDF Processing Guide
 

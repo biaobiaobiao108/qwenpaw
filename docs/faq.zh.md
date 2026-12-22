@@ -164,8 +164,7 @@ agent error: APITimeoutError: Request timed out.
 
 ### 开源地址
 
-QwenPaw 已开源，官方仓库地址：
-`https://github.com/agentscope-ai/QwenPaw`
+QwenPaw 已开源，官方仓库地址： `https://github.com/agentscope-ai/QwenPaw`
 
 ### 最新版本升级内容如何查看
 
@@ -194,8 +193,7 @@ QwenPaw-Flash 模型目前已经在 [ModelScope](https://www.modelscope.cn/organ
 
 按[QwenPaw Local 配置](./models#QwenPaw-Local-llamacpp-配置)中的步骤启用插件、安装引擎并启动 Flash GGUF 模型。若看不到提供商卡片，应先检查插件状态，而不是重新下载权重。
 
-> QwenPaw Local 目前仍处于测试阶段，对不同设备的兼容性以及运行稳定性仍在持续优化中，如果你在使用过程中遇到任何问题，欢迎随时在 GitHub 上提 issue 反馈。
-> 如果无法正常使用 QwenPaw Local，建议先使用 Ollama 或 LM Studio 部署 QwenPaw-Flash 模型。
+> QwenPaw Local 目前仍处于测试阶段，对不同设备的兼容性以及运行稳定性仍在持续优化中，如果你在使用过程中遇到任何问题，欢迎随时在 GitHub 上提 issue 反馈。如果无法正常使用 QwenPaw Local，建议先使用 Ollama 或 LM Studio 部署 QwenPaw-Flash 模型。
 
 #### Ollama
 
@@ -346,8 +344,7 @@ QwenPaw 支持百炼 Coding Plan 获取的 API key。如果仍报错，请重点
 - API key 是否粘贴完整（无多余空格）；
 - 模型名称是否与平台一致（注意大小写）。
 
-正确获取方式可参考：
-https://help.aliyun.com/zh/model-studio/coding-plan-quickstart#2531c37fd64f9
+正确获取方式可参考： https://help.aliyun.com/zh/model-studio/coding-plan-quickstart#2531c37fd64f9
 
 ---
 

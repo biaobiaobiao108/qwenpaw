@@ -313,13 +313,7 @@ QwenPaw separates two things that are easy to conflate: **memory** (what the age
   <text x="640" y="332" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity="0.6">demand rather than summarized away.</text>
 </svg>
 
-**Memory** is selected through an owner-aware backend registry. The built-in
-default uses the [ReMe](https://github.com/agentscope-ai/ReMe) library to run
-recall, write, and consolidation ("dream") as background work over transparent
-workspace Markdown. An alternate registered backend can instead own remote storage, configuration validation, tools, and retrieval behavior. Each workspace passes the selected backend a stable context containing
-the Agent identity, workspace, language, and that Agent's backend configuration;
-an unavailable backend fails explicitly rather than receiving another store as
-a fallback. See [Memory](./memory), [Memory-Evolving &amp; Proactive](./memory-evolving-and-proactive).
+**Memory** is selected through an owner-aware backend registry. The built-in default uses the [ReMe](https://github.com/agentscope-ai/ReMe) library to run recall, write, and consolidation ("dream") as background work over transparent workspace Markdown. An alternate registered backend can instead own remote storage, configuration validation, tools, and retrieval behavior. Each workspace passes the selected backend a stable context containing the Agent identity, workspace, language, and that Agent's backend configuration; an unavailable backend fails explicitly rather than receiving another store as a fallback. See [Memory](./memory), [Memory-Evolving &amp; Proactive](./memory-evolving-and-proactive).
 
 **Context** management is pluggable too. By default QwenPaw summarizes older turns once the window fills. The opt-in **Scroll** strategy instead keeps every turn in a durable store, maintains a compact index of what has scrolled out, and gives the agent a tool to replay any earlier span on demand, so long conversations stay fully recallable. See [Context](./context).
 

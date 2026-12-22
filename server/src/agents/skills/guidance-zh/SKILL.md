@@ -63,8 +63,7 @@ fi
 echo "Detected QwenPaw Root: $QWENPAW_ROOT"
 ```
 
-验证并列出文档目录：
-使用推导出的 $QWENPAW_ROOT 定位文档：
+验证并列出文档目录：使用推导出的 $QWENPAW_ROOT 定位文档：
 
 ```bash
 # 组合标准文档路径

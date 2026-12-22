@@ -1,11 +1,8 @@
-> **重要：** 所有 `scripts/` 路径均相对于技能目录（SKILL.md 所在的目录）。
-> 运行方式：`cd {this_skill_dir} && python scripts/...`
-> 或使用 `execute_shell_command` 的 `cwd` 参数。
+> **重要：** 所有 `scripts/` 路径均相对于技能目录（SKILL.md 所在的目录）。运行方式：`cd {this_skill_dir} && python scripts/...` 或使用 `execute_shell_command` 的 `cwd` 参数。
 
 **关键：你必须按顺序完成以下步骤，不要跳过直接编写代码。**
 
-如果需要填写 PDF 表单，首先检查该 PDF 是否具有可填写的表单字段。从此文件所在目录运行以下脚本：
-`python scripts/check_fillable_fields <file.pdf>`，根据结果转到"可填写字段"或"不可填写字段"部分，并按照相应说明操作。
+如果需要填写 PDF 表单，首先检查该 PDF 是否具有可填写的表单字段。从此文件所在目录运行以下脚本： `python scripts/check_fillable_fields <file.pdf>`，根据结果转到"可填写字段"或"不可填写字段"部分，并按照相应说明操作。
 
 # 可填写字段
 
@@ -58,9 +55,7 @@
 ]
 ```
 
-- 使用以下脚本将 PDF 转换为 PNG 图片（每页一张，从此文件所在目录运行）：
-  `python scripts/convert_pdf_to_images.py <file.pdf> <output_directory>`
-  然后分析图片以确定每个表单字段的用途（请确保将边界框的 PDF 坐标转换为图片坐标）。
+- 使用以下脚本将 PDF 转换为 PNG 图片（每页一张，从此文件所在目录运行）： `python scripts/convert_pdf_to_images.py <file.pdf> <output_directory>` 然后分析图片以确定每个表单字段的用途（请确保将边界框的 PDF 坐标转换为图片坐标）。
 - 创建一个 `field_values.json` 文件，格式如下，包含每个字段要填入的值：
 
 ```
@@ -81,9 +76,7 @@
 ]
 ```
 
-- 从此文件所在目录运行 `fill_fillable_fields.py` 脚本来创建已填写的 PDF：
-  `python scripts/fill_fillable_fields.py <input pdf> <field_values.json> <output pdf>`
-  此脚本将验证你提供的字段 ID 和值是否有效；如果打印了错误消息，请更正相应字段并重试。
+- 从此文件所在目录运行 `fill_fillable_fields.py` 脚本来创建已填写的 PDF： `python scripts/fill_fillable_fields.py <input pdf> <field_values.json> <output pdf>` 此脚本将验证你提供的字段 ID 和值是否有效；如果打印了错误消息，请更正相应字段并重试。
 
 # 不可填写字段
 
@@ -91,8 +84,7 @@
 
 ## 第 1 步：首先尝试结构提取
 
-运行此脚本提取文本标签、线条和复选框及其精确的 PDF 坐标：
-`python scripts/extract_form_structure.py <input.pdf> form_structure.json`
+运行此脚本提取文本标签、线条和复选框及其精确的 PDF 坐标： `python scripts/extract_form_structure.py <input.pdf> form_structure.json`
 
 这将创建一个 JSON 文件，包含：
 
@@ -176,8 +168,7 @@
 
 ### A.4：验证边界框
 
-在填写之前，检查边界框是否有错误：
-`python scripts/check_bounding_boxes.py fields.json`
+在填写之前，检查边界框是否有错误： `python scripts/check_bounding_boxes.py fields.json`
 
 这会检查是否有相交的边界框以及输入框是否太小而无法容纳字体大小。在填写之前修复所有报告的错误。
 
@@ -266,8 +257,7 @@ magick images_dir/page_1.png -crop 300x80+50+120 +repage crops/name_field.png
 
 ### B.5：验证边界框
 
-在填写之前，检查边界框是否有错误：
-`python scripts/check_bounding_boxes.py fields.json`
+在填写之前，检查边界框是否有错误： `python scripts/check_bounding_boxes.py fields.json`
 
 这会检查是否有相交的边界框以及输入框是否太小而无法容纳字体大小。在填写之前修复所有报告的错误。
 
@@ -289,8 +279,7 @@ magick images_dir/page_1.png -crop 300x80+50+120 +repage crops/name_field.png
 
 ## 第 2 步：填写前验证
 
-**填写前务必验证边界框：**
-`python scripts/check_bounding_boxes.py fields.json`
+**填写前务必验证边界框：** `python scripts/check_bounding_boxes.py fields.json`
 
 这会检查：
 
@@ -301,13 +290,11 @@ magick images_dir/page_1.png -crop 300x80+50+120 +repage crops/name_field.png
 
 ## 第 3 步：填写表单
 
-填写脚本会自动检测坐标系统并处理转换：
-`python scripts/fill_pdf_form_with_annotations.py <input.pdf> fields.json <output.pdf>`
+填写脚本会自动检测坐标系统并处理转换： `python scripts/fill_pdf_form_with_annotations.py <input.pdf> fields.json <output.pdf>`
 
 ## 第 4 步：验证输出
 
-将已填写的 PDF 转换为图片并验证文本位置：
-`python scripts/convert_pdf_to_images.py <output.pdf> <verify_images/>`
+将已填写的 PDF 转换为图片并验证文本位置： `python scripts/convert_pdf_to_images.py <output.pdf> <verify_images/>`
 
 如果文本位置不正确：
 

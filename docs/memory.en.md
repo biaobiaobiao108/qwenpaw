@@ -17,10 +17,7 @@ In plain language, it works like a research assistant that remembers how an anal
 
 ## Optional PowerContext Backend
 
-`remelight` remains the default long-term-memory backend. To use the optional
-`powercontext` backend, install the PowerContext memory plugin and deploy or
-start a PowerContext Server separately. QwenPaw does not download or start the
-server automatically. From a source checkout, build and install the plugin:
+`remelight` remains the default long-term-memory backend. To use the optional `powercontext` backend, install the PowerContext memory plugin and deploy or start a PowerContext Server separately. QwenPaw does not download or start the server automatically. From a source checkout, build and install the plugin:
 
 ```bash
 cd plugins/memory/powercontext/frontend
@@ -30,43 +27,18 @@ cd ../../../../
 qwenpaw plugin install plugins/memory/powercontext
 ```
 
-For a local server, the default endpoint is `http://127.0.0.1:8000`. Install
-and start it with:
+For a local server, the default endpoint is `http://127.0.0.1:8000`. Install and start it with:
 
 ```bash
 uv tool install "powercontext[cli,server] @ git+https://github.com/oceanbase/powercontext.git@685b31dd2961df5e31daa565f87d004755ebd2cf"
 powercontext server run
 ```
 
-In **Agent Config**, select **PowerContext**, then set its Server URL, optional
-Bearer token, memory scope, timeout, automatic-search result limit, and
-injected-context budget. Saving schedules an Agent reload; a full QwenPaw
-process restart is not required. When selected, QwenPaw sends the current
-turn's bounded task state to that configured service
-and retrieves relevant memories before later turns. Treat the endpoint and
-scope as a data boundary: choose a service and scope that are appropriate for
-the conversation data you intend to persist. Leave the memory scope empty to
-use the persisted per-installation default
-`qwenpaw:<installation_id>:agent:<agent_id>`, which isolates independently
-created QwenPaw installations even when they use the same Agent ID and
-PowerContext service. Enter the same explicit scope for multiple agents only
-when you intend to share their memories. Cloning a QwenPaw working directory
-also copies its installation identity; configure an explicit distinct scope
-after cloning when the clone must not share memory. Automatic retrieval also
-has a configurable total injected-context budget (12,000 UTF-8 bytes by
-default), and the request timeout is limited to 1–60 seconds.
+In **Agent Config**, select **PowerContext**, then set its Server URL, optional Bearer token, memory scope, timeout, automatic-search result limit, and injected-context budget. Saving schedules an Agent reload; a full QwenPaw process restart is not required. When selected, QwenPaw sends the current turn's bounded task state to that configured service and retrieves relevant memories before later turns. Treat the endpoint and scope as a data boundary: choose a service and scope that are appropriate for the conversation data you intend to persist. Leave the memory scope empty to use the persisted per-installation default `qwenpaw:<installation_id>:agent:<agent_id>`, which isolates independently created QwenPaw installations even when they use the same Agent ID and PowerContext service. Enter the same explicit scope for multiple agents only when you intend to share their memories. Cloning a QwenPaw working directory also copies its installation identity; configure an explicit distinct scope after cloning when the clone must not share memory. Automatic retrieval also has a configurable total injected-context budget (12,000 UTF-8 bytes by default), and the request timeout is limited to 1–60 seconds.
 
 ### Network and approval boundary
 
-When this backend is enabled, automatic recall and bounded post-turn
-persistence are configuration-driven background network operations: they send
-the query or bounded turn state to the configured PowerContext service without
-an Agent tool call. Disable automatic search or select another backend when
-that transmission is not appropriate. In contrast, the Agent-visible
-`memory_search` and `memory_remember` tools are governed operations. The
-PowerContext search tool is classified as network I/O, so strict governance can
-require approval before its query is sent; `memory_remember` is likewise a
-network write governed by the active policy.
+When this backend is enabled, automatic recall and bounded post-turn persistence are configuration-driven background network operations: they send the query or bounded turn state to the configured PowerContext service without an Agent tool call. Disable automatic search or select another backend when that transmission is not appropriate. In contrast, the Agent-visible `memory_search` and `memory_remember` tools are governed operations. The PowerContext search tool is classified as network I/O, so strict governance can require approval before its query is sent; `memory_remember` is likewise a network write governed by the active policy.
 
 ### PowerContext Configuration
 
@@ -101,13 +73,7 @@ The equivalent `agent.json` fragment is:
 }
 ```
 
-Plugin configuration belongs under `memory_backend_configs.powercontext`; the
-former core-owned `powercontext_memory_config` field is no longer supported.
-On first start after an upgrade, the plugin adopts the former root
-`powercontext_installation_id` into
-`plugin-state/memory-powercontext/installation-id` under the canonical QwenPaw
-working directory. This preserves the default scope and existing remote
-memories even when an Agent uses a custom workspace path.
+Plugin configuration belongs under `memory_backend_configs.powercontext`; the former core-owned `powercontext_memory_config` field is no longer supported. On first start after an upgrade, the plugin adopts the former root `powercontext_installation_id` into `plugin-state/memory-powercontext/installation-id` under the canonical QwenPaw working directory. This preserves the default scope and existing remote memories even when an Agent uses a custom workspace path.
 
 ## Understand the Memory Loop First
 
@@ -278,37 +244,13 @@ Both generators can also be run manually from a conversation:
 /reme auto_fin topics="gold,robotics" window_hours=12
 ```
 
-Manual execution does not require `daily_paper_cron_enabled` or
-`auto_fin_cron_enabled`; those switches control scheduling only. These commands
-require approval, then wait for the generation action to finish. Run
-`/reme help` to see the precise chat-allowed parameters exposed by the
-currently installed plugins. Chat approval is restricted to the originating
-user, channel, and session; the authenticated Console can approve as an
-administrator.
+Manual execution does not require `daily_paper_cron_enabled` or `auto_fin_cron_enabled`; those switches control scheduling only. These commands require approval, then wait for the generation action to finish. Run `/reme help` to see the precise chat-allowed parameters exposed by the currently installed plugins. Chat approval is restricted to the originating user, channel, and session; the authenticated Console can approve as an administrator.
 
-Array and object arguments use JSON enclosed in single quotes so shell parsing
-preserves the JSON double quotes: `tags='["Alice","Project_A"]'` or
-`filter='{"kind":"decision"}'`. Only pass arguments listed by `/reme help`;
-available fields depend on the action's schema.
+Array and object arguments use JSON enclosed in single quotes so shell parsing preserves the JSON double quotes: `tags='["Alice","Project_A"]'` or `filter='{"kind":"decision"}'`. Only pass arguments listed by `/reme help`; available fields depend on the action's schema.
 
-**Generate memory tags** is disabled by default in the agent's memory settings.
-When enabled, Auto-Memory runs ReMe's tagging step after saving a note. New
-memory tools become available with memory search enabled: `memory_list_tags`
-lists entity tags and file counts; `memory_search` accepts an optional `tags`
-array. Omit it to keep searching all memories. `/reme list_tags` also lists
-existing tags. Saved `memory_tags` lists appear in the file preview's metadata
-panel. Switching generation off leaves existing tags intact.
+**Generate memory tags** is disabled by default in the agent's memory settings. When enabled, Auto-Memory runs ReMe's tagging step after saving a note. New memory tools become available with memory search enabled: `memory_list_tags` lists entity tags and file counts; `memory_search` accepts an optional `tags` array. Omit it to keep searching all memories. `/reme list_tags` also lists existing tags. Saved `memory_tags` lists appear in the file preview's metadata panel. Switching generation off leaves existing tags intact.
 
-When conversation images are enabled for Auto-Memory, local image originals
-up to 50 MB are retained in message snapshots. Static images sent to the memory
-model are resized as needed to fit its inline byte limit; the saved originals
-remain unchanged. A large image that cannot be resized produces an explicit
-memory-task error instead of being silently omitted from that request.
-Image-enabled jobs use only fallback models with confirmed image support and
-resize images for each model's limit. Text-only jobs keep the usual fallback
-policy. Memory jobs that use a language model run in sequence so one job cannot
-replace another's model while it is running; memory searches can run alongside
-them.
+When conversation images are enabled for Auto-Memory, local image originals up to 50 MB are retained in message snapshots. Static images sent to the memory model are resized as needed to fit its inline byte limit; the saved originals remain unchanged. A large image that cannot be resized produces an explicit memory-task error instead of being silently omitted from that request. Image-enabled jobs use only fallback models with confirmed image support and resize images for each model's limit. Text-only jobs keep the usual fallback policy. Memory jobs that use a language model run in sequence so one job cannot replace another's model while it is running; memory searches can run alongside them.
 
 ### 4. Auto-Dream Turns Daily Notes into Durable Knowledge
 
@@ -509,21 +451,7 @@ Legacy `inbox_push_enabled` is migration input only. It initializes any missing 
 
 The long-term memory page shows background jobs, the waiting queue, resource use, and index-component status.
 
-Conversation capture uses one FIFO Auto-Memory worker per Agent. Periodic
-capture, `/reme auto_memory`, context compaction, and `/new` all submit work to
-this same queue; each status record identifies its `periodic`, `manual`,
-`compact`, or `new` trigger. Use `/auto_memory_status` to inspect these tasks
-from a conversation. Run `/reme help` to inspect the live, chat-safe ReMe
-action catalog. QwenPaw explicitly allows `status`, `search`, `proactive`,
-`auto_memory`, `auto_dream`, `daily_paper`, and `auto_fin`; raw vault and index
-maintenance actions are not callable from chat.
-Shutdown uses one five-second deadline to stop this worker,
-quiesce active ReMe jobs, and close ReMe; it reports failure instead of waiting
-indefinitely or replacing a backend that is still in use. ReMe maintenance
-operations such as graph snapshots, reindexing, and embedding rollback use the
-memory-action interface, validate arguments against each action's full JSON
-Schema, and do not enter the Auto-Memory queue. Run those maintenance operations
-through the authenticated Console or maintenance API rather than `/reme`.
+Conversation capture uses one FIFO Auto-Memory worker per Agent. Periodic capture, `/reme auto_memory`, context compaction, and `/new` all submit work to this same queue; each status record identifies its `periodic`, `manual`, `compact`, or `new` trigger. Use `/auto_memory_status` to inspect these tasks from a conversation. Run `/reme help` to inspect the live, chat-safe ReMe action catalog. QwenPaw explicitly allows `status`, `search`, `proactive`, `auto_memory`, `auto_dream`, `daily_paper`, and `auto_fin`; raw vault and index maintenance actions are not callable from chat. Shutdown uses one five-second deadline to stop this worker, quiesce active ReMe jobs, and close ReMe; it reports failure instead of waiting indefinitely or replacing a backend that is still in use. ReMe maintenance operations such as graph snapshots, reindexing, and embedding rollback use the memory-action interface, validate arguments against each action's full JSON Schema, and do not enter the Auto-Memory queue. Run those maintenance operations through the authenticated Console or maintenance API rather than `/reme`.
 
 <p align="center">
   <img src="https://img.alicdn.com/imgextra/i3/O1CN01KgTbaWZ1MTB3FPfU_!!6000000003025-2-tps-1600-1000.png" alt="ReMe background activity, resource usage, and index component status" />
@@ -558,14 +486,7 @@ Undo restores the previous Embedding configuration that matches the existing vec
 
 ## Other Memory Backends
 
-QwenPaw's memory system uses a pluggable backend architecture. ReMeLight remains
-the built-in default; ADBPG and PowerContext are independently installable
-plugins. If the selected plugin is missing or fails to load when an Agent
-starts, the runtime temporarily uses ReMeLight while preserving the configured
-backend and its plugin settings. The fallback is recorded in the logs. Reload
-the Agent after the plugin becomes available to restore the configured backend.
-Select a backend via `memory_manager_backend`; plugin-owned per-Agent settings
-are stored under `memory_backend_configs.<backend_id>`.
+QwenPaw's memory system uses a pluggable backend architecture. ReMeLight remains the built-in default; ADBPG and PowerContext are independently installable plugins. If the selected plugin is missing or fails to load when an Agent starts, the runtime temporarily uses ReMeLight while preserving the configured backend and its plugin settings. The fallback is recorded in the logs. Reload the Agent after the plugin becomes available to restore the configured backend. Select a backend via `memory_manager_backend`; plugin-owned per-Agent settings are stored under `memory_backend_configs.<backend_id>`.
 
 ### ADBPG (AnalyticDB for PostgreSQL)
 
@@ -590,30 +511,15 @@ cd ../../../../
 qwenpaw plugin install plugins/memory/adbpg
 ```
 
-A published plugin ZIP includes the configuration UI, so no source build is
-needed. With QwenPaw running, upload it from the Console's plugin page or run
-`qwenpaw plugin install /path/to/memory-adbpg-1.0.0.zip`. For source-directory
-installation, start QwenPaw afterward if it was stopped; a running QwenPaw uses
-the hot-install API.
+A published plugin ZIP includes the configuration UI, so no source build is needed. With QwenPaw running, upload it from the Console's plugin page or run `qwenpaw plugin install /path/to/memory-adbpg-1.0.0.zip`. For source-directory installation, start QwenPaw afterward if it was stopped; a running QwenPaw uses the hot-install API.
 
-Then open the agent's "Running Config" tab in the Console, locate the
-"Long-term Memory Management Backend" dropdown, choose `adbpg`, and fill in
-`REST Base URL` and `REST API Key` under the ADBPG configuration tab.
+Then open the agent's "Running Config" tab in the Console, locate the "Long-term Memory Management Backend" dropdown, choose `adbpg`, and fill in `REST Base URL` and `REST API Key` under the ADBPG configuration tab.
 
-> Saving a backend selection or plugin configuration schedules an Agent reload.
-> A changed backend or effective configuration creates a new backend instance;
-> unchanged backend context can reuse the existing instance. A full process
-> restart is not required.
+> Saving a backend selection or plugin configuration schedules an Agent reload. A changed backend or effective configuration creates a new backend instance; unchanged backend context can reuse the existing instance. A full process restart is not required.
 
-Before uninstalling or force-reinstalling the
-plugin, switch all Agents using it to another backend, such as `none`, and wait
-for their reloads and outstanding memory work to finish. An in-use memory
-backend cannot be uninstalled.
+Before uninstalling or force-reinstalling the plugin, switch all Agents using it to another backend, such as `none`, and wait for their reloads and outstanding memory work to finish. An in-use memory backend cannot be uninstalled.
 
-> Migration note: ADBPG direct SQL mode has been removed. Old fields such as
-> `api_mode: "sql"`, `host`, `port`, `user`, `password`, `dbname`, and LLM /
-> Embedding settings are ignored; configure `rest_base_url` and `rest_api_key`
-> instead.
+> Migration note: ADBPG direct SQL mode has been removed. Old fields such as `api_mode: "sql"`, `host`, `port`, `user`, `password`, `dbname`, and LLM / Embedding settings are ignored; configure `rest_base_url` and `rest_api_key` instead.
 
 | Field                       | Description                                                                              | Default                               |
 | --------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------- |
@@ -625,29 +531,15 @@ backend cannot be uninstalled.
 
 **Submission, extraction, and failures:**
 
-The service extracts facts asynchronously by default. A `completed` auto-memory
-task describes client-side processing: for messages actually sent, it confirms
-only that the HTTP submission was accepted. Extraction may still be running,
-so a fact may not be immediately searchable. Ask the Agent to remember a fact,
-allow time for server-side processing, and retrieve it in a later turn. Check
-`/auto_memory_status` and logs for submission results. Backend shutdown attempts to drain
-queued submissions within its timeout; it does not wait for server-side
-extraction to finish.
+The service extracts facts asynchronously by default. A `completed` auto-memory task describes client-side processing: for messages actually sent, it confirms only that the HTTP submission was accepted. Extraction may still be running, so a fact may not be immediately searchable. Ask the Agent to remember a fact, allow time for server-side processing, and retrieve it in a later turn. Check `/auto_memory_status` and logs for submission results. Backend shutdown attempts to drain queued submissions within its timeout; it does not wait for server-side extraction to finish.
 
 **Isolation scope:**
 
-With `memory_isolation: true`, remote `agent_id` is the current Agent ID; with
-`false`, it is `shared`. Both modes use `shared` for `user_id` and for `run_id`
-on writes. Search filters include only `agent_id` and `user_id`, so isolation
-is per Agent, not per chat user or session. Shared-mode Agents in the same
-service dataset share remote memories. Changing the setting switches the
-read/write namespace without migrating existing memories. Local Markdown
-files still belong to each Agent's workspace.
+With `memory_isolation: true`, remote `agent_id` is the current Agent ID; with `false`, it is `shared`. Both modes use `shared` for `user_id` and for `run_id` on writes. Search filters include only `agent_id` and `user_id`, so isolation is per Agent, not per chat user or session. Shared-mode Agents in the same service dataset share remote memories. Changing the setting switches the read/write namespace without migrating existing memories. Local Markdown files still belong to each Agent's workspace.
 
 **Configuration example:**
 
-The full configuration can be written into
-`running.memory_backend_configs.adbpg` in `agent.json`:
+The full configuration can be written into `running.memory_backend_configs.adbpg` in `agent.json`:
 
 ```json
 {
@@ -671,9 +563,7 @@ The full configuration can be written into
 
 > 💡 When you fill these fields in the Console "Running Config" page, the framework writes them into `agent.json` automatically — no need to edit the file by hand.
 
-The former core-owned `running.adbpg_memory_config` field is no longer
-supported. Install the plugin and move its values to
-`running.memory_backend_configs.adbpg` before starting the Agent.
+The former core-owned `running.adbpg_memory_config` field is no longer supported. Install the plugin and move its values to `running.memory_backend_configs.adbpg` before starting the Agent.
 
 ---
 

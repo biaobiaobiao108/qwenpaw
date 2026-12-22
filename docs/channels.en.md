@@ -479,10 +479,7 @@ All channels support the following common fields:
 
 ### Multi-modal message support
 
-Support for **receiving** (user → bot) and **sending** (bot → user) text, image,
-video, audio, and file varies by channel.
-**✓** = supported. **🚧** = under construction (implementable but not yet
-done). **✗** = not supported (not possible on this channel).
+Support for **receiving** (user → bot) and **sending** (bot → user) text, image, video, audio, and file varies by channel. **✓** = supported. **🚧** = under construction (implementable but not yet done). **✗** = not supported (not possible on this channel).
 
 | Channel    | Recv text | Recv image | Recv video | Recv audio | Recv file | Send text | Send image | Send video | Send audio | Send file |
 | ---------- | --------- | ---------- | ---------- | ---------- | --------- | --------- | ---------- | ---------- | ---------- | --------- |
@@ -494,21 +491,14 @@ done). **✗** = not supported (not possible on this channel).
 
 Notes:
 
-- **Feishu**: WebSocket long connection for receiving; Open API for sending.
-  Text / image / file supported both ways; message metadata includes
-  `feishu_chat_id` and `feishu_message_id` for group context and dedup.
-- **Discord**: Attachments are parsed as image / video / audio / file for the
-  agent; sending real media is 🚧 (currently link-only in reply).
-  possible on this channel).
-- **QQ**: Receiving attachments as multimodal and sending real media are 🚧;
-  currently text + link-only.
-  be encoded as Base64.
+- **Feishu**: WebSocket long connection for receiving; Open API for sending. Text / image / file supported both ways; message metadata includes `feishu_chat_id` and `feishu_message_id` for group context and dedup.
+- **Discord**: Attachments are parsed as image / video / audio / file for the agent; sending real media is 🚧 (currently link-only in reply). possible on this channel).
+- **QQ**: Receiving attachments as multimodal and sending real media are 🚧; currently text + link-only. be encoded as Base64.
 - **Matrix**: Receives image, video, audio, and file attachments via `mxc://` media URLs. Sends media by uploading to the homeserver and sending native Matrix media messages (`m.image`, `m.video`, `m.audio`, `m.file`).
 
 ### Changing config via HTTP
 
-With the app running you can read and update channel config; changes are written to
-`agent.json` and applied automatically:
+With the app running you can read and update channel config; changes are written to `agent.json` and applied automatically:
 
 - `GET /config/channels` — List all channels
 - `PUT /config/channels` — Replace all

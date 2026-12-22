@@ -11,9 +11,7 @@ QwenPaw has two related but currently **independent** paths:
 
 `/proactive` does **not** read `digest/` or `interests.yaml` today. See “Current boundary” at the end of this page.
 
-Auto-Dream only consolidates daily memory into durable knowledge. Proactive interaction
-uses the existing `/proactive` command and runs independently. Auto-Dream does not
-accept the former `topic_count` and `topic_diversity_days` arguments.
+Auto-Dream only consolidates daily memory into durable knowledge. Proactive interaction uses the existing `/proactive` command and runs independently. Auto-Dream does not accept the former `topic_count` and `topic_diversity_days` arguments.
 
 <p align="center">
   <img src="https://img.alicdn.com/imgextra/i3/O1CN01mG5Uot1GQdX33v4h4_!!6000000000617-55-tps-1200-640.svg" alt="QwenPaw long-term memory from capture and consolidation to retrieval and discovery" />
@@ -225,10 +223,7 @@ Enabling it returns the current idle threshold together with the safety warning 
 /reme auto_dream hint="focus on a topic" # run with an additional hint
 ```
 
-You normally do not need this: Auto-Dream runs on a daily schedule by default.
-Manual runs require approval from the originating chat identity before the
-action starts; the authenticated Console can approve as an administrator.
-Run `/reme help` to see all currently available chat-allowed actions.
+You normally do not need this: Auto-Dream runs on a daily schedule by default. Manual runs require approval from the originating chat identity before the action starts; the authenticated Console can approve as an administrator. Run `/reme help` to see all currently available chat-allowed actions.
 
 ### Settings relevant to this page
 

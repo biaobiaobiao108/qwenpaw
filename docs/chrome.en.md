@@ -1,12 +1,8 @@
 # Chrome extension
 
-The Chrome extension connects QwenPaw to the Chrome you already use. Once
-connected, an Agent can open tabs, click, and type inside your signed-in
-browser — visible to you the whole time, and yours to take over at any moment.
+The Chrome extension connects QwenPaw to the Chrome you already use. Once connected, an Agent can open tabs, click, and type inside your signed-in browser — visible to you the whole time, and yours to take over at any moment.
 
-> **Beta feature:** only local installation is supported for now (load the
-> unpacked extension in Chrome). The Chrome Web Store listing is not available
-> yet.
+> **Beta feature:** only local installation is supported for now (load the unpacked extension in Chrome). The Chrome Web Store listing is not available yet.
 
 ---
 
@@ -20,51 +16,36 @@ browser — visible to you the whole time, and yours to take over at any moment.
 | OS      | Windows, macOS, Linux                                                                               |
 | QwenPaw | Runs on the same machine as Chrome and listens on a local address (`127.0.0.1`, `localhost`, `::1`) |
 
-The extension relies on Chrome Native Messaging: it has to be able to start
-QwenPaw's local connection helper. The following setups therefore do not work:
+The extension relies on Chrome Native Messaging: it has to be able to start QwenPaw's local connection helper. The following setups therefore do not work:
 
-- QwenPaw runs in Docker, on a remote server, or in the cloud while Chrome runs
-  on your own machine.
-- You reach the Console through a non-local address. Setup then fails with an
-  explicit message that QwenPaw must listen on a local address.
+- QwenPaw runs in Docker, on a remote server, or in the cloud while Chrome runs on your own machine.
+- You reach the Console through a non-local address. Setup then fails with an explicit message that QwenPaw must listen on a local address.
 
-For those setups use the standalone browser instead (`avatar` / `guest`
-identity) — see [Browser](./browser).
+For those setups use the standalone browser instead (`avatar` / `guest` identity) — see [Browser](./browser).
 
 ### Install the Chrome plugin
 
-Chrome connectivity is provided by the official **Chrome** plugin, so install
-the plugin first:
+Chrome connectivity is provided by the official **Chrome** plugin, so install the plugin first:
 
 1. Open the Console and go to **Settings → Extension → Plugins**.
 2. Find **Chrome** under **Official Plugins** and select **Install**.
-3. If you received a trusted plugin ZIP file or install URL from another
-   source, select **Install Plugin** in the upper-right corner, then upload the
-   ZIP file or enter the plugin URL.
+3. If you received a trusted plugin ZIP file or install URL from another source, select **Install Plugin** in the upper-right corner, then upload the ZIP file or enter the plugin URL.
 4. Make sure the plugin is enabled, then open **Chrome** under **Extensions** in the settings sidebar. This installs the QwenPaw plugin; the extension still needs to be loaded in Chrome itself.
 
-> Only install plugins from the official list or other trusted sources. This
-> plugin acts on pages in your browser on your behalf — do not grant that to a
-> ZIP file of unknown origin.
+> Only install plugins from the official list or other trusted sources. This plugin acts on pages in your browser on your behalf — do not grant that to a ZIP file of unknown origin.
 
 ---
 
 ## Install the extension
 
-Open **Chrome** in the settings sidebar. The top of the page shows the current
-connection state, followed by **Install method**: **Local install** is marked
-**Recommended** and is the only method available today, while **Chrome Web
-Store** shows **Coming soon**.
+Open **Chrome** in the settings sidebar. The top of the page shows the current connection state, followed by **Install method**: **Local install** is marked **Recommended** and is the only method available today, while **Chrome Web Store** shows **Coming soon**.
 
 Follow the **Local install steps** — you only need to do this once:
 
-1. **Copy extensions page address** — select **Copy chrome://extensions**, then
-   paste it into Chrome's address bar and press Enter.
-2. **Enable Developer mode** — turn on **Developer mode** in the upper-right
-   corner.
+1. **Copy extensions page address** — select **Copy chrome://extensions**, then paste it into Chrome's address bar and press Enter.
+2. **Enable Developer mode** — turn on **Developer mode** in the upper-right corner.
 3. **Click load button** — select **Load unpacked** in Chrome.
-4. **Paste path and open** — follow the **Quick paste path tips** on the right
-   and select **Copy QwenPaw extension path** first, then follow your platform:
+4. **Paste path and open** — follow the **Quick paste path tips** on the right and select **Copy QwenPaw extension path** first, then follow your platform:
 
 | Platform | In the folder picker                                                              |
 | -------- | --------------------------------------------------------------------------------- |
@@ -74,8 +55,7 @@ Follow the **Local install steps** — you only need to do this once:
 
 Return to the QwenPaw page and select **I've installed it, refresh status**.
 
-> You can also use **Copy Path** or **Open Folder** to get at the extension
-> folder directly.
+> You can also use **Copy Path** or **Open Folder** to get at the extension folder directly.
 
 ![Console Chrome page showing install methods and local install steps](https://img.alicdn.com/imgextra/i1/O1CN012JgUrdExkcC3FPfU_!!6000000003062-2-tps-1600-1000.png)
 
@@ -93,14 +73,11 @@ The top of the page shows one of three states:
 | **Extension installed, waiting for Chrome** | The extension is loaded, the connection is not up yet    | Keep Chrome running, then select **Refresh Status** |
 | **Chrome Connected**                        | Connected, showing extension version and connect time    | Ready for the Agent to use                          |
 
-Once connected, the QwenPaw icon in the Chrome toolbar also reports status:
-open it to see **Status** (connected or not), **QwenPaw tabs** (how many tabs
-QwenPaw currently manages), and the extension **Version**.
+Once connected, the QwenPaw icon in the Chrome toolbar also reports status: open it to see **Status** (connected or not), **QwenPaw tabs** (how many tabs QwenPaw currently manages), and the extension **Version**.
 
 ### Connection checks
 
-The **Connection checks** section lists health item by item, each marked
-**Ready** or **Needs attention**:
+The **Connection checks** section lists health item by item, each marked **Ready** or **Needs attention**:
 
 | Check                     | Meaning                                                            | Advice when it needs attention                                   |
 | ------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -109,9 +86,7 @@ The **Connection checks** section lists health item by item, each marked
 | **Extension assets**      | Whether the version loaded in Chrome matches the one QwenPaw ships | Reload the unpacked extension in `chrome://extensions`           |
 | **Bridge lifecycle**      | Whether the connection is stable                                   | Wait a moment or restart Chrome                                  |
 
-It is worth revisiting this page after upgrading QwenPaw: if **Extension
-assets** reports a version mismatch, rerun setup and reload the extension in
-Chrome.
+It is worth revisiting this page after upgrading QwenPaw: if **Extension assets** reports a version mismatch, rerun setup and reload the extension in Chrome.
 
 ![Console Chrome page connected, with all four connection checks ready](https://img.alicdn.com/imgextra/i3/O1CN01wTb1PytQ6VK68fdG_!!6000000000485-0-tps-3024-1654.jpg)
 
@@ -119,13 +94,9 @@ Chrome.
 
 ## Let an Agent use your Chrome
 
-No extra configuration is needed once connected: while `browser.identity` stays
-at its default `auto`, the Agent uses your Chrome automatically (the `user`
-identity). Set it explicitly to pin the behaviour — see [Browser](./browser).
+No extra configuration is needed once connected: while `browser.identity` stays at its default `auto`, the Agent uses your Chrome automatically (the `user` identity). Set it explicitly to pin the behaviour — see [Browser](./browser).
 
-The Agent works in new tabs of your Chrome. For sign-in, CAPTCHA, two-factor
-authentication, or any step that must be done by a person, it stops and hands
-that step back to you.
+The Agent works in new tabs of your Chrome. For sign-in, CAPTCHA, two-factor authentication, or any step that must be done by a person, it stops and hands that step back to you.
 
 ---
 
@@ -145,19 +116,11 @@ that step back to you.
 
 ## Security boundaries
 
-- **The connection endpoint cannot be supplied manually.** It is derived from
-  the address QwenPaw actually listens on, and must be a local address.
-- **The local settings file holds a locally generated connection token**,
-  readable only by your user (written with `600` permissions on macOS and
-  Linux). The extension can only connect to QwenPaw on this machine.
-- **The extension only accepts page messages from local addresses**
-  (`localhost`, `127.0.0.1`, `[::1]`).
+- **The connection endpoint cannot be supplied manually.** It is derived from the address QwenPaw actually listens on, and must be a local address.
+- **The local settings file holds a locally generated connection token**, readable only by your user (written with `600` permissions on macOS and Linux). The extension can only connect to QwenPaw on this machine.
+- **The extension only accepts page messages from local addresses** (`localhost`, `127.0.0.1`, `[::1]`).
 
-The extension needs Chrome's debugging, tabs, and all-sites permissions to act
-on pages for you, which means it can act on the sessions you are already signed
-in to in this Chrome. Keep it connected only for work you are willing to
-delegate; disabling the extension in `chrome://extensions` disconnects it
-immediately.
+The extension needs Chrome's debugging, tabs, and all-sites permissions to act on pages for you, which means it can act on the sessions you are already signed in to in this Chrome. Keep it connected only for work you are willing to delegate; disabling the extension in `chrome://extensions` disconnects it immediately.
 
 ---
 
@@ -165,28 +128,19 @@ immediately.
 
 ### It stays on "Extension installed, waiting for Chrome"
 
-Check in order: Chrome is running; the QwenPaw extension is enabled in
-`chrome://extensions`; the QwenPaw service is running and listening on a local
-address. Then select **Refresh Status**. If it still does not connect, reload
-the extension in `chrome://extensions`.
+Check in order: Chrome is running; the QwenPaw extension is enabled in `chrome://extensions`; the QwenPaw service is running and listening on a local address. Then select **Refresh Status**. If it still does not connect, reload the extension in `chrome://extensions`.
 
 ### It stopped connecting after I changed the service port
 
-The connection endpoint is derived from the address the service listens on.
-After changing the `qwenpaw app` port, rerun setup from this page and reload the
-extension in Chrome.
+The connection endpoint is derived from the address the service listens on. After changing the `qwenpaw app` port, rerun setup from this page and reload the extension in Chrome.
 
 ### It disconnects briefly after restarting Chrome or waking from sleep
 
-The extension reconnects on its own (about 5 seconds at first, backing off to
-at most 60 seconds). If the disconnect lasts longer than roughly a minute, the
-extension stops acting on QwenPaw's behalf so it never keeps touching your
-pages while out of contact; it resumes once reconnected.
+The extension reconnects on its own (about 5 seconds at first, backing off to at most 60 seconds). If the disconnect lasts longer than roughly a minute, the extension stops acting on QwenPaw's behalf so it never keeps touching your pages while out of contact; it resumes once reconnected.
 
 ### Can one computer connect to several QwenPaw instances?
 
-No. The local connection config points at a single QwenPaw service, so one
-Chrome connects to only one of them at a time.
+No. The local connection config points at a single QwenPaw service, so one Chrome connects to only one of them at a time.
 
 ### When will the Chrome Web Store version be available?
 
@@ -194,8 +148,7 @@ Not yet published. Use local install for now.
 
 ### I do not use Chrome
 
-The extension currently supports desktop Google Chrome only. For other
-browsers, use the standalone browser — see [Browser](./browser).
+The extension currently supports desktop Google Chrome only. For other browsers, use the standalone browser — see [Browser](./browser).
 
 ---
 

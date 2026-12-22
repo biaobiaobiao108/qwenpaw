@@ -48,16 +48,14 @@ Within QwenPaw, the main process spawns it automatically as a subprocess (`sys.e
 
 This package lives in the QwenPaw monorepo under `packages/qwenpawmail-mcp/` and is not published to PyPI.
 
-The server runs on Bun with no dependencies (IMAP/SMTP/MIME are
-implemented in-tree). From the repo root:
+The server runs on Bun with no dependencies (IMAP/SMTP/MIME are implemented in-tree). From the repo root:
 
 ```bash
 bun install
 bun run packages/qwenpawmail-mcp/src/index.ts
 ```
 
-As an MCP stdio server for QwenPaw it is launched through a driver
-card with command `bun` and args `["<repo>/packages/qwenpawmail-mcp/src/index.ts"]`.
+As an MCP stdio server for QwenPaw it is launched through a driver card with command `bun` and args `["<repo>/packages/qwenpawmail-mcp/src/index.ts"]`.
 
 ## Configuration
 

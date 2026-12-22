@@ -175,8 +175,7 @@ QwenPaw 会在单个服务进程内串行写入智能体配置，并拒绝基于
 >
 > **配置优先级：** 智能体的 `agent.json` 优先级高于全局 `config.json`。如果两处都配置了相同字段，系统会使用 `agent.json` 中的值。建议在多智能体模式下，将所有配置都写在各智能体的 `agent.json` 中。
 
-> **模型提供商配置** 存储在 `$QWENPAW_SECRET_DIR/providers.json`（默认 `~/.qwenpaw.secret/providers.json`）。
-> **环境变量配置** 存储在 `$QWENPAW_SECRET_DIR/envs.json`（默认 `~/.qwenpaw.secret/envs.json`）。
+> **模型提供商配置** 存储在 `$QWENPAW_SECRET_DIR/providers.json`（默认 `~/.qwenpaw.secret/providers.json`）。 **环境变量配置** 存储在 `$QWENPAW_SECRET_DIR/envs.json`（默认 `~/.qwenpaw.secret/envs.json`）。
 
 ### 智能体配置 agent.json
 
@@ -322,8 +321,7 @@ MCP（模型上下文协议）允许智能体连接外部服务（如 Filesystem
 
 #### `mail` — 邮箱配置
 
-邮箱配置仅适用于 QwenPaw 原生后端。通常应通过控制台 **设置 → 智能体管理 → 邮箱管理**
-填写，以便同时创建 qwenpawmail MCP 驱动卡和工作区文件。
+邮箱配置仅适用于 QwenPaw 原生后端。通常应通过控制台 **设置 → 智能体管理 → 邮箱管理** 填写，以便同时创建 qwenpawmail MCP 驱动卡和工作区文件。
 
 | 字段                          | 类型           | 默认值      | 说明                                                                                       |
 | ----------------------------- | -------------- | ----------- | ------------------------------------------------------------------------------------------ |
@@ -340,17 +338,9 @@ MCP（模型上下文协议）允许智能体连接外部服务（如 Filesystem
 | `push.poll_interval_seconds`  | int            | `120`       | IMAP IDLE 失败后的轮询间隔，运行时最小 10 秒                                               |
 | `push.access_control_enabled` | bool           | `false`     | 自动处理前是否检查发件人白名单、黑名单和待处理状态                                         |
 
-`push.rules` 每项包含 `field`（`from` / `content` / `keyword`，`subject` 为旧别名）、
-`contains`、`action`（`mark_read` / `move` / `notify` / `wake_agent`）和 `param`。
-当前控制台重点提供 **关闭** 与 **每封唤醒** 两种模式；旧规则会继续读取，但不建议
-把它们作为新配置的主要入口。
+`push.rules` 每项包含 `field`（`from` / `content` / `keyword`，`subject` 为旧别名）、 `contains`、`action`（`mark_read` / `move` / `notify` / `wake_agent`）和 `param`。当前控制台重点提供 **关闭** 与 **每封唤醒** 两种模式；旧规则会继续读取，但不建议把它们作为新配置的主要入口。
 
-邮箱公开身份和自动处理配置保存在 `agent.json`。`auth_code`、`password` 和
-`phone_number` 属于仅写入 secret：系统会把它们从公开配置中排除，并加密保存到工作区的
-`credentials.yaml`。`drivers/mcp/qwenpawmail.yaml` 只保存凭据引用，MCP 子进程启动时才
-解析 secret。不要仅因为 API 或 `agent.json` 中没有 `auth_code` 就判断凭据未配置，也不要
-直接把凭据写进这些公开文件。完整设置、自动处理和服务商说明见
-[邮箱管理与自动化](./mailbox)。
+邮箱公开身份和自动处理配置保存在 `agent.json`。`auth_code`、`password` 和 `phone_number` 属于仅写入 secret：系统会把它们从公开配置中排除，并加密保存到工作区的 `credentials.yaml`。`drivers/mcp/qwenpawmail.yaml` 只保存凭据引用，MCP 子进程启动时才解析 secret。不要仅因为 API 或 `agent.json` 中没有 `auth_code` 就判断凭据未配置，也不要直接把凭据写进这些公开文件。完整设置、自动处理和服务商说明见 [邮箱管理与自动化](./mailbox)。
 
 ---
 
@@ -425,10 +415,7 @@ MCP（模型上下文协议）允许智能体连接外部服务（如 Filesystem
 }
 ```
 
-这些设置按 Agent 保存。对应插件已安装时，保存前会使用插件的 Pydantic schema 校验并
-规范化配置。插件声明为 secret 的字段会由运行配置 API 返回为 `"***"`，提交这一遮罩值会
-保留原有 secret。选择未注册的 backend 会被拒绝，不会回退到其他记忆存储。内置提供的
-ADBPG 和 PowerContext 插件配置见[长期记忆](./memory)。
+这些设置按 Agent 保存。对应插件已安装时，保存前会使用插件的 Pydantic schema 校验并规范化配置。插件声明为 secret 的字段会由运行配置 API 返回为 `"***"`，提交这一遮罩值会保留原有 secret。选择未注册的 backend 会被拒绝，不会回退到其他记忆存储。内置提供的 ADBPG 和 PowerContext 插件配置见[长期记忆](./memory)。
 
 **Light 上下文配置（`light_context_config` 对象）：**
 
@@ -447,8 +434,7 @@ ADBPG 和 PowerContext 插件配置见[长期记忆](./memory)。
 
 **决策模型压缩（`light_context_config.decision_compact_config` 对象）：**
 
-同时增强 Scroll 和原生压缩。使用智能体决策模型，未选择时回退到全局默认决策模型。
-独立于长期记忆和聊天决策开关，需要开启自动上下文压缩。
+同时增强 Scroll 和原生压缩。使用智能体决策模型，未选择时回退到全局默认决策模型。独立于长期记忆和聊天决策开关，需要开启自动上下文压缩。
 
 | 字段                       | 类型  | 默认值  | 说明                                   |
 | -------------------------- | ----- | ------- | -------------------------------------- |
@@ -509,15 +495,9 @@ ADBPG 和 PowerContext 插件配置见[长期记忆](./memory)。
 
 显式配置 `memory_model` 后，即使主模型构造失败，独立记忆模型仍可运行，此时主模型不会加入回退链。两个模型均无法构造时，记忆任务会报错。未配置或设为 `null` 时，保留原有主模型行为。
 
-在智能体的记忆设置中开启**在自动记忆中包含图片**，即可记住图片中的视觉信息，默认关闭。ReMe 优先使用 `memory_model`，
-未配置时使用 Agent 主模型（或继承的全局模型）；聊天会话中临时选择的模型不会改变记忆模型。模型必须已识别为支持图片输入
-（`supports_image: true`），能力未知时不启用图片；处理图片时也只保留已确认支持图片的回退模型，包括作为 `memory_model` 回退的 Agent 主模型。
-ReMe wrapper 默认限制为**单次 Auto-Memory 最多 5 张图**，
-包含该次一并提交的所有对话轮次。
-需要模型的记忆任务按顺序运行，因此较长的 Dream 或 Daily Paper 任务可能延后 Auto-Memory；记忆检索仍可独立执行。
+在智能体的记忆设置中开启**在自动记忆中包含图片**，即可记住图片中的视觉信息，默认关闭。ReMe 优先使用 `memory_model`，未配置时使用 Agent 主模型（或继承的全局模型）；聊天会话中临时选择的模型不会改变记忆模型。模型必须已识别为支持图片输入（`supports_image: true`），能力未知时不启用图片；处理图片时也只保留已确认支持图片的回退模型，包括作为 `memory_model` 回退的 Agent 主模型。 ReMe wrapper 默认限制为**单次 Auto-Memory 最多 5 张图**，包含该次一并提交的所有对话轮次。需要模型的记忆任务按顺序运行，因此较长的 Dream 或 Daily Paper 任务可能延后 Auto-Memory；记忆检索仍可独立执行。
 
-> `rebuild_memory_index_on_start` 已不再支持。仅在确有需要时通过控制台或维护 API 重建索引，详见
-> [重建记忆搜索索引](./memory#状态与重建索引)。
+> `rebuild_memory_index_on_start` 已不再支持。仅在确有需要时通过控制台或维护 API 重建索引，详见 [重建记忆搜索索引](./memory#状态与重建索引)。
 
 已弃用的 `inbox_push_enabled` 仅用于迁移：它会初始化尚未设置的各任务 Inbox 开关，随后从序列化配置中排除。
 
@@ -544,12 +524,9 @@ ReMe wrapper 默认限制为**单次 Auto-Memory 最多 5 张图**，
 | `max_batch_size`       | int    | `10`       | 批处理的最大批量大小                                                                  |
 | `health_check_timeout` | float  | `15.0`     | Embedding 连接测试和 ReMe 启动健康检查的单次超时秒数，范围为 `(0, 300]`               |
 
-`use_dimensions` 仅控制 OpenAI 兼容请求中是否携带 `dimensions` 参数。关闭后，`dimensions`
-仍用于校验服务返回的向量长度以及配置索引和缓存，因此必须填写模型实际输出的维度。部分 vLLM
-等 OpenAI 兼容服务不支持该请求参数，此时应关闭 `use_dimensions`。
+`use_dimensions` 仅控制 OpenAI 兼容请求中是否携带 `dimensions` 参数。关闭后，`dimensions` 仍用于校验服务返回的向量长度以及配置索引和缓存，因此必须填写模型实际输出的维度。部分 vLLM 等 OpenAI 兼容服务不支持该请求参数，此时应关闭 `use_dimensions`。
 
-每条 Embedding 文本会在请求前按照 `max_input_length` 分别截断。该值按字符近似计算，中文、CJK
-及其他全角字符会使用更保守的权重并预留安全余量，不会调用模型 tokenizer 计算精确 Token 数。
+每条 Embedding 文本会在请求前按照 `max_input_length` 分别截断。该值按字符近似计算，中文、CJK 及其他全角字符会使用更保守的权重并预留安全余量，不会调用模型 tokenizer 计算精确 Token 数。
 
 向量检索只有在当前后端具备最低可运行配置时才会启用；这些条件与 AgentScope credential 要求保持一致：
 
@@ -561,21 +538,11 @@ ReMe wrapper 默认限制为**单次 Auto-Memory 最多 5 张图**，
 
 不满足启用条件时，ReMe 仍会保留关键词索引和 wikilink 图谱索引，但不会启用 embedding 向量索引。
 
-这些配置也可以在控制台的 **智能体 → 运行配置** 页面中修改。自动记忆间隔、自动搜索条数等按需读取的字段，
-保存后会作用于后续回合。Embedding 保存采用事务式流程：QwenPaw 先持久化提交的运行配置，再尝试应用到
-当前 ReMe runtime。若当前服务指纹已经成功测试，可以原位替换运行中的 Embedding 模型；否则会重新创建内嵌 ReMe。
-若两种方式都失败，系统会在不覆盖并发修改的前提下回滚本次字段并返回错误。保存后始终会调度正常的 Agent 自动重载，
-无需手动重启。索引正在重建时修改 Embedding 会返回 HTTP `409`。
+这些配置也可以在控制台的 **智能体 → 运行配置** 页面中修改。自动记忆间隔、自动搜索条数等按需读取的字段，保存后会作用于后续回合。Embedding 保存采用事务式流程：QwenPaw 先持久化提交的运行配置，再尝试应用到当前 ReMe runtime。若当前服务指纹已经成功测试，可以原位替换运行中的 Embedding 模型；否则会重新创建内嵌 ReMe。若两种方式都失败，系统会在不覆盖并发修改的前提下回滚本次字段并返回错误。保存后始终会调度正常的 Agent 自动重载，无需手动重启。索引正在重建时修改 Embedding 会返回 HTTP `409`。
 
-修改 `backend`、规范化后的 `base_url`、`model_name`、`dimensions` 或 `use_dimensions` 会设置
-`needs_reindex=true`；只修改 API Key 或缓存、批量限制不会。向量空间热更新会清空 Embedding 缓存，
-但**不会**自动重建已有文件向量，向量搜索会保持不可用，BM25 仍可使用。请在 Console 或维护 API 中显式执行
-`scope=embedding` 或 `scope=all` 的重建；只有针对当前向量空间成功完成的重建才会清除 `needs_reindex`。
-如果决定放弃尚未重建的变更，可以在控制台撤销，或调用 `POST /api/agents/{agentId}/memory/reindex/undo`
-恢复与现有向量匹配的上一份配置。详见[状态与重建索引](./memory#状态与重建索引)。
+修改 `backend`、规范化后的 `base_url`、`model_name`、`dimensions` 或 `use_dimensions` 会设置 `needs_reindex=true`；只修改 API Key 或缓存、批量限制不会。向量空间热更新会清空 Embedding 缓存，但**不会**自动重建已有文件向量，向量搜索会保持不可用，BM25 仍可使用。请在 Console 或维护 API 中显式执行 `scope=embedding` 或 `scope=all` 的重建；只有针对当前向量空间成功完成的重建才会清除 `needs_reindex`。如果决定放弃尚未重建的变更，可以在控制台撤销，或调用 `POST /api/agents/{agentId}/memory/reindex/undo` 恢复与现有向量匹配的上一份配置。详见[状态与重建索引](./memory#状态与重建索引)。
 
-控制台中的 Embedding“已开启/未开启”状态会根据当前未保存表单实时计算，只表示 Backend、模型名称和必要凭证是否满足上述启用条件，
-不表示服务已经连通或配置已经应用到运行中的 Agent。“已验证”表示真实测试请求成功；只有保存配置后，变更才会应用到运行状态。
+控制台中的 Embedding“已开启/未开启”状态会根据当前未保存表单实时计算，只表示 Backend、模型名称和必要凭证是否满足上述启用条件，不表示服务已经连通或配置已经应用到运行中的 Agent。“已验证”表示真实测试请求成功；只有保存配置后，变更才会应用到运行状态。
 
 ---
 
@@ -649,8 +616,7 @@ ReMe wrapper 默认限制为**单次 Auto-Memory 最多 5 张图**，
 
 #### `state/last_dispatch.json` — 最近一次消息分发状态
 
-记录最近用户消息来源，用于心跳 `target = "last"` 时的消息发送。
-该运行状态位于智能体工作区，不属于 `agent.json` 配置。
+记录最近用户消息来源，用于心跳 `target = "last"` 时的消息发送。该运行状态位于智能体工作区，不属于 `agent.json` 配置。
 
 | 字段         | 类型   | 默认值 | 说明                                     |
 | ------------ | ------ | ------ | ---------------------------------------- |

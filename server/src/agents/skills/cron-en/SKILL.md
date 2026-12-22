@@ -48,8 +48,7 @@ All `qwenpaw cron` commands **must** include:
 --agent-id <your_agent_id>
 ```
 
-Your agent_id is found in the Agent Identity section of the system prompt (Your agent id is ...).
-Do not omit it, or the task may be incorrectly created in the default agent's workspace.
+Your agent_id is found in the Agent Identity section of the system prompt (Your agent id is ...). Do not omit it, or the task may be incorrectly created in the default agent's workspace.
 
 ---
 
@@ -171,8 +170,7 @@ qwenpaw cron create \
   --timeout 600
 ```
 
-For a background agent task, add `--silent` to the command above. Do not use it
-for `text` tasks.
+For a background agent task, add `--silent` to the command above. Do not use it for `text` tasks.
 
 ```bash
 # Scheduled one-time: remind at 9 AM tomorrow (no repeat)

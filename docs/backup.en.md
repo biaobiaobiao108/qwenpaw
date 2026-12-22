@@ -37,13 +37,9 @@ A backup ID has the format `qwenpaw-<version>-<timestamp>-<short8>`, which makes
 
 ### Conversation history protection
 
-Instance backup preserves a complete, consistent copy of every selected
-agent's conversation history without requiring you to stop the service. If
-history cannot be saved completely, the backup fails with an error rather than
-reporting success for an archive that silently omitted conversations.
+Instance backup preserves a complete, consistent copy of every selected agent's conversation history without requiring you to stop the service. If history cannot be saved completely, the backup fails with an error rather than reporting success for an archive that silently omitted conversations.
 
-During restore, QwenPaw checks conversation history again before replacing the
-workspace. If the check fails, the existing workspace remains unchanged.
+During restore, QwenPaw checks conversation history again before replacing the workspace. If the check fails, the existing workspace remains unchanged.
 
 ---
 
@@ -194,14 +190,11 @@ docker run -p 127.0.0.1:8088:8088 \
 
 ## FAQ
 
-**Q: Will the backup include local models I downloaded?**
-A: No. Models are too large; backups only cover small assets such as configuration, skills, and memory. Re-download the models you need after migrating to a new machine.
+**Q: Will the backup include local models I downloaded?** A: No. Models are too large; backups only cover small assets such as configuration, skills, and memory. Re-download the models you need after migrating to a new machine.
 
-**Q: I see "Backup already exists" when importing — what should I do?**
-A: QwenPaw shows an overwrite confirmation; confirm it to continue importing and overwrite the existing backup.
+**Q: I see "Backup already exists" when importing — what should I do?** A: QwenPaw shows an overwrite confirmation; confirm it to continue importing and overwrite the existing backup.
 
-**Q: What's the real difference between Full restore and Custom restore?**
-A: Full restore uses all modules in a full backup. Custom restore applies only to the selected modules and agents. In both cases the restore strategy determines whether local security guards and MCP settings are preserved.
+**Q: What's the real difference between Full restore and Custom restore?** A: Full restore uses all modules in a full backup. Custom restore applies only to the selected modules and agents. In both cases the restore strategy determines whether local security guards and MCP settings are preserved.
 
 ---
 

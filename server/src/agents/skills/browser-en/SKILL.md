@@ -10,23 +10,11 @@ metadata:
 
 # Browser
 
-Work with discipline: perceive the current page, act through the documented
-surface, then re-perceive before claiming success. State only facts observed
-in this turn. When stuck, a complete delivery is the step you are stuck on
-plus the partial results you have verified — never fill in content you did not
-observe just to produce a full answer.
+Work with discipline: perceive the current page, act through the documented surface, then re-perceive before claiming success. State only facts observed in this turn. When stuck, a complete delivery is the step you are stuck on plus the partial results you have verified — never fill in content you did not observe just to produce a full answer.
 
-Respect the human boundary: for login, captcha, 2FA, or any human-only step,
-stop and report to the user. The deployment is headless: browser.handoff()
-raises instead of opening a visible window, so there is nothing to hand off
-to. Never automate those flows.
-When the browser cannot finish, do not substitute data from another channel
-(such as web_search) and still call it a browser result — state each fact's
-real source.
+Respect the human boundary: for login, captcha, 2FA, or any human-only step, stop and report to the user. The deployment is headless: browser.handoff() raises instead of opening a visible window, so there is nothing to hand off to. Never automate those flows. When the browser cannot finish, do not substitute data from another channel (such as web_search) and still call it a browser result — state each fact's real source.
 
-This is QwenPaw's builtin Browser SDK, not Playwright. Its surface is closed:
-anything not listed does not exist. The complete reference is below; re-load
-this browser skill with the Skill tool if it is no longer in context.
+This is QwenPaw's builtin Browser SDK, not Playwright. Its surface is closed: anything not listed does not exist. The complete reference is below; re-load this browser skill with the Skill tool if it is no longer in context.
 
 <!-- BEGIN GENERATED: browser-manual -->
 

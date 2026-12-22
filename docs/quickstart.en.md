@@ -65,9 +65,7 @@ Then follow [What to do next](#what-to-do-next) below.
 
 ## Verify installation (optional)
 
-After the server starts, you can call the Agent API via HTTP to confirm the
-environment is working. The endpoint is **POST** `/api/console/chat`, with
-JSON body and SSE streaming support. Single-turn example:
+After the server starts, you can call the Agent API via HTTP to confirm the environment is working. The endpoint is **POST** `/api/console/chat`, with JSON body and SSE streaming support. Single-turn example:
 
 ```bash
 curl -N -X POST "http://localhost:8088/api/console/chat" \
@@ -102,8 +100,7 @@ QwenPaw needs a large language model to work. You can choose either option:
 
 #### 🎯 2. Test chat in Console
 
-After model configuration is complete, send a message in the Console's **Chat**
-page to test functionality and confirm QwenPaw can reply normally.
+After model configuration is complete, send a message in the Console's **Chat** page to test functionality and confirm QwenPaw can reply normally.
 
 ---
 

@@ -1,12 +1,10 @@
 # Releasing QwenPaw
 
-The only distribution is the Docker image built from `deploy/Dockerfile`.
-There is no CI: GitHub workflows were removed, so publishing is manual.
+The only distribution is the Docker image built from `deploy/Dockerfile`. There is no CI: GitHub workflows were removed, so publishing is manual.
 
 ## Cut a release
 
-1. **Bump the version.** `server/package.json` is the single version source.
-   Edit its `"version"` field, e.g. `2.3.2b1` -> `2.3.3b1` (beta) or `2.3.3` (stable).
+1. **Bump the version.** `server/package.json` is the single version source. Edit its `"version"` field, e.g. `2.3.2b1` -> `2.3.3b1` (beta) or `2.3.3` (stable).
 2. **Gate.** Run the local checks:
    ```bash
    bun install

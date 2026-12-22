@@ -1,7 +1,6 @@
 # FAQ
 
-This page collects the most frequently asked questions from the community.
-Click a question to expand the answer.
+This page collects the most frequently asked questions from the community. Click a question to expand the answer.
 
 ---
 
@@ -54,14 +53,11 @@ Start service:
 qwenpaw app
 ```
 
-The default Console URL is `http://127.0.0.1:8088/`. After quick init, you can
-open Console and customize settings. See
-[Quick Start](https://qwenpaw.agentscope.io/docs/quickstart).
+The default Console URL is `http://127.0.0.1:8088/`. After quick init, you can open Console and customize settings. See [Quick Start](https://qwenpaw.agentscope.io/docs/quickstart).
 
 ### Port 8088 conflict on Windows
 
-On Windows, Hyper-V and WSL2 may reserve certain port ranges, which can conflict
-with QwenPaw's default port **8088**.
+On Windows, Hyper-V and WSL2 may reserve certain port ranges, which can conflict with QwenPaw's default port **8088**.
 
 **Symptoms:**
 
@@ -103,12 +99,10 @@ Then open `http://127.0.0.1:8090/` in your browser.
 
 **For Windows Desktop App:**
 
-Currently, the desktop app uses port 8088 by default. If you encounter this
-issue, you can:
+Currently, the desktop app uses port 8088 by default. If you encounter this issue, you can:
 
 1. Run `qwenpaw app --port 8090` from a terminal instead
-2. Or exclude port 8088 from Windows reserved ranges (requires administrator
-   privileges and may affect other services)
+2. Or exclude port 8088 from Windows reserved ranges (requires administrator privileges and may affect other services)
 
 **Advanced: Prevent Windows from reserving port 8088**
 
@@ -120,21 +114,17 @@ netsh int ipv4 set dynamicport tcp start=49152 num=16384
 # Restart Windows for changes to take effect
 ```
 
-> ⚠️ **Warning**: This changes system-wide port configuration. Only do this if
-> you understand the implications.
+> ⚠️ **Warning**: This changes system-wide port configuration. Only do this if you understand the implications.
 
 ### APITimeoutError when running QwenPaw in WSL2 (NAT mode)
 
-When running QwenPaw inside WSL2 with NAT networking (especially when a VPN is
-active on the Windows host), you may encounter repeated timeouts:
+When running QwenPaw inside WSL2 with NAT networking (especially when a VPN is active on the Windows host), you may encounter repeated timeouts:
 
 ```
 agent error: APITimeoutError: Request timed out.
 ```
 
-**Root cause:** WSL2's default network MTU (1500) is too large for the NAT
-tunnel, causing packets to be silently dropped when a VPN or certain network
-configurations are in use.
+**Root cause:** WSL2's default network MTU (1500) is too large for the NAT tunnel, causing packets to be silently dropped when a VPN or certain network configurations are in use.
 
 **Solution:** Lower the WSL2 network interface MTU to **1350**.
 
@@ -170,26 +160,21 @@ configurations are in use.
    # should show: mtu 1350
    ```
 
-After this, QwenPaw should be able to communicate with model providers
-normally.
+After this, QwenPaw should be able to communicate with model providers normally.
 
 ### Open-source repository
 
-QwenPaw is open source. Official repository:
-`https://github.com/agentscope-ai/QwenPaw`
+QwenPaw is open source. Official repository: `https://github.com/agentscope-ai/QwenPaw`
 
 ### Where to check latest version upgrade details
 
-See the site [Release notes](https://qwenpaw.agentscope.io/release-notes/?lang=en)
-or QwenPaw GitHub [Releases](https://github.com/agentscope-ai/QwenPaw/releases).
+See the site [Release notes](https://qwenpaw.agentscope.io/release-notes/?lang=en) or QwenPaw GitHub [Releases](https://github.com/agentscope-ai/QwenPaw/releases).
 
 ### How to configure models
 
-In Console, go to **Settings → Models** to configure. See the
-[Models](https://qwenpaw.agentscope.io/docs/models) doc for details:
+In Console, go to **Settings → Models** to configure. See the [Models](https://qwenpaw.agentscope.io/docs/models) doc for details:
 
-- Cloud models: enter the provider API key (e.g. ModelScope, DashScope, or a
-  custom provider).
+- Cloud models: enter the provider API key (e.g. ModelScope, DashScope, or a custom provider).
 - Local models: use the optional QwenPaw Local plugin or connect to a running Ollama or LM Studio server.
 
 Under **Settings → Models → Default models**, choose a **Chat model**. The selection is saved immediately. **Decision model** is a separate slot, not a second chat model.
@@ -200,33 +185,19 @@ For provider credentials and default model selection in the terminal, see [CLI: 
 
 ### How to use QwenPaw-Flash series models
 
-QwenPaw-Flash is a family of models tuned by the QwenPaw team for QwenPaw's core
-usage scenarios. It comes in 2B, 4B, and 9B sizes. In addition to the original
-models, each version also provides 4-bit and 8-bit quantized variants to suit
-different VRAM budgets and performance needs.
+QwenPaw-Flash is a family of models tuned by the QwenPaw team for QwenPaw's core usage scenarios. It comes in 2B, 4B, and 9B sizes. In addition to the original models, each version also provides 4-bit and 8-bit quantized variants to suit different VRAM budgets and performance needs.
 
-QwenPaw-Flash models are currently open-sourced on
-[ModelScope](https://www.modelscope.cn/organization/AgentScope?tab=model) and
-[Hugging Face](https://huggingface.co/agentscope-ai/models), and can be
-downloaded directly from either platform.
+QwenPaw-Flash models are currently open-sourced on [ModelScope](https://www.modelscope.cn/organization/AgentScope?tab=model) and [Hugging Face](https://huggingface.co/agentscope-ai/models), and can be downloaded directly from either platform.
 
 #### QwenPaw Local (llama.cpp)
 
 Follow [QwenPaw Local setup](./models#QwenPaw-Local-llamacpp-Configuration) to enable the plugin, install the runtime, and start a Flash GGUF model. If the card is missing, check the plugin before downloading any weights.
 
-> QwenPaw Local is still in beta. Compatibility across different devices and
-> runtime stability are still being improved. If you run into issues while
-> using it, please open an issue on GitHub.
-> If QwenPaw Local does not work properly in your environment, we recommend
-> deploying QwenPaw-Flash with Ollama or LM Studio first.
+> QwenPaw Local is still in beta. Compatibility across different devices and runtime stability are still being improved. If you run into issues while using it, please open an issue on GitHub. If QwenPaw Local does not work properly in your environment, we recommend deploying QwenPaw-Flash with Ollama or LM Studio first.
 
 #### Ollama
 
-1. Download a quantized QwenPaw-Flash model from
-   [ModelScope](https://www.modelscope.cn/organization/AgentScope?tab=model)
-   or [Hugging Face](https://huggingface.co/agentscope-ai/models). These model
-   variants use suffixes such as `Q8_0` or `Q4_K_M`, for example
-   [QwenPaw-Flash-4B-Q4_K_M](https://www.modelscope.cn/models/AgentScope/QwenPaw-Flash-4B-Q4_K_M).
+1. Download a quantized QwenPaw-Flash model from [ModelScope](https://www.modelscope.cn/organization/AgentScope?tab=model) or [Hugging Face](https://huggingface.co/agentscope-ai/models). These model variants use suffixes such as `Q8_0` or `Q4_K_M`, for example [QwenPaw-Flash-4B-Q4_K_M](https://www.modelscope.cn/models/AgentScope/QwenPaw-Flash-4B-Q4_K_M).
 
    - Download with ModelScope CLI:
 
@@ -240,14 +211,11 @@ Follow [QwenPaw Local setup](./models#QwenPaw-Local-llamacpp-Configuration) to e
      hf download agentscope-ai/QwenPaw-Flash-4B-Q4_K_M --local_dir ./dir
      ```
 
-2. Download and install Ollama from the [official site](https://ollama.com/download),
-   then start it.
+2. Download and install Ollama from the [official site](https://ollama.com/download), then start it.
 
 3. Import the downloaded model into Ollama with the `ollama create` command:
 
-Create a text file named `qwenpaw-flash.txt` with the following contents. Replace
-`/path/to/your/qwenpaw-xxx.gguf` with the absolute path to the `.gguf` file in
-the QwenPaw-Flash model repository you downloaded:
+Create a text file named `qwenpaw-flash.txt` with the following contents. Replace `/path/to/your/qwenpaw-xxx.gguf` with the absolute path to the `.gguf` file in the QwenPaw-Flash model repository you downloaded:
 
 ```text
 FROM /path/to/your/qwenpaw-xxx.gguf
@@ -270,11 +238,9 @@ ollama create qwenpaw-flash -f qwenpaw-flash.txt
 
 #### LM Studio
 
-1. Follow step 1 in the Ollama section above to download an appropriate
-   quantized QwenPaw-Flash model.
+1. Follow step 1 in the Ollama section above to download an appropriate quantized QwenPaw-Flash model.
 
-2. Download and install LM Studio from the [official site](https://lmstudio.ai/),
-   then start it.
+2. Download and install LM Studio from the [official site](https://lmstudio.ai/), then start it.
 
 3. Import the downloaded model into LM Studio with the following command:
 
@@ -286,11 +252,9 @@ lms import /path/to/your/qwenpaw-xxx.gguf -c -y --user-repo AgentScope/QwenPaw-F
 
 ### When using models deployed with Ollama / LM Studio, why can't QwenPaw complete multi-turn interactions, complex tool calls, or remember earlier instructions?
 
-In most cases, this is not a QwenPaw bug. The root cause is usually that the
-model's context length is configured too small.
+In most cases, this is not a QwenPaw bug. The root cause is usually that the model's context length is configured too small.
 
-When you deploy a local model with Ollama or LM Studio, if the model's
-`context length` is too low, QwenPaw may show problems such as:
+When you deploy a local model with Ollama or LM Studio, if the model's `context length` is too low, QwenPaw may show problems such as:
 
 - failing to sustain multi-turn conversations reliably
 - losing context during complex tool calls
@@ -300,18 +264,13 @@ When you deploy a local model with Ollama or LM Studio, if the model's
 **How to fix it:**
 
 - Before running QwenPaw, set the model's `context length` to **at least 32K**
-- For more complex tasks, frequent tool calls, or longer conversations, you
-  may need a value **higher than 32K**
+- For more complex tasks, frequent tool calls, or longer conversations, you may need a value **higher than 32K**
 
 > ⚠️ **Before running QwenPaw, you must set the context length to 32K or higher**
 >
-> For local models deployed with Ollama or LM Studio, QwenPaw typically needs a
-> context length of **32K or higher** to handle multi-turn interactions,
-> complex tool calls, and long-context tasks reliably. In more demanding
-> scenarios, an even larger context window may be required.
+> For local models deployed with Ollama or LM Studio, QwenPaw typically needs a context length of **32K or higher** to handle multi-turn interactions, complex tool calls, and long-context tasks reliably. In more demanding scenarios, an even larger context window may be required.
 >
-> Note that larger context windows can significantly increase VRAM / memory
-> usage and compute cost, so make sure your local machine can handle it.
+> Note that larger context windows can significantly increase VRAM / memory usage and compute cost, so make sure your local machine can handle it.
 
 **Ollama configuration example:**
 
@@ -361,15 +320,11 @@ If a scheduled task does not run as expected, try the following:
 
 ### How to manage Skills
 
-Go to **Agent -> Skills** in Console. You can enable/disable Skills, and add
-Skills through the **Add Skill** entry (create, upload via zip/URL, or browse
-the Skill Market). See
-[Skills](https://qwenpaw.agentscope.io/docs/skills).
+Go to **Agent -> Skills** in Console. You can enable/disable Skills, and add Skills through the **Add Skill** entry (create, upload via zip/URL, or browse the Skill Market). See [Skills](https://qwenpaw.agentscope.io/docs/skills).
 
 ### How to configure MCP
 
-Go to **Agent -> MCP** in Console. You can enable/disable/delete/create MCP
-clients there. See [MCP](https://qwenpaw.agentscope.io/docs/mcp).
+Go to **Agent -> MCP** in Console. You can enable/disable/delete/create MCP clients there. See [MCP](https://qwenpaw.agentscope.io/docs/mcp).
 
 ### Common errors
 
@@ -381,34 +336,26 @@ Error detail:
 Error: Unknown agent error: AuthenticationError: Error code: 401 - {'error': {'message': "You didn't provide an API key. You need to provide your API key in an Authorization header using Bearer auth (i.e. Authorization: Bearer YOUR_KEY). ", 'type': 'invalid_request_error', 'param': None, 'code': None}, 'request_id': 'xxx'}
 ```
 
-Cause 1: model API key is not configured. Get an API key and configure it in
-**Console -> Settings -> Models**.
+Cause 1: model API key is not configured. Get an API key and configure it in **Console -> Settings -> Models**.
 
-Cause 2: key is configured but still fails. In most cases, one of the
-configuration fields is incorrect (for example `base_url`, `api key`, or model
-name).
+Cause 2: key is configured but still fails. In most cases, one of the configuration fields is incorrect (for example `base_url`, `api key`, or model name).
 
-QwenPaw supports API keys obtained via DashScope Coding Plan. If it still fails,
-please check:
+QwenPaw supports API keys obtained via DashScope Coding Plan. If it still fails, please check:
 
 - whether `base_url` is correct;
 - whether the API key is copied completely (no extra spaces);
 - whether the model name exactly matches the provider value (case-sensitive).
 
-Reference for the correct key acquisition flow:
-https://help.aliyun.com/zh/model-studio/coding-plan-quickstart#2531c37fd64f9
+Reference for the correct key acquisition flow: https://help.aliyun.com/zh/model-studio/coding-plan-quickstart#2531c37fd64f9
 
 ---
 
 ### How to get support when errors occur
 
-To speed up troubleshooting and fixes, please open an
-[issue](https://github.com/agentscope-ai/QwenPaw/issues) in the QwenPaw GitHub
-repository and attach the full error message and any error detail file.
+To speed up troubleshooting and fixes, please open an [issue](https://github.com/agentscope-ai/QwenPaw/issues) in the QwenPaw GitHub repository and attach the full error message and any error detail file.
 
 Console errors often include a path to an error detail file. For example:
 
 Error: Unknown agent error: AuthenticationError: Error code: 401 - {'error': {'message': "You didn't provide an API key. You need to provide your API key in an Authorization header using Bearer auth (i.e. Authorization: Bearer YOUR_KEY). ", 'type': 'invalid_request_error', 'param': None, 'code': None}, 'request_id': 'xxx'}(Details: /var/folders/.../qwenpaw_query_error_qzbx1mv1.json)
 
-Please upload that file (e.g. `/var/folders/.../qwenpaw_query_error_qzbx1mv1.json`)
-and also provide your current model provider, model name, and QwenPaw version.
+Please upload that file (e.g. `/var/folders/.../qwenpaw_query_error_qzbx1mv1.json`) and also provide your current model provider, model name, and QwenPaw version.

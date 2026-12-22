@@ -42,8 +42,7 @@ Scroll 和 native 两种压缩策略都会使用当前会话生效的模型，�
 - Older turns remain recoverable through Scroll history
 ```
 
-> 💡 `/compact` 会立即请求压缩，但仍会保护配置指定的近期尾部和活动轮次。
-> 💡 额外说明只作用于这一次手动 `/compact`，不会改变自动压缩行为。
+> 💡 `/compact` 会立即请求压缩，但仍会保护配置指定的近期尾部和活动轮次。 💡 额外说明只作用于这一次手动 `/compact`，不会改变自动压缩行为。
 
 ---
 
@@ -93,8 +92,7 @@ Scroll 和 native 两种压缩策略都会使用当前会话生效的模型，�
 
 **状态检查点**为当前 Agent 工作区保存一条可回退的本地历史。你可以恢复某次对话状态，并按需同时恢复长期记忆或指定的工作区文件。
 
-> 控制台入口：**Agent → 检查点**
-> 对话入口：发送 `/checkpoint`
+> 控制台入口：**Agent → 检查点** 对话入口：发送 `/checkpoint`
 
 检查点适合频繁保存和快速回退，但它不是整机备份，也不会改写项目自身的 Git 历史。需要迁移实例、保存全局配置或密钥时，请使用[备份与恢复](./backup)。
 
@@ -672,14 +670,11 @@ Status: in_progress
 
 ## Skill 聊天命令
 
-提供以下命令，在聊天中可以访问 skill 状态，并强制 Agent 使用某个
-skill。
+提供以下命令，在聊天中可以访问 skill 状态，并强制 Agent 使用某个 skill。
 
 - `/skills` 会以精简格式列出当前频道可用的 skill。
-- `/<skill_name>` 会显示该 skill 的详细信息，包括 description 和本地
-  path。
-- `/<skill_name> <input>` 会使 Agent 强制调用 `skill_name`，解决 input
-  （通常是个任务）。
+- `/<skill_name>` 会显示该 skill 的详细信息，包括 description 和本地 path。
+- `/<skill_name> <input>` 会使 Agent 强制调用 `skill_name`，解决 input （通常是个任务）。
 - `/[skill_name]` 也支持以上操作，可作为另一种写法。
 
 说明：
@@ -1020,10 +1015,7 @@ qwenpaw daemon logs -n 200   # 在终端指定 200 行
 
 ### `/approval` - 工具执行审批命令
 
-管理工具和命令审批请求。当 `approval_level` 设为 `STRICT` 或 `SMART` 时，存在
-CRITICAL 或 HIGH 级别发现的工具调用会进入待审批队列。具有副作用的 `/reme`
-生成命令也使用此流程，并启用精确请求者身份隔离。使用这些命令可以批准、拒绝、
-查看或取消当前调用者有权处理的请求。
+管理工具和命令审批请求。当 `approval_level` 设为 `STRICT` 或 `SMART` 时，存在 CRITICAL 或 HIGH 级别发现的工具调用会进入待审批队列。具有副作用的 `/reme` 生成命令也使用此流程，并启用精确请求者身份隔离。使用这些命令可以批准、拒绝、查看或取消当前调用者有权处理的请求。
 
 **用法：**
 
@@ -1044,9 +1036,7 @@ CRITICAL 或 HIGH 级别发现的工具调用会进入待审批队列。具有�
 /deny <request_id> <reason>              # 等同于 /approval deny <request_id> <reason>
 ```
 
-> `/approval list` 显示当前会话中调用者可见的待审批项（包含允许处理的子会话）。
-> 使用 `--all` 或 `-a` 搜索当前 Agent 的其他会话。精确请求者审批仅对发起请求的
-> Agent、用户、频道、会话和根会话可见且可处理；经过身份验证的控制台是显式管理员。
+> `/approval list` 显示当前会话中调用者可见的待审批项（包含允许处理的子会话）。使用 `--all` 或 `-a` 搜索当前 Agent 的其他会话。精确请求者审批仅对发起请求的 Agent、用户、频道、会话和根会话可见且可处理；经过身份验证的控制台是显式管理员。
 
 ---
 
@@ -1128,37 +1118,15 @@ qwenpaw daemon version --agent-id abc123
 /reme auto_fin topics="黄金,机器人" window_hours=12
 ```
 
-聊天 allowlist 包含 `status`、`search`、`proactive`、`auto_memory`、
-`auto_dream`、`daily_paper` 和 `auto_fin`。action 在后端可用并不代表它能从
-聊天调用。`read`、`read_image`、`write`、`edit`、`delete`、`move`、
-`list`、`stat`、`daily_write`、`daily_list`、`frontmatter_*`、`node_search`
-等原始 vault action 不对聊天开放；`reindex`、`undo_reindex`、
-`daily_reindex` 等全局维护 action 必须通过经过身份验证的控制台或维护 API 执行。
+聊天 allowlist 包含 `status`、`search`、`proactive`、`auto_memory`、 `auto_dream`、`daily_paper` 和 `auto_fin`。action 在后端可用并不代表它能从聊天调用。`read`、`read_image`、`write`、`edit`、`delete`、`move`、 `list`、`stat`、`daily_write`、`daily_list`、`frontmatter_*`、`node_search` 等原始 vault action 不对聊天开放；`reindex`、`undo_reindex`、 `daily_reindex` 等全局维护 action 必须通过经过身份验证的控制台或维护 API 执行。
 
-命令格式为 `/reme <action> key=value`。包含空格的值使用双引号；JSON 列表和
-对象使用单引号包住，避免其中的双引号被命令行解析移除，例如
-`tags='["架构","记忆"]'` 或 `filter='{"kind":"decision"}'`。参数值沿用 ReMe
-CLI 的解析规则，因此数字、布尔值、列表和对象会保留对应类型。
-`/reme help` 会将运行时 backend action 目录与 QwenPaw 的聊天 allowlist 取交集，
-展示当前 ReMe 版本实际接受的参数，并用 `*` 标出必填项。参数校验仍以正在运行的
-后端为准，但新增 backend job 不会自动扩大聊天权限。
+命令格式为 `/reme <action> key=value`。包含空格的值使用双引号；JSON 列表和对象使用单引号包住，避免其中的双引号被命令行解析移除，例如 `tags='["架构","记忆"]'` 或 `filter='{"kind":"decision"}'`。参数值沿用 ReMe CLI 的解析规则，因此数字、布尔值、列表和对象会保留对应类型。 `/reme help` 会将运行时 backend action 目录与 QwenPaw 的聊天 allowlist 取交集，展示当前 ReMe 版本实际接受的参数，并用 `*` 标出必填项。参数校验仍以正在运行的后端为准，但新增 backend job 不会自动扩大聊天权限。
 
-`auto_memory` 由 QwenPaw 托管：`count` 选择当前会话最近的助手回复组（默认
-为 `1`），`memory_hint` 可选地指导记忆提取，消息内容与会话 ID 由 QwenPaw
-自动注入。其他 action 可添加 `show_metadata=true`，在回复正文中展示元数据。
-为保护对话上下文，整条可见回复最多展示 20,000 个字符。消息仍会附加最多
-8,000 个序列化字符的结构化元数据；超出时改为附加有界预览。
+`auto_memory` 由 QwenPaw 托管：`count` 选择当前会话最近的助手回复组（默认为 `1`），`memory_hint` 可选地指导记忆提取，消息内容与会话 ID 由 QwenPaw 自动注入。其他 action 可添加 `show_metadata=true`，在回复正文中展示元数据。为保护对话上下文，整条可见回复最多展示 20,000 个字符。消息仍会附加最多 8,000 个序列化字符的结构化元数据；超出时改为附加有界预览。
 
-`daily_paper`、`auto_fin` 等生成类 action 也使用同一个命令入口。它们在执行前
-需要审批，命令会等待 action 返回结果。每项审批都会绑定发起请求的 Agent、用户、
-频道、会话和根会话；其他聊天参与者或会话无法查看、批准、拒绝或取消，经过身份验证的
-控制台则作为显式管理员。取消原始请求也会删除对应的待审批项。与 `auto_memory`
-不同，这些 action 不会提交到对话记忆队列。对应的 `*_cron_enabled` 配置只控制
-定时运行，不限制手动执行 `/reme`。当前安装的 ReMe 插件具体支持哪些参数，以
-`/reme help` 显示的运行时 action 目录为准。
+`daily_paper`、`auto_fin` 等生成类 action 也使用同一个命令入口。它们在执行前需要审批，命令会等待 action 返回结果。每项审批都会绑定发起请求的 Agent、用户、频道、会话和根会话；其他聊天参与者或会话无法查看、批准、拒绝或取消，经过身份验证的控制台则作为显式管理员。取消原始请求也会删除对应的待审批项。与 `auto_memory` 不同，这些 action 不会提交到对话记忆队列。对应的 `*_cron_enabled` 配置只控制定时运行，不限制手动执行 `/reme`。当前安装的 ReMe 插件具体支持哪些参数，以 `/reme help` 显示的运行时 action 目录为准。
 
-原 `/dream`、`/memorize` 和 `/reme_status` 命令已移除，请分别使用
-`/reme auto_dream`、`/reme auto_memory` 和 `/reme status`。
+原 `/dream`、`/memorize` 和 `/reme_status` 命令已移除，请分别使用 `/reme auto_dream`、`/reme auto_memory` 和 `/reme status`。
 
 ---
 

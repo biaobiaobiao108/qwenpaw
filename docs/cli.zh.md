@@ -1,7 +1,6 @@
 # CLI
 
-`qwenpaw` 是 QwenPaw 的命令行工具。本页按「上手 → 配置 → 日常管理」的顺序组织——
-新用户从头读，老用户直接跳到需要的章节。
+`qwenpaw` 是 QwenPaw 的命令行工具。本页按「上手 → 配置 → 日常管理」的顺序组织—— 新用户从头读，老用户直接跳到需要的章节。
 
 > 还不清楚「频道」「心跳」「定时任务」是什么？先看 [项目介绍](./intro)。
 
@@ -50,8 +49,7 @@ qwenpaw app --log-level debug           # 详细日志
 
 ### qwenpaw tui
 
-打开内置终端聊天界面。它会使用当前 Python 环境运行 QwenPaw，适合开发安装
-和偏命令行的工作流。
+打开内置终端聊天界面。它会使用当前 Python 环境运行 QwenPaw，适合开发安装和偏命令行的工作流。
 
 ```bash
 qwenpaw                         # 用当前活跃 Agent 打开 TUI
@@ -60,13 +58,11 @@ qwenpaw .                       # 将当前目录绑定为本次 TUI 会话的�
 qwenpaw tui /path/to/repo       # 将其他目录绑定为本次 TUI 会话的项目
 ```
 
-传入项目目录会为本次 TUI 会话启用 Coding 模式，并把该目录作为活跃项目。
-这是会话级设置；不会写入 `agent.json`，也不会改变控制台里选择的项目。
+传入项目目录会为本次 TUI 会话启用 Coding 模式，并把该目录作为活跃项目。这是会话级设置；不会写入 `agent.json`，也不会改变控制台里选择的项目。
 
 ### 控制台
 
-`qwenpaw app` 启动后，在浏览器打开 `http://127.0.0.1:8088/` 即可进入 **控制台** ——
-一个用于对话、频道、定时任务、技能、模型等的 Web 管理界面。详见 [控制台](./console)。
+`qwenpaw app` 启动后，在浏览器打开 `http://127.0.0.1:8088/` 即可进入 **控制台** —— 一个用于对话、频道、定时任务、技能、模型等的 Web 管理界面。详见 [控制台](./console)。
 
 若未构建前端，根路径会返回类似 `{"message": "QwenPaw Web Console is not available."}` 的提示信息（实际文案可能调整），API 仍可正常使用。
 
@@ -95,10 +91,7 @@ qwenpaw daemon logs -n 50
 
 ### qwenpaw doctor
 
-对当前安装做**只读**检查：根目录 `config.json` 校验、工作区、`agent.json`、
-频道、MCP、控制台静态资源、HTTP API 可达性、活跃模型与各 Agent 模型连通性
-等。**单独运行 `doctor` 不会修复磁盘**；需要改文件时请使用子命令
-**`qwenpaw doctor fix`**（默认会在 `doctor-fix-backups/` 下备份后再写）。
+对当前安装做**只读**检查：根目录 `config.json` 校验、工作区、`agent.json`、频道、MCP、控制台静态资源、HTTP API 可达性、活跃模型与各 Agent 模型连通性等。**单独运行 `doctor` 不会修复磁盘**；需要改文件时请使用子命令 **`qwenpaw doctor fix`**（默认会在 `doctor-fix-backups/` 下备份后再写）。
 
 ```bash
 qwenpaw doctor                      # 默认检查
@@ -114,11 +107,7 @@ qwenpaw doctor fix -y --only …      # 应用白名单内的修复项（详见 
 | `--llm-timeout` | `doctor` | 模型连通性检测超时（默认 15 秒）                   |
 | `--deep`        | `doctor` | 对已启用频道做出站探测；`qwenpaw-local` 时附加说明 |
 
-**`doctor` 连的是哪个 host/port？** 根命令上的 `qwenpaw --host` /
-`--port` 对所有子命令生效（含 `doctor`）。若未指定，CLI 会用
-**`config.json` 里持久化的 `last_api`**（一般在 `qwenpaw app` 启动时写入）
-补全缺省项；**仅当没有 `last_api` 时**才回落到 `127.0.0.1:8088`。若发现
-检查打到了错误端口，可显式加 `--port`，或改配置里的 `last_api`。
+**`doctor` 连的是哪个 host/port？** 根命令上的 `qwenpaw --host` / `--port` 对所有子命令生效（含 `doctor`）。若未指定，CLI 会用 **`config.json` 里持久化的 `last_api`**（一般在 `qwenpaw app` 启动时写入）补全缺省项；**仅当没有 `last_api` 时**才回落到 `127.0.0.1:8088`。若发现检查打到了错误端口，可显式加 `--port`，或改配置里的 `last_api`。
 
 **`doctor fix`** 只会在工作目录范围内做保守修复。
 
@@ -134,8 +123,7 @@ qwenpaw doctor fix --only ensure-working-dir,ensure-workspace-dirs
 ```
 
 - `--dry-run` 仅打印计划，不写盘。
-- 若计划里包含只读校验（如 jobs.json 校验），FAIL 时仍会返回非 0 退出码
-  （便于 CI 使用）。
+- 若计划里包含只读校验（如 jobs.json 校验），FAIL 时仍会返回非 0 退出码（便于 CI 使用）。
 
 #### 修复项（fix ids）
 
@@ -146,8 +134,7 @@ qwenpaw doctor fix --only ensure-working-dir,ensure-workspace-dirs
   - `ensure-workspace-dirs`：创建缺失的 agent workspace 目录
 - 完整 fix ids 列表与风险说明请查看：
   - `qwenpaw doctor fix --help`
-- 当 `qwenpaw doctor` 检测到问题时，输出里会给出对应的修复提示（含建议
-  的 `doctor fix --dry-run --only ...` 命令）。
+- 当 `qwenpaw doctor` 检测到问题时，输出里会给出对应的修复提示（含建议的 `doctor fix --dry-run --only ...` 命令）。
 
 #### 修复项的安全执行方式
 
@@ -227,8 +214,7 @@ qwenpaw models set-llm          # 切换到其他 Ollama 模型
 - 使用 `ollama` 命令管理模型（非 `qwenpaw models`）
 - 在 Ollama 中添加或删除权重后，在控制台点击 **更新模型列表** 同步候选模型
 
-> **注意：** API Key 的有效性需要用户自行保证，QwenPaw 不会验证。
-> 详见 [配置 — 模型提供商](./config#模型提供商)。
+> **注意：** API Key 的有效性需要用户自行保证，QwenPaw 不会验证。详见 [配置 — 模型提供商](./config#模型提供商)。
 
 ### qwenpaw env
 
@@ -247,8 +233,7 @@ qwenpaw env set GITHUB_TOKEN "ghp_xxxxxxxx"  # 也支持以 github_pat_ 开头�
 qwenpaw env delete TAVILY_API_KEY
 ```
 
-> **注意：** QwenPaw 只负责存储和加载，值的有效性需要用户自行保证。
-> 详见 [配置 — 环境变量](./config#环境变量)。
+> **注意：** QwenPaw 只负责存储和加载，值的有效性需要用户自行保证。详见 [配置 — 环境变量](./config#环境变量)。
 
 ---
 
@@ -258,8 +243,7 @@ qwenpaw env delete TAVILY_API_KEY
 
 ### qwenpaw channels
 
-管理频道配置（iMessage / Discord / DingTalk / Feishu / QQ / Console 等）并向频道发送消息。
-**说明**：交互式配置用 `config`（无 `configure` 子命令）；卸载自定义频道用 `remove`（无 `uninstall`）。
+管理频道配置（iMessage / Discord / DingTalk / Feishu / QQ / Console 等）并向频道发送消息。 **说明**：交互式配置用 `config`（无 `configure` 子命令）；卸载自定义频道用 `remove`（无 `uninstall`）。
 
 **别名：** 可以用 `qwenpaw channel`（单数）作为 `qwenpaw channels` 的简写。
 
@@ -458,8 +442,7 @@ qwenpaw agents chat \
 
 ## 定时任务
 
-让 QwenPaw 按时间自动执行任务——「每天 9 点发消息」「每 2 小时提问并转发回复」。
-**需要 `qwenpaw app` 正在运行。**
+让 QwenPaw 按时间自动执行任务——「每天 9 点发消息」「每 2 小时提问并转发回复」。 **需要 `qwenpaw app` 正在运行。**
 
 ### qwenpaw cron
 
@@ -674,22 +657,13 @@ qwenpaw skills test ./my_skill --agent-id abc123
 qwenpaw skills test ./my_skill --workspace /path/to/workspace --json
 ```
 
-`install` 下载 URL 指向的技能，或将本地目录复制到工作区并登记。本地目录必须指定
-`--agent-id` 或 `--workspace`，不覆盖已有技能。`--workspace` 不能与 `--agent-id`
-或 `--pool` 同时使用。
+`install` 下载 URL 指向的技能，或将本地目录复制到工作区并登记。本地目录必须指定 `--agent-id` 或 `--workspace`，不覆盖已有技能。`--workspace` 不能与 `--agent-id` 或 `--pool` 同时使用。
 
-`test` 检查包格式、安全和声明的依赖，不执行技能。`test` 和 `install` 支持
-`--json`，结果包含 `ok`，失败时返回非零退出码。
+`test` 检查包格式、安全和声明的依赖，不执行技能。`test` 和 `install` 支持 `--json`，结果包含 `ok`，失败时返回非零退出码。
 
-安全检查（包括 make-skill 发布）遵循 `security.skill_scanner.mode`：`block`
-阻止不安全结果，`warn` 告警但允许继续，`off` 不扫描。环境变量
-`QWENPAW_SKILL_SCAN_MODE` 可覆盖该设置。
+安全检查（包括 make-skill 发布）遵循 `security.skill_scanner.mode`：`block` 阻止不安全结果，`warn` 告警但允许继续，`off` 不扫描。环境变量 `QWENPAW_SKILL_SCAN_MODE` 可覆盖该设置。
 
-`skills config` 的复选框中可直接输入连续文本，即时缩小候选范围，无需用 ↑/↓
-逐条寻找；↑/↓ 仍可移动，空格切换，回车确认。
-当前已启用项始终保持勾选，搜索隐藏的选择不会丢失，确认前会预览变更。
-`config`、`enable`、`disable` 只适用于 workspace，因为共享 Pool 没有启用/禁用状态。
-支持 `--pool` 的命令中，`--pool` 与 `--agent-id` 不能同时使用。
+`skills config` 的复选框中可直接输入连续文本，即时缩小候选范围，无需用 ↑/↓ 逐条寻找；↑/↓ 仍可移动，空格切换，回车确认。当前已启用项始终保持勾选，搜索隐藏的选择不会丢失，确认前会预览变更。 `config`、`enable`、`disable` 只适用于 workspace，因为共享 Pool 没有启用/禁用状态。支持 `--pool` 的命令中，`--pool` 与 `--agent-id` 不能同时使用。
 
 > 内置技能说明和自定义技能编写方法，请看 [技能](./skills)。
 

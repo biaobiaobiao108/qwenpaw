@@ -1,7 +1,6 @@
 # 记忆自进化与主动交互（Beta）
 
-Auto-Dream 只负责将每日记忆整合为长期知识，主动交互继续使用现有的 `/proactive` 命令，二者独立运行。
-Auto-Dream 不再接受旧的 `topic_count`、`topic_diversity_days` 参数。
+Auto-Dream 只负责将每日记忆整合为长期知识，主动交互继续使用现有的 `/proactive` 命令，二者独立运行。 Auto-Dream 不再接受旧的 `topic_count`、`topic_diversity_days` 参数。
 
 > 本文承接[长期记忆](./memory)，只讲那篇没有展开的两件事：**同一条长期知识如何随时间被改写**，以及 **`/proactive` 主动交互到底怎样工作**。记忆目录、文件格式、索引原理、检索机制和完整配置都在[长期记忆](./memory)中。
 
@@ -224,9 +223,7 @@ Proactive **不使用 `agent.json` 参数**，全部通过命令管理，作用�
 /reme auto_dream hint="关注某个主题" # 带提示执行一次
 ```
 
-平时不需要手动跑：Auto-Dream 默认每天定时执行一次。
-手动运行需要发起请求的聊天身份先完成审批；经过身份验证的控制台可作为管理员审批。
-执行 `/reme help` 可查看当前可用且允许从聊天调用的全部 action。
+平时不需要手动跑：Auto-Dream 默认每天定时执行一次。手动运行需要发起请求的聊天身份先完成审批；经过身份验证的控制台可作为管理员审批。执行 `/reme help` 可查看当前可用且允许从聊天调用的全部 action。
 
 ### 与本页相关的配置项
 

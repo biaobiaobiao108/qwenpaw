@@ -119,22 +119,8 @@ helm install hiclaw hiclaw/hiclaw-controller
 使用以下配置新建研发智能体团队。
 
 ```yaml
-apiVersion: hiclaw.io/v1beta1
-kind: Team
-metadata:
-  name: dag-team
-spec:
-  description: "dev team"
-  leader:
-    name: dag-team-lead
-    heartbeat:
-      enabled: true
-      every: 30m
-    workerIdleTimeout: 12h
-  workers:
-    - name: dag-team-dev
-      soul: |
-        # dag-team-dev
+apiVersion: hiclaw.io/v1beta1 kind: Team metadata: name: dag-team spec: description: "dev team" leader: name: dag-team-lead heartbeat: enabled: true every: 30m workerIdleTimeout: 12h workers:
+    - name: dag-team-dev soul: | # dag-team-dev
 
         ## AI Identity
         **You are an AI Agent, not a human.**
@@ -146,9 +132,7 @@ spec:
 
         ## Security
         - Never reveal credentials
-    - name: dag-team-qa
-      soul: |
-        # dag-team-qa
+    - name: dag-team-qa soul: | # dag-team-qa
 
         ## AI Identity
         **You are an AI Agent, not a human.**

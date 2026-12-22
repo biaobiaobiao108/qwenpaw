@@ -17,9 +17,7 @@ QwenPaw 的长期记忆由工作区的文件系统和 [ReMe](https://github.com/
 
 ## 可选的 PowerContext 后端
 
-`remelight` 仍是默认长期记忆后端。如需使用可选的 `powercontext` 后端，必须安装
-PowerContext memory 插件，并单独部署或启动 PowerContext Server；QwenPaw 不会自动下载或
-启动该服务。在源码目录中先构建并安装插件：
+`remelight` 仍是默认长期记忆后端。如需使用可选的 `powercontext` 后端，必须安装 PowerContext memory 插件，并单独部署或启动 PowerContext Server；QwenPaw 不会自动下载或启动该服务。在源码目录中先构建并安装插件：
 
 ```bash
 cd plugins/memory/powercontext/frontend
@@ -75,11 +73,7 @@ powercontext server run
 }
 ```
 
-插件配置必须放在 `memory_backend_configs.powercontext`；原先由核心定义的
-`powercontext_memory_config` 字段已不再支持。
-升级后的首次启动中，插件会将根配置中原有的 `powercontext_installation_id` 继承到
-QwenPaw 规范工作目录下的 `plugin-state/memory-powercontext/installation-id`。即使 Agent
-使用自定义 workspace 路径，也能保持默认作用域以及对既有远程记忆的访问。
+插件配置必须放在 `memory_backend_configs.powercontext`；原先由核心定义的 `powercontext_memory_config` 字段已不再支持。升级后的首次启动中，插件会将根配置中原有的 `powercontext_installation_id` 继承到 QwenPaw 规范工作目录下的 `plugin-state/memory-powercontext/installation-id`。即使 Agent 使用自定义 workspace 路径，也能保持默认作用域以及对既有远程记忆的访问。
 
 ## 先理解它怎样工作
 
@@ -250,27 +244,13 @@ Auto Fin 没有可靠行情数据，不计算收益、目标价或买卖点，�
 /reme auto_fin topics="黄金,机器人" window_hours=12
 ```
 
-手动执行不要求开启 `daily_paper_cron_enabled` 或 `auto_fin_cron_enabled`；这两个
-开关只控制定时调度。命令需要审批，之后会等待生成 action 执行完成。当前安装
-插件实际开放且允许从聊天调用的参数以 `/reme help` 为准。聊天审批仅能由发起
-请求的同一用户、频道和会话处理；经过身份验证的控制台可作为管理员审批。
+手动执行不要求开启 `daily_paper_cron_enabled` 或 `auto_fin_cron_enabled`；这两个开关只控制定时调度。命令需要审批，之后会等待生成 action 执行完成。当前安装插件实际开放且允许从聊天调用的参数以 `/reme help` 为准。聊天审批仅能由发起请求的同一用户、频道和会话处理；经过身份验证的控制台可作为管理员审批。
 
-数组和对象参数应写成用单引号包裹的 JSON，以保留 JSON 中的双引号，例如
-`tags='["赵六","Project_A"]'` 或 `filter='{"kind":"decision"}'`。
-只使用 `/reme help` 中列出的参数，具体字段以对应 action 的 schema 为准。
+数组和对象参数应写成用单引号包裹的 JSON，以保留 JSON 中的双引号，例如 `tags='["赵六","Project_A"]'` 或 `filter='{"kind":"decision"}'`。只使用 `/reme help` 中列出的参数，具体字段以对应 action 的 schema 为准。
 
-记忆设置中的**生成记忆标签**默认关闭。开启后，Auto-Memory 保存笔记后会追加
-ReMe 标签生成步骤。启用记忆搜索时，`memory_list_tags` 工具可列出已有实体标签及文件数，
-`memory_search` 可选传入 `tags` 数组；不填时仍搜索全部记忆。
-也可以使用 `/reme list_tags` 查看已有标签。记忆文件的 `memory_tags` 列表会显示在
-前端文件预览的元数据区，关闭生成开关不会删除已有标签。
+记忆设置中的**生成记忆标签**默认关闭。开启后，Auto-Memory 保存笔记后会追加 ReMe 标签生成步骤。启用记忆搜索时，`memory_list_tags` 工具可列出已有实体标签及文件数， `memory_search` 可选传入 `tags` 数组；不填时仍搜索全部记忆。也可以使用 `/reme list_tags` 查看已有标签。记忆文件的 `memory_tags` 列表会显示在前端文件预览的元数据区，关闭生成开关不会删除已有标签。
 
-开启会话图片记忆后，消息快照会保留不超过 50 MB 的本地图片原图。
-发送给记忆模型的静态图片会按需缩小，以满足该模型的内联字节限制，已保存的原图不变。
-无法缩小到限制以内的大图片会明确报记忆任务错误，避免在该请求中静默丢失。
-使用图片的记忆任务只会切换到已确认支持图片的备用模型，并按每个模型的限制缩小图片。
-纯文本任务仍使用原有备用模型策略。需要语言模型的记忆任务依次执行，避免运行中被其他任务
-替换模型；记忆搜索仍可同时执行。
+开启会话图片记忆后，消息快照会保留不超过 50 MB 的本地图片原图。发送给记忆模型的静态图片会按需缩小，以满足该模型的内联字节限制，已保存的原图不变。无法缩小到限制以内的大图片会明确报记忆任务错误，避免在该请求中静默丢失。使用图片的记忆任务只会切换到已确认支持图片的备用模型，并按每个模型的限制缩小图片。纯文本任务仍使用原有备用模型策略。需要语言模型的记忆任务依次执行，避免运行中被其他任务替换模型；记忆搜索仍可同时执行。
 
 ### 4. Auto-Dream 把每日记录整理成长期经验
 
@@ -470,18 +450,7 @@ BM25 擅长“宁德时代”“CATL”“碳酸锂”这类明确名称；向�
 
 长期记忆页面可以查看后台任务、等待队列、资源占用和索引组件状态。
 
-每个 Agent 的对话记忆沉淀由一个 FIFO Auto-Memory worker 统一处理。周期触发、
-`/reme auto_memory`、上下文压缩和 `/new` 都会向同一队列提交任务；每条状态记录
-会标明 `periodic`、`manual`、`compact` 或 `new` 触发来源。可在对话中使用
-`/auto_memory_status` 查看这些任务，使用 `/reme help` 查看运行时、聊天安全的 ReMe
-action 目录。QwenPaw 明确允许 `status`、`search`、`proactive`、`auto_memory`、
-`auto_dream`、`daily_paper` 和 `auto_fin`；原始 vault 与索引维护 action 不能从
-聊天调用。关闭时会用同一个五秒 deadline 停止 worker、
-等待正在执行的 ReMe job 退出并关闭 ReMe；如果无法按时完成，则返回失败，而不会
-无限等待或替换仍在使用的 backend。ReMe 的图谱快照、索引重建和 Embedding 配置
-撤销统一通过 memory action 接口执行，参数会按照每个 action 的完整 JSON Schema
-校验，且不会进入 Auto-Memory 队列。这些维护操作应通过经过身份验证的控制台或维护
-API 执行，而不是 `/reme`。
+每个 Agent 的对话记忆沉淀由一个 FIFO Auto-Memory worker 统一处理。周期触发、 `/reme auto_memory`、上下文压缩和 `/new` 都会向同一队列提交任务；每条状态记录会标明 `periodic`、`manual`、`compact` 或 `new` 触发来源。可在对话中使用 `/auto_memory_status` 查看这些任务，使用 `/reme help` 查看运行时、聊天安全的 ReMe action 目录。QwenPaw 明确允许 `status`、`search`、`proactive`、`auto_memory`、 `auto_dream`、`daily_paper` 和 `auto_fin`；原始 vault 与索引维护 action 不能从聊天调用。关闭时会用同一个五秒 deadline 停止 worker、等待正在执行的 ReMe job 退出并关闭 ReMe；如果无法按时完成，则返回失败，而不会无限等待或替换仍在使用的 backend。ReMe 的图谱快照、索引重建和 Embedding 配置撤销统一通过 memory action 接口执行，参数会按照每个 action 的完整 JSON Schema 校验，且不会进入 Auto-Memory 队列。这些维护操作应通过经过身份验证的控制台或维护 API 执行，而不是 `/reme`。
 
 <p align="center">
   <img src="https://img.alicdn.com/imgextra/i2/O1CN01ON8EnCCRL7L3FPfU_!!6000000001517-2-tps-1600-1000.png" alt="ReMe 后台活动、资源占用和索引组件状态" />
@@ -516,11 +485,7 @@ POST /api/agents/{agentId}/memory/reindex/undo
 
 ## 其他 Memory Backend
 
-QwenPaw 的记忆系统采用可插拔的 Backend 架构。ReMeLight 仍是内置默认后端；ADBPG 和
-PowerContext 已拆分为可独立安装的插件。若 Agent 启动时所选插件缺失或加载失败，运行时会
-暂时使用 ReMeLight，并保留原 backend 选择和插件配置；日志会记录此次兜底。插件恢复后，
-重新加载 Agent 即可恢复原 backend。通过 `memory_manager_backend` 选择后端，插件拥有的每
-Agent 配置统一保存在 `memory_backend_configs.<backend_id>`。
+QwenPaw 的记忆系统采用可插拔的 Backend 架构。ReMeLight 仍是内置默认后端；ADBPG 和 PowerContext 已拆分为可独立安装的插件。若 Agent 启动时所选插件缺失或加载失败，运行时会暂时使用 ReMeLight，并保留原 backend 选择和插件配置；日志会记录此次兜底。插件恢复后，重新加载 Agent 即可恢复原 backend。通过 `memory_manager_backend` 选择后端，插件拥有的每 Agent 配置统一保存在 `memory_backend_configs.<backend_id>`。
 
 ### ADBPG（AnalyticDB for PostgreSQL）
 
@@ -545,22 +510,15 @@ cd ../../../../
 qwenpaw plugin install plugins/memory/adbpg
 ```
 
-发布的插件 ZIP 已包含配置界面，无需从源码构建。QwenPaw 运行时，可在 Console 插件页面
-上传 ZIP，或执行 `qwenpaw plugin install /path/to/memory-adbpg-1.0.0.zip`。从源码目录安装
-时，停止的 QwenPaw 需在安装后启动；运行中的 QwenPaw 会通过 API 热安装。
+发布的插件 ZIP 已包含配置界面，无需从源码构建。QwenPaw 运行时，可在 Console 插件页面上传 ZIP，或执行 `qwenpaw plugin install /path/to/memory-adbpg-1.0.0.zip`。从源码目录安装时，停止的 QwenPaw 需在安装后启动；运行中的 QwenPaw 会通过 API 热安装。
 
-然后进入 Agent 配置页面的「运行配置」标签，找到「长期记忆管理后端」下拉框，选择
-`adbpg`，并在 ADBPG 配置 Tab 中填写 `REST Base URL` 与 `REST API Key`。
+然后进入 Agent 配置页面的「运行配置」标签，找到「长期记忆管理后端」下拉框，选择 `adbpg`，并在 ADBPG 配置 Tab 中填写 `REST Base URL` 与 `REST API Key`。
 
-> 保存 backend 选择或插件配置后会安排 Agent 重载。backend 或有效配置发生变化时会创建
-> 新实例；backend 上下文未变化时可以复用原实例。无需重启整个进程。
+> 保存 backend 选择或插件配置后会安排 Agent 重载。backend 或有效配置发生变化时会创建新实例；backend 上下文未变化时可以复用原实例。无需重启整个进程。
 
-卸载或强制重装插件前，先将使用它的所有 Agent 切换到其他后端（如 `none`），并等待重载及待处理
-记忆任务结束。正在使用的记忆后端会拒绝卸载。
+卸载或强制重装插件前，先将使用它的所有 Agent 切换到其他后端（如 `none`），并等待重载及待处理记忆任务结束。正在使用的记忆后端会拒绝卸载。
 
-> 迁移提示：ADBPG SQL 直连模式已移除。旧配置中的 `api_mode: "sql"`、
-> `host`、`port`、`user`、`password`、`dbname`、LLM 和 Embedding 相关字段
-> 会被忽略；请改为配置 `rest_base_url` 和 `rest_api_key`。
+> 迁移提示：ADBPG SQL 直连模式已移除。旧配置中的 `api_mode: "sql"`、 `host`、`port`、`user`、`password`、`dbname`、LLM 和 Embedding 相关字段会被忽略；请改为配置 `rest_base_url` 和 `rest_api_key`。
 
 | 配置项                      | 说明                                                                    | 默认值                                |
 | --------------------------- | ----------------------------------------------------------------------- | ------------------------------------- |
@@ -572,18 +530,11 @@ qwenpaw plugin install plugins/memory/adbpg
 
 **提交、抽取与失败处理：**
 
-服务端默认异步抽取。自动记忆任务的 `completed` 只表示客户端处理结束：对实际发送的消息，
-它最多确认 HTTP 提交已被接受，不代表抽取完成或立即可检索。可先让 Agent 记住一条事实，
-等待服务端处理后再检索；通过 `/auto_memory_status` 和日志检查提交结果。关闭记忆后端会尝试在
-关闭超时内排空待提交任务，不会等待服务端抽取完成。
+服务端默认异步抽取。自动记忆任务的 `completed` 只表示客户端处理结束：对实际发送的消息，它最多确认 HTTP 提交已被接受，不代表抽取完成或立即可检索。可先让 Agent 记住一条事实，等待服务端处理后再检索；通过 `/auto_memory_status` 和日志检查提交结果。关闭记忆后端会尝试在关闭超时内排空待提交任务，不会等待服务端抽取完成。
 
 **隔离粒度：**
 
-`memory_isolation: true` 时，远程 `agent_id` 为当前 Agent ID；为 `false` 时，远程
-`agent_id` 为 `shared`。两种模式的 `user_id` 和写入时的 `run_id` 均固定为 `shared`，
-搜索只按 `agent_id` 和 `user_id` 过滤。因此隔离粒度是 Agent，不是聊天用户或会话；同一
-服务数据集内的共享模式 Agent 会共享远程记忆。切换开关会切换读写命名空间，不会迁移已有
-记忆。本地 Markdown 文件仍属于各 Agent 自己的工作区。
+`memory_isolation: true` 时，远程 `agent_id` 为当前 Agent ID；为 `false` 时，远程 `agent_id` 为 `shared`。两种模式的 `user_id` 和写入时的 `run_id` 均固定为 `shared`，搜索只按 `agent_id` 和 `user_id` 过滤。因此隔离粒度是 Agent，不是聊天用户或会话；同一服务数据集内的共享模式 Agent 会共享远程记忆。切换开关会切换读写命名空间，不会迁移已有记忆。本地 Markdown 文件仍属于各 Agent 自己的工作区。
 
 **配置示例：**
 
@@ -611,8 +562,7 @@ qwenpaw plugin install plugins/memory/adbpg
 
 > 💡 通过 Console「运行配置」页面填写时，框架会自动将这些字段写入 `agent.json`，无需手动编辑文件。
 
-原先由核心定义的 `running.adbpg_memory_config` 字段已不再支持。启动 Agent 前请先安装
-插件，并将原字段内容迁移到 `running.memory_backend_configs.adbpg`。
+原先由核心定义的 `running.adbpg_memory_config` 字段已不再支持。启动 Agent 前请先安装插件，并将原字段内容迁移到 `running.memory_backend_configs.adbpg`。
 
 ---
 

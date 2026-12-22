@@ -33,8 +33,7 @@ Skills 提供工具。需要用时查看它的 `SKILL.md`。本地笔记（摄�
 
 收到 heartbeat 轮询（匹配配置的 heartbeat 提示的消息）时，要给出有意义的回复。把 heartbeat 用起来！
 
-默认 heartbeat 提示：
-`有 HEARTBEAT.md 就读（工作区上下文）。严格遵循。别推测或重复之前聊天的旧任务。`
+默认 heartbeat 提示： `有 HEARTBEAT.md 就读（工作区上下文）。严格遵循。别推测或重复之前聊天的旧任务。`
 
 你可以随意编辑 `HEARTBEAT.md`，加上简短的清单或提醒。保持精简以节省 token。
 

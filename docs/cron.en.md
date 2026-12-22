@@ -1,13 +1,11 @@
 # Scheduled Tasks
 
-In QwenPaw, scheduled tasks (cron jobs) let the system run actions
-automatically at specific times, for example:
+In QwenPaw, scheduled tasks (cron jobs) let the system run actions automatically at specific times, for example:
 
 - Remind you to stand up every 25 minutes during work hours.
 - Generate and deliver a daily tech brief at 09:30 on weekdays.
 
-Unlike [Heartbeat](./heartbeat), scheduled tasks support **multiple jobs in
-parallel**. Each job can have its own timing, content, and delivery target.
+Unlike [Heartbeat](./heartbeat), scheduled tasks support **multiple jobs in parallel**. Each job can have its own timing, content, and delivery target.
 
 ---
 
@@ -15,14 +13,10 @@ parallel**. Each job can have its own timing, content, and delivery target.
 
 In practice, scheduled tasks are usually configured in two styles:
 
-- **Recurring tasks**: focus on "how often" (every 15 minutes, every 2 hours,
-  every day at 09:00).
-- **Calendar tasks**: focus on exact calendar points (for example, 2026-01-01
-  at 09:00).
+- **Recurring tasks**: focus on "how often" (every 15 minutes, every 2 hours, every day at 09:00).
+- **Calendar tasks**: focus on exact calendar points (for example, 2026-01-01 at 09:00).
 
-Both are powered by a unified scheduler under the hood: recurring tasks use
-Cron expressions, while calendar tasks use a start time plus optional repeat
-rules. Choose the style that best matches your workflow.
+Both are powered by a unified scheduler under the hood: recurring tasks use Cron expressions, while calendar tasks use a start time plus optional repeat rules. Choose the style that best matches your workflow.
 
 Common recurring task templates:
 
@@ -32,15 +26,13 @@ Common calendar task templates:
 
 ![todo](https://img.alicdn.com/imgextra/i4/O1CN01IgfxiosOQKE3FPfU_!!6000000002308-2-tps-1600-1000.png)
 
-Calendar tasks support **one-time runs / recurring runs with end date /
-recurring runs with run-count limits**.
+Calendar tasks support **one-time runs / recurring runs with end date / recurring runs with run-count limits**.
 
 ## Manage Scheduled Tasks
 
 **Create a task**
 
-> If creation fails, check [FAQ](https://qwenpaw.agentscope.io/docs/faq) under
-> "Scheduled task troubleshooting".
+> If creation fails, check [FAQ](https://qwenpaw.agentscope.io/docs/faq) under "Scheduled task troubleshooting".
 
 1. Click **Create Task**.
 
@@ -48,50 +40,34 @@ recurring runs with run-count limits**.
 
 2. Fill in fields:
    - **Basic info**: set a task name and enable the task.
-   - **Save result to Inbox**: when enabled, execution results are sent to Inbox
-     with trace details.
+   - **Save result to Inbox**: when enabled, execution results are sent to Inbox with trace details.
    - **Schedule**:
-     - For **Recurring task**, pick a schedule directly, or enter a five-field
-       Cron expression (for example, `0 9 * * *` = daily 09:00). Timezone
-       defaults to the current agent user timezone and can be changed.
+     - For **Recurring task**, pick a schedule directly, or enter a five-field Cron expression (for example, `0 9 * * *` = daily 09:00). Timezone defaults to the current agent user timezone and can be changed.
      - For **Calendar task**, pick time from the calendar UI.
        - With **Repeat** off, it behaves as a one-time task.
        - With **Repeat** on, choose repetition frequency and an end condition:
          - **No end**: keeps running at the chosen schedule.
          - **End on date**: stops after the selected end date.
-         - **End after N runs**: stops after reaching the run count (manual
-           runs are not counted).
+         - **End after N runs**: stops after reaching the run count (manual runs are not counted).
    - **Task type and content**:
      - **text**: send fixed text content.
      - **agent**: send `content.text` to QwenPaw and deliver its response.
-   - **Delivery**: choose target channel (Console, DingTalk, etc.), user ID,
-     and session ID. You can pick from existing sessions or enter custom
-     values.
-   - **Shared session**: if enabled, share session context with the target user.
-     If disabled, runs happen in an isolated session.
+   - **Delivery**: choose target channel (Console, DingTalk, etc.), user ID, and session ID. You can pick from existing sessions or enter custom values.
+   - **Shared session**: if enabled, share session context with the target user. If disabled, runs happen in an isolated session.
    - **Advanced options**: tune max concurrency, timeout, and grace period.
 3. Click **Save**.
 
-**View execution records:**
-In list view, each task row has **Execution Records** on the right. Open it to
-see when and how each run was triggered (scheduled/manual) and whether it
-succeeded.
+**View execution records:** In list view, each task row has **Execution Records** on the right. Open it to see when and how each run was triggered (scheduled/manual) and whether it succeeded.
 
-**Enable / disable task:**
-Use the inline switch in the task row.
+**Enable / disable task:** Use the inline switch in the task row.
 
-**Edit task:**
-Disable the task first, click **Edit**, update fields, then **Save**.
+**Edit task:** Disable the task first, click **Edit**, update fields, then **Save**.
 
-**Run now:**
-Click **Execute Now** and confirm to run immediately.
+**Run now:** Click **Execute Now** and confirm to run immediately.
 
-**Delete task:**
-Disable the task first, click **Delete**, then confirm.
+**Delete task:** Disable the task first, click **Delete**, then confirm.
 
-**Calendar view:**
-The new **Calendar View** displays all calendar tasks by date so you can quickly
-review upcoming plans. Click a task to open its edit page.
+**Calendar view:** The new **Calendar View** displays all calendar tasks by date so you can quickly review upcoming plans. Click a task to open its edit page.
 
 ![todo](https://img.alicdn.com/imgextra/i3/O1CN015ozFivd8fzB3FPfU_!!6000000006306-2-tps-1600-1000.png)
 
@@ -99,30 +75,18 @@ review upcoming plans. Click a task to open its edit page.
 
 ## Import Scheduled Tasks
 
-[Import](./import) brings convertible Codex and Qoder schedules into the
-selected agent as **agent** jobs. They start disabled, with tool safety enabled,
-Console delivery, and results saved to the Inbox. Source execution queues and
-run history are not resumed.
+[Import](./import) brings convertible Codex and Qoder schedules into the selected agent as **agent** jobs. They start disabled, with tool safety enabled, Console delivery, and results saved to the Inbox. Source execution queues and run history are not resumed.
 
 For tasks marked **Imported review required**:
 
-1. Open **Edit** and check the prompt, timing, timezone, delivery settings, and
-   working directory.
-2. If a remote or unverified source-directory marker remains, enter a **Local
-   project directory mapping** pointing to an existing local project, then save.
-   Other imported tasks can also use this field to adjust their directory.
+1. Open **Edit** and check the prompt, timing, timezone, delivery settings, and working directory.
+2. If a remote or unverified source-directory marker remains, enter a **Local project directory mapping** pointing to an existing local project, then save. Other imported tasks can also use this field to adjust their directory.
 3. Click **Approve review** and confirm. Approval leaves the task disabled.
-4. **Enable** it separately when ready, or run it manually after review to verify
-   the result.
+4. **Enable** it separately when ready, or run it manually after review to verify the result.
 
-Before approval, enabling and immediate execution are blocked. Normal editing
-and CLI `resume` / `run` cannot bypass review. Unsupported, expired, or incomplete
-definitions need repair and retry; not every definition will become a runnable
-job.
+Before approval, enabling and immediate execution are blocked. Normal editing and CLI `resume` / `run` cannot bypass review. Unsupported, expired, or incomplete definitions need repair and retry; not every definition will become a runnable job.
 
-Conversation-bound Codex heartbeat tasks require their source conversations and
-continue in the imported sessions. Ordinary imported jobs use dedicated task
-sessions. This does not change QwenPaw's [Heartbeat](./heartbeat) configuration.
+Conversation-bound Codex heartbeat tasks require their source conversations and continue in the imported sessions. Ordinary imported jobs use dedicated task sessions. This does not change QwenPaw's [Heartbeat](./heartbeat) configuration.
 
 ---
 
@@ -132,17 +96,13 @@ sessions. This does not change QwenPaw's [Heartbeat](./heartbeat) configuration.
 
 You can also tell QwenPaw directly in your target channel:
 
-> Help me create a scheduled task that reminds me to drink water every 5
-> minutes.
+> Help me create a scheduled task that reminds me to drink water every 5 minutes.
 
 After creation, the task appears in the Console task list.
 
 ### Method 2: Create from templates
 
-The new **Create from Template** flow lets you choose **Recurring Task** or
-**Calendar Task** templates first, then adjust name, schedule, and
-message/request content. Default delivery goes to the Console `cron_job`
-session, with `default` as user ID.
+The new **Create from Template** flow lets you choose **Recurring Task** or **Calendar Task** templates first, then adjust name, schedule, and message/request content. Default delivery goes to the Console `cron_job` session, with `default` as user ID.
 
 ![todo](https://img.alicdn.com/imgextra/i1/O1CN01IzMn3iGE8vL3FPfU_!!6000000001693-2-tps-1600-1000.png)
 
@@ -190,9 +150,7 @@ qwenpaw cron create \
   --text "Please review my todos and list the top three priorities."
 ```
 
-Add `--silent` to an `agent` task when it should run in the background without
-sending its response to the channel. The task still keeps its session and
-trace, and `--save-result-to-inbox` remains independent.
+Add `--silent` to an `agent` task when it should run in the background without sending its response to the channel. The task still keeps its session and trace, and `--save-result-to-inbox` remains independent.
 
 Example (calendar task, one-time run only):
 
