@@ -28,10 +28,6 @@ bash scripts/docker_build.sh qwenpaw:latest  # 构建多阶段 Docker 镜像
 
 CI 在 push 与 pull request 时运行（`.github/workflows/ci.yml`：全量测试 + audit/format/lint/typecheck/build + Docker 镜像构建与 smoke）。推送 `v*.*.*` tag 触发 `.github/workflows/docker.yml`，发布 GHCR 多架构镜像并创建 Release；本地 Docker 构建仅作调试。
 
-## 测试规范
-
-测试用 Bun test 运行器，前端另用 Testing Library。测试文件放在被测代码旁边，命名为 `*.test.ts` 或 `*.test.tsx`。行为变更必须补测试。提交前运行 `bun run check`、`bun run lint`、`bun run fmt:check` 和受影响的测试集；前端变更另按上一节在 Safari 中验证。
-
 ## 提交与拉取请求规范
 
 - 每次改完进行一次中文提交：一个完整改动对应一次提交，不混入无关改动。保留 Conventional Commits 前缀，主题用中文，如 `fix(channels): 限定频道配置重载范围`。类型包括 `feat`、`fix`、`docs`、`style`、`refactor`、`perf`、`test`、`chore`、`build`、`revert`；scope 用小写 `[a-z0-9_-]+`。
