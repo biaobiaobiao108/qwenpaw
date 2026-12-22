@@ -2,6 +2,7 @@ import { BOTTOM_THRESHOLD_PX } from "./bottomFollow";
 import {
   PureComponent,
   memo,
+  type ReactElement,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -20,7 +21,11 @@ import { ArrowDown, LocateFixed } from "lucide-react";
 import { useContextSelector } from "use-context-selector";
 import { ChatAnywhereMessagesContext } from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Context/ChatAnywhereMessagesContext";
 import { useTranslation } from "react-i18next";
-import { FixedSizeList } from "react-window";
+import {
+  List,
+  type ListImperativeAPI,
+  type RowComponentProps,
+} from "react-window";
 import { EagerHistoryContent } from "./HostBubbles";
 import {
   MeasuredMessageWindow,
@@ -106,6 +111,48 @@ function formatNavigationTime(createdAt: string, locale?: string): string {
   });
 }
 
+interface NavigationRowProps {
+  items: HistoryUserMessage[];
+  activeMessageId: string | undefined;
+  onSelect: (item: HistoryUserMessage) => void;
+  userMessageLabel: string;
+  locale: string | undefined;
+}
+
+const NavigationRow = memo<RowComponentProps<NavigationRowProps>>(
+  function NavigationRow({
+    index,
+    style,
+    ariaAttributes,
+    items,
+    activeMessageId,
+    onSelect,
+    userMessageLabel,
+    locale,
+  }: RowComponentProps<NavigationRowProps>): ReactElement | null {
+    const item = items[index];
+    if (!item) return null;
+    const active = item.messageId === activeMessageId;
+    return (
+      <div style={style} {...ariaAttributes}>
+        <button
+          type="button"
+          className={`${styles.navigationItem} ${
+            active ? styles.navigationItemActive : ""
+          }`}
+          onClick={() => onSelect(item)}
+          aria-current={active ? "true" : undefined}
+        >
+          <span>{item.preview || userMessageLabel}</span>
+          <time dateTime={item.createdAt}>
+            {formatNavigationTime(item.createdAt, locale)}
+          </time>
+        </button>
+      </div>
+    );
+  },
+);
+
 export function HistoryNavigationDirectory({
   activeMessageId,
   items,
@@ -126,10 +173,13 @@ export function HistoryNavigationDirectory({
   onLoadOlder?: () => unknown;
 }) {
   const { t, i18n } = useTranslation();
-  const listRef = useRef<FixedSizeList>(null);
+  const listRef = useRef<ListImperativeAPI>(null);
   const scrollOffset = useRef(0);
   const previousItems = useRef(items);
   const receivedInitialScroll = useRef(false);
+  // Set while a programmatic scroll is in flight so onRowsRendered
+  // does not mistake it for a user scroll to the top (load-older).
+  const programmaticScroll = useRef(false);
   const activeIndex = items.findIndex(
     (item) => item.messageId === activeMessageId,
   );
@@ -137,8 +187,13 @@ export function HistoryNavigationDirectory({
   activeIndexRef.current = activeIndex;
 
   const scrollActiveItemIntoView = useCallback(() => {
-    if (activeIndexRef.current >= 0)
-      listRef.current?.scrollToItem(activeIndexRef.current, "center");
+    if (activeIndexRef.current >= 0) {
+      programmaticScroll.current = true;
+      listRef.current?.scrollToRow({
+        index: activeIndexRef.current,
+        align: "center",
+      });
+    }
   }, []);
 
   useLayoutEffect(() => {
@@ -146,7 +201,10 @@ export function HistoryNavigationDirectory({
     const added = first
       ? items.findIndex((item) => item.messageId === first.messageId)
       : 0;
-    if (added > 0) listRef.current?.scrollTo(scrollOffset.current + added * 33);
+    if (added > 0 && listRef.current?.element) {
+      programmaticScroll.current = true;
+      listRef.current.element.scrollTop = scrollOffset.current + added * 33;
+    }
     previousItems.current = items;
   }, [items]);
 
@@ -178,54 +236,49 @@ export function HistoryNavigationDirectory({
           <LocateFixed size={14} />
         </button>
       </div>
-      <FixedSizeList
+      <List
         className={styles.navigationDirectoryList}
-        ref={listRef}
-        height={Math.min(360, items.length * 33)}
-        width="100%"
-        itemCount={items.length}
-        itemSize={33}
-        initialScrollOffset={Math.max(0, activeIndex * 33 - 164)}
+        listRef={listRef}
+        style={{
+          height: Math.min(360, items.length * 33),
+          width: "100%",
+        }}
+        rowCount={items.length}
+        rowHeight={33}
+        defaultScrollOffset={Math.max(0, activeIndex * 33 - 164)}
         overscanCount={4}
-        itemKey={(index) => items[index].messageId}
-        onScroll={({ scrollOffset: offset, scrollUpdateWasRequested }) => {
-          scrollOffset.current = offset;
+        rowKey={(index) => items[index].messageId}
+        rowComponent={
+          NavigationRow as unknown as (
+            props: RowComponentProps<NavigationRowProps>,
+          ) => ReactElement | null
+        }
+        rowProps={{
+          items,
+          activeMessageId,
+          onSelect,
+          userMessageLabel: t(
+            "chat.messageNavigation.userMessage",
+            "User message",
+          ),
+          locale: i18n?.resolvedLanguage ?? i18n?.language,
+        }}
+        onRowsRendered={({ startIndex }) => {
+          scrollOffset.current = startIndex * 33;
           if (!receivedInitialScroll.current) {
             receivedInitialScroll.current = true;
             return;
           }
-          if (!scrollUpdateWasRequested && offset < 66 && hasMore && !loading)
+          if (
+            !programmaticScroll.current &&
+            startIndex * 33 < 66 &&
+            hasMore &&
+            !loading
+          )
             onLoadOlder?.();
+          programmaticScroll.current = false;
         }}
-      >
-        {({ index, style }) => {
-          const item = items[index];
-          const active = item.messageId === activeMessageId;
-          return (
-            <button
-              key={item.messageId}
-              type="button"
-              className={`${styles.navigationItem} ${
-                active ? styles.navigationItemActive : ""
-              }`}
-              onClick={() => onSelect(item)}
-              aria-current={active ? "true" : undefined}
-              style={style}
-            >
-              <span>
-                {item.preview ||
-                  t("chat.messageNavigation.userMessage", "User message")}
-              </span>
-              <time dateTime={item.createdAt}>
-                {formatNavigationTime(
-                  item.createdAt,
-                  i18n?.resolvedLanguage ?? i18n?.language,
-                )}
-              </time>
-            </button>
-          );
-        }}
-      </FixedSizeList>
+      />
     </div>
   );
 }

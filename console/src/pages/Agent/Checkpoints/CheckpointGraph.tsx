@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Empty, Tag, Tooltip } from "antd";
 import { GitBranch, GitCommitHorizontal } from "lucide-react";
-import { FixedSizeList, type ListChildComponentProps } from "react-window";
+import { List, type RowComponentProps } from "react-window";
 import { useTranslation } from "react-i18next";
 import type { CheckpointNode } from "@/api/types/checkpoints";
 import type { GraphRow } from "./graphLayout";
@@ -144,7 +144,12 @@ function GraphLines({
   );
 }
 
-function VirtualRow({ index, style, data }: ListChildComponentProps<RowData>) {
+function VirtualRow({
+  index,
+  style,
+  ariaAttributes,
+  ...data
+}: RowComponentProps<RowData>) {
   const { rows, graphWidth, selectedCommit, onSelect, colors, locale, labels } =
     data;
   const row = rows[index];
@@ -152,56 +157,57 @@ function VirtualRow({ index, style, data }: ListChildComponentProps<RowData>) {
   const title = node.query || node.name || node.subject;
   const kindLabel = labels[node.kind] ?? node.kind;
   return (
-    <button
-      type="button"
-      className={`${styles.graphRow} ${
-        selectedCommit === node.commit ? styles.selectedRow : ""
-      }`}
-      style={style}
-      onClick={() => onSelect(node)}
-      aria-label={`${title}, ${kindLabel}`}
-    >
-      <div className={styles.graphCell} style={{ width: graphWidth }}>
-        <GraphLines row={row} width={graphWidth} colors={colors} />
-      </div>
-      <div className={styles.messageCell}>
-        <span className={styles.messageTitle}>{title}</span>
-        <span className={styles.messageMeta}>
-          {node.channel} ·{" "}
-          {node.session_title || node.session_id || node.session_key}
-        </span>
-      </div>
-      <div className={styles.kindCell}>
-        {node.is_head && (
-          <span className={styles.headTag}>
-            <GitBranch size={11} />
-            HEAD
-          </span>
-        )}
-        <Tag
-          bordered={false}
-          className={`${styles.kindTag} ${
-            styles[`kind_${node.kind.replace("-", "_")}`]
-          }`}
-        >
-          {kindLabel}
-        </Tag>
-      </div>
-      <Tooltip title={node.commit} mouseEnterDelay={0.5}>
-        <code className={styles.shaCell}>{node.sha}</code>
-      </Tooltip>
-      <time
-        className={styles.timeCell}
-        dateTime={new Date(node.timestamp_ms).toISOString()}
+    <div style={style} {...ariaAttributes}>
+      <button
+        type="button"
+        className={`${styles.graphRow} ${
+          selectedCommit === node.commit ? styles.selectedRow : ""
+        }`}
+        onClick={() => onSelect(node)}
+        aria-label={`${title}, ${kindLabel}`}
       >
-        {new Intl.DateTimeFormat(locale, {
-          month: "short",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        }).format(node.timestamp_ms)}
-      </time>
-    </button>
+        <div className={styles.graphCell} style={{ width: graphWidth }}>
+          <GraphLines row={row} width={graphWidth} colors={colors} />
+        </div>
+        <div className={styles.messageCell}>
+          <span className={styles.messageTitle}>{title}</span>
+          <span className={styles.messageMeta}>
+            {node.channel} ·{" "}
+            {node.session_title || node.session_id || node.session_key}
+          </span>
+        </div>
+        <div className={styles.kindCell}>
+          {node.is_head && (
+            <span className={styles.headTag}>
+              <GitBranch size={11} />
+              HEAD
+            </span>
+          )}
+          <Tag
+            bordered={false}
+            className={`${styles.kindTag} ${
+              styles[`kind_${node.kind.replace("-", "_")}`]
+            }`}
+          >
+            {kindLabel}
+          </Tag>
+        </div>
+        <Tooltip title={node.commit} mouseEnterDelay={0.5}>
+          <code className={styles.shaCell}>{node.sha}</code>
+        </Tooltip>
+        <time
+          className={styles.timeCell}
+          dateTime={new Date(node.timestamp_ms).toISOString()}
+        >
+          {new Intl.DateTimeFormat(locale, {
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          }).format(node.timestamp_ms)}
+        </time>
+      </button>
+    </div>
   );
 }
 
@@ -284,17 +290,15 @@ export function CheckpointGraph({
             className={styles.emptyState}
           />
         ) : size.width > 0 && size.height > 0 ? (
-          <FixedSizeList
-            height={size.height}
-            width={size.width}
-            itemCount={rows.length}
-            itemSize={ROW_HEIGHT}
-            itemData={data}
-            itemKey={(index, itemData) => itemData.rows[index].node.ref}
+          <List
+            style={{ height: size.height, width: size.width }}
+            rowCount={rows.length}
+            rowHeight={ROW_HEIGHT}
+            rowProps={data}
+            rowComponent={VirtualRow}
+            rowKey={(index, rowProps) => rowProps.rows[index].node.ref}
             overscanCount={8}
-          >
-            {VirtualRow}
-          </FixedSizeList>
+          />
         ) : null}
       </div>
     </div>

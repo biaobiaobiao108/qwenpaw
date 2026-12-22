@@ -87,9 +87,9 @@ it("bounds directory rows and loads older indexes only after scrolling", () => {
   );
   expect(container.querySelectorAll("time").length).toBeLessThanOrEqual(20);
   expect(loadOlder).not.toHaveBeenCalled();
-  const list = container.querySelector<HTMLElement>(
-    '[style*="overflow: auto"]',
-  )!;
+  // react-window v2 renders the scroll root with role="list" (v1 used a
+  // plain div with overflow:auto).
+  const list = container.querySelector<HTMLElement>('[role="list"]')!;
   Object.defineProperties(list, {
     clientHeight: { value: 360 },
     scrollHeight: { value: 33000 },

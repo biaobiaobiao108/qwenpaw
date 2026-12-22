@@ -31,17 +31,31 @@ const i18nState = vi.hoisted(() => ({
 }));
 
 vi.mock("react-window", () => ({
-  FixedSizeList: (props: any) => {
-    listSpy.current = props;
-    const Row = props.children as React.ComponentType<any>;
+  // Normalized to the v1 prop names the assertions below use.
+  List: (props: any) => {
+    listSpy.current = {
+      height: props.style?.height,
+      width: props.style?.width,
+      itemSize: props.rowHeight,
+      itemCount: props.rowCount,
+      itemData: props.rowProps,
+      itemKey: props.rowKey,
+      overscanCount: props.overscanCount,
+    };
+    const Row = props.rowComponent as React.ComponentType<any>;
     return (
       <div data-testid="virtual-list">
-        {Array.from({ length: props.itemCount }, (_, i) => (
+        {Array.from({ length: props.rowCount }, (_, i) => (
           <Row
             key={i}
             index={i}
-            style={{ top: i * props.itemSize }}
-            data={props.itemData}
+            style={{ top: i * props.rowHeight }}
+            ariaAttributes={{
+              "aria-posinset": i + 1,
+              "aria-setsize": props.rowCount,
+              role: "listitem",
+            }}
+            {...props.rowProps}
           />
         ))}
       </div>
@@ -973,9 +987,12 @@ describe("CheckpointGraph — selection and activation", () => {
     ]);
     const buttons = container.querySelectorAll(`button.${styles.graphRow}`);
     expect(buttons[0].getAttribute("type")).toBe("button");
-    // The offset handed down by the list is applied to the row element, which
-    // is what keeps the virtualised rows stacked instead of overlapping.
-    expect((buttons[1] as HTMLElement).style.top).toBe(`${ROW_HEIGHT}px`);
+    // react-window v2 hands the offset to the row wrapper (role=listitem
+    // element around the button), which is what keeps the virtualised
+    // rows stacked instead of overlapping.
+    expect((buttons[1] as HTMLElement).parentElement!.style.top).toBe(
+      `${ROW_HEIGHT}px`,
+    );
   });
 });
 

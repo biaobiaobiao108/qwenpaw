@@ -7,7 +7,11 @@ import React, {
 } from "react";
 import { Input, Modal, Spin, Tooltip } from "antd";
 import type { InputRef } from "antd";
-import { VariableSizeList, type ListChildComponentProps } from "react-window";
+import {
+  List as VirtualList,
+  type ListImperativeAPI,
+  type RowComponentProps,
+} from "react-window";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import {
@@ -173,100 +177,105 @@ function GroupHeaderContent({
 }
 
 /** Virtual list row renderer */
-const VirtualRow = React.memo(function VirtualRow({
-  index,
-  style,
-  data,
-}: ListChildComponentProps<VirtualRowData>) {
-  const row = data.flatRows[index];
-  if (!row) return null;
+const VirtualRow = React.memo<RowComponentProps<VirtualRowData>>(
+  function VirtualRow({
+    index,
+    style,
+    ariaAttributes,
+    ...data
+  }: RowComponentProps<VirtualRowData>): React.ReactElement | null {
+    const row = data.flatRows[index];
+    if (!row) return null;
 
-  if (row.kind === "groupHeader") {
+    if (row.kind === "groupHeader") {
+      return (
+        <SessionDropZone
+          id={`group:${row.group.id}`}
+          groupId={row.group.id}
+          style={style}
+          ariaAttributes={ariaAttributes}
+        >
+          <GroupHeaderContent row={row} data={data} />
+        </SessionDropZone>
+      );
+    }
+
+    if (row.kind === "dateHeader") {
+      // Date headers carry no group semantics, so they are not
+      // drag-and-drop targets.
+      return (
+        <div style={style} {...ariaAttributes}>
+          <SessionDateHeader
+            dateGroup={row.dateGroup}
+            label={row.label}
+            count={row.count}
+            collapsed={row.collapsed}
+            onToggle={() => data.toggleDateGroup(row.dateGroup)}
+          />
+        </div>
+      );
+    }
+
+    const session = row.session;
+    const channelKey = session.channel?.trim() || "";
+    const channelLabel = channelKey
+      ? getChannelLabel(channelKey, data.t)
+      : undefined;
+    const isEditing = data.editingSessionId === session.id;
+
     return (
       <SessionDropZone
-        id={`group:${row.group.id}`}
-        groupId={row.group.id}
+        id={`session-target:${session.id}`}
+        groupId={row.groupId}
         style={style}
+        ariaAttributes={ariaAttributes}
       >
-        <GroupHeaderContent row={row} data={data} />
+        <DraggableSession
+          sessionId={session.id!}
+          groupId={row.groupId}
+          label={session.name || "New Chat"}
+        >
+          <SessionItem
+            sessionId={session.id!}
+            name={session.name || "New Chat"}
+            updatedAt={session.updatedAt ?? session.createdAt}
+            channelKey={channelKey || undefined}
+            channelLabel={channelLabel}
+            chatStatus={session.status}
+            generating={session.generating}
+            unseenResult={data.unseenSessionIds.has(session.id)}
+            archived={session.archived}
+            pinned={session.pinned}
+            source={session.source}
+            groupId={row.groupId}
+            groups={data.groups}
+            active={
+              session.id === data.currentSessionId ||
+              (!!data.currentSessionId &&
+                session.realId === data.currentSessionId)
+            }
+            disabled={false}
+            opening={
+              session.id === data.switchingSessionId ||
+              session.realId === data.switchingSessionId
+            }
+            editing={isEditing}
+            editValue={isEditing ? data.editValue : undefined}
+            onClick={data.handleSessionClick}
+            onEdit={data.handleEditStart}
+            onDelete={data.handleDelete}
+            onArchive={data.handleArchiveToggle}
+            onPin={data.handlePinToggle}
+            onMove={data.handleMove}
+            onEditChange={data.handleEditChange}
+            onEditSubmit={data.handleEditSubmit}
+            onEditCancel={data.handleEditCancel}
+          />
+        </DraggableSession>
       </SessionDropZone>
     );
-  }
-
-  if (row.kind === "dateHeader") {
-    // Date headers carry no group semantics, so they are not
-    // drag-and-drop targets.
-    return (
-      <div style={style}>
-        <SessionDateHeader
-          dateGroup={row.dateGroup}
-          label={row.label}
-          count={row.count}
-          collapsed={row.collapsed}
-          onToggle={() => data.toggleDateGroup(row.dateGroup)}
-        />
-      </div>
-    );
-  }
-
-  const session = row.session;
-  const channelKey = session.channel?.trim() || "";
-  const channelLabel = channelKey
-    ? getChannelLabel(channelKey, data.t)
-    : undefined;
-  const isEditing = data.editingSessionId === session.id;
-
-  return (
-    <SessionDropZone
-      id={`session-target:${session.id}`}
-      groupId={row.groupId}
-      style={style}
-    >
-      <DraggableSession
-        sessionId={session.id!}
-        groupId={row.groupId}
-        label={session.name || "New Chat"}
-      >
-        <SessionItem
-          sessionId={session.id!}
-          name={session.name || "New Chat"}
-          updatedAt={session.updatedAt ?? session.createdAt}
-          channelKey={channelKey || undefined}
-          channelLabel={channelLabel}
-          chatStatus={session.status}
-          generating={session.generating}
-          unseenResult={data.unseenSessionIds.has(session.id)}
-          archived={session.archived}
-          pinned={session.pinned}
-          source={session.source}
-          groupId={row.groupId}
-          groups={data.groups}
-          active={
-            session.id === data.currentSessionId ||
-            (!!data.currentSessionId &&
-              session.realId === data.currentSessionId)
-          }
-          disabled={false}
-          opening={
-            session.id === data.switchingSessionId ||
-            session.realId === data.switchingSessionId
-          }
-          editing={isEditing}
-          editValue={isEditing ? data.editValue : undefined}
-          onClick={data.handleSessionClick}
-          onEdit={data.handleEditStart}
-          onDelete={data.handleDelete}
-          onArchive={data.handleArchiveToggle}
-          onPin={data.handlePinToggle}
-          onMove={data.handleMove}
-          onEditChange={data.handleEditChange}
-          onEditSubmit={data.handleEditSubmit}
-          onEditCancel={data.handleEditCancel}
-        />
-      </DraggableSession>
-    </SessionDropZone>
-  );
-});
+  },
+);
 
 export interface SidebarSessionListProps {
   defaultSearchOpen?: boolean;
@@ -749,7 +758,7 @@ export default function SidebarSessionList({
     return rows;
   }, [sections]);
 
-  /** Row height calculator for VariableSizeList */
+  /** Row height calculator for the virtual list */
   const getRowHeight = useCallback(
     (index: number) => {
       const row = flatRows[index];
@@ -770,16 +779,17 @@ export default function SidebarSessionList({
   const [listHeight, setListHeight] = useState(0);
   const [visibleStartIndex, setVisibleStartIndex] = useState(0);
   const observerRef = useRef<ResizeObserver | null>(null);
-  const listRef = useRef<VariableSizeList>(null);
+  const listRef = useRef<ListImperativeAPI>(null);
 
   useEffect(() => {
-    if (isSessionDragging) listRef.current?.scrollTo(0);
+    if (isSessionDragging && listRef.current?.element) {
+      listRef.current.element.scrollTop = 0;
+    }
   }, [isSessionDragging]);
 
-  /** Reset virtual list cache when flatRows change */
-  useEffect(() => {
-    listRef.current?.resetAfterIndex(0);
-  }, [flatRows]);
+  // No cache reset needed on flatRows change: getRowHeight and
+  // rowProps both change identity with flatRows, and react-window v2
+  // re-derives row offsets from the rowHeight function + rowProps.
 
   // Bring the active conversation into view once its row is visible
   // (group expanded + list measured). Guarded by the last-scrolled id so
@@ -791,7 +801,7 @@ export default function SidebarSessionList({
     const index = findSessionRowIndex(flatRows, currentSessionId);
     if (index < 0) return;
     lastScrolledSessionRef.current = currentSessionId;
-    listRef.current?.scrollToItem(index, "smart");
+    listRef.current?.scrollToRow({ index, align: "smart" });
   }, [currentSessionId, flatRows, listHeight]);
 
   /** Callback ref: attach a ResizeObserver to measure list container height */
@@ -1048,20 +1058,22 @@ export default function SidebarSessionList({
                   />
                 </div>
               )}
-              <VariableSizeList
-                ref={listRef}
-                height={listHeight}
-                width="100%"
-                itemCount={flatRows.length}
-                itemSize={getRowHeight}
-                itemData={virtualListData}
+              <VirtualList
+                listRef={listRef}
+                style={{ height: listHeight, width: "100%" }}
+                rowCount={flatRows.length}
+                rowHeight={getRowHeight}
+                rowProps={virtualListData}
+                rowComponent={
+                  VirtualRow as unknown as (
+                    props: RowComponentProps<VirtualRowData>,
+                  ) => React.ReactElement | null
+                }
                 overscanCount={10}
-                onItemsRendered={({ visibleStartIndex: nextIndex }) =>
+                onRowsRendered={({ startIndex: nextIndex }) =>
                   setVisibleStartIndex(nextIndex)
                 }
-              >
-                {VirtualRow}
-              </VariableSizeList>
+              />
             </SessionGroupDndProvider>
           )}
         </div>

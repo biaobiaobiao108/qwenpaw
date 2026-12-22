@@ -4,7 +4,7 @@
  * navigation combos (bug_insights highest-frequency cluster, ~15 bugs)
  * and cross-agent switch isolation.
  *
- * Strategy: stub VariableSizeList to render every row directly (jsdom has
+ * Strategy: stub the virtual List to render every row directly (jsdom has
  * no layout engine, so the real virtualized list renders nothing), and
  * stub the DnD wrappers as pass-throughs. Heavy hooks are mocked so the
  * row-rendering logic (VirtualRow / GroupHeaderContent / date headers)
@@ -38,41 +38,51 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-// react-window: render ALL rows so row logic is covered
+// react-window v2: render ALL rows so row logic is covered.
+// Captures rowCount/rowHeight in the same shape the assertions use.
 vi.mock("react-window", () => ({
-  VariableSizeList: React.forwardRef(
-    (
-      props: {
-        itemCount: number;
-        itemSize: (index: number) => number;
-        itemData: unknown;
-        children: React.ComponentType<{
-          index: number;
-          style?: object;
-          data: unknown;
-        }>;
-      },
-      ref: React.Ref<object>,
-    ) => {
-      React.useImperativeHandle(ref, () => ({
-        scrollTo: vi.fn(),
-        scrollToItem: vi.fn(),
-        resetAfterIndex: vi.fn(),
-      }));
-      mockListProps.current = {
-        itemCount: props.itemCount,
-        itemSize: props.itemSize,
-      };
-      const Row = props.children;
-      return (
-        <div data-testid="virtual-list">
-          {Array.from({ length: props.itemCount }, (_, i) => (
-            <Row key={i} index={i} data={props.itemData} style={{}} />
-          ))}
-        </div>
-      );
-    },
-  ),
+  List: (props: {
+    rowCount: number;
+    rowHeight: ((index: number) => number) | number;
+    rowProps: Record<string, unknown>;
+    rowComponent: React.ComponentType<Record<string, unknown>>;
+    listRef?: React.MutableRefObject<unknown>;
+  }) => {
+    const divRef = React.useRef<HTMLDivElement>(null);
+    React.useEffect(() => {
+      if (props.listRef && typeof props.listRef === "object") {
+        props.listRef.current = {
+          element: divRef.current,
+          scrollToRow: vi.fn(),
+        };
+      }
+    });
+    mockListProps.current = {
+      itemCount: props.rowCount,
+      itemSize: (index: number) =>
+        typeof props.rowHeight === "function"
+          ? props.rowHeight(index)
+          : props.rowHeight,
+    };
+    const Row = props.rowComponent;
+    return (
+      <div data-testid="virtual-list" ref={divRef}>
+        {Array.from({ length: props.rowCount }, (_, i) => (
+          <Row
+            key={i}
+            index={i}
+            style={{}}
+            ariaAttributes={{
+              "aria-posinset": i + 1,
+              "aria-setsize": props.rowCount,
+              role: "listitem",
+            }}
+            {...props.rowProps}
+          />
+        ))}
+      </div>
+    );
+  },
 }));
 
 // DnD wrappers as pass-throughs

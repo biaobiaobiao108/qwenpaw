@@ -153,6 +153,8 @@ interface SessionDropZoneProps {
   children: ReactNode;
   style?: CSSProperties;
   className?: string;
+  /** react-window v2 row aria attributes, spread on the root element. */
+  ariaAttributes?: Record<string, string | number>;
 }
 
 export function SessionDropZone({
@@ -161,6 +163,7 @@ export function SessionDropZone({
   children,
   style,
   className = "",
+  ariaAttributes,
 }: SessionDropZoneProps) {
   const { active, overGroupId } = useContext(DragStateContext);
   const { setNodeRef } = useDroppable({
@@ -171,6 +174,7 @@ export function SessionDropZone({
     <div
       ref={setNodeRef}
       style={style}
+      {...ariaAttributes}
       className={`${className} ${
         active && overGroupId === groupId ? styles.dropActive : ""
       }`}
