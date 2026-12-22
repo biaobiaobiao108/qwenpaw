@@ -1193,13 +1193,23 @@ describe("ModelSelector", () => {
       vi.mocked(providerApi.listProviders).mockResolvedValue([
         { ...mockProvider, models: [first] },
       ]);
-      // The popover content remounts on publish; the node found above
-      // can be detached by click time, and clicking it runs no handler.
-      const liveSaveButton = screen.getByRole("button", {
-        name: "save-first-model",
-      });
-      expect(liveSaveButton.isConnected).toBe(true);
-      fireEvent.click(liveSaveButton);
+      // The popover content remounts on publish; a node queried in an
+      // earlier render can detach before a later tick runs its
+      // handler. Query, liveness-check and click stay in one
+      // synchronous callback so no commit can interleave, and the
+      // waitFor retry re-queries after a remount.
+      await waitFor(
+        () => {
+          const btn = screen.getByRole("button", {
+            name: "save-first-model",
+          });
+          if (!btn.isConnected) {
+            throw new Error("save button detached");
+          }
+          fireEvent.click(btn);
+        },
+        { timeout: 10000 },
+      );
       await waitFor(
         () =>
           expect(
