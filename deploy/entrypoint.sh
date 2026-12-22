@@ -40,4 +40,6 @@ bun run /app/dist/server/cli.js init --defaults --accept-security
 
 warn_if_auth_off_container_bind
 
-exec bun /app/dist/server/cli.js app --host 0.0.0.0 --port "${QWENPAW_PORT}"
+# Default :: binds the IPv6 wildcard; on dual-stack hosts (bindv6only=0)
+# it also accepts IPv4. Override with QWENPAW_HOST (e.g. 0.0.0.0 or ::1).
+exec bun /app/dist/server/cli.js app --host "${QWENPAW_HOST:-::}" --port "${QWENPAW_PORT}"
