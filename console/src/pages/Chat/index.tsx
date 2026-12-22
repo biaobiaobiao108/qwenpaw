@@ -5516,6 +5516,7 @@ export default function ChatPage() {
             {},
             selectedAgent,
           );
+          const visit = queueVisitRef.current;
           const stopped = await cancelSdkChatRequest(data, {
             resolveBackendSessionId: (sessionId) =>
               sessionApi.getRealIdForSession(sessionId),
@@ -5530,7 +5531,13 @@ export default function ChatPage() {
               );
             },
           });
-          if (!stopped) throw new Error(t("chat.composer.stopFailed"));
+          // The run may have finished between the click and the POST.
+          // A negative acknowledgement is not a transport failure.
+          if (!stopped) {
+            if (visit === queueVisitRef.current)
+              recheckRunAfterStopFailureRef.current?.();
+            return;
+          }
           markTurnStopped(data.session_id || data.chatSessionId);
         },
         async reconnect(
