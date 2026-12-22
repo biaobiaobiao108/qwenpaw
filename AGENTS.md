@@ -1,7 +1,6 @@
 # 仓库指南
 
-QwenPaw 是部署在用户自己环境中的个人 AI 助理，容器部署是唯一生产形态。用户在 Console 或内置频道（微信、Discord、飞书、Telegram、QQ）里对话，用 Skills、定时任务、MCP 工具和记忆完成工作。全栈 TypeScript + Bun 运行在单个容器中，不使用 Python，也不做插件系统。
-
+QwenPaw 是部署在用户自己环境中的个人 AI 助理，容器部署是唯一生产形态。用户在 Console 或内置频道（微信、Discord、飞书、Telegram、QQ）里对话，用 Skills、定时任务、MCP 工具和记忆完成工作。全栈 TypeScript + Bun 运行在单个容器中，不使用 Python，也不做插件系统。前端首要适配 Safari。
 ## 项目结构
 
 单包结构见根 `package.json`（前端、后端共用一套依赖与构建）：
@@ -27,14 +26,7 @@ bun run test:console               # 前端测试（jsdom，模块隔离）
 bash scripts/docker_build.sh qwenpaw:latest  # 构建多阶段 Docker 镜像
 ```
 
-CI 在 push 与 pull request 时运行（`.github/workflows/ci.yml`：三种时区全量测试 + audit/format/lint/typecheck/build + Docker 镜像构建与 smoke）。推送 `v*.*.*` tag 触发 `.github/workflows/docker.yml`，发布 GHCR 多架构镜像并创建 Release；本地 Docker 构建仅作调试。
-
-## 代码风格与命名
-
-- TypeScript 严格模式、ESM、2 空格缩进、双引号、分号结尾。用 `bun fmt` 格式化，lint 规则写在 `bunfig.toml`。
-- 服务端文件用 kebab-case，如 `health.ts`；React 组件用 PascalCase。代码放在所属的 `server/src/<领域>/` 目录；前端复用现有 token 和组件，不要在组件里硬编码样式。
-- 注释只写非显而易见的约束、原因和取舍。错误必须显式处理，不静默吞异常。
-- 前端首要适配 Safari。新增 CSS 或 Web API（剪贴板、文件、弹窗、全屏、滚动、日期、`backdrop-filter` 等）前，先确认 Safari 的行为；修改 `console/` 后要在真实 Safari 中检查布局、交互、控制台和网络请求，不能只依赖 jsdom 或 Chromium。macOS 上用 Safari MCP 实测；无法实测时在提交说明中写明未验证项，不要默认兼容。
+CI 在 push 与 pull request 时运行（`.github/workflows/ci.yml`：全量测试 + audit/format/lint/typecheck/build + Docker 镜像构建与 smoke）。推送 `v*.*.*` tag 触发 `.github/workflows/docker.yml`，发布 GHCR 多架构镜像并创建 Release；本地 Docker 构建仅作调试。
 
 ## 测试规范
 
