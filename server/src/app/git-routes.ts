@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { DEFAULT_GITIGNORE } from "../workspace-git/default-gitignore.ts";
 import {
@@ -125,15 +125,42 @@ export async function autoInitRepo(cwd: string): Promise<string> {
 export async function resolveBranch(
   cwd: string,
 ): Promise<{ branch: string; needsInit: boolean }> {
-  const top = await git(cwd, "rev-parse", "--show-toplevel");
-  if (top.returncode !== 0) return { branch: "", needsInit: true };
-  const isOwn = resolve(top.stdout.trim()) === resolve(cwd);
-  if (!isOwn) return { branch: "", needsInit: true };
-  const branch = await git(cwd, "rev-parse", "--abbrev-ref", "HEAD");
-  return {
-    branch: branch.returncode === 0 ? branch.stdout.trim() : "HEAD",
-    needsInit: false,
-  };
+  // File-based equivalent of rev-parse --show-toplevel + --abbrev-ref
+  // HEAD: this runs on the 10s GitPanel poll, where two git spawns per
+  // poll were pure overhead. Own-root iff <cwd>/.git exists (dir, or a
+  // gitdir: file for worktrees/submodules); branch is the HEAD symref
+  // target short name, or "HEAD" when detached/unreadable.
+  const dotGit = join(cwd, ".git");
+  let headPath: string | null = null;
+  try {
+    const st = statSync(dotGit);
+    if (st.isDirectory()) {
+      headPath = join(dotGit, "HEAD");
+    } else {
+      const text = await Bun.file(dotGit).text();
+      const line = text
+        .split("\n")
+        .map((l) => l.trim())
+        .find((l) => l.startsWith("gitdir:"));
+      if (line) {
+        const gitdir = line.slice("gitdir:".length).trim();
+        headPath = join(
+          gitdir.startsWith("/") ? gitdir : join(cwd, gitdir),
+          "HEAD",
+        );
+      }
+    }
+  } catch {
+    return { branch: "", needsInit: true };
+  }
+  if (!headPath) return { branch: "", needsInit: true };
+  try {
+    const head = (await Bun.file(headPath).text()).trim();
+    const ref = /^ref:\s*refs\/heads\/(.+)$/.exec(head);
+    return { branch: ref ? ref[1]! : "HEAD", needsInit: false };
+  } catch {
+    return { branch: "HEAD", needsInit: false };
+  }
 }
 
 function safeJoin(root: string, userPath: string): string | null {
