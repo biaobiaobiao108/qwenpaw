@@ -138,7 +138,10 @@ import { ConsoleRunHub } from "./console-chat.ts";
 import { BackgroundTaskStore } from "./task-store.ts";
 import { TaskRuntimeRegistry } from "./task-runtime.ts";
 import { resolveBackupDir } from "../backup/signing.ts";
-import { cleanupStaleRestoreArtifacts } from "../backup/safe-swap.ts";
+import {
+  cleanupStaleRestoreArtifacts,
+  recoverRestore,
+} from "../backup/safe-swap.ts";
 import { join as pathJoin } from "node:path";
 import { readHeartbeat } from "./config-routes.ts";
 import { readFileSync, existsSync, renameSync, writeFileSync } from "node:fs";
@@ -222,6 +225,48 @@ export function startServer(opts: StartOptions = {}) {
     defaultStaticDir();
   const workingDir = resolveWorkingDir();
   const secretDir = resolveSecretDir(workingDir);
+  const readJsonSync = (path: string): Record<string, unknown> => {
+    try {
+      if (!existsSync(path)) return {};
+      const parsed = JSON.parse(readFileSync(path, "utf8")) as unknown;
+      return typeof parsed === "object" &&
+        parsed !== null &&
+        !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {};
+    } catch {
+      return {};
+    }
+  };
+  const backupManager = new BackupManager({
+    workingDir,
+    backupDir: resolveBackupDir(workingDir),
+    secretDir,
+    skillPoolDir: join(workingDir, "skill_pool"),
+    version: serverVersion(),
+    onSecretsCommitted: () => secretStore.reloadMasterKeyFromDisk(),
+  });
+  try {
+    const lock = backupManager.processLock;
+    lock.acquire();
+    try {
+      recoverRestore(workingDir);
+      cleanupStaleRestoreArtifacts(secretDir);
+      cleanupStaleRestoreArtifacts(join(workingDir, "skill_pool"));
+      const rootDoc = readJsonSync(configPath(workingDir));
+      const profiles = (rootDoc.agents as Record<string, unknown> | undefined)
+        ?.profiles as Record<string, { workspace_dir?: string }> | undefined;
+      for (const ref of Object.values(profiles ?? {})) {
+        if (typeof ref.workspace_dir === "string" && ref.workspace_dir) {
+          cleanupStaleRestoreArtifacts(expandHomePath(ref.workspace_dir));
+        }
+      }
+    } finally {
+      lock.release();
+    }
+  } catch (error) {
+    throw new Error("Startup restore recovery failed", { cause: error });
+  }
   const secretStore = new SecretStore(secretDir);
   const envStore = new EnvStore(workingDir, secretStore, secretDir);
   envStore.loadIntoEnviron();
@@ -493,19 +538,6 @@ export function startServer(opts: StartOptions = {}) {
       cronExecutors.set(agentId, executor);
     }
     return executor;
-  };
-  const readJsonSync = (path: string): Record<string, unknown> => {
-    try {
-      if (!existsSync(path)) return {};
-      const parsed = JSON.parse(readFileSync(path, "utf8")) as unknown;
-      return typeof parsed === "object" &&
-        parsed !== null &&
-        !Array.isArray(parsed)
-        ? (parsed as Record<string, unknown>)
-        : {};
-    } catch {
-      return {};
-    }
   };
   // ProviderManager seam for /model: adapt ProviderStore records to
   // the handler's ProviderLike/ProviderInfoLike shapes.
@@ -1415,33 +1447,6 @@ export function startServer(opts: StartOptions = {}) {
     }
     return mgr;
   };
-  const backupManager = new BackupManager({
-    workingDir,
-    backupDir: resolveBackupDir(workingDir),
-    secretDir,
-    skillPoolDir: join(workingDir, "skill_pool"),
-    version: serverVersion(),
-    onSecretsCommitted: () => secretStore.reloadMasterKeyFromDisk(),
-  });
-  try {
-    const lock = backupManager.processLock;
-    lock.acquire();
-    try {
-      cleanupStaleRestoreArtifacts(join(workingDir, "skill_pool"));
-      const rootDoc = readJsonSync(configPath(workingDir));
-      const profiles = (rootDoc.agents as Record<string, unknown> | undefined)
-        ?.profiles as Record<string, { workspace_dir?: string }> | undefined;
-      for (const ref of Object.values(profiles ?? {})) {
-        if (typeof ref.workspace_dir === "string" && ref.workspace_dir) {
-          cleanupStaleRestoreArtifacts(expandHomePath(ref.workspace_dir));
-        }
-      }
-    } finally {
-      lock.release();
-    }
-  } catch {
-    void 0;
-  }
   const checkpointServices = new Map<string, CheckpointService>();
   const checkpointServiceFor = (
     agentId: string,

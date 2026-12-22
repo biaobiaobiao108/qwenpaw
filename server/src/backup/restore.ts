@@ -1,8 +1,3 @@
-// Port of backup/_ops/restore.py and restore_helpers.py. Restore
-// stages every directory target next to its destination, commits
-// them with the safe-swap protocol, then fixes config profiles.
-// Agent stop/preload orchestration lives in orchestration.ts so
-// this stays pure file work.
 import {
   chmodSync,
   copyFileSync,
@@ -10,7 +5,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
-  renameSync,
+  rmSync,
   statSync,
   unlinkSync,
   writeFileSync,
@@ -19,6 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { expandHome } from "../config/agent-config.ts";
 import {
   configPath,
+  invalidateRootConfigCache,
   loadRootConfig,
   saveRootConfig,
 } from "../config/root-config.ts";
@@ -32,7 +28,9 @@ import {
 } from "./models.ts";
 import {
   cleanupStaleRestoreArtifacts,
-  commitTmp,
+  commitRestore,
+  recoverRestore,
+  tmpSibling,
   discardTmp,
   extractToTmp,
 } from "./safe-swap.ts";
@@ -108,29 +106,12 @@ export function resolveWorkspaceDst(opts: {
     : join(opts.workingDir, "workspaces", opts.aid);
   return { dst: resolve(dst), isNew: opts.ref === null };
 }
-export function rewriteAgentWorkspaceDir(dst: string, aid: string): void {
-  const agentJsonPath = join(dst, "agent.json");
-  if (!existsSync(agentJsonPath)) return;
-  const tmpPath = agentJsonPath + ".tmp";
-  try {
-    const data = JSON.parse(readFileSync(agentJsonPath, "utf8")) as Record<
-      string,
-      unknown
-    >;
-    data.workspace_dir = dst;
-    writeFileSync(tmpPath, JSON.stringify(data, null, 2), "utf8");
-    renameSync(tmpPath, agentJsonPath);
-    console.debug(`Rewrote workspace_dir in agent.json for agent '${aid}'`);
-  } catch (exc) {
-    try {
-      unlinkSync(tmpPath);
-    } catch {
-      void 0;
-    }
-    console.warn(
-      `Failed to rewrite workspace_dir in agent.json for agent '${aid}': ${String(exc)}`,
-    );
-  }
+function rewriteAgentWorkspaceDir(staged: string, dst: string): void {
+  const path = join(staged, "agent.json");
+  if (!existsSync(path)) return;
+  const data = JSON.parse(readFileSync(path, "utf8"));
+  data.workspace_dir = dst;
+  writeFileSync(path, JSON.stringify(data, null, 2));
 }
 function formatStamp(date: Date): string {
   const pad = (n: number): string => String(n).padStart(2, "0");
@@ -321,9 +302,9 @@ async function stageGlobalConfig(opts: {
     );
     return null;
   }
-  const dest = join(opts.workingDir, "config.json");
+  const dest = configPath(opts.workingDir);
   mkdirSync(dirname(dest), { recursive: true });
-  const tmp = dest + ".tmp";
+  const tmp = tmpSibling(dest);
   try {
     const preserve = resolvePreserveFlag(opts.req, opts.meta);
     if (opts.req.mode === "full" && !preserve) {
@@ -422,9 +403,10 @@ async function restoreSyncLocked(opts: {
   });
   const stagedDirs: string[] = [];
   const dstMap = new Map<string, string>();
-  const newAids: string[] = [];
+  const config = configPath(deps.workingDir);
   let stagedConfigTmp: string | null = null;
   try {
+    cleanupStaleRestoreArtifacts(config);
     stagedConfigTmp = await stageGlobalConfig({
       zipPath: zp,
       entries,
@@ -495,7 +477,7 @@ async function restoreSyncLocked(opts: {
         );
         continue;
       }
-      const { dst, isNew } = plannedEntry;
+      const { dst } = plannedEntry;
       cleanupStaleRestoreArtifacts(dst);
       const stagedWorkspace = await extractToTmp({
         zipPath: zp,
@@ -503,10 +485,10 @@ async function restoreSyncLocked(opts: {
         prefix,
         dst,
       });
-      void stagedWorkspace;
+      stagedDirs.push(dst);
       try {
-        const historyDb = configuredHistoryDbPath(dst + ".restore_tmp");
-        const stagedResolved = resolve(dst + ".restore_tmp");
+        const historyDb = configuredHistoryDbPath(stagedWorkspace);
+        const stagedResolved = resolve(stagedWorkspace);
         const rel = historyDb.startsWith(stagedResolved + "/")
           ? historyDb.slice(stagedResolved.length + 1)
           : null;
@@ -514,7 +496,6 @@ async function restoreSyncLocked(opts: {
           throw new Error("Archived history must remain inside the workspace");
         }
       } catch (exc) {
-        discardTmp(dst);
         throw new BackupValidationError(
           "history_database_path_invalid",
           `Agent '${aid}' history database path is invalid: ${String(exc)}`,
@@ -522,14 +503,13 @@ async function restoreSyncLocked(opts: {
         );
       }
       const stagedHistory = join(
-        dst + ".restore_tmp",
-        relativeHistoryName(dst + ".restore_tmp"),
+        stagedWorkspace,
+        relativeHistoryName(stagedWorkspace),
       );
       if (existsSync(stagedHistory)) {
         try {
           validateHistoryDatabase(stagedHistory, { checkIntegrity: true });
         } catch (exc) {
-          discardTmp(dst);
           throw new BackupValidationError(
             "history_database_invalid",
             `Agent '${aid}' history database failed restore validation: ${String(exc)}`,
@@ -537,61 +517,30 @@ async function restoreSyncLocked(opts: {
           );
         }
       }
-      try {
-        writeFileSync(
-          join(dst + ".restore_tmp", ".scroll-migration-pending"),
-          "",
-        );
-      } catch {
-        void 0;
-      }
-      stagedDirs.push(dst);
+      writeFileSync(join(stagedWorkspace, ".scroll-migration-pending"), "");
+      rewriteAgentWorkspaceDir(stagedWorkspace, dst);
       dstMap.set(aid, dst);
-      if (isNew) newAids.push(aid);
     }
-  } catch (exc) {
-    for (const dir of stagedDirs) discardTmp(dir);
-    if (stagedConfigTmp !== null) {
-      try {
-        unlinkSync(stagedConfigTmp);
-      } catch {
-        void 0;
+    if (dstMap.size) {
+      const root = await loadRootConfig(stagedConfigTmp ?? config);
+      for (const [aid, dst] of dstMap) {
+        const ref = root.agents.profiles[aid] ?? { id: aid };
+        root.agents.profiles[aid] = { ...ref, workspace_dir: dst };
       }
+      stagedConfigTmp = tmpSibling(config);
+      await saveRootConfig(stagedConfigTmp, root);
     }
-    throw exc;
-  }
-  if (stagedConfigTmp !== null) {
-    renameSync(stagedConfigTmp, join(deps.workingDir, "config.json"));
-  }
-  const committed: string[] = [];
-  try {
-    for (const dir of stagedDirs) {
-      commitTmp(dir);
-      committed.push(dir);
-    }
-  } catch (exc) {
-    for (const dir of stagedDirs) {
-      if (!committed.includes(dir)) discardTmp(dir);
-    }
-    throw exc;
-  }
-  if (committed.includes(deps.secretDir)) {
-    deps.onSecretsCommitted?.();
-  }
-  for (const [aid, dst] of dstMap) rewriteAgentWorkspaceDir(dst, aid);
-  const { root } = await loadProfiles(deps.workingDir);
-  const rootProfiles = root.agents.profiles as ProfileMap;
-  for (const aid of newAids) {
-    if (!(aid in rootProfiles)) {
-      rootProfiles[aid] = { id: aid, workspace_dir: dstMap.get(aid)! };
-    }
-  }
-  for (const [aid, dst] of dstMap) {
-    const ref = rootProfiles[aid];
-    if (ref) ref.workspace_dir = dst;
-  }
-  if (dstMap.size > 0) {
-    await saveRootConfig(configPath(deps.workingDir), root);
+    if (stagedConfigTmp) stagedDirs.push(config);
+    commitRestore(
+      deps.workingDir,
+      stagedDirs,
+      stagedDirs.includes(deps.secretDir) ? deps.onSecretsCommitted : undefined,
+    );
+    invalidateRootConfigCache(config);
+  } catch (error) {
+    for (const dir of stagedDirs) discardTmp(dir);
+    if (stagedConfigTmp) rmSync(stagedConfigTmp, { force: true });
+    throw error;
   }
   console.log(
     `Restore complete: backup_id=${backupId} restored_agents=${[...dstMap.keys()].join(", ")}`,
@@ -612,6 +561,7 @@ export async function restoreBackup(opts: {
   if (lock) {
     lock.acquire();
     try {
+      recoverRestore(opts.deps.workingDir);
       return await restoreSyncLocked(opts);
     } finally {
       lock.release();

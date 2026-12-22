@@ -2,6 +2,8 @@
 
 **Backup & Restore** lets you create snapshots of your QwenPaw instance: visually create, export, import, and restore your entire agent environment. It is designed for scenarios such as **rolling back before a version upgrade, migrating between machines, or keeping a safety net before risky changes**.
 
+Restore keeps the previous configuration and directories until all targets commit. If the process stops during the commit, startup rolls back the incomplete restore before loading secrets. Allow disk space for staging.
+
 > Sidebar: **Settings → Backup**
 
 ---

@@ -1,15 +1,8 @@
-// Port of backup/_utils/safe_swap.py plus the mount-point content
-// swap fallback from _mount_swap.py. Three-phase protocol per
-// target: extract into sibling .restore_tmp, rename old to
-// .restore_old then tmp into place, delete old. Mount points and
-// EBUSY/EXDEV renames fall back to swapping children in place with
-// a state file so startup cleanup can roll back. The cross-process
-// flock becomes an O_EXCL lock file with the same timeout env;
-// Windows busy-target probes are no-ops off Windows, as in Python.
+import { Database } from "bun:sqlite";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
-  openSync,
   readFileSync,
   readdirSync,
   renameSync,
@@ -17,7 +10,6 @@ import {
   statSync,
   unlinkSync,
   writeFileSync,
-  closeSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import {
@@ -27,184 +19,203 @@ import {
 } from "./zip.ts";
 const TMP_SUFFIX = ".restore_tmp";
 const OLD_SUFFIX = ".restore_old";
-const LOCK_FILE = ".qwenpaw_restore.lock";
 const OLD_CONTENT_DIR = ".qwenpaw_restore_old";
 const STATE_FILE = ".qwenpaw_restore_state";
 const STATE_TMP_FILE = ".qwenpaw_restore_state.tmp";
-const RESERVED_NAMES = new Set([OLD_CONTENT_DIR, STATE_FILE, STATE_TMP_FILE]);
-function restoreLockTimeoutSeconds(): number {
-  const raw = process.env.QWENPAW_RESTORE_LOCK_TIMEOUT_SECONDS;
-  if (!raw) return 300;
-  const parsed = Number.parseFloat(raw);
-  return Number.isNaN(parsed) ? 300 : Math.max(parsed, 1);
-}
-function sleepSyncMs(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
+const NEW_CONTENT_DIR = ".qwenpaw_restore_new";
+const RESERVED_NAMES = new Set([
+  OLD_CONTENT_DIR,
+  NEW_CONTENT_DIR,
+  STATE_FILE,
+  STATE_TMP_FILE,
+]);
+
+// SQLite releases the exclusive lock even on SIGKILL. Never unlink a live lock database.
 export class RestoreProcessLock {
-  private fd: number | null = null;
-  private lockPath: string;
-  private token = "";
-  constructor(workingDir: string) {
-    this.lockPath = join(workingDir, LOCK_FILE);
-  }
+  private db: Database | null = null;
+  constructor(private readonly workingDir: string) {}
   acquire(): void {
-    mkdirSync(dirname(this.lockPath), { recursive: true });
-    const deadline = Date.now() + restoreLockTimeoutSeconds() * 1000;
-    const token = `${process.pid}:${Date.now()}:${Math.random()}`;
-    for (;;) {
-      try {
-        this.fd = openSync(this.lockPath, "wx");
-        writeFileSync(this.fd, token, "utf8");
-        this.token = token;
-        return;
-      } catch (exc) {
-        if ((exc as NodeJS.ErrnoException).code !== "EEXIST") throw exc;
-        if (Date.now() >= deadline) {
-          throw new Error(
-            `Timed out waiting to acquire restore lock after ${restoreLockTimeoutSeconds()}s: ${this.lockPath}. Another restore or startup cleanup may still be running; set QWENPAW_RESTORE_LOCK_TIMEOUT_SECONDS to wait longer.`,
-            { cause: exc },
-          );
-        }
-        sleepSyncMs(100);
-      }
+    if (this.db) throw new Error("Restore already in progress");
+    mkdirSync(this.workingDir, { recursive: true });
+    const db = new Database(join(this.workingDir, ".qwenpaw_restore.sqlite"));
+    try {
+      db.run("PRAGMA busy_timeout=0");
+      db.run("BEGIN EXCLUSIVE");
+      this.db = db;
+    } catch (error) {
+      db.close();
+      throw new Error("Cannot acquire restore lock", { cause: error });
     }
   }
   release(): void {
-    if (this.fd !== null) {
-      try {
-        closeSync(this.fd);
-      } catch {
-        void 0;
-      }
-      this.fd = null;
-    }
-    try {
-      const current = readFileSync(this.lockPath, "utf8");
-      if (current === this.token) unlinkSync(this.lockPath);
-    } catch {
-      void 0;
-    }
+    this.db?.close();
+    this.db = null;
   }
 }
 export function tmpSibling(dst: string): string {
   return dst + TMP_SUFFIX;
 }
-export function oldSibling(dst: string): string {
+function oldSibling(dst: string): string {
   return dst + OLD_SUFFIX;
 }
 function rmTree(path: string): void {
   rmSync(path, { recursive: true, force: true });
 }
-function moveChildren(
-  srcDir: string,
-  dstDir: string,
-  skipReserved = false,
-): void {
-  mkdirSync(dstDir, { recursive: true });
-  for (const name of readdirSync(srcDir)) {
-    if (skipReserved && RESERVED_NAMES.has(name)) continue;
-    renameSync(join(srcDir, name), join(dstDir, name));
+function moveChildren(src: string, dst: string): void {
+  for (const name of readdirSync(src)) {
+    if (!RESERVED_NAMES.has(name)) renameSync(join(src, name), join(dst, name));
   }
 }
-function removeChildren(dir: string, skipReserved = false): void {
-  for (const name of readdirSync(dir)) {
-    if (skipReserved && RESERVED_NAMES.has(name)) continue;
-    rmTree(join(dir, name));
-  }
+function writeAtomic(path: string, contents: string): void {
+  writeFileSync(path + ".tmp", contents, { mode: 0o600 });
+  renameSync(path + ".tmp", path);
 }
-function isMountPoint(path: string): boolean {
-  try {
-    const stat = statSync(path);
-    const parent = statSync(dirname(path));
-    return stat.dev !== parent.dev;
-  } catch {
-    return false;
-  }
-}
-function writeSwapState(dst: string, state: string): void {
-  const tmp = join(dst, STATE_TMP_FILE);
-  writeFileSync(tmp, state + "\n", "utf8");
-  renameSync(tmp, join(dst, STATE_FILE));
-}
-function readSwapState(dst: string): string | null {
-  try {
-    const text = readFileSync(join(dst, STATE_FILE), "utf8").trim();
-    return ["evacuating_old", "installing_new", "committed"].includes(text)
-      ? text
-      : null;
-  } catch {
-    return null;
-  }
-}
-function swapMountPointContents(dst: string, tmpDst: string): void {
-  const oldContent = join(dst, OLD_CONTENT_DIR);
-  writeSwapState(dst, "evacuating_old");
-  mkdirSync(oldContent, { recursive: true });
-  moveChildren(dst, oldContent, true);
-  writeSwapState(dst, "installing_new");
-  moveChildren(tmpDst, dst, true);
-  writeSwapState(dst, "committed");
-  rmTree(oldContent);
-  rmTree(tmpDst);
-  try {
-    unlinkSync(join(dst, STATE_FILE));
-  } catch {
-    void 0;
-  }
-}
-function recoverMountPointSwap(dst: string, _tmpDst: string): void {
-  const state = readSwapState(dst);
-  if (!state) return;
-  const oldContent = join(dst, OLD_CONTENT_DIR);
-  if (state === "evacuating_old") {
-    if (existsSync(oldContent)) {
-      moveChildren(oldContent, dst, true);
-      rmTree(oldContent);
-    }
-  } else if (state === "installing_new") {
-    removeChildren(dst, true);
-    if (existsSync(oldContent)) {
-      moveChildren(oldContent, dst, true);
-      rmTree(oldContent);
-    }
+function recoverMount(dst: string, committed: boolean): void {
+  const path = join(dst, STATE_FILE);
+  if (!existsSync(path)) return;
+  const state = readFileSync(path, "utf8").trim();
+  const old = join(dst, OLD_CONTENT_DIR);
+  if (committed || state === "committed") {
+    rmTree(old);
   } else {
-    rmTree(oldContent);
+    if (state === "installing_new") {
+      if (!existsSync(old)) throw Error("Missing rollback directory: " + old);
+      for (const name of readdirSync(dst)) {
+        if (!RESERVED_NAMES.has(name)) rmTree(join(dst, name));
+      }
+      // A second interruption during rollback must preserve already restored children.
+      writeAtomic(path, "evacuating_old");
+    } else if (state !== "evacuating_old")
+      throw Error("Unknown restore state: " + state);
+    if (existsSync(old)) {
+      moveChildren(old, dst);
+      rmTree(old);
+    }
   }
-  try {
-    unlinkSync(join(dst, STATE_FILE));
-  } catch {
-    void 0;
+  unlinkSync(path);
+}
+export function discardTmp(dst: string): void {
+  rmTree(tmpSibling(dst));
+  if (existsSync(dst) && statSync(dst).isDirectory())
+    rmTree(join(dst, NEW_CONTENT_DIR));
+}
+export function cleanupStaleRestoreArtifacts(dst: string): void {
+  const old = oldSibling(dst);
+  if (existsSync(old)) {
+    if (!existsSync(dst)) renameSync(old, dst);
+    else rmTree(old);
+  }
+  if (existsSync(dst) && statSync(dst).isDirectory()) recoverMount(dst, false);
+  discardTmp(dst);
+}
+
+interface RestoreTarget {
+  dst: string;
+  existed: boolean;
+  inside: boolean;
+  stagedInode: number;
+}
+interface RestoreJournal {
+  committed: boolean;
+  targets: RestoreTarget[];
+}
+const JOURNAL = ".qwenpaw_restore.json";
+function finishRestore(path: string, journal: RestoreJournal): void {
+  const errors: unknown[] = [];
+  for (const { dst, existed, inside, stagedInode } of [
+    ...journal.targets,
+  ].reverse()) {
+    try {
+      const old = oldSibling(dst);
+      if (inside) {
+        recoverMount(dst, journal.committed);
+      } else if (journal.committed) {
+        rmTree(old);
+      } else if (existsSync(old)) {
+        rmTree(dst);
+        renameSync(old, dst);
+      } else if (
+        !existed &&
+        existsSync(dst) &&
+        statSync(dst).ino === stagedInode
+      ) {
+        rmTree(dst);
+      }
+      discardTmp(dst);
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length)
+    throw new AggregateError(errors, "Restore cleanup incomplete: " + path);
+  unlinkSync(path);
+}
+export function recoverRestore(workingDir: string): void {
+  const path = join(workingDir, JOURNAL);
+  if (existsSync(path))
+    finishRestore(path, JSON.parse(readFileSync(path, "utf8")));
+}
+function install({ dst, inside, existed }: RestoreTarget): void {
+  if (inside) {
+    const state = join(dst, STATE_FILE);
+    const old = join(dst, OLD_CONTENT_DIR);
+    writeAtomic(state, "evacuating_old");
+    mkdirSync(old, { mode: 0o700 });
+    moveChildren(dst, old);
+    writeAtomic(state, "installing_new");
+    moveChildren(join(dst, NEW_CONTENT_DIR), dst);
+  } else {
+    if (existed) renameSync(dst, oldSibling(dst));
+    renameSync(tmpSibling(dst), dst);
   }
 }
-export function cleanupStaleRestoreArtifacts(baseDir: string): void {
-  const tmp = tmpSibling(baseDir);
-  const old = oldSibling(baseDir);
-  if (existsSync(old) && !existsSync(baseDir)) {
+export function commitRestore(
+  workingDir: string,
+  destinations: string[],
+  reloadSecrets?: () => void,
+): void {
+  const path = join(workingDir, JOURNAL);
+  if (existsSync(path)) throw Error("Pending restore recovery: " + path);
+  const targets = destinations.map((dst) => {
+    const existed = existsSync(dst);
+    const inside =
+      existed &&
+      statSync(dst).isDirectory() &&
+      existsSync(join(dst, NEW_CONTENT_DIR));
+    if (!inside && !existsSync(tmpSibling(dst)))
+      throw Error("Missing staged restore: " + dst);
+    if (existsSync(oldSibling(dst))) throw Error("Pending restore: " + dst);
+    const stagedInode = statSync(
+      inside ? join(dst, NEW_CONTENT_DIR) : tmpSibling(dst),
+    ).ino;
+    return { dst, existed, inside, stagedInode };
+  });
+  const journal = { targets, committed: false };
+  writeAtomic(path, JSON.stringify(journal));
+  let reloading = false;
+  try {
+    for (const target of targets) install(target);
+    reloading = true;
+    reloadSecrets?.();
+    writeAtomic(path, JSON.stringify({ ...journal, committed: true }));
+  } catch (error) {
     try {
-      renameSync(old, baseDir);
-      console.warn(`Recovered ${baseDir} from stale ${OLD_SUFFIX} artifact`);
-    } catch {
-      return;
+      finishRestore(path, journal);
+      if (reloading) reloadSecrets?.();
+    } catch (rollbackError) {
+      throw new AggregateError(
+        [error, rollbackError],
+        "Restore and rollback failed",
+        { cause: rollbackError },
+      );
     }
+    throw error;
   }
-  if (existsSync(tmp)) {
-    try {
-      rmTree(tmp);
-      console.warn(`Removed stale ${TMP_SUFFIX} artifact: ${tmp}`);
-    } catch {
-      void 0;
-    }
+  try {
+    finishRestore(path, { ...journal, committed: true });
+  } catch (error) {
+    console.error("Restore committed, cleanup will retry on startup", error);
   }
-  if (existsSync(old)) {
-    try {
-      rmTree(old);
-      console.warn(`Removed stale ${OLD_SUFFIX} artifact: ${old}`);
-    } catch {
-      void 0;
-    }
-  }
-  if (existsSync(baseDir)) recoverMountPointSwap(baseDir, tmp);
 }
 export async function extractToTmp(opts: {
   zipPath: string;
@@ -215,88 +226,54 @@ export async function extractToTmp(opts: {
   dirMode?: number;
 }): Promise<string> {
   const zipSlipBase = resolve(opts.zipSlipBase ?? opts.dst);
-  const tmpDst = tmpSibling(opts.dst);
-  if (existsSync(tmpDst)) rmTree(tmpDst);
+  const { dst } = opts;
+  const inside =
+    existsSync(dst) &&
+    (opts.dirMode !== undefined ||
+      statSync(dst).dev !== statSync(dirname(dst)).dev ||
+      isLinuxMount(dst));
+  const tmpDst = inside ? join(dst, NEW_CONTENT_DIR) : tmpSibling(dst);
   mkdirSync(tmpDst, { recursive: true, mode: opts.dirMode });
-  if (opts.dirMode !== undefined) {
-    const { chmodSync } = await import("node:fs");
-    try {
-      chmodSync(tmpDst, opts.dirMode);
-    } catch {
-      void 0;
+  try {
+    if (opts.dirMode !== undefined) chmodSync(tmpDst, opts.dirMode);
+    for (const entry of opts.entries) {
+      if (entry.isDir || !entry.name.startsWith(opts.prefix)) continue;
+      const rel = entry.name.slice(opts.prefix.length);
+      const first = rel.split("/")[0] ?? "";
+      if (RESERVED_NAMES.has(first)) {
+        console.warn(`Skipping reserved restore path in backup: ${rel}`);
+        continue;
+      }
+      const logical = resolve(zipSlipBase, rel);
+      if (logical !== zipSlipBase && !logical.startsWith(zipSlipBase + "/")) {
+        console.warn(`Skipping suspicious path in backup: ${entry.name}`);
+        continue;
+      }
+      const target = join(tmpDst, rel);
+      mkdirSync(dirname(target), { recursive: true });
+      await extractEntryToFile(opts.zipPath, entry, target);
     }
+    return tmpDst;
+  } catch (error) {
+    rmTree(tmpDst);
+    throw error;
   }
-  for (const entry of opts.entries) {
-    if (entry.isDir || !entry.name.startsWith(opts.prefix)) continue;
-    const rel = entry.name.slice(opts.prefix.length);
-    const first = rel.split("/")[0] ?? "";
-    if (RESERVED_NAMES.has(first)) {
-      console.warn(`Skipping reserved restore path in backup: ${rel}`);
-      continue;
-    }
-    const logical = resolve(zipSlipBase, rel);
-    if (logical !== zipSlipBase && !logical.startsWith(zipSlipBase + "/")) {
-      console.warn(`Skipping suspicious path in backup: ${entry.name}`);
-      continue;
-    }
-    const target = join(tmpDst, rel);
-    mkdirSync(dirname(target), { recursive: true });
-    await extractEntryToFile(opts.zipPath, entry, target);
-  }
-  return tmpDst;
 }
-export function commitTmp(dst: string): void {
-  const tmpDst = tmpSibling(dst);
-  const oldDst = oldSibling(dst);
-  if (!existsSync(tmpDst)) {
-    throw new Error(
-      `commit_tmp called without a valid staging directory: ${tmpDst}`,
+// Bind mounts can share the parent's device number.
+function isLinuxMount(dst: string): boolean {
+  if (process.platform !== "linux" || !existsSync("/proc/self/mountinfo"))
+    return false;
+  const absolute = resolve(dst);
+  return readFileSync("/proc/self/mountinfo", "utf8")
+    .split("\n")
+    .some(
+      (line) =>
+        line
+          .split(" ")[4]
+          ?.replace(/\\([0-7]{3})/g, (_, n) =>
+            String.fromCharCode(parseInt(n, 8)),
+          ) === absolute,
     );
-  }
-  if (existsSync(dst) && isMountPoint(dst)) {
-    swapMountPointContents(dst, tmpDst);
-    return;
-  }
-  let movedOriginal = false;
-  if (existsSync(dst)) {
-    try {
-      renameSync(dst, oldDst);
-      movedOriginal = true;
-    } catch (exc) {
-      const code = (exc as NodeJS.ErrnoException).code;
-      if (code === "EBUSY" || code === "EXDEV") {
-        swapMountPointContents(dst, tmpDst);
-        return;
-      }
-      throw exc;
-    }
-  }
-  try {
-    renameSync(tmpDst, dst);
-  } catch (exc) {
-    if (movedOriginal && existsSync(oldDst) && !existsSync(dst)) {
-      try {
-        renameSync(oldDst, dst);
-        console.warn(
-          "Rolled back rename after failed commit; original data restored",
-        );
-      } catch {
-        console.error(
-          "Rollback failed; original data remains in the restore_old directory",
-        );
-      }
-    }
-    throw exc;
-  }
-  if (existsSync(oldDst)) rmTree(oldDst);
-}
-export function discardTmp(dst: string): void {
-  const tmpDst = tmpSibling(dst);
-  try {
-    if (existsSync(tmpDst)) rmTree(tmpDst);
-  } catch {
-    console.error(`Failed to discard staging directory ${tmpDst}`);
-  }
 }
 export function dedupeRestoreTargets(targets: string[]): string[] {
   const seen = new Set<string>();
