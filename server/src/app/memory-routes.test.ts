@@ -173,4 +173,41 @@ describe("memory routes", () => {
     expect(await get("/api/agents/default/memory/nope")).toBeNull();
     expect(await get("/api/agents")).toBeNull();
   });
+
+  test("reindex completes and echoes the scope", async () => {
+    const { dir, mgr } = await setup();
+    const post = (path: string) =>
+      handleMemoryRoute(
+        new Request(`http://localhost${path}`, { method: "POST" }),
+        { workingDir: dir, memoryManagerFor: async () => mgr },
+        new URL(`http://localhost${path}`).pathname,
+      );
+    const res = await post("/api/agents/default/memory/reindex?scope=tag");
+    expect(res?.status).toBe(200);
+    expect(await res!.json()).toEqual({ status: "completed", scope: "tag" });
+    const bad = await post("/api/agents/default/memory/reindex?scope=nope");
+    expect(bad?.status).toBe(422);
+    const undo = await post("/api/agents/default/memory/reindex/undo");
+    expect(undo?.status).toBe(500);
+    expect(await undo!.json()).toEqual({
+      detail: "embedding reindex is not staged in this build",
+    });
+    const ghost = await post("/api/agents/ghost/memory/reindex");
+    expect(ghost?.status).toBe(404);
+  });
+
+  test("reindex on non-remelight backend rejected with 400", async () => {
+    const { dir } = await setup("none");
+    const res = await handleMemoryRoute(
+      new Request("http://localhost/api/agents/default/memory/reindex", {
+        method: "POST",
+      }),
+      { workingDir: dir },
+      "/api/agents/default/memory/reindex",
+    );
+    expect(res?.status).toBe(400);
+    expect(await res!.json()).toEqual({
+      detail: "Memory index rebuild is only supported by ReMe Light",
+    });
+  });
 });

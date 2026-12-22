@@ -34,8 +34,25 @@ function detail(message: string, status: number): Response {
 
 function parseRoute(pathname: string): {
   agentId: string;
-  kind: "runtime-status" | "status" | "tags" | "tag-files" | "graph";
+  kind:
+    | "runtime-status"
+    | "status"
+    | "tags"
+    | "tag-files"
+    | "graph"
+    | "reindex"
+    | "reindex-undo";
 } | null {
+  const undoMatch = pathname.match(
+    /^\/api\/agents\/([^/]+)\/memory\/reindex\/undo$/,
+  );
+  if (undoMatch)
+    return { agentId: decodeURIComponent(undoMatch[1]!), kind: "reindex-undo" };
+  const reindexMatch = pathname.match(
+    /^\/api\/agents\/([^/]+)\/memory\/reindex$/,
+  );
+  if (reindexMatch)
+    return { agentId: decodeURIComponent(reindexMatch[1]!), kind: "reindex" };
   const match = pathname.match(
     /^\/api\/agents\/([^/]+)\/memory\/(runtime-status|status|tags|tag-files|graph)$/,
   );
@@ -105,9 +122,10 @@ export async function handleMemoryRoute(
   deps: MemoryRouteDeps,
   pathname: string,
 ): Promise<Response | null> {
-  if (req.method !== "GET") return null;
   const route = parseRoute(pathname);
   if (route === null) return null;
+  const isReindex = route.kind === "reindex" || route.kind === "reindex-undo";
+  if (isReindex ? req.method !== "POST" : req.method !== "GET") return null;
   const workingDir = deps.workingDir;
   if (!workingDir) return detail("Memory manager is not available", 503);
   const loaded = await loadProfileFor(workingDir, route.agentId);
@@ -119,7 +137,21 @@ export async function handleMemoryRoute(
   }
   const { profile, workspaceDir } = loaded;
   const backend = resolveMemoryBackend(profile);
-  if (route.kind === "runtime-status" || route.kind === "status") {
+  if (route.kind === "reindex") {
+    if (backend !== "remelight") {
+      return detail(
+        "Memory index rebuild is only supported by ReMe Light",
+        400,
+      );
+    }
+  } else if (route.kind === "reindex-undo") {
+    if (backend !== "remelight") {
+      return detail(
+        "Embedding index undo is only supported by ReMe Light",
+        400,
+      );
+    }
+  } else if (route.kind === "runtime-status" || route.kind === "status") {
     if (backend !== "remelight") {
       return detail("Memory status is only supported by ReMe Light", 400);
     }
@@ -145,6 +177,47 @@ export async function handleMemoryRoute(
   }
   if (!(manager instanceof ReMeLightMemoryManager)) {
     return detail("Memory backend does not support actions", 501);
+  }
+  if (route.kind === "reindex") {
+    const scope = new URL(req.url).searchParams.get("scope") ?? "all";
+    if (!["all", "bm25", "embedding", "tag"].includes(scope)) {
+      return detail("Invalid reindex scope", 422);
+    }
+    let response;
+    try {
+      response = await manager.runAction("reindex", { scope });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message === "Memory index rebuild is already running") {
+        return detail(message, 409);
+      }
+      if (scope === "tag") {
+        return detail("Memory tag index rebuild failed", 500);
+      }
+      throw err;
+    }
+    if (response === null) {
+      return detail("ReMe is not started or the reindex job failed", 503);
+    }
+    if (!response.success) return detail(String(response.answer), 500);
+    return json({ status: "completed", scope });
+  }
+  if (route.kind === "reindex-undo") {
+    let response;
+    try {
+      response = await manager.runAction("undo_reindex");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message === "Memory index rebuild is already running") {
+        return detail(message, 409);
+      }
+      return detail(message, 503);
+    }
+    if (response === null) {
+      return detail("Memory action 'undo_reindex' is unavailable", 503);
+    }
+    if (!response.success) return detail(String(response.answer), 500);
+    return json(response.answer);
   }
   if (route.kind === "status") {
     let response;

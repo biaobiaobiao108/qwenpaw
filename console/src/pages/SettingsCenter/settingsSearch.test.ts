@@ -152,9 +152,9 @@ describe("settings search", () => {
     expect(settingsSearchLabel("skills.uploadSkill", i18n.t)).toBe(
       i18n.t("skills.uploadZip"),
     );
-    expect(
-      searchToolNames("browser", i18n.t, "工具")[0].target.targetId,
-    ).toBe("tool:browser");
+    expect(searchToolNames("browser", i18n.t, "工具")[0].target.targetId).toBe(
+      "tool:browser",
+    );
   });
 
   it("finds the missing fields and combines page, group and field names", async () => {

@@ -92,7 +92,7 @@ function modelsOf(rec: StoredProvider): Array<Record<string, unknown>> {
   ];
   return all;
 }
-function findModel(
+export function findModel(
   rec: StoredProvider,
   modelId: string,
 ): Record<string, unknown> | null {

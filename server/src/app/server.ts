@@ -1,11 +1,5 @@
 import { healthResponse, type HealthState } from "../health.ts";
-import {
-  displayAgentOrder,
-  loadAgentProfile,
-  mutateRootConfig,
-  readProfileDescription,
-  type AgentProfileRef,
-} from "../config/agent-config.ts";
+import { mutateRootConfig } from "../config/agent-config.ts";
 import { configPath, loadRootConfig } from "../config/root-config.ts";
 import {
   BUILTIN_PROVIDERS,
@@ -32,6 +26,7 @@ import { handleAgentStatsRoute } from "./agent-stats-routes.ts";
 import { handleCronRoute } from "./cron-routes.ts";
 import { handleAccessControlRoute } from "./access-control-routes.ts";
 import { handleChannelRoute } from "./channel-routes.ts";
+import { handleAgentsRoute } from "./agents-routes.ts";
 import type { ChannelConflictPeer } from "./channel-routes.ts";
 import type { ChannelManager } from "../channels/manager.ts";
 import type { TranscriptCatalog } from "../chats/transcript-catalog.ts";
@@ -370,84 +365,9 @@ export function createFetchHandler(
       pathname,
     );
     if (workspaceSettingsResponse) return workspaceSettingsResponse;
+    const agentsResponse = await handleAgentsRoute(req, deps, pathname);
+    if (agentsResponse) return agentsResponse;
     const workingDir = deps.workingDir;
-    if (
-      workingDir &&
-      pathname === "/api/agents/backends" &&
-      req.method === "GET"
-    ) {
-      return json({
-        backends: [
-          {
-            id: "qwenpaw",
-            label: "QwenPaw",
-            plugin_id: null,
-            status: "available",
-            capabilities: {},
-            config_fields: [],
-          },
-        ],
-      });
-    }
-    if (
-      workingDir &&
-      pathname === "/api/agents/memory/backends" &&
-      req.method === "GET"
-    ) {
-      return json([
-        { id: "remelight", label: "ReMe Light", available: true },
-        { id: "none", label: "none (disabled)", available: true },
-      ]);
-    }
-    if (workingDir && pathname === "/api/agents" && req.method === "GET") {
-      const root = await loadRootConfig(configPath(workingDir));
-      const profiles = root.agents.profiles as Record<string, AgentProfileRef>;
-      const agents = [];
-      for (const agentId of displayAgentOrder(root)) {
-        const ref = profiles[agentId]!;
-        const enabled = ref.enabled ?? true;
-        const pinned = agentId === "default" || ref.pinned === true;
-        const loaded = await loadAgentProfile(workingDir, agentId);
-        const profileDesc = await readProfileDescription(ref.workspace_dir);
-        let description = loaded?.profile.description ?? "";
-        if (profileDesc) {
-          description = description.trim()
-            ? `${description.trim()} | ${profileDesc}`
-            : profileDesc;
-        }
-        const templateId = String(loaded?.profile.template_id ?? "");
-        const managedByApp = templateId.startsWith("pawapp:")
-          ? templateId.slice("pawapp:".length)
-          : null;
-        agents.push({
-          id: agentId,
-          name: loaded?.profile.name ?? agentId,
-          description,
-          workspace_dir: ref.workspace_dir,
-          enabled,
-          pinned,
-          startup_status: enabled ? "pending" : "disabled",
-          backend: loaded?.profile.backend ?? "qwenpaw",
-          backend_capabilities: { workspace_ui: true },
-          backend_status: "available",
-          backend_plugin_id: null,
-          backend_model:
-            (
-              loaded?.profile.backend_settings as
-                Record<string, unknown> | undefined
-            )?.model ?? null,
-          backend_reasoning_effort:
-            (
-              loaded?.profile.backend_settings as
-                Record<string, unknown> | undefined
-            )?.reasoning_effort ?? null,
-          active_model: loaded?.profile.active_model ?? null,
-          managed_by_app: managedByApp,
-          available_in_chat: managedByApp === null,
-        });
-      }
-      return json({ agents });
-    }
     if (
       workingDir &&
       pathname === "/api/config/theme" &&
