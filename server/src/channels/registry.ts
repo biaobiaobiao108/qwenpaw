@@ -233,6 +233,10 @@ export function createBuiltinDriver(
       ...(botToken ? { bot_token: botToken } : {}),
       ...(botTokenFile ? { bot_token_file: botTokenFile } : {}),
       ...(baseUrl ? { base_url: baseUrl } : {}),
+      ...(str("http_proxy") ? { http_proxy: str("http_proxy") } : {}),
+      ...(str("http_proxy_auth")
+        ? { http_proxy_auth: str("http_proxy_auth") }
+        : {}),
     });
   }
   if (key === "telegram") {
@@ -245,6 +249,10 @@ export function createBuiltinDriver(
         ...(baseUrl ? { base_url: baseUrl } : {}),
         ...(mediaDir ? { media_dir: mediaDir } : {}),
         ...(workspaceDir ? { workspace_dir: workspaceDir } : {}),
+        ...(str("http_proxy") ? { http_proxy: str("http_proxy") } : {}),
+        ...(str("http_proxy_auth")
+          ? { http_proxy_auth: str("http_proxy_auth") }
+          : {}),
       },
       deps.fetchFn ?? fetch,
     );
@@ -293,6 +301,10 @@ export function createBuiltinDriver(
         ...(domain ? { domain } : {}),
         ...(mediaDir ? { media_dir: mediaDir } : {}),
         ...(workspaceDir ? { workspace_dir: workspaceDir } : {}),
+        ...(str("http_proxy") ? { http_proxy: str("http_proxy") } : {}),
+        ...(str("http_proxy_auth")
+          ? { http_proxy_auth: str("http_proxy_auth") }
+          : {}),
       },
       {
         ...(deps.fetchFn ? { fetchFn: deps.fetchFn } : {}),
@@ -324,6 +336,10 @@ export function createBuiltinDriver(
         ...(ackMessage ? { ack_message: ackMessage } : {}),
         ...(mediaDir ? { media_dir: mediaDir } : {}),
         ...(workspaceDir ? { workspace_dir: workspaceDir } : {}),
+        ...(str("http_proxy") ? { http_proxy: str("http_proxy") } : {}),
+        ...(str("http_proxy_auth")
+          ? { http_proxy_auth: str("http_proxy_auth") }
+          : {}),
       },
       {
         ...(deps.fetchFn ? { fetchFn: deps.fetchFn } : {}),

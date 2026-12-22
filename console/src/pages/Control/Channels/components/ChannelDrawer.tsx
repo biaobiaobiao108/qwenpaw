@@ -260,6 +260,19 @@ export function ChannelDrawer({
   // Builtin channel-specific fields
 
   const renderKnownChannelFields = (key: ChannelKey) => {
+    const proxyFields = (
+      <>
+        <Form.Item name="http_proxy" label={t("channels.fieldHTTPProxy")}>
+          <Input placeholder="http://127.0.0.1:18118" />
+        </Form.Item>
+        <Form.Item
+          name="http_proxy_auth"
+          label={t("channels.fieldHTTPProxyAuth")}
+        >
+          <Input placeholder="user:password" />
+        </Form.Item>
+      </>
+    );
     switch (key) {
       case "discord":
         return (
@@ -271,15 +284,7 @@ export function ChannelDrawer({
             >
               <Input.Password placeholder={t("channels.discordBotToken")} />
             </Form.Item>
-            <Form.Item name="http_proxy" label={t("channels.fieldHTTPProxy")}>
-              <Input placeholder="http://127.0.0.1:18118" />
-            </Form.Item>
-            <Form.Item
-              name="http_proxy_auth"
-              label={t("channels.fieldHTTPProxyAuth")}
-            >
-              <Input placeholder="user:password" />
-            </Form.Item>
+            {proxyFields}
             <Form.Item
               name="accept_bot_messages"
               label={t("channels.acceptBotMessages")}
@@ -374,6 +379,7 @@ export function ChannelDrawer({
             >
               <Input placeholder="Optional" />
             </Form.Item>
+            {proxyFields}
             <Form.Item name="media_dir" label={t("channels.wechatMediaDir")}>
               <Input placeholder={defaultMediaDir} />
             </Form.Item>
@@ -449,6 +455,7 @@ export function ChannelDrawer({
             <Form.Item name="user_openid" hidden>
               <Input />
             </Form.Item>
+            {proxyFields}
             <Form.Item
               name="ack_message"
               label={t("channels.ackMessage")}
@@ -472,15 +479,7 @@ export function ChannelDrawer({
             <Form.Item name="base_url" label={t("channels.fieldAPIBaseURL")}>
               <Input placeholder="https://tg-api.yourdomain.com" />
             </Form.Item>
-            <Form.Item name="http_proxy" label={t("channels.fieldHTTPProxy")}>
-              <Input placeholder="http://127.0.0.1:18118" />
-            </Form.Item>
-            <Form.Item
-              name="http_proxy_auth"
-              label={t("channels.fieldHTTPProxyAuth")}
-            >
-              <Input placeholder="user:password" />
-            </Form.Item>
+            {proxyFields}
             <Form.Item
               name="show_typing"
               label={t("channels.fieldShowTyping")}
@@ -561,6 +560,7 @@ export function ChannelDrawer({
             <Form.Item name="media_dir" label={t("channels.wechatMediaDir")}>
               <Input placeholder={defaultMediaDir} />
             </Form.Item>
+            {proxyFields}
             <Form.Item
               name="message_merge_enabled"
               label={t("channels.wechatMessageMerge")}
@@ -1122,7 +1122,7 @@ export function ChannelDrawer({
             <Switch disabled={activeKey === "console"} />
           </Form.Item>
 
-          {renderKnownChannelFields(channelSchema?.form_kind ?? activeKey) ??
+          {renderKnownChannelFields(activeKey) ??
             (isBuiltin ? null : renderCustomExtraFields(initialValues))}
 
           <Collapse
