@@ -129,27 +129,33 @@ const _alias = (spec: string): string | null => {
   if (spec === "@agentscope-ai/design")
     return _join(_testDir, "design-mock.ts");
   if (spec === "@agentscope-ai/icons") return _join(_testDir, "icons-mock.ts");
-  if (spec === "react")
-    return _join(_consoleRoot, "node_modules/react/index.js");
-  if (spec.startsWith("react/") || spec.startsWith("react-dom/")) {
-    // Resolve through the console package so subpath entries
-    // (react-dom/client, react/jsx-runtime) land on the single
-    // console copy instead of a second copy from the bun store.
+  // Bare specifiers resolve through the console directory (walking up
+  // to the root install in CI, where console/node_modules does not
+  // exist) instead of hardcoding console/node_modules paths, which
+  // only exist on the maintainer machine. Resolution from
+  // _consoleRoot still prefers a local console copy when present, so
+  // the single-copy pinning for react/react-dom is preserved.
+  const resolveThroughConsole = (fallbackRel: string): string => {
     try {
       return Bun.resolveSync(spec, _consoleRoot);
     } catch {
-      return _join(_consoleRoot, "node_modules", spec);
+      return _join(_consoleRoot, fallbackRel);
     }
-  }
+  };
+  if (spec === "react")
+    return resolveThroughConsole("node_modules/react/index.js");
+  if (spec.startsWith("react/") || spec.startsWith("react-dom/"))
+    return resolveThroughConsole(`node_modules/${spec}`);
   if (spec === "react-dom")
-    return _join(_consoleRoot, "node_modules/react-dom/index.js");
+    return resolveThroughConsole("node_modules/react-dom/index.js");
   if (spec === "lucide-react")
-    return _join(
-      _consoleRoot,
+    return resolveThroughConsole(
       "node_modules/lucide-react/dist/esm/lucide-react.js",
     );
   if (spec === "@agentscope-ai/chat")
-    return _join(_consoleRoot, "node_modules/@agentscope-ai/chat/lib/index.js");
+    return resolveThroughConsole(
+      "node_modules/@agentscope-ai/chat/lib/index.js",
+    );
   if (spec.startsWith("@agentscope-ai/chat/")) {
     try {
       return Bun.resolveSync(spec, _consoleRoot);
