@@ -6,6 +6,7 @@
 // Python TaskTracker. Fork worktree finalization is skipped (fork
 // support is not ported); project-dir persistence waits for the
 // ContextVars hook.
+import { streamConsoleRun } from "./console-run.ts";
 import { ChatsStore } from "../chats/store.ts";
 import { pythonJsonDumps } from "../runtime/schemas.ts";
 import type { RuntimeRequestLike } from "../runtime/runtime.ts";
@@ -353,19 +354,13 @@ function startTaskRun(args: {
   effectiveTimeout: number;
 }): RunHandle {
   const { deps, hubRun, taskId } = args;
-  let abortResolve: () => void = () => undefined;
-  const abortPromise = new Promise<void>((resolve) => {
-    abortResolve = resolve;
-  });
   let resolveDone: () => void = () => undefined;
   const done = new Promise<void>((resolve) => {
     resolveDone = resolve;
   });
   let timedOut = false;
-  let abortedByCancel = false;
   const abort = () => {
-    abortedByCancel = true;
-    abortResolve();
+    hubRun.controller.abort();
   };
   const entry: RunningTaskEntry = {
     taskId,
@@ -386,11 +381,6 @@ function startTaskRun(args: {
   }, args.effectiveTimeout * 1000);
 
   const run = async () => {
-    let lastResponse: JsonRecord | null = null;
-    let heldCompleted: JsonRecord | null = null;
-    let failure: unknown = null;
-    let cancelled = false;
-    const query = deps.streamQueryFor!(args.agentId, args.workspaceDir);
     const request: RuntimeRequestLike = {
       session_id: args.sessionId,
       user_id: args.payload.senderId,
@@ -408,46 +398,13 @@ function startTaskRun(args: {
         ? { model_slot_override: args.payload.modelSlotOverride }
         : {}),
     };
-    const iterator = query.streamQuery(request)[Symbol.asyncIterator]();
-    try {
-      for (;;) {
-        const raced = await Promise.race([
-          iterator.next(),
-          abortPromise.then(() => "aborted" as const),
-        ]);
-        if (raced === "aborted") {
-          cancelled = true;
-          await iterator.return?.(undefined);
-          break;
-        }
-        const next = raced as IteratorResult<unknown>;
-        if (next.done) break;
-        const item = next.value as JsonRecord;
-        const isTurnUsage =
-          typeof item === "object" &&
-          item !== null &&
-          (item as JsonRecord)["type"] === "turn_usage";
-        if (!isTurnUsage) lastResponse = item;
-        if (
-          (item as JsonRecord)["object"] === "response" &&
-          (item as JsonRecord)["status"] === "completed"
-        ) {
-          heldCompleted = item;
-          continue;
-        }
-        deps.hub!.emit(hubRun, `data: ${pythonJsonDumps(item)}\n\n`);
-      }
-    } catch (exc) {
-      failure = exc;
-    }
+    const result = await streamConsoleRun(deps.hub!, hubRun, request, () =>
+      deps.streamQueryFor!(args.agentId, args.workspaceDir),
+    );
     clearTimeout(guard);
-    if (heldCompleted !== null && !cancelled && failure === null) {
-      deps.hub!.emit(hubRun, `data: ${pythonJsonDumps(heldCompleted)}\n\n`);
-      const result: JsonRecord = {
-        status: "completed",
-        session_id: args.sessionId,
-        ...lastResponse,
-      };
+    const cancelled = result.status === "cancelled";
+    if (result.status === "completed") {
+      result.session_id ??= args.sessionId;
       const changed = await finishBackgroundTask(
         deps.store!,
         taskId,
@@ -456,19 +413,17 @@ function startTaskRun(args: {
       );
       void changed;
       await markFinished(args.chatsStore, args.chatId).catch(() => undefined);
-    } else if (cancelled || failure !== null) {
+    } else {
       const error: JsonRecord = timedOut
         ? {
             message: `Task timed out after ${args.effectiveTimeout}s`,
             code: "timeout",
           }
-        : failure !== null &&
-            !(failure instanceof Error && failure.name === "AbortError")
-          ? {
-              message:
-                failure instanceof Error ? failure.message : String(failure),
-            }
-          : { message: "Task cancelled" };
+        : cancelled
+          ? { message: "Task cancelled" }
+          : {
+              message: String(asRecord(result.error).message ?? "Task failed"),
+            };
       const terminalState = timedOut
         ? STATE_TIMED_OUT
         : cancelled
@@ -494,13 +449,16 @@ function startTaskRun(args: {
           },
         );
       }
-      void abortedByCancel;
     }
-    deps.runtime.unregister(taskId);
-    deps.hub!.finish(hubRun);
-    resolveDone();
   };
-  void run();
+  void run()
+    .catch(() => console.error("Task settlement failed", taskId))
+    .finally(() => {
+      clearTimeout(guard);
+      deps.runtime.unregister(taskId);
+      deps.hub!.finish(hubRun);
+      resolveDone();
+    });
   return { entry, abort };
 }
 

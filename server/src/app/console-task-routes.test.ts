@@ -363,3 +363,29 @@ describe("console task routes", () => {
     expect(text).toContain('"state": "completed"');
   });
 });
+
+test("a failed upstream response settles the task instead of leaving it running", async () => {
+  const deps = makeDeps();
+  deps.streamQueryFor = () =>
+    ({
+      async *streamQuery() {
+        yield {
+          object: "response",
+          status: "failed",
+          error: { message: "fixture failure" },
+        };
+      },
+    }) as unknown as WorkspaceStreamQuery;
+  const path = "/api/console/chat/task";
+  const response = await handleConsoleTaskRoute(
+    req(path, "POST", submitBody()),
+    deps,
+    path,
+  );
+  const task = (await response!.json()) as Record<string, unknown>;
+  const detail = await pollDetail(deps, String(task.task_id));
+  expect(detail.state).toBe("failed");
+  expect(detail.result).toMatchObject({
+    error: { message: "fixture failure" },
+  });
+});

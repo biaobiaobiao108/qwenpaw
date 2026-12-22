@@ -6,6 +6,8 @@
 export interface ConsoleRun {
   chatId: string;
   buffer: string[];
+  offset: number;
+  bytes: number;
   finished: boolean;
   aborted: boolean;
   subscribers: Set<() => void>;
@@ -13,6 +15,7 @@ export interface ConsoleRun {
 }
 
 export class ConsoleRunHub {
+  constructor(private readonly replayBytes = 8 * 1024 * 1024) {}
   private runs = new Map<string, ConsoleRun>();
 
   get(chatId: string): ConsoleRun | undefined {
@@ -28,6 +31,8 @@ export class ConsoleRunHub {
     const run: ConsoleRun = {
       chatId,
       buffer: [],
+      offset: 0,
+      bytes: 0,
       finished: false,
       aborted: false,
       subscribers: new Set(),
@@ -38,7 +43,16 @@ export class ConsoleRunHub {
   }
 
   emit(run: ConsoleRun, sse: string): void {
+    const bytes = Buffer.byteLength(sse);
+    // Evict whole windows, never silently replay a truncated prefix.
+    // Keep even a large individual frame intact for live consumers.
+    if (run.bytes + bytes > this.replayBytes || run.buffer.length >= 32768) {
+      run.offset += run.buffer.length;
+      run.buffer = [];
+      run.bytes = 0;
+    }
     run.buffer.push(sse);
+    run.bytes += bytes;
     for (const notify of [...run.subscribers]) notify();
   }
 
@@ -56,21 +70,39 @@ export class ConsoleRunHub {
     return true;
   }
 
-  response(run: ConsoleRun): Response {
+  response(run: ConsoleRun, materialized = false): Response {
     const subscription = new AbortController();
-    return sseResponse(this.subscribe(run, subscription.signal), 200, () =>
-      subscription.abort(),
+    return sseResponse(
+      this.subscribe(
+        run,
+        subscription.signal,
+        materialized ? run.offset + run.buffer.length : null,
+      ),
+      200,
+      () => subscription.abort(),
     );
   }
 
   async *subscribe(
     run: ConsoleRun,
     signal?: AbortSignal,
+    replayEnd: number | null = null,
   ): AsyncGenerator<string> {
     let index = 0;
     while (!signal?.aborted) {
-      if (index < run.buffer.length) {
-        yield run.buffer[index] as string;
+      if (index < run.offset) {
+        if (replayEnd !== null && index === 0)
+          yield 'data: {"type": "replay_end"}\n\n';
+        yield 'data: {"type": "reconnect_required"}\n\n';
+        return;
+      }
+      if (index === replayEnd) {
+        replayEnd = null;
+        yield 'data: {"type": "replay_end"}\n\n';
+        continue;
+      }
+      if (index < run.offset + run.buffer.length) {
+        yield run.buffer[index - run.offset] as string;
         index += 1;
         continue;
       }

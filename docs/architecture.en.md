@@ -469,3 +469,5 @@ A second submission to a busy chat returns HTTP 409. Disconnecting only removes 
 Batch steps run sequentially through the tool coordinator. Cancellation also interrupts waits between steps. Response metadata includes `stop_reason=max_iterations` when the iteration budget runs out. Pending tool calls at this limit have not executed.
 
 The console distinguishes expired sign-ins, permission errors, busy chats, oversized inputs, rate limits and service failures. Approval cards remain visible if a stop request is unconfirmed.
+
+When reconnecting with `materialized_replay=1`, the console receives `replay_end` between buffered and live frames. Each run retains a replay window of up to 8 MiB or 32,768 frames, keeping a single oversized frame intact. Subscribers outside this window receive `reconnect_required`. The console refreshes history once the task ends.

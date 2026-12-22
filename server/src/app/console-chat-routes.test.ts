@@ -281,3 +281,27 @@ test("disconnect removes a pending reader without stopping the producer", async 
   expect(hub.isRunning("chat")).toBe(true);
   hub.finish(run);
 });
+
+test("materialized reconnect delimits buffered frames before live events", async () => {
+  const run = hub.start("c");
+  hub.emit(run, "prefix");
+  const reconnect = hub.response(run, true);
+  hub.emit(run, "tail");
+  hub.finish(run);
+  expect(await reconnect.text()).toBe(
+    'prefixdata: {"type": "replay_end"}\n\ntail',
+  );
+});
+test("overflow requests a history refresh while an up-to-date reader continues", async () => {
+  const limited = new ConsoleRunHub(6);
+  const run = limited.start("c");
+  const live = limited.subscribe(run);
+  limited.emit(run, "first");
+  expect((await live.next()).value).toBe("first");
+  limited.emit(run, "second");
+  expect((await live.next()).value).toBe("second");
+  expect(await limited.response(run, true).text()).toBe(
+    'data: {"type": "replay_end"}\n\ndata: {"type": "reconnect_required"}\n\n',
+  );
+  limited.finish(run);
+});

@@ -11,7 +11,7 @@ import { sep } from "node:path";
 import { ChatsStore } from "../chats/store.ts";
 import { nowIso, truncateName, type ChatSpec } from "../chats/models.ts";
 import { defaultGroupId } from "../chats/store.ts";
-import { pythonJsonDumps } from "../runtime/schemas.ts";
+import { streamConsoleRun } from "./console-run.ts";
 import type { RuntimeRequestLike } from "../runtime/runtime.ts";
 import {
   jsonResponse as json,
@@ -19,7 +19,7 @@ import {
   resolveAgent,
 } from "./feature-routes.ts";
 import { ConsoleRunHub, sseResponse, type ConsoleRun } from "./console-chat.ts";
-import { isTerminalItem, type WorkspaceStreamQuery } from "./stream-query.ts";
+import type { WorkspaceStreamQuery } from "./stream-query.ts";
 
 export interface ConsoleChatDeps {
   workingDir?: string;
@@ -254,65 +254,14 @@ async function runProducer(
       ? { model_slot_override: payload.modelSlotOverride }
       : {}),
   };
-  const signal = run.controller.signal;
-  let terminal: Record<string, unknown> | undefined;
-  let failure: unknown;
-  const emit = (item: unknown) =>
-    hub.emit(run, `data: ${pythonJsonDumps(item)}\n\n`);
   try {
-    if (!signal.aborted) {
-      const query = deps.streamQueryFor!(agentId, workspaceDir);
-      const iterator = query.streamQuery(request, signal);
-      // Do not await return() behind a stalled next(). The runtime retains its
-      // identity lock until cleanup actually finishes.
-      while (!signal.aborted) {
-        const next = await new Promise<IteratorResult<unknown>>(
-          (resolve, reject) => {
-            const abort = () => resolve({ done: true, value: undefined });
-            signal.addEventListener("abort", abort, { once: true });
-            iterator
-              .next()
-              .then(resolve, reject)
-              .finally(() => signal.removeEventListener("abort", abort));
-          },
-        );
-        if (signal.aborted) {
-          void iterator.return?.(undefined).catch(() => undefined);
-          break;
-        }
-        if (next.done) break;
-        if (terminal) continue;
-        if (isTerminalItem(next.value)) terminal = next.value;
-        else emit(next.value);
-      }
-    }
-  } catch (error) {
-    failure = error;
-    terminal = undefined;
-  }
-  try {
-    const base = { object: "response", session_id: chat.session_id };
-    if (signal.aborted) emit({ ...base, status: "cancelled" });
-    else if (terminal) {
-      emit(terminal);
-      if (terminal.status === "completed") {
-        await markFinished(store, chat.id).catch(() =>
-          console.warn("Chat finish metadata update failed", chat.id),
-        );
-      }
-    } else {
-      emit({
-        ...base,
-        status: "failed",
-        error: {
-          code: "sdk_error",
-          message:
-            failure instanceof Error
-              ? failure.message
-              : "Stream ended without a terminal response.",
-        },
-      });
-    }
+    const terminal = await streamConsoleRun(hub, run, request, () =>
+      deps.streamQueryFor!(agentId, workspaceDir),
+    );
+    if (terminal.status === "completed")
+      await markFinished(store, chat.id).catch(() =>
+        console.warn("Chat finish metadata update failed", chat.id),
+      );
   } finally {
     hub.finish(run);
   }
@@ -372,7 +321,10 @@ export async function handleConsoleChatRoute(
     if (!run || run.finished) {
       return sseResponse([] as string[]);
     }
-    return hub.response(run);
+    return hub.response(
+      run,
+      url.searchParams.get("materialized_replay") === "1",
+    );
   }
 
   if (hub.isRunning(chat.id)) {
