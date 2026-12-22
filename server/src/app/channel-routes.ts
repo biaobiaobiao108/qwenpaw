@@ -3,7 +3,8 @@
 // update and bot-conflict checks. Python mounts the router at
 // /config, so the canonical paths are /api/config/channels*; the
 // /api/channels* aliases the TS migration originally chose are kept.
-// QR-code session routes land with the channel management slice.
+// QR-code session custody lives in qrcode-sessions.ts; the routes
+// below delegate fetch/poll/cancel and QR-confirmed saves to it.
 import { existsSync, readFileSync } from "node:fs";
 import { channelConfigDefaults } from "../channel-protocol/descriptor.ts";
 import type { ChannelManager } from "../channels/manager.ts";
@@ -20,6 +21,13 @@ import {
   resolveAgent,
   writeJsonAtomic,
 } from "./feature-routes.ts";
+import {
+  ChannelQRCodeSessions,
+  generateQrcodeImage,
+  ManagementError,
+  managementHttpStatus,
+  QrcodeHttpError,
+} from "./qrcode-sessions.ts";
 
 export interface ChannelConflictPeer {
   agentId: string;
@@ -37,6 +45,7 @@ export interface ChannelRouteDeps {
     excludeAgentId: string,
     channelName: string,
   ) => Promise<ChannelConflictPeer[]>;
+  qrcodeSessions?: ChannelQRCodeSessions | null;
 }
 
 // Bot identity fields per channel (Python channels/conflict.py):
@@ -314,6 +323,7 @@ export async function handleChannelRoute(
   if (!mount) return null;
   const workingDir = deps.workingDir;
   const method = req.method;
+  const url = new URL(req.url);
   const rest = pathname.slice(mount.length);
   const segments = rest
     .split("/")
@@ -400,21 +410,38 @@ export async function handleChannelRoute(
     if (!agentPath) return detail(`Agent '${agentId}' not found`, 404);
     const current = saved ?? {};
     const nextChannels: Record<string, JsonObj> = { ...current, ...updates };
-    await writeJsonAtomic(agentPath, { ...raw, channels: nextChannels });
-    if (manager) {
-      for (const [key, value] of Object.entries(updates)) {
-        if (
-          current[key] &&
-          JSON.stringify(current[key]) === JSON.stringify(value)
-        ) {
-          continue;
+    const changedChannels = Object.entries(updates)
+      .filter(
+        ([key, value]) =>
+          JSON.stringify(current[key] ?? null) !== JSON.stringify(value),
+      )
+      .map(([key]) => key);
+    const persistAll = async (): Promise<void> => {
+      await writeJsonAtomic(agentPath, { ...raw, channels: nextChannels });
+      if (manager) {
+        for (const [key, value] of Object.entries(updates)) {
+          if (
+            current[key] &&
+            JSON.stringify(current[key]) === JSON.stringify(value)
+          ) {
+            continue;
+          }
+          await manager.applyChannelConfig(key, value).catch((exc) => {
+            console.warn(
+              `Channel ${key} config apply failed (${exc instanceof Error ? exc.name : typeof exc})`,
+            );
+          });
         }
-        await manager.applyChannelConfig(key, value).catch((exc) => {
-          console.warn(
-            `Channel ${key} config apply failed (${exc instanceof Error ? exc.name : typeof exc})`,
-          );
-        });
       }
+    };
+    if (deps.qrcodeSessions && changedChannels.length > 0) {
+      await deps.qrcodeSessions.operationGuard(
+        agentId,
+        changedChannels,
+        persistAll,
+      );
+    } else {
+      await persistAll();
     }
     return json(nextChannels);
   }
@@ -491,14 +518,163 @@ export async function handleChannelRoute(
     return json({ conflict: agents.length > 0, agents });
   }
 
-  // PUT /channels/{name}: QR-session saves (X-Channel-Auth-Session)
-  // need the management slice; without it they fail closed.
+  // QR code endpoints: GET {name}/qrcode, GET {name}/qrcode/status,
+  // DELETE {name}/qrcode. Custody lives in ChannelQRCodeSessions.
+  const sessions = deps.qrcodeSessions ?? null;
+  const managementFailure = (exc: unknown): Response => {
+    if (exc instanceof ManagementError) {
+      return detail(exc.reasonCode, managementHttpStatus(exc.reasonCode));
+    }
+    if (exc instanceof QrcodeHttpError) {
+      return detail(exc.message, exc.status);
+    }
+    throw exc;
+  };
+  const qrcodeScope = async (): Promise<
+    Awaited<ReturnType<ChannelQRCodeSessions["resolveScope"]>> | Response
+  > => {
+    if (!isBuiltinKey(channelName)) {
+      return detail(`QR code not supported for channel: ${channelName}`, 404);
+    }
+    const descriptor = loadBuiltinDescriptor(channelName);
+    if (!descriptor.capabilities.includes("channel.management.qrcode.v1")) {
+      return detail(`QR code not supported for channel: ${channelName}`, 404);
+    }
+    if (sessions === null) return detail("MANAGEMENT_CLOSED", 503);
+    try {
+      return await sessions.resolveScope(req, channelName);
+    } catch (exc) {
+      return managementFailure(exc);
+    }
+  };
+  if (method === "GET" && segments.length === 2 && segments[1] === "qrcode") {
+    const scope = await qrcodeScope();
+    if (scope instanceof Response) return scope;
+    try {
+      const options: Record<string, string> = {};
+      for (const [key, value] of url.searchParams.entries())
+        options[key] = value;
+      const result = await sessions!.fetch(scope, options);
+      let image: string;
+      try {
+        image = await generateQrcodeImage(result.scanUrl);
+      } catch (exc) {
+        return detail(
+          `QR code image generation failed: ${exc instanceof Error ? exc.message : String(exc)}`,
+          500,
+        );
+      }
+      return json({ qrcode_img: image, poll_token: result.pollToken });
+    } catch (exc) {
+      return managementFailure(exc);
+    }
+  }
+  if (
+    method === "GET" &&
+    segments.length === 3 &&
+    segments[1] === "qrcode" &&
+    segments[2] === "status"
+  ) {
+    const scope = await qrcodeScope();
+    if (scope instanceof Response) return scope;
+    const token = url.searchParams.get("token") ?? "";
+    try {
+      const result = await sessions!.poll(scope, token);
+      return json({ status: result.status, credentials: result.credentials });
+    } catch (exc) {
+      return managementFailure(exc);
+    }
+  }
+  if (
+    method === "DELETE" &&
+    segments.length === 2 &&
+    segments[1] === "qrcode"
+  ) {
+    if (sessions === null) return detail("MANAGEMENT_CLOSED", 503);
+    const scope = await qrcodeScope();
+    if (scope instanceof Response) return scope;
+    const token = url.searchParams.get("token") ?? "";
+    try {
+      await sessions.cancel(scope, token);
+      return new Response(null, { status: 204 });
+    } catch (exc) {
+      return managementFailure(exc);
+    }
+  }
+
+  // PUT /channels/{name}: with X-Channel-Auth-Session the save is
+  // authorized against the confirmed QR session custody and the
+  // config must not have changed since the session was scoped.
   if (method === "PUT" && segments.length === 1) {
     if (!isBuiltinKey(channelName)) {
       return detail(`Channel '${channelName}' not found`, 404);
     }
-    if (req.headers.get("x-channel-auth-session") !== null) {
-      return detail("MANAGEMENT_CLOSED", 503);
+    const authToken = req.headers.get("x-channel-auth-session");
+    if (authToken !== null) {
+      if (sessions === null) return detail("MANAGEMENT_CLOSED", 503);
+      const scopeOrResponse = await qrcodeScope();
+      if (scopeOrResponse instanceof Response) return scopeOrResponse;
+      const scope = scopeOrResponse;
+      const qrBody = await readJsonBody(req);
+      const qrValues: JsonObj = { ...qrBody };
+      if (channelName === "wechat") {
+        for (const key of ["bot_token_file", "base_url"]) {
+          if (!(key in qrValues)) qrValues[key] = scope.config[key] ?? "";
+        }
+      }
+      let qrValidated: JsonObj;
+      try {
+        qrValidated = validateBuiltinChannelConfig(channelName, qrValues);
+      } catch (exc) {
+        return detail(exc instanceof Error ? exc.message : String(exc), 422);
+      }
+      if (!agentPath) return detail(`Agent '${agentId}' not found`, 404);
+      try {
+        const savedResult = await sessions.saveConfirmed(
+          scope,
+          authToken,
+          qrValidated,
+          async () => {
+            const fresh = await readAgentJson(workingDir, agentId);
+            if (!fresh.path) {
+              throw new QrcodeHttpError(404, `Agent '${agentId}' not found`);
+            }
+            const freshChannels = savedChannels(fresh.raw) ?? {};
+            const currentFilled = {
+              ...channelConfigDefaults(
+                loadBuiltinDescriptor(channelName).config_schema,
+              ),
+              ...(freshChannels[channelName] ?? {}),
+            };
+            if (
+              JSON.stringify(currentFilled) !== JSON.stringify(scope.config)
+            ) {
+              throw new QrcodeHttpError(409, "Channel configuration changed");
+            }
+            await writeJsonAtomic(fresh.path, {
+              ...fresh.raw,
+              channels: {
+                ...freshChannels,
+                [channelName]: qrValidated,
+              },
+            });
+            return qrValidated;
+          },
+          () => undefined,
+        );
+        if (manager) {
+          await manager
+            .applyChannelConfig(channelName, savedResult)
+            .catch((exc) => {
+              console.warn(
+                `Channel ${channelName} config apply failed (${exc instanceof Error ? exc.name : typeof exc})`,
+              );
+            });
+        }
+        return json(savedResult);
+      } catch (exc) {
+        return managementFailure(exc);
+      }
     }
     if (!agentPath) return detail(`Agent '${agentId}' not found`, 404);
     const body = await readJsonBody(req);
@@ -511,16 +687,29 @@ export async function handleChannelRoute(
     const current = saved ?? {};
     const unchanged =
       JSON.stringify(current[channelName]) === JSON.stringify(validated);
-    await writeJsonAtomic(agentPath, {
-      ...raw,
-      channels: { ...current, [channelName]: validated },
-    });
-    if (manager && !unchanged) {
-      await manager.applyChannelConfig(channelName, validated).catch((exc) => {
-        console.warn(
-          `Channel ${channelName} config apply failed (${exc instanceof Error ? exc.name : typeof exc})`,
-        );
+    const persistSingle = async (): Promise<void> => {
+      await writeJsonAtomic(agentPath, {
+        ...raw,
+        channels: { ...current, [channelName]: validated },
       });
+      if (manager && !unchanged) {
+        await manager
+          .applyChannelConfig(channelName, validated)
+          .catch((exc) => {
+            console.warn(
+              `Channel ${channelName} config apply failed (${exc instanceof Error ? exc.name : typeof exc})`,
+            );
+          });
+      }
+    };
+    if (deps.qrcodeSessions && !unchanged) {
+      await deps.qrcodeSessions.operationGuard(
+        agentId,
+        [channelName],
+        persistSingle,
+      );
+    } else {
+      await persistSingle();
     }
     return json(validated);
   }

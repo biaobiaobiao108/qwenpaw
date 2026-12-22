@@ -144,6 +144,9 @@ import { readHeartbeat } from "./config-routes.ts";
 import { readFileSync, existsSync, renameSync, writeFileSync } from "node:fs";
 import { configPath } from "../config/root-config.ts";
 import { providerInfo } from "./server.ts";
+import { ChannelQRCodeSessions } from "./qrcode-sessions.ts";
+import { validateBuiltinChannelConfig } from "./channel-routes.ts";
+import type { BuiltinChannelKey } from "../channels/registry.ts";
 import { BUILTIN_PROVIDERS } from "../providers/provider-catalog.ts";
 import { normalizeProviderId } from "../providers/store.ts";
 import { SlashCommandRegistry } from "../runtime/slash-command-registry.ts";
@@ -1595,11 +1598,18 @@ export function startServer(opts: StartOptions = {}) {
     }
   })();
   const browserKernel = new BrowserKernel(browserKernelConfig);
+  const qrcodeSessions = new ChannelQRCodeSessions({
+    workingDir,
+    authStore,
+    validateConfig: (channelKey, config) =>
+      validateBuiltinChannelConfig(channelKey as BuiltinChannelKey, config),
+  });
   const closeBackground = async (): Promise<void> => {
     const monitors = [...mailMonitors.values()];
     mailMonitors.clear();
     await Promise.allSettled(monitors.map((m) => m.stop()));
     await browserKernel.discardAllWorkers().catch(() => undefined);
+    await qrcodeSessions.aclose().catch(() => undefined);
   };
   const consoleTaskStore = new BackgroundTaskStore(workingDir);
   const consoleTaskRuntime = new TaskRuntimeRegistry();
@@ -2027,6 +2037,7 @@ export function startServer(opts: StartOptions = {}) {
       mcpServiceFor,
       oauthBridge,
       channelManagerFor,
+      qrcodeSessions,
       channelConflictPeers: async (excludeAgentId, channelName) => {
         // Only already-created managers count (Python iterates the
         // live workspace registry); never create one here, that would

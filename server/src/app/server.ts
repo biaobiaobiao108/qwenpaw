@@ -27,6 +27,7 @@ import { handleAgentStatsRoute } from "./agent-stats-routes.ts";
 import { handleCronRoute } from "./cron-routes.ts";
 import { handleAccessControlRoute } from "./access-control-routes.ts";
 import { handleChannelRoute } from "./channel-routes.ts";
+import type { ChannelQRCodeSessions } from "./qrcode-sessions.ts";
 import { handleAgentsRoute } from "./agents-routes.ts";
 import type { ChannelConflictPeer } from "./channel-routes.ts";
 import type { ChannelManager } from "../channels/manager.ts";
@@ -124,6 +125,7 @@ export interface ServerDeps {
     excludeAgentId: string,
     channelName: string,
   ) => Promise<ChannelConflictPeer[]>;
+  qrcodeSessions?: ChannelQRCodeSessions | null;
   approvalService?: ApprovalService;
   slashCommands?: Array<{
     name: string;
