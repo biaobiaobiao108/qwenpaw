@@ -1,6 +1,6 @@
 # QwenPaw production image: Bun runtime only, no Python.
 # Override BUN_IMAGE to use a mirror where Docker Hub is unavailable.
-ARG BUN_IMAGE=oven/bun:1.5.0
+ARG BUN_IMAGE=oven/bun:1.5.0-alpine
 
 # -----------------------------------------------------------------------------
 # Stage 1: build frontend and server bundles with Bun.build.
@@ -34,39 +34,23 @@ ENV QWENPAW_RUNNING_IN_CONTAINER=1
 ARG QWENPAW_ENABLED_CHANNELS="wechat,discord,feishu,telegram,qq"
 ENV QWENPAW_ENABLED_CHANNELS=${QWENPAW_ENABLED_CHANNELS}
 
-ARG DEBIAN_FRONTEND=noninteractive
-
 # bubblewrap backs the command sandbox; chromium backs the browser tool
 # (headless only); git backs checkpoint diffs; ffmpeg converts audio for
 # the view-media tool; curl serves the compose healthcheck.
-RUN apt-get update && apt-get install -y --fix-missing \
+# ENGINE launches Chromium as root, where upstream refuses to run without
+# --no-sandbox; Alpine's launcher sources /etc/chromium/chromium.conf for it.
+RUN apk add --no-cache \
     ca-certificates \
     curl \
     bubblewrap \
     git \
     ffmpeg \
+    tzdata \
     fonts-wqy-zenhei \
     fonts-wqy-microhei \
     fonts-liberation \
-  && apt-get update && apt-get install -y --fix-missing \
     chromium \
-    chromium-sandbox \
-    libx11-xcb1 \
-    libxcomposite1 \
-    libxdamage1 \
-    libxext6 \
-    libxfixes3 \
-    libxi6 \
-    libxtst6 \
-    libnss3 \
-    libglib2.0-0t64 \
-    libdrm2 \
-    libgbm1 \
-    libasound2t64 \
-    libu2f-udev \
-  && sed -i 's/^CHROMIUM_FLAGS=""/CHROMIUM_FLAGS="--no-sandbox"/' /usr/bin/chromium \
-  && rm -rf /var/lib/apt/lists/* \
-  && apt-get clean
+  && printf '%s\n' 'CHROMIUM_FLAGS="--no-sandbox"' > /etc/chromium/chromium.conf
 
 WORKDIR ${WORKSPACE_DIR}
 
