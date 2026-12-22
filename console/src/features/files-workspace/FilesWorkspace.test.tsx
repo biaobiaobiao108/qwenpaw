@@ -210,6 +210,8 @@ describe("FilesWorkspace directory changes", () => {
         }}
       />,
     );
+    // TabbedEditor is lazy-loaded; wait for its mock to mount.
+    await screen.findByText("editor");
     await act(async () =>
       lifecycle.editorProps?.onOpenFile?.({
         source: "workspace",
@@ -1143,15 +1145,17 @@ describe("FilesWorkspace directory changes", () => {
     );
   });
 
-  it("switches between the editor and the memory graph", () => {
+  it("switches between the editor and the memory graph", async () => {
     render(<FilesWorkspace scope={{ kind: "agent", agentId: "agent-a" }} />);
 
     act(() => lifecycle.navigatorProps?.onShowMemoryGraph("wiki"));
-    expect(screen.getByText("memory-graph:agent-a:wiki")).toBeInTheDocument();
+    expect(
+      await screen.findByText("memory-graph:agent-a:wiki"),
+    ).toBeInTheDocument();
     expect(screen.queryByText("editor")).not.toBeInTheDocument();
 
     act(() => lifecycle.navigatorProps?.onShowFiles());
-    expect(screen.getByText("editor")).toBeInTheDocument();
+    expect(await screen.findByText("editor")).toBeInTheDocument();
   });
 
   it("switches mobile panes without closing or changing a dirty tab", () => {
@@ -1187,7 +1191,7 @@ describe("FilesWorkspace directory changes", () => {
     });
   });
 
-  it("keeps Coding Mode source control mutually exclusive at 390px", () => {
+  it("keeps Coding Mode source control mutually exclusive at 390px", async () => {
     Object.defineProperty(window, "innerWidth", {
       configurable: true,
       value: 390,
@@ -1206,7 +1210,9 @@ describe("FilesWorkspace directory changes", () => {
     lifecycle.activeTabPath = "notes.md";
 
     render(<FilesWorkspace scope={{ kind: "agent", agentId: "agent-a" }} />);
-    const workspace = screen.getByText("editor").closest("[data-mobile-pane]");
+    const workspace = (await screen.findByText("editor")).closest(
+      "[data-mobile-pane]",
+    );
 
     expect(workspace).toHaveAttribute("data-mobile-pane", "document");
     fireEvent.click(
@@ -1215,11 +1221,11 @@ describe("FilesWorkspace directory changes", () => {
       ).getByLabelText("files.sourceControl"),
     );
     expect(workspace).toHaveAttribute("data-mobile-pane", "source");
-    expect(screen.getByText("git")).toBeInTheDocument();
+    expect(await screen.findByText("git")).toBeInTheDocument();
 
     fireEvent.click(screen.getByLabelText("files.openFilesLabel"));
     expect(workspace).toHaveAttribute("data-mobile-pane", "document");
-    expect(screen.getByText("editor")).toBeInTheDocument();
+    expect(await screen.findByText("editor")).toBeInTheDocument();
     expect(lifecycle.closeTab).not.toHaveBeenCalled();
     expect(lifecycle.setTabDirty).not.toHaveBeenCalled();
     expect(lifecycle.editorUnmounted).not.toHaveBeenCalled();

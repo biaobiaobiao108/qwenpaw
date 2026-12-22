@@ -1,7 +1,7 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { lessPlugin, rawPlugin } from "./bun-less-plugin";
+import { cssPlugin, lessPlugin, rawPlugin } from "./bun-less-plugin";
 import { sdkPatchPlugin } from "./bun-sdk-patch-plugin";
 import { buildStartupMonitorScript } from "./startup-monitor-plugin";
 
@@ -96,6 +96,23 @@ async function rewriteCss(dir: string): Promise<void> {
   }
 }
 
+// Bun.build emits per-chunk CSS assets that no JS references (lazy
+// styles now ride JS injection), plus the single entry CSS that
+// index.html links. Delete every chunk CSS so dist ships only styles
+// that are actually loaded.
+async function pruneChunkCss(
+  outdir: string,
+  entryCss: string | undefined,
+): Promise<void> {
+  const assetsDir = join(outdir, "assets");
+  for (const entry of await readdir(assetsDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".css")) continue;
+    const rel = `assets/${entry.name}`;
+    if (entryCss && rel === entryCss) continue;
+    await rm(join(assetsDir, entry.name), { force: true });
+  }
+}
+
 export async function buildConsole(opts: ConsoleBuildOptions) {
   const { outdir, mode, watch = false } = opts;
   const production = mode === "production";
@@ -131,6 +148,7 @@ export async function buildConsole(opts: ConsoleBuildOptions) {
     }
     await cp(join(consoleDir, "public"), outdir, { recursive: true });
     await rewriteCss(join(outdir, "assets"));
+    await pruneChunkCss(outdir, entryCss);
     const monitor = await buildStartupMonitorScript(apiBaseUrl);
     await generateHtml(outdir, entryRel, entryCss, monitor, basename);
     console.log("Built console (" + mode + ") -> " + entryRel);
@@ -178,6 +196,7 @@ export async function buildConsole(opts: ConsoleBuildOptions) {
     plugins: [
       rawPlugin() as never,
       lessPlugin() as never,
+      cssPlugin() as never,
       sdkPatchPlugin() as never,
     ],
   };

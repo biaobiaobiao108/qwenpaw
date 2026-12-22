@@ -53,7 +53,8 @@ import "./styles/form-override.css";
 import "./styles/workspace.css";
 import { PressFeedback } from "./components/interaction/PressFeedback";
 import { AuthStatusProvider } from "./contexts/AuthStatusContext";
-import "katex/dist/katex.min.css";
+// KaTeX fonts (~120KB woff2 set) load with the markdown chunk via
+// RenderableCodeBlock's stylesheet import, not on the entry graph.
 
 export function getAppThemeToken(
   userTheme: ThemeConfig,

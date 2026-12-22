@@ -91,6 +91,13 @@ export default function AppBrand({
   const [updateMarkdown, setUpdateMarkdown] = useState("");
   const logoClicksRef = useRef<number[]>([]);
 
+  // KaTeX stylesheet (with its font set) only matters inside the update
+  // modal's markdown; load it when the modal opens instead of eagerly.
+  useEffect(() => {
+    if (!updateModalOpen) return;
+    void import("katex/dist/katex.min.css");
+  }, [updateModalOpen]);
+
   useEffect(() => {
     if (versionProp !== undefined) return;
     void api

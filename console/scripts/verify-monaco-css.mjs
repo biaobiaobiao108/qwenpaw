@@ -10,6 +10,9 @@
  * stubbed out during a real build, so fail loudly instead of shipping a
  * broken Coding Mode editor.
  *
+ * Monaco styles now ship as a JS-injected <style> module in the Coding
+ * chunk (see bun-less-plugin), so markers are searched in JS too.
+ *
  * Usage: node scripts/verify-monaco-css.mjs [outDir]   (default: dist)
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -19,13 +22,13 @@ import path from "node:path";
 // tied to hashed file names or minified whitespace.
 const MARKERS = ["inputarea", "overflow-guard"];
 
-function collectCssFiles(dir) {
+function collectStyleFiles(dir) {
   const found = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      found.push(...collectCssFiles(full));
-    } else if (entry.name.endsWith(".css")) {
+      found.push(...collectStyleFiles(full));
+    } else if (entry.name.endsWith(".css") || entry.name.endsWith(".js")) {
       found.push(full);
     }
   }
@@ -33,9 +36,9 @@ function collectCssFiles(dir) {
 }
 
 const outDir = process.argv[2] ?? "dist";
-let cssFiles;
+let styleFiles;
 try {
-  cssFiles = collectCssFiles(outDir);
+  styleFiles = collectStyleFiles(outDir);
 } catch (err) {
   console.error(`[verify-monaco-css] cannot read build output "${outDir}"`);
   throw err;
@@ -43,13 +46,13 @@ try {
 
 const missing = MARKERS.filter(
   (marker) =>
-    !cssFiles.some((file) => readFileSync(file, "utf8").includes(marker)),
+    !styleFiles.some((file) => readFileSync(file, "utf8").includes(marker)),
 );
 
-if (cssFiles.length === 0 || missing.length > 0) {
+if (styleFiles.length === 0 || missing.length > 0) {
   console.error(
     `[verify-monaco-css] Monaco stylesheet missing from ${outDir}: ` +
-      `${missing.join(", ") || "no CSS emitted at all"}.\n` +
+      `${missing.join(", ") || "no CSS/JS emitted at all"}.\n` +
       "The Coding Mode editor will show a floating white textarea and " +
       "misplaced cursor. Check that no plugin stubs node_modules CSS " +
       "during builds (console/vite.config.ts).",
@@ -58,5 +61,5 @@ if (cssFiles.length === 0 || missing.length > 0) {
 }
 
 console.log(
-  `[verify-monaco-css] OK - Monaco stylesheet present in ${cssFiles.length} CSS file(s).`,
+  `[verify-monaco-css] OK - Monaco stylesheet present across ${styleFiles.length} CSS/JS file(s).`,
 );

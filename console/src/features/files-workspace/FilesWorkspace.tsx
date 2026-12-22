@@ -1,5 +1,12 @@
 import { ArrowLeft, FileWarning, Files, GitBranch } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { buildAuthHeaders } from "../../api/authHeaders";
 import { projectDirectoryApi } from "../../api/modules/projectDirectory";
@@ -7,8 +14,12 @@ import { getPendingProjectDirectory } from "../project-directory/pendingProjectD
 import { loadSessionProjectDirs } from "../project-directory/loadSessionProjectDirs";
 import { listenForProjectDirectoryChanges } from "../project-directory/projectDirectoryChangeEvent";
 import { workspaceApi } from "../../api/modules/workspace";
-import GitPanel from "../../pages/Coding/GitPanel";
-import TabbedEditor from "../../pages/Coding/TabbedEditor";
+// Monaco editor and the 3D memory graph are heavy and only mount on
+// demand (a file tab / the graph view); loading them eagerly pulled
+// monaco-editor, three and 3d-force-graph into the workspace chunk.
+const GitPanel = lazy(() => import("../../pages/Coding/GitPanel"));
+const TabbedEditor = lazy(() => import("../../pages/Coding/TabbedEditor"));
+const MemoryGraphView = lazy(() => import("./MemoryGraphView"));
 import {
   useCodingTabsStore,
   useActiveTabPathForScope,
@@ -19,7 +30,6 @@ import {
 import { useCodingMode } from "../../stores/codingModeStore";
 import { downloadFileFromUrl } from "../../utils/downloadFileFromUrl";
 import FilesNavigator from "./FilesNavigator";
-import MemoryGraphView from "./MemoryGraphView";
 import MemoryTagsNavigator from "./MemoryTagsNavigator";
 import { useMemoryFileConfig } from "./useMemoryTagSupport";
 import { fileTabPath, fileTabTarget, findOpenFileTab } from "./fileIdentity";
@@ -689,7 +699,11 @@ export default function FilesWorkspace({
             <GitBranch size={15} />
             <span>{t("files.sourceControl")}</span>
           </header>
-          <GitPanel chatId={chatId} />
+          <Suspense
+            fallback={<div className={styles.empty}>{t("common.loading")}</div>}
+          >
+            <GitPanel chatId={chatId} />
+          </Suspense>
         </aside>
       )}
       <main className={styles.documentSurface}>
@@ -715,106 +729,118 @@ export default function FilesWorkspace({
           </div>
         )}
         {memoryGraphRoot ? (
-          <MemoryGraphView
-            agentId={scope.agentId}
-            root={memoryGraphRoot}
-            onOpenFile={(source, path) => {
-              setMemoryGraphRoot(null);
-              void openTarget({ source, path });
-            }}
-          />
+          <Suspense
+            fallback={<div className={styles.empty}>{t("common.loading")}</div>}
+          >
+            <MemoryGraphView
+              agentId={scope.agentId}
+              root={memoryGraphRoot}
+              onOpenFile={(source, path) => {
+                setMemoryGraphRoot(null);
+                void openTarget({ source, path });
+              }}
+            />
+          </Suspense>
         ) : (
-          <TabbedEditor
-            key={`${scopeKey}:${editorRevision}`}
-            tabs={tabs}
-            activeTabPath={activeTabPath}
-            scopeKey={scopeKey}
-            onTabSelect={activateTab}
-            onTabClose={handleClose}
-            onCloseOtherTabs={handleCloseOthers}
-            onTabDirtyChange={(path, dirty) =>
-              setTabDirty(scopeKey, path, dirty)
-            }
-            onTabContentChange={(path, content) =>
-              setTabContent(scopeKey, path, content)
-            }
-            onLoadFile={loadTabContent}
-            chatId={chatId}
-            projectDirOverride={projectDirOverride}
-            navigation={editorNavigation}
-            onMemoryTagClick={memoryTagsSupported ? showMemoryTag : undefined}
-            onOpenFile={openTarget}
-            onFileSaved={() => setMemoryTagsRevision((value) => value + 1)}
-            onDownloadFile={async (path) => {
-              const tab = tabsRef.current.find((item) => item.path === path);
-              const target = fileTabTarget(
-                tab ?? { path, content: "", dirty: false },
-              );
-              const sourcePath = target.path;
-              const filename = sourcePath.split("/").pop() ?? sourcePath;
-              if (tab?.artifactUrl) {
-                await downloadFileFromUrl(tab.artifactUrl, filename, {
-                  headers: buildAuthHeaders(),
-                  errorMessage: t("files.downloadFailed"),
-                });
-                return;
+          <Suspense
+            fallback={<div className={styles.empty}>{t("common.loading")}</div>}
+          >
+            <TabbedEditor
+              key={`${scopeKey}:${editorRevision}`}
+              tabs={tabs}
+              activeTabPath={activeTabPath}
+              scopeKey={scopeKey}
+              onTabSelect={activateTab}
+              onTabClose={handleClose}
+              onCloseOtherTabs={handleCloseOthers}
+              onTabDirtyChange={(path, dirty) =>
+                setTabDirty(scopeKey, path, dirty)
               }
-              if (target.source === "workspace") {
-                await downloadFileFromUrl(
-                  workspaceApi.getFileDownloadUrl(sourcePath, target.root),
-                  filename,
-                  {
-                    headers: {
-                      ...buildAuthHeaders(),
-                      ...(chatId ? { "X-Chat-Id": chatId } : {}),
-                      ...(!chatId && projectDirOverride
-                        ? {
-                            "X-Session-Project-Dir": projectDirOverride,
-                          }
-                        : {}),
-                    },
+              onTabContentChange={(path, content) =>
+                setTabContent(scopeKey, path, content)
+              }
+              onLoadFile={loadTabContent}
+              chatId={chatId}
+              projectDirOverride={projectDirOverride}
+              navigation={editorNavigation}
+              onMemoryTagClick={memoryTagsSupported ? showMemoryTag : undefined}
+              onOpenFile={openTarget}
+              onFileSaved={() => setMemoryTagsRevision((value) => value + 1)}
+              onDownloadFile={async (path) => {
+                const tab = tabsRef.current.find((item) => item.path === path);
+                const target = fileTabTarget(
+                  tab ?? { path, content: "", dirty: false },
+                );
+                const sourcePath = target.path;
+                const filename = sourcePath.split("/").pop() ?? sourcePath;
+                if (tab?.artifactUrl) {
+                  await downloadFileFromUrl(tab.artifactUrl, filename, {
+                    headers: buildAuthHeaders(),
                     errorMessage: t("files.downloadFailed"),
-                  },
+                  });
+                  return;
+                }
+                if (target.source === "workspace") {
+                  await downloadFileFromUrl(
+                    workspaceApi.getFileDownloadUrl(sourcePath, target.root),
+                    filename,
+                    {
+                      headers: {
+                        ...buildAuthHeaders(),
+                        ...(chatId ? { "X-Chat-Id": chatId } : {}),
+                        ...(!chatId && projectDirOverride
+                          ? {
+                              "X-Session-Project-Dir": projectDirOverride,
+                            }
+                          : {}),
+                      },
+                      errorMessage: t("files.downloadFailed"),
+                    },
+                  );
+                  return;
+                }
+                const blob = new Blob([tab?.content ?? ""], {
+                  type: "text/plain;charset=utf-8",
+                });
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement("a");
+                anchor.href = url;
+                anchor.download = filename;
+                anchor.click();
+                URL.revokeObjectURL(url);
+              }}
+              onSaveFile={async (path, content) => {
+                const tab = tabsRef.current.find((item) => item.path === path);
+                const target = fileTabTarget(
+                  tab ?? { path, content, dirty: true },
                 );
-                return;
-              }
-              const blob = new Blob([tab?.content ?? ""], {
-                type: "text/plain;charset=utf-8",
-              });
-              const url = URL.createObjectURL(blob);
-              const anchor = document.createElement("a");
-              anchor.href = url;
-              anchor.download = filename;
-              anchor.click();
-              URL.revokeObjectURL(url);
-            }}
-            onSaveFile={async (path, content) => {
-              const tab = tabsRef.current.find((item) => item.path === path);
-              const target = fileTabTarget(
-                tab ?? { path, content, dirty: true },
-              );
-              if (target.source === "workspace") {
-                const saved = await workspaceApi.saveFileContent(
-                  target.path,
-                  content,
-                  tab?.etag,
-                  chatId,
-                  target.root,
-                  projectDirOverride,
-                );
-                setTabEtag(scopeKey, path, saved.etag);
-                return;
-              }
-              const { source, path: sourcePath } = target;
-              if (source === "profile") {
-                await workspaceApi.saveFile(sourcePath, content, agentId);
-              } else if (source === "daily" || source === "digest") {
-                await workspaceApi.saveMemoryFile(sourcePath, content, source);
-              } else if (source === "memory") {
-                await workspaceApi.saveDailyMemory(sourcePath, content);
-              }
-            }}
-          />
+                if (target.source === "workspace") {
+                  const saved = await workspaceApi.saveFileContent(
+                    target.path,
+                    content,
+                    tab?.etag,
+                    chatId,
+                    target.root,
+                    projectDirOverride,
+                  );
+                  setTabEtag(scopeKey, path, saved.etag);
+                  return;
+                }
+                const { source, path: sourcePath } = target;
+                if (source === "profile") {
+                  await workspaceApi.saveFile(sourcePath, content, agentId);
+                } else if (source === "daily" || source === "digest") {
+                  await workspaceApi.saveMemoryFile(
+                    sourcePath,
+                    content,
+                    source,
+                  );
+                } else if (source === "memory") {
+                  await workspaceApi.saveDailyMemory(sourcePath, content);
+                }
+              }}
+            />
+          </Suspense>
         )}
       </main>
     </div>

@@ -5,17 +5,19 @@ import {
   measureInitialBundle,
 } from "./bun-initial-bundle.mjs";
 
-const outputDirectory = process.argv[2] ?? join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
+const outputDirectory =
+  process.argv[2] ??
+  join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const MiB = 1024 * 1024;
-// Budgets carried over from the Vite gate (see verify-initial-bundle.mjs).
-// The Bun.build graph differs (no manualChunks vendor groups, entry CSS
-// aggregates every statically reachable stylesheet), so the first run
-// measures the new baseline; tighten only after manualChunks parity.
+// Budgets set from the measured post-split baseline (initial raw
+// 0.322 MiB / Brotli 0.082 MiB): entry-graph styles only in the linked
+// stylesheet; lazy page styles ride JS injection (bun-less-plugin).
+// ~50% headroom so ordinary shell growth does not trip the gate.
 const budgets = {
-  rawBytes: 8 * MiB,
-  brotliBytes: 2 * MiB,
-  chunkRawBytes: 2.5 * MiB,
-  chunkBrotliBytes: 0.75 * MiB,
+  rawBytes: 0.5 * MiB,
+  brotliBytes: 0.15 * MiB,
+  chunkRawBytes: 0.35 * MiB,
+  chunkBrotliBytes: 0.12 * MiB,
   lazyOnly: ["editor-vendor", "charts-vendor"],
 };
 const report = await measureInitialBundle(outputDirectory);
