@@ -962,7 +962,7 @@ describe("AccessControlDrawer", () => {
     mocks.updateAclRemark.mockRejectedValue(new Error("nope"));
     renderDrawer();
     await waitFor(() => expect(mocks.getAclAll).toHaveBeenCalled());
-    const row = screen.getByText("alice").closest("[data-row-key]");
+    const row = (await screen.findByText("alice")).closest("[data-row-key]");
     const remarkCell = row!.querySelector("[data-col='remark']");
     fireEvent.click(
       remarkCell!.querySelector("[data-testid='editable-trigger']")!,

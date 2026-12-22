@@ -954,8 +954,11 @@ describe("apply restore", () => {
     await openPreview();
     fireEvent.click(button(BTN_CONFIRM));
     await waitFor(() => expect(messageMocks.error).toHaveBeenCalled());
-    expect(button(BTN_CONFIRM).disabled).toBe(false);
-    expect(button(BTN_CONFIRM).className).not.toContain("ant-btn-loading");
+    // The error notification precedes React committing the finally update.
+    await waitFor(() => {
+      expect(button(BTN_CONFIRM).disabled).toBe(false);
+      expect(button(BTN_CONFIRM).className).not.toContain("ant-btn-loading");
+    });
   });
 
   it("does nothing when the node disappeared under a kept preview", async () => {

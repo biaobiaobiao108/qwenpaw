@@ -1505,8 +1505,11 @@ describe("installed SDK session lifecycle with CoPaw's blank-new hook", () => {
       );
       expect(fixture.create).toHaveBeenCalledTimes(1);
       expect(fixture.records.map((chat) => chat.id)).toEqual([A, B]);
-      expect(host.current().path).toBe(`/chat/${B}`);
-      expect(host.current().sessions.currentSessionId).toBe(B);
+      // Transport start and router commit are separate observable events.
+      await waitFor(() => {
+        expect(host.current().path).toBe(`/chat/${B}`);
+        expect(host.current().sessions.currentSessionId).toBe(B);
+      });
       expect(
         fixture.streams[1].data.chatSessionId ??
           fixture.streams[1].data.session_id,
@@ -1718,7 +1721,7 @@ describe("composer cleanup on SDK acceptance", () => {
       expect(JSON.stringify(fixture.streams[0].data.input)).toContain(
         "/compact",
       );
-      expect(input).toHaveValue("");
+      await waitFor(() => expect(input).toHaveValue(""));
       const sentId = firstSend ? B : A;
       await waitFor(() =>
         expect(

@@ -2,6 +2,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -31,7 +32,7 @@ function ChatRouteFallback({
   onNewChat: () => void;
   role?: "alert" | "status";
 }) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.addEventListener("qwenpaw:sidebar-new-chat", onNewChat);
     return () =>
       window.removeEventListener("qwenpaw:sidebar-new-chat", onNewChat);
