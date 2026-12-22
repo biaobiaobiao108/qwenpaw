@@ -170,17 +170,13 @@ describe("ToolsPage load recovery", () => {
       }),
     );
     const password = await screen.findByDisplayValue("***");
-    vi.useFakeTimers();
-    try {
-      fireEvent.change(password, { target: { value: "new-key" } });
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(1000);
-      });
-    } finally {
-      vi.useRealTimers();
-    }
-
-    expect(harness.listTools).toHaveBeenCalledTimes(2);
+    // No fake timers here: bun's fake-timer restore can leave the frame
+    // loop motion relies on starved, hanging later tests in this file.
+    // Wait out the real 1s autosave debounce instead.
+    fireEvent.change(password, { target: { value: "new-key" } });
+    await waitFor(() => expect(harness.listTools).toHaveBeenCalledTimes(2), {
+      timeout: 8000,
+    });
     expect(harness.updateToolConfig).toHaveBeenCalledExactlyOnceWith(
       "plugin_tool",
       { api_key: "new-key" },
