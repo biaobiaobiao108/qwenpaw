@@ -171,27 +171,49 @@ async function* parseSse(
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let idx: number;
-    while ((idx = buffer.indexOf("\n\n")) >= 0) {
-      const chunk = buffer.slice(0, idx);
-      buffer = buffer.slice(idx + 2);
-      for (const line of chunk.split("\n")) {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith("data:")) continue;
-        const data = trimmed.slice(5).trim();
-        if (data === "[DONE]") return;
-        const ev = onData(data);
-        if (Array.isArray(ev)) {
-          for (const e of ev) yield e;
-        } else if (ev) {
-          yield ev;
-        }
+  // SSE frames are separated by a blank line, which may be CRLF.
+  // One frame may carry several data: lines, joined with "\n"
+  // before parsing (per the SSE spec). The final frame may have
+  // no trailing blank line when the stream ends.
+  const frameEnd = /\r?\n\r?\n/;
+  const dispatch = (chunk: string): StreamEvent[] | "done" => {
+    const dataLines: string[] = [];
+    for (const line of chunk.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith("data:")) continue;
+      dataLines.push(trimmed.slice(5).trim());
+    }
+    if (dataLines.length === 0) return [];
+    const data = dataLines.join("\n");
+    if (data === "[DONE]") return "done";
+    const ev = onData(data);
+    if (Array.isArray(ev)) return ev;
+    return ev ? [ev] : [];
+  };
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let match: RegExpExecArray | null;
+      while ((match = frameEnd.exec(buffer)) !== null) {
+        const chunk = buffer.slice(0, match.index);
+        buffer = buffer.slice(match.index + match[0].length);
+        const events = dispatch(chunk);
+        if (events === "done") return;
+        yield* events;
       }
     }
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      const events = dispatch(buffer);
+      if (events !== "done") yield* events;
+    }
+  } finally {
+    // The consumer may stop early (overflow recovery, abort);
+    // release the connection instead of waiting for server close.
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
   }
 }
 
@@ -349,6 +371,35 @@ export async function* streamChat(
   yield { type: "done", usage };
 }
 
+function toResponsesInput(req: ChatRequest): unknown[] {
+  const out: unknown[] = [];
+  for (const m of req.messages) {
+    const content = toOpenAIContent(m);
+    const hasContent = !(Array.isArray(content) && content.length === 0);
+    if (hasContent) out.push({ role: m.role, content });
+    // tool_use blocks become function_call items and tool_result
+    // blocks become function_call_output items. Dropping either
+    // (the old behavior) erases the tool round-trip.
+    for (const b of m.content) {
+      if (b.type === "tool_use") {
+        out.push({
+          type: "function_call",
+          call_id: b.id,
+          name: b.name,
+          arguments: JSON.stringify(b.input),
+        });
+      } else if (b.type === "tool_result") {
+        out.push({
+          type: "function_call_output",
+          call_id: b.id,
+          output: toolResultText(b.output),
+        });
+      }
+    }
+  }
+  return out;
+}
+
 async function* streamResponses(
   preset: ProviderPreset,
   apiKey: string,
@@ -356,10 +407,7 @@ async function* streamResponses(
   fetchFn: FetchFn,
   signal?: AbortSignal,
 ): AsyncGenerator<StreamEvent> {
-  const input = req.messages.map((m) => ({
-    role: m.role,
-    content: toOpenAIContent(m),
-  }));
+  const input = toResponsesInput(req);
   const res = await fetchFn(`${preset.baseUrl}/responses`, {
     method: "POST",
     headers: {
@@ -649,6 +697,7 @@ export async function collectChat(
   apiKey: string,
   req: ChatRequest,
   fetchFn: FetchFn = fetch,
+  signal?: AbortSignal,
 ): Promise<{
   text: string;
   toolCalls: ToolUseBlock[];
@@ -657,7 +706,7 @@ export async function collectChat(
   let text = "";
   const toolCalls: ToolUseBlock[] = [];
   let usage: StreamEvent["usage"];
-  for await (const ev of streamChat(preset, apiKey, req, fetchFn)) {
+  for await (const ev of streamChat(preset, apiKey, req, fetchFn, signal)) {
     if (ev.type === "text_delta") text += ev.text ?? "";
     else if (ev.type === "tool_call" && ev.toolCall)
       toolCalls.push(ev.toolCall);

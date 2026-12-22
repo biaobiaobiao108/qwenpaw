@@ -1151,6 +1151,7 @@ export class AgentBuilder {
           messages: [textMsg("user", prompt)],
         },
         fetchFn,
+        AbortSignal.timeout(180_000),
       );
       const start = text.indexOf("{");
       const end = text.lastIndexOf("}");
@@ -1189,6 +1190,7 @@ export class AgentBuilder {
           messages: systemText ? rest : messages,
         },
         fetchFn,
+        AbortSignal.timeout(180_000),
       );
       return text.trim() || null;
     };

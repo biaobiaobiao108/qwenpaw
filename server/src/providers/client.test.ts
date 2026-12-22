@@ -116,4 +116,80 @@ describe("responses client", () => {
     expect(text).toBe("Yo!");
     expect(seenUrl).toBe("https://api.openai.com/v1/responses");
   });
+
+  test("converts tool round-trip to function_call items in the request", async () => {
+    let seenBody = "";
+    await collectChat(
+      preset("openai-response"),
+      "sk",
+      {
+        model: "gpt-5",
+        messages: [
+          { id: "1", role: "user", content: [{ type: "text", text: "hi" }] },
+          {
+            id: "2",
+            role: "assistant",
+            content: [
+              {
+                type: "tool_use",
+                id: "call_1",
+                name: "shell",
+                input: { cmd: "ls" },
+              },
+            ],
+          },
+          {
+            id: "3",
+            role: "user",
+            content: [
+              { type: "tool_result", id: "call_1", output: "file.txt" },
+            ],
+          },
+        ],
+        tools: [{ name: "shell", parameters: { type: "object" } }],
+      },
+      sseFetch('data: {"type":"response.completed"}\n\n', (_u, init) => {
+        seenBody = String(init.body);
+      }),
+    );
+    expect(seenBody).toContain('"type":"function_call"');
+    expect(seenBody).toContain('"call_id":"call_1"');
+    expect(seenBody).toContain('"type":"function_call_output"');
+    expect(seenBody).toContain("file.txt");
+  });
+
+  test("streams function_call output items and argument deltas as tool calls", async () => {
+    const body = [
+      'data: {"type":"response.output_item.added","item":{"type":"function_call","call_id":"call_9","name":"shell","arguments":""}}',
+      'data: {"type":"response.function_call_arguments.delta","item_id":"call_9","delta":"{\\"cmd\\":\\"ls\\"}"}',
+      'data: {"type":"response.output_item.done","item":{"type":"function_call","call_id":"call_9","name":"shell","arguments":"{\\"cmd\\":\\"ls\\"}"}}',
+      'data: {"type":"response.completed"}',
+      "",
+    ].join("\n\n");
+    const { toolCalls } = await collectChat(
+      preset("openai-response"),
+      "sk",
+      { model: "gpt-5", messages: [] },
+      sseFetch(body),
+    );
+    expect(toolCalls).toEqual([
+      { type: "tool_use", id: "call_9", name: "shell", input: { cmd: "ls" } },
+    ]);
+  });
+});
+
+describe("SSE framing", () => {
+  test("parses CRLF frames, multi-line data, and a trailing frame without blank line", async () => {
+    const body =
+      'data: {"choices":[{"delta":{"content":"A"}}]}\r\n\r\n' +
+      'data: {"choices":[{"delta":\r\ndata: {"content":"B"}}]}\r\n\r\n' +
+      'data: {"choices":[{"delta":{"content":"C"}}]}';
+    const { text } = await collectChat(
+      preset("openai"),
+      "sk",
+      { model: "gpt-5", messages: [] },
+      sseFetch(body),
+    );
+    expect(text).toBe("ABC");
+  });
 });
