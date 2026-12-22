@@ -1182,7 +1182,7 @@ describe("ModelSelector", () => {
       });
       await user.click(button);
       finishInitial();
-      const saveButton = await screen.findByRole(
+      await screen.findByRole(
         "button",
         { name: "save-first-model" },
         { timeout: 10000 },
