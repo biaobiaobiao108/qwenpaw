@@ -224,17 +224,35 @@ export function listDirectory(
   if (!isDir) throw new NotADirectoryError(apiPath);
   const offset = decodeCursor(cursor);
   const pageSize = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
-  const entries: DirectoryEntryInfo[] = [];
+  // Sort bare names first (lowercase key precomputed once per entry);
+  // stat only the returned page. Previously every entry was lstat'ed
+  // and ISO-formatted before pagination, so a 10k-entry directory
+  // paid full metadata cost for a 500-entry page.
+  const names: Array<{ name: string; lower: string; isDir: boolean }> = [];
   for (const dirent of readdirSync(directory, { withFileTypes: true })) {
     const name = dirent.name;
     if (name.startsWith(".") || SKIPPED_NAMES.has(name)) continue;
+    names.push({
+      name,
+      lower: name.toLowerCase(),
+      isDir: dirent.isDirectory(),
+    });
+  }
+  names.sort((a, b) => {
+    if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+    if (a.lower !== b.lower) return a.lower < b.lower ? -1 : 1;
+    return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+  });
+  const pageNames = names.slice(offset, offset + pageSize);
+  const entries: DirectoryEntryInfo[] = [];
+  for (const { name, isDir } of pageNames) {
     let info;
     try {
       info = lstatSync(join(directory, name));
     } catch {
       continue;
     }
-    const kind = dirent.isDirectory() ? "directory" : "file";
+    const kind = isDir ? "directory" : "file";
     entries.push({
       kind,
       modified_at: modifiedAt(info.mtimeMs),
@@ -244,21 +262,11 @@ export function listDirectory(
       size: kind === "file" ? info.size : null,
     });
   }
-  entries.sort((a, b) => {
-    const dirA = a.kind === "directory" ? 0 : 1;
-    const dirB = b.kind === "directory" ? 0 : 1;
-    if (dirA !== dirB) return dirA - dirB;
-    const la = a.name.toLowerCase();
-    const lb = b.name.toLowerCase();
-    if (la !== lb) return la < lb ? -1 : 1;
-    return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
-  });
-  const page = entries.slice(offset, offset + pageSize);
-  const nextOffset = offset + page.length;
-  const hasMore = nextOffset < entries.length;
+  const nextOffset = offset + pageNames.length;
+  const hasMore = nextOffset < names.length;
   return {
     directory: apiPath,
-    entries: page,
+    entries,
     has_more: hasMore,
     next_cursor: hasMore ? encodeCursor(nextOffset) : null,
   };
