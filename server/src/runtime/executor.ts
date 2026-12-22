@@ -36,9 +36,7 @@ export class AgentExecutor {
   }
 
   async *run(msgs: unknown[], signal?: AbortSignal): AsyncGenerator<unknown> {
-    const agentIter = this.agent
-      .replyStream(msgs, signal)
-      [Symbol.asyncIterator]();
+    const agentIter = this.agent.replyStream(msgs, signal);
     const events = iterWithHeartbeat(
       agentIter,
       Math.min(1.0, HEARTBEAT_INTERVAL_SECONDS),

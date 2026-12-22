@@ -262,9 +262,7 @@ async function runProducer(
   try {
     if (!signal.aborted) {
       const query = deps.streamQueryFor!(agentId, workspaceDir);
-      const iterator = query
-        .streamQuery(request, signal)
-        [Symbol.asyncIterator]();
+      const iterator = query.streamQuery(request, signal);
       // Do not await return() behind a stalled next(). The runtime retains its
       // identity lock until cleanup actually finishes.
       while (!signal.aborted) {
