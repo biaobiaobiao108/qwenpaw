@@ -29,7 +29,10 @@
   flex: 0 1 auto;
   width: max-content;
   border-radius: 10px;
-  background: var(--app-surface);
+  // Bare trigger like the original: status dot + name + chevron on the
+  // panel surface. A filled pill here reads as a second, darker button
+  // nested inside the tool panel.
+  background: transparent;
   &:hover,
   &:focus-within {
     background: var(--app-fill-subtle);

@@ -155,8 +155,20 @@
 // Select Component
 .agentSelector {
   width: 100%;
+  // antd v6 paints the outlined variant on the Select root itself
+  // (there is no .qwenpaw-select-selector node anymore); without this
+  // the trigger renders as a filled, bordered pill inside the wrapper.
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 
   :global {
+    .qwenpaw-select-outlined,
+    .ant-select-outlined {
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
     .qwenpaw-select-selector {
       border: none !important;
       background: transparent !important;
@@ -679,12 +691,13 @@
   }
   .selectedAgentLabel {
     gap: 5px;
-    font-size: 12px;
+    font-size: var(--app-font-secondary);
     min-width: 0;
     > svg {
       display: none;
     }
     > span:last-child {
+      font-weight: 600;
       overflow: hidden;
       text-overflow: ellipsis;
     }
