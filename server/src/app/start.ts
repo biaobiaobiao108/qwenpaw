@@ -8,7 +8,7 @@ import { tokenUsagePath, TokenUsageStore } from "../token-usage/store.ts";
 import { AvatarStore } from "../user-assets/avatars.ts";
 import { dirname, join } from "node:path";
 import { TaskTracker } from "./task-tracker.ts";
-import { AuthStore, LoginRateLimiter, isAuthEnabled } from "./auth-store.ts";
+import { AuthStore, LoginRateLimiter } from "./auth-store.ts";
 import { TerminalManager } from "../services/terminal.ts";
 import { ProviderStore } from "../providers/store.ts";
 import { CronManager } from "../crons/manager.ts";
@@ -82,17 +82,10 @@ import {
   CronMemoryIsolateHook,
   CronMemoryRestoreHook,
   ErrorNormalizeHook,
-  LangfuseTraceCleanupHook,
-  LangfuseTraceHook,
   SkillEnvCleanupHook,
   SkillEnvHook,
   MediaProcessHook,
 } from "../runtime/builtin-hooks.ts";
-import {
-  isLangfuseEnabled,
-  openAgentTraceScope,
-  wrapToolWithLangfuseSpan,
-} from "../observability/langfuse.ts";
 import { probeSandboxSupport } from "../sandbox/config.ts";
 import {
   BrowserKernel,
@@ -167,8 +160,6 @@ import {
   serializeCustomLoopModeConfig,
 } from "../modes/loop-config.ts";
 import { ToolCoordinator } from "../tool-calls/coordinator.ts";
-import { RelayRuns } from "../remote-access/run-state.ts";
-import { PlatformRuntimeConnection } from "../remote-access/runtime.ts";
 import { settingsPath } from "../config/settings.ts";
 import { ControlCommandRegistry } from "../runtime/commands/control/registry.ts";
 import {
@@ -1567,58 +1558,6 @@ export function startServer(opts: StartOptions = {}) {
     })(),
   });
   const consoleChatHub = new ConsoleRunHub();
-  // Platform Relay connection (Python app.state.platform_connection):
-  // lazy singleton bound to this listener; restored at startup
-  // when a binding exists, matching Python's last_api behavior.
-  const relayRuns = new RelayRuns();
-  const platformListenRef: { port: number } = { port };
-  let platformConnection: PlatformRuntimeConnection | null = null;
-  let platformStarting: Promise<PlatformRuntimeConnection> | null = null;
-  const platformConnectionFor = (): Promise<PlatformRuntimeConnection> => {
-    if (platformConnection !== null) {
-      return Promise.resolve(platformConnection);
-    }
-    if (platformStarting === null) {
-      const basePath = (process.env.QWENPAW_BASE_PATH ?? "").replace(
-        /\/+$/,
-        "",
-      );
-      const probeHost =
-        hostname === "" || hostname === "0.0.0.0"
-          ? "127.0.0.1"
-          : hostname === "::"
-            ? "::1"
-            : hostname.replace(/^\[|\]$/g, "");
-      const hostForUrl = probeHost.includes(":") ? `[${probeHost}]` : probeHost;
-      const endpoint = () => {
-        const headers: Record<string, string> = {};
-        const runtimeToken = process.env.QWENPAW_RUNTIME_INTERNAL_TOKEN ?? "";
-        if (runtimeToken) {
-          headers["X-QwenPaw-Runtime-Token"] = runtimeToken;
-        }
-        if (isAuthEnabled()) {
-          const username = authStore.registeredUsername();
-          if (username) {
-            headers["Authorization"] =
-              `Bearer ${authStore.createToken(username, 60)}`;
-          }
-        }
-        return Promise.resolve({
-          baseUrl: `http://${hostForUrl}:${platformListenRef.port}${basePath}`,
-          headers,
-        });
-      };
-      const connection = new PlatformRuntimeConnection(
-        secretDir,
-        secretStore,
-        endpoint,
-        { runs: relayRuns },
-      );
-      platformConnection = connection;
-      platformStarting = connection.start().then(() => connection);
-    }
-    return platformStarting;
-  };
   const browserKernelConfig = ((): BrowserKernelConfig & {
     executablePath: string | null;
   } => {
@@ -1656,20 +1595,12 @@ export function startServer(opts: StartOptions = {}) {
     }
   })();
   const browserKernel = new BrowserKernel(browserKernelConfig);
-  const closePlatformConnection = async (): Promise<void> => {
-    if (platformConnection !== null) {
-      await platformConnection.close();
-    }
+  const closeBackground = async (): Promise<void> => {
     const monitors = [...mailMonitors.values()];
     mailMonitors.clear();
     await Promise.allSettled(monitors.map((m) => m.stop()));
     await browserKernel.discardAllWorkers().catch(() => undefined);
   };
-  void platformConnectionFor().catch((err) => {
-    console.warn(
-      `Platform Relay restore failed: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  });
   const consoleTaskStore = new BackgroundTaskStore(workingDir);
   const consoleTaskRuntime = new TaskRuntimeRegistry();
   void consoleTaskStore
@@ -1803,15 +1734,6 @@ export function startServer(opts: StartOptions = {}) {
       hooks.register(new CronMemoryIsolateHook());
       hooks.register(new BootstrapHook());
       hooks.register(
-        new LangfuseTraceHook({
-          seam: {
-            enabled: () => isLangfuseEnabled(),
-            openScope: async (args) =>
-              openAgentTraceScope({ ...args, version: serverVersion() }),
-          },
-        }),
-      );
-      hooks.register(
         new SkillEnvHook({
           applySkillEnvOverrides: (workspaceDir, channel) => {
             const session = acquireSkillConfigEnvOverrides(
@@ -1832,7 +1754,6 @@ export function startServer(opts: StartOptions = {}) {
         }),
       );
       hooks.register(new SkillEnvCleanupHook());
-      hooks.register(new LangfuseTraceCleanupHook());
       // F1 registry lands with the mail monitor slice; the hook is
       // registered now so FINALLY ordering is stable when wired.
       hooks.register(new MailF1CleanupHook());
@@ -1840,7 +1761,6 @@ export function startServer(opts: StartOptions = {}) {
         modelSource: providerStore,
         workingDir,
         steerControl: () => holder.current,
-        wrapTool: wrapToolWithLangfuseSpan,
         toolCoordinator,
         pluginsFor: (aid, wsDir, profile) =>
           modesPluginsFor(aid, wsDir, profile),
@@ -2107,6 +2027,28 @@ export function startServer(opts: StartOptions = {}) {
       mcpServiceFor,
       oauthBridge,
       channelManagerFor,
+      channelConflictPeers: async (excludeAgentId, channelName) => {
+        // Only already-created managers count (Python iterates the
+        // live workspace registry); never create one here, that would
+        // start a dormant agent's channels as a side effect.
+        const peers = [];
+        for (const [peerId, mgr] of channelManagers) {
+          if (peerId === excludeAgentId) continue;
+          if (mgr.channelState(channelName) === "stopped") continue;
+          const loaded = await loadAgentProfile(workingDir, peerId).catch(
+            () => null,
+          );
+          if (!loaded) continue;
+          peers.push({
+            agentId: peerId,
+            agentName: loaded.profile.name || peerId,
+            config:
+              readAgentChannels(loaded.profile.workspace_dir)[channelName] ??
+              null,
+          });
+        }
+        return peers;
+      },
       accessEnabledChannels,
       transcriptCatalogFor,
       steerControlFor: (identity) => steerRegistry.forIdentity(identity),
@@ -2128,10 +2070,6 @@ export function startServer(opts: StartOptions = {}) {
         toolCoordinator.offloadOnDeadline = offload;
       },
       toolCalls: { coordinator: toolCoordinator },
-      remoteAccess: {
-        platformFor: async () => platformConnectionFor(),
-        relayRuns,
-      },
       memory: {
         workingDir,
         memoryManagerFor: (agentId, workspaceDir, profile) =>
@@ -2297,13 +2235,10 @@ export function startServer(opts: StartOptions = {}) {
     }
   })();
   health.startupReady = true;
-  platformListenRef.port = server.port ?? port;
   console.log(`qwenpaw-server listening on http://${hostname}:${server.port}`);
   return {
     server,
-    platformConnectionFor,
-    closePlatformConnection,
-    relayRuns,
+    closeBackground,
     health,
     envStore,
     secretStore,

@@ -7,11 +7,11 @@ const started = startServer();
 readyHealth = started.health;
 export const server = started.server;
 
-const stopPlatform = () => {
-  void started.closePlatformConnection().catch(() => undefined);
+const stopBackground = () => {
+  void started.closeBackground().catch(() => undefined);
 };
-process.once("SIGINT", stopPlatform);
-process.once("SIGTERM", stopPlatform);
+process.once("SIGINT", stopBackground);
+process.once("SIGTERM", stopBackground);
 
 export function markReady(agents: string[]): void {
   if (readyHealth) {

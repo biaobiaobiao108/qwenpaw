@@ -72,13 +72,13 @@ export async function main(argv: string[]): Promise<number> {
       },
       allowPositionals: false,
     });
-    const { server, closePlatformConnection } = startServer({
+    const { server, closeBackground } = startServer({
       hostname: values.host,
       port: Number(values.port),
     });
     await new Promise<void>((resolve) => {
       const stop = () => {
-        void closePlatformConnection().catch(() => undefined);
+        void closeBackground().catch(() => undefined);
         server.stop(true);
         resolve();
       };

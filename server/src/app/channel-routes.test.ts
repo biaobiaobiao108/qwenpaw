@@ -50,7 +50,16 @@ interface Setup {
   manager: ChannelManager;
 }
 
-async function setup(opts: { channels?: JsonObj } = {}): Promise<Setup> {
+async function setup(
+  opts: {
+    channels?: JsonObj;
+    peers?: Array<{
+      agentId: string;
+      agentName: string;
+      config: Record<string, unknown> | null;
+    }>;
+  } = {},
+): Promise<Setup> {
   const dir = mkdtempSync(join(tmpdir(), "qp-chanroute-"));
   const workspace = join(dir, "workspaces", "default");
   mkdirSync(workspace, { recursive: true });
@@ -94,6 +103,7 @@ async function setup(opts: { channels?: JsonObj } = {}): Promise<Setup> {
     health: { startupReady: true, startedAt: 0, listLoadedAgents: () => [] },
     workingDir: dir,
     channelManagerFor: () => manager,
+    channelConflictPeers: async () => opts.peers ?? [],
   });
   return { handler, dir, workspace, drivers, manager };
 }
@@ -271,6 +281,81 @@ describe("channel routes", () => {
       expect(res2.status).toBe(200);
       const tgDriver = drivers.find((d) => d.key === "telegram") as FakeDriver;
       expect(tgDriver.stopped).toBe(true);
+    } finally {
+      await manager.stopAll();
+    }
+  });
+
+  test("canonical /config/channels prefix works like /channels", async () => {
+    const { handler, manager } = await setup();
+    try {
+      const res = await call(handler, "/api/config/channels/types");
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual([
+        "telegram",
+        "discord",
+        "feishu",
+        "qq",
+        "wechat",
+      ]);
+      const one = await call(
+        handler,
+        "/api/config/channels/telegram",
+        put({ enabled: true, bot_token: "tok" }),
+      );
+      expect(one.status).toBe(200);
+      const body = (await one.json()) as JsonObj;
+      expect(body.bot_token).toBe("tok");
+      expect(body.dm_policy).toBe("open");
+      const got = await call(handler, "/api/config/channels/telegram");
+      expect(((await got.json()) as JsonObj).bot_token).toBe("tok");
+    } finally {
+      await manager.stopAll();
+    }
+  });
+
+  test("conflict-check reports a peer with the same bot identity", async () => {
+    const { handler, manager } = await setup({
+      peers: [
+        {
+          agentId: "other",
+          agentName: "Other",
+          config: { bot_token: "shared-tok" },
+        },
+        {
+          agentId: "fine",
+          agentName: "Fine",
+          config: { bot_token: "different" },
+        },
+      ],
+    });
+    try {
+      const post = (body: unknown): RequestInit => ({
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      let res = await call(
+        handler,
+        "/api/config/channels/telegram/conflict-check",
+        post({ enabled: true, bot_token: "shared-tok" }),
+      );
+      expect(await res.json()).toEqual({
+        conflict: true,
+        agents: [{ agent_id: "other", agent_name: "Other" }],
+      });
+      res = await call(
+        handler,
+        "/api/config/channels/telegram/conflict-check",
+        post({ enabled: false, bot_token: "shared-tok" }),
+      );
+      expect(await res.json()).toEqual({ conflict: false, agents: [] });
+      res = await call(
+        handler,
+        "/api/config/channels/telegram/conflict-check",
+        post({ enabled: true }),
+      );
+      expect(await res.json()).toEqual({ conflict: false, agents: [] });
     } finally {
       await manager.stopAll();
     }

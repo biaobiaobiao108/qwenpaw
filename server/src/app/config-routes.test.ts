@@ -181,6 +181,79 @@ describe("security config routes", () => {
   });
 });
 
+describe("security tool-guard and sandbox routes", () => {
+  test("tool-guard defaults, PUT persists and returns full config", async () => {
+    const { handler, dir } = await setup();
+    const initial = await (
+      await call(handler, "/api/config/security/tool-guard")
+    ).json();
+    expect(initial).toEqual({
+      enabled: true,
+      guarded_tools: null,
+      denied_tools: [],
+      custom_rules: [],
+      disabled_rules: [],
+      auto_denied_rules: [],
+      shell_evasion_checks: {},
+    });
+    const res = await call(
+      handler,
+      "/api/config/security/tool-guard",
+      put({ enabled: false, denied_tools: ["shell"] }),
+    );
+    expect(res.status).toBe(200);
+    const saved = (await res.json()) as Record<string, unknown>;
+    expect(saved.enabled).toBe(false);
+    expect(saved.denied_tools).toEqual(["shell"]);
+    const doc = JSON.parse(readFileSync(join(dir, "config.json"), "utf8"));
+    expect(doc.security.tool_guard.enabled).toBe(false);
+  });
+
+  test("builtin-rules come from the YAML rules directory", async () => {
+    const { handler } = await setup();
+    const res = await call(
+      handler,
+      "/api/config/security/tool-guard/builtin-rules",
+    );
+    expect(res.status).toBe(200);
+    const rules = (await res.json()) as Array<Record<string, unknown>>;
+    expect(rules.length).toBeGreaterThan(0);
+    expect(rules[0]).toHaveProperty("id");
+    expect(rules[0]).toHaveProperty("patterns");
+  });
+
+  test("sandbox GET/PUT roundtrip with status fields", async () => {
+    const { handler } = await setup();
+    const off = await (
+      await call(handler, "/api/config/security/sandbox")
+    ).json();
+    expect(off).toEqual({ enabled: false, effective: false, reason: null });
+    const proposed = await (
+      await call(handler, "/api/config/security/sandbox?enabled=true")
+    ).json();
+    expect(proposed.enabled).toBe(true);
+    const bad = await call(
+      handler,
+      "/api/config/security/sandbox",
+      put({ enabled: "yes" }),
+    );
+    expect(bad.status).toBe(422);
+  });
+
+  test("deny-paths-protection reports unsupported off Windows", async () => {
+    const { handler } = await setup();
+    if (process.platform === "win32") return;
+    const res = await call(
+      handler,
+      "/api/config/security/sandbox/deny-paths-protection",
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.platform_supported).toBe(false);
+    expect(body.active).toBe(false);
+  });
+});
+
 describe("heartbeat routes", () => {
   test("defaults, PUT persists snake_case on disk, returns camelCase", async () => {
     const { handler, dir } = await setup();

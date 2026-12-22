@@ -1,7 +1,9 @@
 // Port of the channel sections of routers/config.py: list/get/put
-// channel configs, schemas catalog, health, and restart under
-// /api/channels. QR-code session routes and bot-conflict checks
-// land with the channel management slice.
+// channel configs, schemas catalog, health, restart, single-channel
+// update and bot-conflict checks. Python mounts the router at
+// /config, so the canonical paths are /api/config/channels*; the
+// /api/channels* aliases the TS migration originally chose are kept.
+// QR-code session routes land with the channel management slice.
 import { existsSync, readFileSync } from "node:fs";
 import { channelConfigDefaults } from "../channel-protocol/descriptor.ts";
 import type { ChannelManager } from "../channels/manager.ts";
@@ -19,12 +21,47 @@ import {
   writeJsonAtomic,
 } from "./feature-routes.ts";
 
+export interface ChannelConflictPeer {
+  agentId: string;
+  agentName: string;
+  config: Record<string, unknown> | null;
+}
+
 export interface ChannelRouteDeps {
   workingDir?: string;
   channelManagerFor?: (
     agentId: string,
     workspaceDir: string,
   ) => ChannelManager | null;
+  channelConflictPeers?: (
+    excludeAgentId: string,
+    channelName: string,
+  ) => Promise<ChannelConflictPeer[]>;
+}
+
+// Bot identity fields per channel (Python channels/conflict.py):
+// two agents conflict when the same identity is configured on both.
+const CHANNEL_IDENTITY_FIELDS: Record<string, string[]> = {
+  discord: ["bot_token"],
+  telegram: ["bot_token"],
+  wechat: ["bot_token"],
+  feishu: ["app_id"],
+  qq: ["app_id"],
+};
+
+export function channelBotIdentity(
+  channelName: string,
+  config: Record<string, unknown> | null | undefined,
+): Array<[string, string]> | null {
+  if (!config) return null;
+  const fields = CHANNEL_IDENTITY_FIELDS[channelName];
+  if (!fields) return null;
+  const identity: Array<[string, string]> = fields.map((field) => [
+    field,
+    String(config[field] ?? "").trim(),
+  ]);
+  if (identity.some(([, value]) => !value)) return null;
+  return identity;
 }
 
 function detail(message: string, status: number): Response {
@@ -269,10 +306,15 @@ export async function handleChannelRoute(
   deps: ChannelRouteDeps,
   pathname: string,
 ): Promise<Response | null> {
-  if (!pathname.startsWith("/api/channels") || !deps.workingDir) return null;
+  if (!deps.workingDir) return null;
+  const mounts = ["/api/config/channels", "/api/channels"];
+  const mount = mounts.find(
+    (p) => pathname === p || pathname.startsWith(p + "/"),
+  );
+  if (!mount) return null;
   const workingDir = deps.workingDir;
   const method = req.method;
-  const rest = pathname.slice("/api/channels".length);
+  const rest = pathname.slice(mount.length);
   const segments = rest
     .split("/")
     .filter(Boolean)
@@ -419,7 +461,71 @@ export async function handleChannelRoute(
     }
   }
 
-  // GET /api/channels/{name}
+  // POST /channels/{name}/conflict-check
+  if (
+    method === "POST" &&
+    segments.length === 2 &&
+    segments[1] === "conflict-check"
+  ) {
+    if (!isBuiltinKey(channelName)) {
+      return detail(`Channel '${channelName}' not found`, 404);
+    }
+    const body = await readJsonBody(req);
+    const proposed =
+      typeof body === "object" && body !== null && !Array.isArray(body)
+        ? (body as JsonObj)
+        : {};
+    if (!proposed.enabled) return json({ conflict: false, agents: [] });
+    const proposedIdentity = channelBotIdentity(channelName, proposed);
+    if (!proposedIdentity) return json({ conflict: false, agents: [] });
+    const peers =
+      (await deps.channelConflictPeers?.(agentId, channelName)) ?? [];
+    const agents = peers
+      .filter(
+        (p) =>
+          JSON.stringify(channelBotIdentity(channelName, p.config)) ===
+          JSON.stringify(proposedIdentity),
+      )
+      .map((p) => ({ agent_id: p.agentId, agent_name: p.agentName }))
+      .sort((a, b) => a.agent_id.localeCompare(b.agent_id));
+    return json({ conflict: agents.length > 0, agents });
+  }
+
+  // PUT /channels/{name}: QR-session saves (X-Channel-Auth-Session)
+  // need the management slice; without it they fail closed.
+  if (method === "PUT" && segments.length === 1) {
+    if (!isBuiltinKey(channelName)) {
+      return detail(`Channel '${channelName}' not found`, 404);
+    }
+    if (req.headers.get("x-channel-auth-session") !== null) {
+      return detail("MANAGEMENT_CLOSED", 503);
+    }
+    if (!agentPath) return detail(`Agent '${agentId}' not found`, 404);
+    const body = await readJsonBody(req);
+    let validated: JsonObj;
+    try {
+      validated = validateBuiltinChannelConfig(channelName, body);
+    } catch (exc) {
+      return detail(exc instanceof Error ? exc.message : String(exc), 422);
+    }
+    const current = saved ?? {};
+    const unchanged =
+      JSON.stringify(current[channelName]) === JSON.stringify(validated);
+    await writeJsonAtomic(agentPath, {
+      ...raw,
+      channels: { ...current, [channelName]: validated },
+    });
+    if (manager && !unchanged) {
+      await manager.applyChannelConfig(channelName, validated).catch((exc) => {
+        console.warn(
+          `Channel ${channelName} config apply failed (${exc instanceof Error ? exc.name : typeof exc})`,
+        );
+      });
+    }
+    return json(validated);
+  }
+
+  // GET /channels/{name}
   if (method === "GET" && segments.length === 1) {
     if (!isBuiltinKey(channelName)) {
       return detail(`Channel '${channelName}' not found`, 404);

@@ -32,6 +32,7 @@ import { handleAgentStatsRoute } from "./agent-stats-routes.ts";
 import { handleCronRoute } from "./cron-routes.ts";
 import { handleAccessControlRoute } from "./access-control-routes.ts";
 import { handleChannelRoute } from "./channel-routes.ts";
+import type { ChannelConflictPeer } from "./channel-routes.ts";
 import type { ChannelManager } from "../channels/manager.ts";
 import type { TranscriptCatalog } from "../chats/transcript-catalog.ts";
 import type { CronManager } from "../crons/manager.ts";
@@ -50,10 +51,6 @@ import {
   handleToolCallsRoute,
   type ToolCallsRouteDeps,
 } from "./tool-calls-routes.ts";
-import {
-  handleRemoteAccessRoute,
-  type RemoteAccessRouteDeps,
-} from "./remote-access-routes.ts";
 import { handleMemoryRoute, type MemoryRouteDeps } from "./memory-routes.ts";
 import {
   handleMailAccessControlRoute,
@@ -127,6 +124,10 @@ export interface ServerDeps {
     agentId: string,
     workspaceDir: string,
   ) => ChannelManager | null;
+  channelConflictPeers?: (
+    excludeAgentId: string,
+    channelName: string,
+  ) => Promise<ChannelConflictPeer[]>;
   approvalService?: ApprovalService;
   slashCommands?: Array<{
     name: string;
@@ -148,7 +149,6 @@ export interface ServerDeps {
   ) => TranscriptCatalog | null;
   loops?: LoopsRouteDeps | null | undefined;
   toolCalls?: ToolCallsRouteDeps | null | undefined;
-  remoteAccess?: RemoteAccessRouteDeps | null | undefined;
   memory?: MemoryRouteDeps | null | undefined;
 }
 
@@ -327,10 +327,6 @@ export function createFetchHandler(
       pathname,
     );
     if (toolCallsResponse) return toolCallsResponse;
-    const remoteAccessResponse = deps.remoteAccess
-      ? await handleRemoteAccessRoute(req, deps.remoteAccess, pathname)
-      : null;
-    if (remoteAccessResponse) return remoteAccessResponse;
     const memoryResponse = await handleMemoryRoute(
       req,
       deps.memory ?? { workingDir: deps.workingDir },

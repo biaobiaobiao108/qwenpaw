@@ -12,6 +12,9 @@ import {
   rootConfig,
   writeJsonAtomic,
 } from "./feature-routes.ts";
+import { probeSandboxSupport } from "../sandbox/config.ts";
+import { getGuardEngine } from "../security/tool-guard/engine.ts";
+import { loadRulesFromDirectory } from "../security/tool-guard/guardians/rule-guardian.ts";
 
 export interface ConfigRouteDeps {
   workingDir?: string;
@@ -208,6 +211,50 @@ function ensureFileGuardPaths(paths: string[], workingDir: string): string[] {
   ];
 }
 
+function toolGuardDefaults(): Record<string, unknown> {
+  return {
+    enabled: true,
+    guarded_tools: null,
+    denied_tools: [],
+    custom_rules: [],
+    disabled_rules: [],
+    auto_denied_rules: [],
+    shell_evasion_checks: {},
+  };
+}
+
+function toolGuardView(
+  security: Record<string, unknown>,
+): Record<string, unknown> {
+  const raw = security.tool_guard;
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return toolGuardDefaults();
+  }
+  return { ...toolGuardDefaults(), ...(raw as Record<string, unknown>) };
+}
+
+async function sandboxStatus(
+  enabled: boolean,
+): Promise<{ enabled: boolean; effective: boolean; reason: string | null }> {
+  if (!enabled) return { enabled, effective: false, reason: null };
+  const capability = probeSandboxSupport();
+  if (!capability.supported) {
+    return { enabled, effective: false, reason: "unsupported" };
+  }
+  if (process.platform === "win32") {
+    return { enabled, effective: true, reason: "unelevated" };
+  }
+  return { enabled, effective: true, reason: null };
+}
+
+const DENY_PATHS_UNSUPPORTED = {
+  active: false,
+  protected_paths: [] as string[],
+  failed_paths: [] as string[],
+  platform_supported: false,
+  message: "Deny paths protection via ACLs is only available on Windows.",
+};
+
 export async function handleConfigRoute(
   req: Request,
   deps: ConfigRouteDeps,
@@ -357,6 +404,66 @@ export async function handleConfigRoute(
           ? guard.allow_preview_outside_workspace
           : true,
     });
+  }
+
+  if (pathname === "/api/config/security/tool-guard" && method === "GET") {
+    const root = await rootConfig(workingDir);
+    return json(toolGuardView(securityOf(root)));
+  }
+  if (pathname === "/api/config/security/tool-guard" && method === "PUT") {
+    const body = await readJsonBody(req);
+    const next = { ...toolGuardDefaults(), ...body };
+    await mutateRootConfig(workingDir, (cfg) => {
+      securityOf(cfg).tool_guard = next;
+    });
+    const engine = getGuardEngine();
+    engine.enabled = next.enabled !== false;
+    engine.reloadRules(next as never);
+    return json(next);
+  }
+  if (
+    pathname === "/api/config/security/tool-guard/builtin-rules" &&
+    method === "GET"
+  ) {
+    const rules = loadRulesFromDirectory();
+    return json(
+      rules.map((r) => ({
+        id: r.id,
+        tools: r.tools,
+        params: r.params,
+        category: r.category,
+        severity: r.severity,
+        patterns: r.patterns,
+        exclude_patterns: r.excludePatterns,
+        description: r.description,
+        remediation: r.remediation,
+      })),
+    );
+  }
+
+  if (pathname === "/api/config/security/sandbox" && method === "GET") {
+    const root = await rootConfig(workingDir);
+    const current = securityOf(root).sandbox_enabled === true;
+    const proposed = new URL(req.url).searchParams.get("enabled");
+    const target = proposed === null ? current : proposed === "true";
+    return json(await sandboxStatus(target));
+  }
+  if (pathname === "/api/config/security/sandbox" && method === "PUT") {
+    const body = await readJsonBody(req);
+    if (typeof body.enabled !== "boolean") {
+      return detail("enabled must be a boolean", 422);
+    }
+    await mutateRootConfig(workingDir, (cfg) => {
+      securityOf(cfg).sandbox_enabled = body.enabled;
+    });
+    return json(await sandboxStatus(body.enabled));
+  }
+  if (
+    pathname === "/api/config/security/sandbox/deny-paths-protection" &&
+    (method === "GET" || method === "PUT")
+  ) {
+    // ACL-based deny-paths protection is Windows-only (Python parity).
+    return json(DENY_PATHS_UNSUPPORTED);
   }
 
   if (pathname === "/api/config/heartbeat" && method === "GET") {
