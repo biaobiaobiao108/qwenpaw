@@ -66,17 +66,47 @@ const ATLAS_FILES: Record<
   string,
   { file: string; cellWidth: number; cellHeight: number }
 > = {
-  low: { file: "atlas-gray-native.ts", cellWidth: 8, cellHeight: 16 },
-  medium: { file: "atlas-gray-readable.ts", cellWidth: 6, cellHeight: 13 },
-  high: { file: "atlas-gray.ts", cellWidth: 5, cellHeight: 8 },
+  low: { file: "atlas-gray-native.bin", cellWidth: 8, cellHeight: 16 },
+  medium: { file: "atlas-gray-readable.bin", cellWidth: 6, cellHeight: 13 },
+  high: { file: "atlas-gray.bin", cellWidth: 5, cellHeight: 8 },
 };
 
 const atlasCache = new Map<string, DenseAtlas>();
 
-function decodeBlob(source: string, name: string, file: string): Buffer {
-  const match = new RegExp(`const ${name}_B64\\s*=\\s*"([^"]*)"`).exec(source);
-  if (!match) throw new Error(`missing ${name}_B64 in ${file}`);
-  return Buffer.from(match[1] as string, "base64");
+// .bin 布局（小端）：12 字节头依次为 codepoints/offsets/wideFlags 字节长，
+// 其后四段原始字节拼接。由原 atlas-gray*.ts 的 base64 段等值转码，不改数据。
+function decodeAtlasFile(file: string): {
+  codepoints: Uint32Array;
+  offsets: Uint32Array;
+  wideFlags: Uint8Array;
+  pixels: Uint8Array;
+} {
+  const buf = readFileSync(join(ASSET_DIR, file));
+  if (buf.length < 12) throw new Error(`truncated atlas file: ${file}`);
+  const [cpLen, offLen, wideLen] = [
+    buf.readUInt32LE(0),
+    buf.readUInt32LE(4),
+    buf.readUInt32LE(8),
+  ];
+  const total = 12 + cpLen + offLen + wideLen;
+  if (buf.length < total) throw new Error(`truncated atlas file: ${file}`);
+  const toU32 = (start: number, len: number): Uint32Array => {
+    const out = new Uint32Array(len / 4);
+    for (let i = 0; i < out.length; i += 1) {
+      out[i] = buf.readUInt32LE(start + i * 4);
+    }
+    return out;
+  };
+  const cpStart = 12;
+  const offStart = cpStart + cpLen;
+  const wideStart = offStart + offLen;
+  const pixelsStart = wideStart + wideLen;
+  return {
+    codepoints: toU32(cpStart, cpLen),
+    offsets: toU32(offStart, offLen),
+    wideFlags: buf.subarray(wideStart, pixelsStart),
+    pixels: buf.subarray(pixelsStart),
+  };
 }
 
 function loadAtlas(effort: string): DenseAtlas {
@@ -84,24 +114,14 @@ function loadAtlas(effort: string): DenseAtlas {
   if (cached) return cached;
   const spec = ATLAS_FILES[effort];
   if (!spec) throw new Error(`unknown frozen atlas profile: ${effort}`);
-  const source = readFileSync(join(ASSET_DIR, spec.file), "utf8");
-  const codepointsBlob = decodeBlob(source, "GRAY_CODEPOINTS", spec.file);
-  const offsetsBlob = decodeBlob(source, "GRAY_OFFSETS", spec.file);
-  const codepoints = new Uint32Array(codepointsBlob.length / 4);
-  const offsets = new Uint32Array(offsetsBlob.length / 4);
-  for (let i = 0; i < codepoints.length; i += 1) {
-    codepoints[i] = codepointsBlob.readUInt32LE(i * 4);
-  }
-  for (let i = 0; i < offsets.length; i += 1) {
-    offsets[i] = offsetsBlob.readUInt32LE(i * 4);
-  }
+  const { codepoints, offsets, wideFlags, pixels } = decodeAtlasFile(spec.file);
   const ranks = new Map<number, number>();
   codepoints.forEach((cp, rank) => ranks.set(cp, rank));
   const atlas: DenseAtlas = {
     ranks,
     offsets,
-    wideFlags: decodeBlob(source, "GRAY_WIDE_FLAGS", spec.file),
-    pixels: decodeBlob(source, "GRAY_PIXELS", spec.file),
+    wideFlags,
+    pixels,
     cellWidth: spec.cellWidth,
     cellHeight: spec.cellHeight,
   };
