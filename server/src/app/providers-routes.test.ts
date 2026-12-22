@@ -483,6 +483,40 @@ describe("model-info resolution", () => {
       (await call(handler, "/api/models/nope/model-info?model_id=x")).status,
     ).toBe(404);
   });
+  test("added model with a catalog template gains its thinking control on read", async () => {
+    const { handler } = await setup();
+    const created = (await (
+      await call(
+        handler,
+        "/api/models/custom-providers",
+        post({
+          id: "myprov",
+          name: "MyProv",
+          default_base_url: "https://api.example.com/v1",
+          api_key: "",
+          chat_model: "OpenAIChatModel",
+        }),
+      )
+    ).json()) as JsonObj;
+    expect(created.id).toBe("myprov");
+    const addedRes = await call(
+      handler,
+      "/api/models/myprov/models",
+      post({
+        id: "deepseek-v4-pro",
+        name: "deepseek-v4-pro",
+        model_type: "chat",
+        template_id: "deepseek/deepseek-v4-pro",
+      }),
+    );
+    expect(addedRes.status).toBe(201);
+    const added = (await addedRes.json()) as JsonObj;
+    const model = [...(added.extra_models ?? []), ...(added.models ?? [])].find(
+      (m: JsonObj) => m.id === "deepseek-v4-pro",
+    );
+    expect(model?.thinking_control?.kind).toBe("effort");
+    expect(model?.thinking_control?.efforts).toContain("high");
+  });
 });
 describe("provider connection probes", () => {
   test("test endpoint uses stored config and overrides", async () => {

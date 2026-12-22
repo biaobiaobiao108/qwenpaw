@@ -51,6 +51,49 @@ export function allModelsForCatalogKey(key: string): ModelInfo[] {
   return file.models.map((m) => structuredClone(m));
 }
 
+// Mirror of Python model_metadata.model_metadata: find catalog records
+// for (provider_id, base_url, model_id, template_id). Service records
+// match on exact endpoint URL, or on provider id when the shard has no
+// api_urls. Template records come from template_owner shards, matched
+// by exact "owner/model" reference when a template is chosen, else by
+// model id; a name shared by multiple owners is ambiguous and yields
+// no template match.
+export function catalogModelsFor(
+  providerId: string,
+  baseUrl: string,
+  modelId: string,
+  templateId?: string | null,
+): ModelInfo[] {
+  const endpoint = (baseUrl ?? "").replace(/\/+$/, "");
+  const service: ModelInfo[] = [];
+  const templates = new Map<string, ModelInfo[]>();
+  for (const [key, file] of Object.entries(FILES)) {
+    const urls = (file.api_urls ?? []).map((u) => u.replace(/\/+$/, ""));
+    const serviceMatch =
+      urls.includes(endpoint) || (key === providerId && urls.length === 0);
+    for (const model of file.models ?? []) {
+      if (serviceMatch && model.id === modelId) {
+        service.push(structuredClone(model));
+      }
+      const eligible =
+        file.template_owner &&
+        (!file.template_model_ids ||
+          file.template_model_ids.includes(model.id));
+      if (!eligible) continue;
+      const reference = `${key}/${model.id}`;
+      const hit = templateId ? reference === templateId : model.id === modelId;
+      if (hit) {
+        const list = templates.get(reference) ?? [];
+        list.push(structuredClone(model));
+        templates.set(reference, list);
+      }
+    }
+  }
+  const templateMatches =
+    templates.size === 1 ? [...templates.values()][0]! : [];
+  return [...service].reverse().concat([...templateMatches].reverse());
+}
+
 // Mirrors providers/model_metadata.list_model_templates over the
 // copied catalog shards.
 export function listModelTemplates(): Array<{

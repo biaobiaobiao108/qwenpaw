@@ -14,7 +14,7 @@ import {
   type SecretStore,
 } from "../security/secret-store.ts";
 import { BUILTIN_PROVIDERS, type ProviderPreset } from "./provider-catalog.ts";
-import { allModelsForCatalogKey } from "./catalog.ts";
+import { allModelsForCatalogKey, catalogModelsFor } from "./catalog.ts";
 import type { ModelInfo } from "./model-info.ts";
 import { randomBytes } from "node:crypto";
 // Port of the persistence half of ProviderManager: per-provider JSON
@@ -75,6 +75,39 @@ function modelList(value: unknown): ModelInfo[] {
   return Array.isArray(value)
     ? (value.filter((v) => typeof v === "object" && v !== null) as ModelInfo[])
     : [];
+}
+
+// Mirror of Python Provider.resolve_model_info's thinking merge:
+// catalog declarations enrich a copy on read and never become
+// persisted overrides. A stored declaration (or an explicit user
+// override, recorded in config_overrides) always wins.
+export function withCatalogThinkingControl(
+  rec: StoredProvider,
+  model: ModelInfo,
+): ModelInfo {
+  const overrides = Array.isArray(model.config_overrides)
+    ? (model.config_overrides as unknown[]).filter(
+        (x): x is string => typeof x === "string",
+      )
+    : [];
+  if (overrides.includes("thinking_control")) return model;
+  if (model.thinking_control != null) return model;
+  const templateId =
+    typeof model.template_id === "string" ? model.template_id : null;
+  for (const match of catalogModelsFor(
+    String(rec.id ?? ""),
+    typeof rec.base_url === "string" ? rec.base_url : "",
+    model.id,
+    templateId,
+  )) {
+    if (match.thinking_control != null) {
+      return {
+        ...structuredClone(model),
+        thinking_control: structuredClone(match.thinking_control),
+      };
+    }
+  }
+  return model;
 }
 
 const DEFAULT_CONTEXT_WINDOW = 1000000;
@@ -877,7 +910,7 @@ export class ProviderStore {
       ...modelList(rec.extra_models),
       ...modelList(rec.models),
     ]) {
-      if (m.id === modelId) return m;
+      if (m.id === modelId) return withCatalogThinkingControl(rec, m);
     }
     return null;
   }
@@ -886,9 +919,9 @@ export class ProviderStore {
     modelId: string,
   ): ModelInfo | null {
     if (strList(rec.removed_model_ids).includes(modelId)) return null;
-    return (
-      modelList(rec.discovered_models).find((m) => m.id === modelId) ?? null
-    );
+    const found =
+      modelList(rec.discovered_models).find((m) => m.id === modelId) ?? null;
+    return found ? withCatalogThinkingControl(rec, found) : null;
   }
   addModelChecked(
     providerId: string,
@@ -1382,8 +1415,12 @@ export class ProviderStore {
     });
   }
   toProviderInfo(rec: StoredProvider): Record<string, unknown> {
-    const models = modelList(rec.models);
-    const extra = modelList(rec.extra_models);
+    const models = modelList(rec.models).map((m) =>
+      withCatalogThinkingControl(rec, m),
+    );
+    const extra = modelList(rec.extra_models).map((m) =>
+      withCatalogThinkingControl(rec, m),
+    );
     return {
       model_count: models.length + extra.length,
       enabled: rec.enabled !== false,
@@ -1394,7 +1431,9 @@ export class ProviderStore {
       chat_model: rec.chat_model ?? "OpenAIChatModel",
       models,
       extra_models: extra,
-      discovered_models: modelList(rec.discovered_models),
+      discovered_models: modelList(rec.discovered_models).map((m) =>
+        withCatalogThinkingControl(rec, m),
+      ),
       seen_model_ids: strList(rec.seen_model_ids),
       models_last_synced_at: rec.models_last_synced_at ?? null,
       models_last_sync_error: rec.models_last_sync_error ?? null,
