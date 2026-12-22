@@ -467,3 +467,5 @@ This page covers QwenPaw as it works today. For what's planned next, see the [Ro
 A second submission to a busy chat returns HTTP 409. Disconnecting only removes the subscription. Reconnecting can replay the active run's buffer. Explicit stop aborts the current model request and signals foreground tools. A `cancelled` event ends the turn. External actions already accepted may still take effect. Check the outcome before retrying actions such as sending mail. Each turn owns its steering control.
 
 Batch steps run sequentially through the tool coordinator. Cancellation also interrupts waits between steps. Response metadata includes `stop_reason=max_iterations` when the iteration budget runs out. Pending tool calls at this limit have not executed.
+
+The console distinguishes expired sign-ins, permission errors, busy chats, oversized inputs, rate limits and service failures. Approval cards remain visible if a stop request is unconfirmed.

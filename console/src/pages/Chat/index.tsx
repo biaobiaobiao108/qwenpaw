@@ -1,3 +1,4 @@
+import { rejectionKey, rejectedChatResponse } from "./chatTransport";
 import { TurnForkAction } from "./TurnForkAction";
 import {
   sessionSwitch,
@@ -629,7 +630,8 @@ async function startBackgroundQueue(
           }
 
           if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
+            void res.body?.cancel().catch(() => undefined);
+            throw new Error(i18n.t(rejectionKey(res.status)));
           }
           setPendingThinking(queueAgentId, queueKey, null);
           if (pendingRequest.projectDir) {
@@ -2141,7 +2143,8 @@ export default function ChatPage() {
       if (canceled?.status === "failed") throw canceled.error;
       if (!canceled || canceled.status === "not-found") {
         const result = await chatApi.stopChat(backendChatId, selectedAgent);
-        if (result.stopped) markTurnStopped(queueSessionId);
+        if (!result.stopped) throw new Error(t("chat.composer.stopFailed"));
+        markTurnStopped(queueSessionId);
       }
       setRunningVisit((visit) => (visit === queueVisit ? null : visit));
     } catch (error) {
@@ -2923,7 +2926,9 @@ export default function ChatPage() {
             // A reconnect may have no SDK Run handle; the backend still owns
             // that task and must receive the explicitly scoped Stop.
             if (!canceled || canceled.status === "not-found") {
-              await chatApi.stopChat(resolvedId, agentId);
+              const result = await chatApi.stopChat(resolvedId, agentId);
+              if (!result.stopped)
+                throw new Error(t("chat.composer.stopFailed"));
             }
           }
           if (signal.aborted || !sessionSwitch.canSubmit(switchVersion)) return;
@@ -2958,7 +2963,7 @@ export default function ChatPage() {
         }
       });
     },
-    [executeQueuedItem, queueSessionId, selectedAgent, queueKey, i18n],
+    [executeQueuedItem, queueSessionId, selectedAgent, queueKey, i18n, t],
   );
 
   const handleQueueClear = useCallback(() => {
@@ -3968,26 +3973,11 @@ export default function ChatPage() {
 
       const localIdToResolve = fallbackLocalChatId;
       if (!response.ok) {
-        // A rejected submission (e.g. 409 while the previous turn is
-        // still running) must not reach the SDK stream parser: it
-        // renders the raw error body as a chat bubble. Convert it to
-        // the same failed-response envelope the backend emits for
-        // in-stream failures, and return that instead.
-        await response.body?.cancel().catch(() => undefined);
-        const failureMessage =
-          response.status === 409
-            ? t("chat.queue.taskAlreadyRunning")
-            : `HTTP ${response.status}`;
-        const envelope = {
-          object: "response",
-          session_id: requestSnapshot.sessionId,
-          status: "failed",
-          error: { code: "sdk_error", message: failureMessage },
-        };
-        return new Response(`data: ${JSON.stringify(envelope)}\n\n`, {
-          status: 200,
-          headers: { "content-type": "text/event-stream" },
-        });
+        return rejectedChatResponse(
+          response,
+          requestSnapshot.sessionId,
+          t(rejectionKey(response.status)),
+        );
       }
       if (response.ok) submission?.onAccepted?.();
       if (response.ok && projectSessionId) {
@@ -6028,22 +6018,34 @@ export default function ChatPage() {
                       routeIdentity.sessionId === rootSessionId &&
                       resolvedChatId
                     ) {
-                      console.log(
-                        "[Chat] Calling stopChat with:",
-                        resolvedChatId,
-                      );
-                      chatApi
-                        .stopChat(resolvedChatId)
-                        .then(() => {
-                          console.log("[Chat] stopChat succeeded");
+                      const visit = queueVisitRef.current;
+                      void chatApi
+                        .stopChat(resolvedChatId, selectedAgent)
+                        .then(({ stopped }) => {
+                          if (
+                            visit !== queueVisitRef.current ||
+                            chatIdRef.current !== routeChatId
+                          )
+                            return;
+                          if (!stopped) {
+                            message.error(t("chat.composer.stopFailed"));
+                            recheckRunAfterStopFailureRef.current?.();
+                            return;
+                          }
                           setApprovals((prev) =>
                             prev.filter(
                               (item) => item.root_session_id !== rootSessionId,
                             ),
                           );
                         })
-                        .catch((err) => {
-                          console.error("[Chat] stopChat failed:", err);
+                        .catch(() => {
+                          if (
+                            visit === queueVisitRef.current &&
+                            chatIdRef.current === routeChatId
+                          ) {
+                            message.error(t("chat.composer.stopFailed"));
+                            recheckRunAfterStopFailureRef.current?.();
+                          }
                         });
                     } else {
                       console.warn(
