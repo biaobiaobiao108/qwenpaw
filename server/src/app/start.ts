@@ -2117,10 +2117,11 @@ export function startServer(opts: StartOptions = {}) {
       consoleStreamQueryFor: streamQueryFor,
       consoleTaskStore,
       consoleTaskRuntime,
-      chatStatusFor: (agentId, chatId) => {
+      chatStatusFor: (agentId, chatId, sessionId = chatId) => {
         const query = streamQueries.get(agentId);
-        return query?.isRunning(chatId) ||
-          steerRegistry.isRunning(agentId, chatId)
+        return consoleChatHub.isRunning(chatId) ||
+          query?.isRunning(sessionId) ||
+          steerRegistry.isRunning(agentId, sessionId)
           ? "running"
           : "idle";
       },

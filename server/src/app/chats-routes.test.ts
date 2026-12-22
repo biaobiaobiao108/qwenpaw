@@ -19,6 +19,11 @@ async function setup(
   opts: {
     steerControlFor?: (identity: SteerIdentity) => SteerControl | null;
     catalogs?: Map<string, TranscriptCatalogType>;
+    chatStatusFor?: (
+      agent: string,
+      chat: string,
+      session?: string,
+    ) => "idle" | "running";
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "qp-chats-"));
@@ -44,6 +49,7 @@ async function setup(
   const handler = createFetchHandler({
     health: { startupReady: true, startedAt: 0, listLoadedAgents: () => [] },
     workingDir: dir,
+    ...(opts.chatStatusFor ? { chatStatusFor: opts.chatStatusFor } : {}),
     ...(withCatalog
       ? {
           transcriptCatalogFor: (_agentId: string, workspaceDir: string) => {
@@ -1180,4 +1186,37 @@ describe("chat thinking and model", () => {
     const res = await call(s.handler, "/api/chats/ghost/thinking");
     expect(res.status).toBe(404);
   });
+});
+
+test("status and archive checks pass resource and runtime identities separately", async () => {
+  const s = await setup(false, {
+    chatStatusFor: (_agent, id, session) =>
+      session === "session-42" && id !== session ? "running" : "idle",
+  });
+  const chat = await createChat(s, { session_id: "session-42" });
+  const path = "/api/chats/" + chat.id;
+  expect(await (await call(s.handler, path + "/status")).json()).toEqual({
+    status: "running",
+  });
+  expect((await call(s.handler, path + "/archive", send("POST"))).status).toBe(
+    409,
+  );
+});
+test("concurrent group creation and chat edits preserve independent fields", async () => {
+  const s = await setup();
+  const chat = await createChat(s);
+  const path = "/api/chats/" + chat.id;
+  const results = await Promise.all([
+    call(s.handler, path, send("PUT", { name: "Renamed" })),
+    call(s.handler, path, send("PUT", { pinned: true })),
+    ...Array.from({ length: 8 }, (_, i) =>
+      call(s.handler, "/api/chats/groups", send("POST", { name: "G" + i })),
+    ),
+  ]);
+  expect(results.every((r) => r.ok)).toBe(true);
+  const data = chatsDoc(s.workspace);
+  expect(data.chats[0]).toMatchObject({ name: "Renamed", pinned: true });
+  expect(data.groups.filter((g: JsonObj) => g.kind === "custom")).toHaveLength(
+    8,
+  );
 });

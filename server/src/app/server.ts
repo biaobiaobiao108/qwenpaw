@@ -160,7 +160,11 @@ export interface ServerDeps {
   taskTrackerFor?: (agentId: string) => TaskTracker;
   onHeartbeatRun?: (agentId: string) => void;
   onFileGuardReload?: () => void;
-  chatStatusFor?: (agentId: string, chatId: string) => "idle" | "running";
+  chatStatusFor?: (
+    agentId: string,
+    chatId: string,
+    sessionId?: string,
+  ) => "idle" | "running";
   steerControlFor?:
     ((identity: SteerIdentity) => SteerControl | null) | undefined;
   consoleChatHub?: ConsoleRunHub;

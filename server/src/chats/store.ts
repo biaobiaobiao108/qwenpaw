@@ -442,6 +442,20 @@ export class ChatsStore {
     }
     return true;
   }
+  async updateExisting(
+    id: string,
+    edit: (chat: ChatSpec) => void,
+  ): Promise<ChatSpec> {
+    let result!: ChatSpec;
+    await this.update((data) => {
+      const current = data.chats.find((c) => c.id === id);
+      if (!current) throw new Error("Chat no longer exists");
+      edit(current);
+      result = current;
+      return true;
+    });
+    return result;
+  }
   async upsertChatAsync(spec: ChatSpec): Promise<ChatSpec> {
     await this.update((data) => {
       const index = data.chats.findIndex((c) => c.id === spec.id);

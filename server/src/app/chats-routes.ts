@@ -61,7 +61,11 @@ export interface SteerIdentity {
 export interface ChatsRouteDeps {
   workingDir?: string;
   providerStore?: ProviderStore;
-  chatStatusFor?: (agentId: string, chatId: string) => "idle" | "running";
+  chatStatusFor?: (
+    agentId: string,
+    chatId: string,
+    sessionId?: string,
+  ) => "idle" | "running";
   transcriptCatalogFor?: (
     agentId: string,
     workspaceDir: string,
@@ -77,7 +81,8 @@ function withStatus(
   agentId: string,
   chat: ChatSpec,
 ): ChatSpec {
-  const status = deps.chatStatusFor?.(agentId, chat.id) ?? "idle";
+  const status =
+    deps.chatStatusFor?.(agentId, chat.id, chat.session_id) ?? "idle";
   return { ...chat, status };
 }
 function encodeB64(raw: Uint8Array): string {
@@ -436,24 +441,40 @@ function deleteChatData(
     }
   }
 }
+// Validate and mutate the same snapshot under the workspace write queue.
+async function editChats(
+  store: ChatsStore,
+  edit: (data: ReturnType<ChatsStore["load"]>) => Response,
+): Promise<Response> {
+  let result!: Response;
+  await store.update((data) => {
+    result = edit(data);
+    return result.ok;
+  });
+  return result;
+}
 async function performDelete(
   store: ChatsStore,
   chatIds: string[],
 ): Promise<boolean> {
-  const data = store.load();
-  const targets = data.chats.filter((c) => chatIds.includes(c.id));
-  if (targets.length === 0) return false;
-  const removedIds = new Set(targets.map((c) => c.id));
-  const retained = data.chats.filter((c) => !removedIds.has(c.id));
-  const identityOf = (c: ChatSpec) =>
-    c.session_id +
-    "\u0000" +
-    (c.user_id || c.session_id) +
-    "\u0000" +
-    c.channel;
-  const retainedIdentities = new Set(retained.map(identityOf));
-  data.chats = retained;
-  await store.save(data);
+  let targets: ChatSpec[] = [];
+  let retainedIdentities = new Set<string>();
+  await store.update((data) => {
+    targets = data.chats.filter((c) => chatIds.includes(c.id));
+    if (targets.length === 0) return false;
+    const removedIds = new Set(targets.map((c) => c.id));
+    const retained = data.chats.filter((c) => !removedIds.has(c.id));
+    const identityOf = (c: ChatSpec) =>
+      c.session_id +
+      "\u0000" +
+      (c.user_id || c.session_id) +
+      "\u0000" +
+      c.channel;
+    retainedIdentities = new Set(retained.map(identityOf));
+    data.chats = retained;
+    return true;
+  });
+  if (!targets.length) return false;
   deleteChatData(store, targets, retainedIdentities);
   return true;
 }
@@ -690,20 +711,21 @@ export async function handleChatsRoute(
     )
       return detail("Invalid group name", 422);
     if (!name) return detail("Group name cannot be empty", 400);
-    const data = store.load();
-    const nextOrder =
-      data.groups.reduce((m, g) => Math.max(m, g.order), -1) + 1;
-    const group: ChatGroup = {
-      id: crypto.randomUUID(),
-      name,
-      order: nextOrder,
-      kind: "custom",
-      source: null,
-      pinned: false,
-    };
-    data.groups.push(group);
-    await store.save(data);
-    return json(group);
+    return editChats(store, (data) => {
+      const nextOrder =
+        data.groups.reduce((m, g) => Math.max(m, g.order), -1) + 1;
+      const group: ChatGroup = {
+        id: crypto.randomUUID(),
+        name,
+        order: nextOrder,
+        kind: "custom",
+        source: null,
+        pinned: false,
+      };
+      data.groups.push(group);
+
+      return json(group);
+    });
   }
   if (rest === "/groups/order" && method === "PUT") {
     const body = await readJsonBody(req);
@@ -716,22 +738,23 @@ export async function handleChatsRoute(
       ids.length < 2
     )
       return detail("Invalid group order", 422);
-    const data = store.load();
-    const current = new Map(data.groups.map((g) => [g.id, g]));
-    if (new Set(ids).size !== ids.length)
-      return detail("Group order contains duplicate IDs", 400);
-    if (ids.length !== current.size || ids.some((id) => !current.has(id))) {
-      return detail("Group order must contain every group ID", 400);
-    }
-    const fixedIds = orderedGroups(data.groups)
-      .filter((g) => g.kind === "cron" || g.kind === "subagents")
-      .map((g) => g.id);
-    const tail = ids.slice(ids.length - fixedIds.length);
-    if (JSON.stringify(tail) !== JSON.stringify(fixedIds))
-      return detail("Source groups must remain at the end", 400);
-    data.groups = ids.map((id, i) => ({ ...current.get(id)!, order: i }));
-    await store.save(data);
-    return json(orderedGroups(data.groups));
+    return editChats(store, (data) => {
+      const current = new Map(data.groups.map((g) => [g.id, g]));
+      if (new Set(ids).size !== ids.length)
+        return detail("Group order contains duplicate IDs", 400);
+      if (ids.length !== current.size || ids.some((id) => !current.has(id))) {
+        return detail("Group order must contain every group ID", 400);
+      }
+      const fixedIds = orderedGroups(data.groups)
+        .filter((g) => g.kind === "cron" || g.kind === "subagents")
+        .map((g) => g.id);
+      const tail = ids.slice(ids.length - fixedIds.length);
+      if (JSON.stringify(tail) !== JSON.stringify(fixedIds))
+        return detail("Source groups must remain at the end", 400);
+      data.groups = ids.map((id, i) => ({ ...current.get(id)!, order: i }));
+
+      return json(orderedGroups(data.groups));
+    });
   }
   const groupMatch = rest.match(/^\/groups\/([^/]+)$/);
   if (groupMatch && method === "PUT") {
@@ -749,40 +772,44 @@ export async function handleChatsRoute(
     ) {
       return detail("Invalid group name", 422);
     }
-    const data = store.load();
-    const index = data.groups.findIndex((g) => g.id === groupId);
-    if (index < 0) return detail("Chat group not found", 404);
-    const group = data.groups[index]!;
-    if (group.kind === "cron" || group.kind === "subagents")
-      return detail("Source groups cannot be changed", 400);
-    const updated: ChatGroup = { ...group };
-    if (hasName) {
-      const name = (body.name as string).trim();
-      if (!name) return detail("Group name cannot be empty", 400);
-      updated.name = name;
-    }
-    if (hasPinned) updated.pinned = body.pinned === true;
-    data.groups[index] = updated;
-    await store.save(data);
-    return json(updated);
+    return editChats(store, (data) => {
+      const index = data.groups.findIndex((g) => g.id === groupId);
+      if (index < 0) return detail("Chat group not found", 404);
+      const group = data.groups[index]!;
+      if (group.kind === "cron" || group.kind === "subagents")
+        return detail("Source groups cannot be changed", 400);
+      const updated: ChatGroup = { ...group };
+      if (hasName) {
+        const name = (body.name as string).trim();
+        if (!name) return detail("Group name cannot be empty", 400);
+        updated.name = name;
+      }
+      if (hasPinned) updated.pinned = body.pinned === true;
+      data.groups[index] = updated;
+
+      return json(updated);
+    });
   }
   if (groupMatch && method === "DELETE") {
     const groupId = decodeURIComponent(groupMatch[1]!);
-    const data = store.load();
-    const target = data.groups.find((g) => g.id === groupId);
-    if (!target) return detail("Chat group not found", 404);
-    if (target.kind !== "custom")
-      return detail("Built-in chat groups cannot be deleted", 409);
-    data.groups = data.groups.filter((g) => g.id !== groupId);
-    data.chats = data.chats.map((c) =>
-      c.group_id === groupId ? { ...c, group_id: defaultGroupId(c.source) } : c,
-    );
-    const sorted = [...data.groups].sort((a, b) => a.order - b.order);
-    sorted.forEach((g, i) => {
-      g.order = i;
+    return editChats(store, (data) => {
+      const target = data.groups.find((g) => g.id === groupId);
+      if (!target) return detail("Chat group not found", 404);
+      if (target.kind !== "custom")
+        return detail("Built-in chat groups cannot be deleted", 409);
+      data.groups = data.groups.filter((g) => g.id !== groupId);
+      data.chats = data.chats.map((c) =>
+        c.group_id === groupId
+          ? { ...c, group_id: defaultGroupId(c.source) }
+          : c,
+      );
+      const sorted = [...data.groups].sort((a, b) => a.order - b.order);
+      sorted.forEach((g, i) => {
+        g.order = i;
+      });
+
+      return json({ success: true, group_id: groupId });
     });
-    await store.save(data);
-    return json({ success: true, group_id: groupId });
   }
   if (rest === "/batch-delete" && method === "POST") {
     const body = (await req.json().catch(() => null)) as unknown;
@@ -806,45 +833,51 @@ export async function handleChatsRoute(
     if (ids.length > MAX_BATCH_SIZE)
       return detail("Batch size limit exceeded", 422);
     const archive = rest.endsWith("batch-archive");
-    const data = store.load();
-    const succeeded: string[] = [];
-    const failed: Array<{ chat_id: string; reason: string; message: string }> =
-      [];
-    for (const chatId of ids) {
-      const index = data.chats.findIndex((c) => c.id === chatId);
-      if (index < 0) {
-        failed.push({
-          chat_id: chatId,
-          reason: "not_found",
-          message: "Chat not found: " + chatId,
-        });
-        continue;
-      }
-      const chat = data.chats[index]!;
-      if (archive) {
-        const status = deps.chatStatusFor?.(ctx.agentId, chatId) ?? "idle";
-        if (status === "running") {
+    return editChats(store, (data) => {
+      const succeeded: string[] = [];
+      const failed: Array<{
+        chat_id: string;
+        reason: string;
+        message: string;
+      }> = [];
+      for (const chatId of ids) {
+        const index = data.chats.findIndex((c) => c.id === chatId);
+        if (index < 0) {
           failed.push({
             chat_id: chatId,
-            reason: "in_progress",
-            message: "Chat is running",
+            reason: "not_found",
+            message: "Chat not found: " + chatId,
           });
           continue;
         }
-        if (!isArchived(chat)) {
-          const updated = { ...chat, archived_at: nowIso() };
-          updated.archived = true;
+        const chat = data.chats[index]!;
+        if (archive) {
+          const status =
+            deps.chatStatusFor?.(ctx.agentId, chatId, chat?.session_id) ??
+            "idle";
+          if (status === "running") {
+            failed.push({
+              chat_id: chatId,
+              reason: "in_progress",
+              message: "Chat is running",
+            });
+            continue;
+          }
+          if (!isArchived(chat)) {
+            const updated = { ...chat, archived_at: nowIso() };
+            updated.archived = true;
+            data.chats[index] = updated;
+          }
+        } else if (isArchived(chat)) {
+          const updated = { ...chat, archived_at: null };
+          updated.archived = false;
           data.chats[index] = updated;
         }
-      } else if (isArchived(chat)) {
-        const updated = { ...chat, archived_at: null };
-        updated.archived = false;
-        data.chats[index] = updated;
+        succeeded.push(chatId);
       }
-      succeeded.push(chatId);
-    }
-    await store.save(data);
-    return json({ succeeded, failed });
+
+      return json({ succeeded, failed });
+    });
   }
   if (rest === "/thinking-default" && method === "GET") {
     const providerIdParam = url.searchParams.get("provider_id");
@@ -869,7 +902,8 @@ export async function handleChatsRoute(
     const chat = store.getChat(chatId);
     if (sub === "status" && method === "GET") {
       return json({
-        status: deps.chatStatusFor?.(ctx.agentId, chatId) ?? "idle",
+        status:
+          deps.chatStatusFor?.(ctx.agentId, chatId, chat?.session_id) ?? "idle",
       });
     }
     if (sub === "fork-capability" && method === "GET") {
@@ -1140,26 +1174,23 @@ export async function handleChatsRoute(
       );
     }
     if (!chat) return detail("Chat not found: " + chatId, 404);
-    if (sub === "archive" && method === "POST") {
-      const status = deps.chatStatusFor?.(ctx.agentId, chatId) ?? "idle";
-      if (status === "running")
-        return detail("Chat is currently in progress, cannot archive", 409);
-      if (!isArchived(chat)) {
-        const updated = { ...chat, archived_at: nowIso() };
-        updated.archived = true;
-        await store.upsertChatAsync(updated);
-        return json(withStatus(deps, ctx.agentId, updated));
-      }
-      return json(withStatus(deps, ctx.agentId, chat));
-    }
-    if (sub === "unarchive" && method === "POST") {
-      if (isArchived(chat)) {
-        const updated = { ...chat, archived_at: null };
-        updated.archived = false;
-        await store.upsertChatAsync(updated);
-        return json(withStatus(deps, ctx.agentId, updated));
-      }
-      return json(withStatus(deps, ctx.agentId, chat));
+    if ((sub === "archive" || sub === "unarchive") && method === "POST") {
+      return editChats(store, (data) => {
+        const current = data.chats.find((c) => c.id === chatId);
+        if (!current) return detail("Chat not found", 404);
+        const archive = sub === "archive";
+        if (
+          archive &&
+          deps.chatStatusFor?.(ctx.agentId, chatId, current.session_id) ===
+            "running"
+        )
+          return detail("Chat is currently in progress, cannot archive", 409);
+        if (isArchived(current) !== archive) {
+          current.archived_at = archive ? nowIso() : null;
+          current.archived = archive;
+        }
+        return json(withStatus(deps, ctx.agentId, current));
+      });
     }
     if (sub === "project-dir" || sub === "project-dirs") {
       const singular = sub === "project-dir";
@@ -1413,7 +1444,8 @@ export async function handleChatsRoute(
     if (!includeAppOwned && isAppOwnedChat(chat))
       return detail("Chat not found: " + chatId, 404);
     const fullHistory = boolParam(url, "full_history", true) ?? true;
-    const status = deps.chatStatusFor?.(ctx.agentId, chatId) ?? "idle";
+    const status =
+      deps.chatStatusFor?.(ctx.agentId, chatId, chat?.session_id) ?? "idle";
     const usage = contextState(store, chat);
     const context_state = usage
       ? { generation: usage.generation, usage: usage.usage }
@@ -1513,43 +1545,43 @@ export async function handleChatsRoute(
         return detail("Unexpected field: " + key, 422);
       }
     }
-    const chat = store.getChat(chatId);
-    if (!chat) return detail("Chat not found: " + chatId, 404);
-    const updated: ChatSpec = { ...chat };
-    let changedMeta = false;
-    if (body.name !== undefined && body.name !== null) {
-      if (typeof body.name !== "string")
-        return detail("name must be a string", 422);
-      const name = truncateName(body.name);
-      if (name !== chat.name) {
-        updated.name = name;
-        updated.fork_name_root_id = chat.id;
+    return editChats(store, (data) => {
+      const chat = data.chats.find((c) => c.id === chatId);
+      if (!chat) return detail("Chat not found: " + chatId, 404);
+      const updated = chat;
+
+      if (body.name !== undefined && body.name !== null) {
+        if (typeof body.name !== "string")
+          return detail("name must be a string", 422);
+        const name = truncateName(body.name);
+        if (name !== chat.name) {
+          updated.name = name;
+          updated.fork_name_root_id = chat.id;
+        }
       }
-    }
-    if (body.pinned !== undefined && body.pinned !== null) {
-      if (typeof body.pinned !== "boolean")
-        return detail("pinned must be a boolean", 422);
-      updated.pinned = body.pinned;
-    }
-    if (body.group_id !== undefined && body.group_id !== null) {
-      if (typeof body.group_id !== "string")
-        return detail("group_id must be a string", 422);
-      const data = store.load();
-      if (!data.groups.some((g) => g.id === body.group_id))
-        return detail("Unknown chat group: " + body.group_id, 400);
-      updated.group_id = body.group_id;
-    }
-    const onlyGroup =
-      body.name === undefined &&
-      body.pinned === undefined &&
-      body.group_id !== undefined;
-    if (!onlyGroup) {
-      updated.updated_at = nowIso();
-      changedMeta = true;
-    }
-    void changedMeta;
-    await store.upsertChatAsync(updated);
-    return json(withStatus(deps, ctx.agentId, updated));
+      if (body.pinned !== undefined && body.pinned !== null) {
+        if (typeof body.pinned !== "boolean")
+          return detail("pinned must be a boolean", 422);
+        updated.pinned = body.pinned;
+      }
+      if (body.group_id !== undefined && body.group_id !== null) {
+        if (typeof body.group_id !== "string")
+          return detail("group_id must be a string", 422);
+
+        if (!data.groups.some((g) => g.id === body.group_id))
+          return detail("Unknown chat group: " + body.group_id, 400);
+        updated.group_id = body.group_id;
+      }
+      const onlyGroup =
+        body.name === undefined &&
+        body.pinned === undefined &&
+        body.group_id !== undefined;
+      if (!onlyGroup) {
+        updated.updated_at = nowIso();
+      }
+
+      return json(withStatus(deps, ctx.agentId, updated));
+    });
   }
   if (chatMatch && method === "DELETE") {
     const chatId = decodeURIComponent(chatMatch[1]!);
@@ -1564,19 +1596,21 @@ async function setSessionModel(
   chat: ChatSpec,
   model: { provider_id: string; model: string } | null,
 ): Promise<ChatSpec> {
-  const meta: Record<string, unknown> = { ...chat.meta };
-  const runtime: Record<string, unknown> = {
-    ...((meta.runtime_context as Record<string, unknown>) ?? {}),
-  };
-  if (model === null) {
-    delete runtime.model;
-    delete runtime.thinking;
-  } else {
-    runtime.model = model;
-  }
-  meta.runtime_context = runtime;
-  const updated: ChatSpec = { ...chat, meta, updated_at: nowIso() };
-  return store.upsertChatAsync(updated);
+  return store.updateExisting(chat.id, (current) => {
+    const meta: Record<string, unknown> = { ...current.meta };
+    const runtime: Record<string, unknown> = {
+      ...((meta.runtime_context as Record<string, unknown>) ?? {}),
+    };
+    if (model === null) {
+      delete runtime.model;
+      delete runtime.thinking;
+    } else {
+      runtime.model = model;
+    }
+    meta.runtime_context = runtime;
+    current.meta = meta;
+    current.updated_at = nowIso();
+  });
 }
 
 async function setSessionThinking(
@@ -1585,20 +1619,22 @@ async function setSessionThinking(
   preference: ThinkingPreference,
   modelKey: string,
 ): Promise<ChatSpec> {
-  const meta: Record<string, unknown> = { ...chat.meta };
-  const runtime: Record<string, unknown> = {
-    ...((meta.runtime_context as Record<string, unknown>) ?? {}),
-  };
-  const settings: Record<string, unknown> = {
-    ...((runtime.thinking as Record<string, unknown>) ?? {}),
-  };
-  if (preference.level === "inherit") delete settings[modelKey];
-  else settings[modelKey] = preferenceToWire(preference);
-  runtime.thinking = settings;
-  if (Object.keys(runtime).length > 0) meta.runtime_context = runtime;
-  else delete meta.runtime_context;
-  const updated: ChatSpec = { ...chat, meta, updated_at: nowIso() };
-  return store.upsertChatAsync(updated);
+  return store.updateExisting(chat.id, (current) => {
+    const meta: Record<string, unknown> = { ...current.meta };
+    const runtime: Record<string, unknown> = {
+      ...((meta.runtime_context as Record<string, unknown>) ?? {}),
+    };
+    const settings: Record<string, unknown> = {
+      ...((runtime.thinking as Record<string, unknown>) ?? {}),
+    };
+    if (preference.level === "inherit") delete settings[modelKey];
+    else settings[modelKey] = preferenceToWire(preference);
+    runtime.thinking = settings;
+    if (Object.keys(runtime).length > 0) meta.runtime_context = runtime;
+    else delete meta.runtime_context;
+    current.meta = meta;
+    current.updated_at = nowIso();
+  });
 }
 
 async function setSessionProjectDirs(
@@ -1606,16 +1642,19 @@ async function setSessionProjectDirs(
   chat: ChatSpec,
   projectDirs: Array<{ path: string; label: string | null }> | null,
 ): Promise<ChatSpec | null> {
-  const meta: Record<string, unknown> = { ...chat.meta };
-  const runtime: Record<string, unknown> = {
-    ...((meta.runtime_context as Record<string, unknown>) ?? {}),
-  };
-  if (projectDirs && projectDirs.length > 0) runtime.project_dirs = projectDirs;
-  else delete runtime.project_dirs;
-  delete runtime.project_dir;
-  delete runtime.project_name;
-  if (Object.keys(runtime).length > 0) meta.runtime_context = runtime;
-  else delete meta.runtime_context;
-  const updated: ChatSpec = { ...chat, meta, updated_at: nowIso() };
-  return store.upsertChatAsync(updated);
+  return store.updateExisting(chat.id, (current) => {
+    const meta: Record<string, unknown> = { ...current.meta };
+    const runtime: Record<string, unknown> = {
+      ...((meta.runtime_context as Record<string, unknown>) ?? {}),
+    };
+    if (projectDirs && projectDirs.length > 0)
+      runtime.project_dirs = projectDirs;
+    else delete runtime.project_dirs;
+    delete runtime.project_dir;
+    delete runtime.project_name;
+    if (Object.keys(runtime).length > 0) meta.runtime_context = runtime;
+    else delete meta.runtime_context;
+    current.meta = meta;
+    current.updated_at = nowIso();
+  });
 }
