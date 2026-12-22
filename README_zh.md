@@ -26,7 +26,7 @@
 
 </div>
 
-你的个人 AI 助理 — 本地或云端部署，通过 Skills 与插件扩展能力，全频道连接。
+你的个人 AI 助理 — 部署在自己的 Docker 容器中，通过 Skills、定时任务与 MCP 扩展能力，连接 Console 与内置频道。
 
 | | |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -35,7 +35,7 @@
 | **安全机制**                         | 内核级 Sandbox、Tool Guard、File Guard 与 Skill Scanner。危险命令在执行前即被拦截。                                        |
 | **多智能体与并行**                        | 创建拥有独立记忆与技能的 Agent；运行时生成子 Agent；通过 Agent Communication Protocol（ACP）实现跨系统编排。                                                                         |
 | **通用文件工作区**                    | 在项目文件与 Agent 文件中统一提供文件导航、预览、编辑、Diff、上传和下载。                                                                                                           |
-| **能力扩展**                        | Skills 覆盖定时任务、文档、浏览器、新闻等。插件架构带 Plugin Market。MCP 集成外部工具。自由组合成面向场景的工作流。                                                                    |
+| **能力扩展**                        | Skills 覆盖定时任务、文档、浏览器、新闻等。MCP 集成外部工具。自由组合成面向场景的工作流。                                                                    |
 | **随处可达**                        | 钉钉、飞书、微信、Discord、Telegram、iMessage、QQ — 一个实例，全频道连接。Console、TUI 与桌面应用可直接访问。                                                                         |
 | **你的，不是我们的**                      | 本地部署，数据留在你的机器，无第三方托管，无数据上传。                                                                                                         |
 
@@ -49,7 +49,7 @@
 - **文档处理**：读取、写入与转换 PDF、Word、Excel、PowerPoint 文件。
 - **信息收集**：搜索网页、关注资讯订阅、总结视频内容，并从个人知识库中检索所需信息。
 - **多频道运营**：向钉钉、飞书、Discord、Telegram 等推送告警、摘要或 AI 生成内容 — 可同时或按频道分发。
-- **自定义工作流**：把内置能力、插件和定时任务组合起来，打造适合你的专属流程。
+- **自定义工作流**：把内置能力与定时任务组合起来，打造适合你的专属流程。
 
 </details>
 
@@ -219,7 +219,6 @@ QwenPaw 内置五层核心安全防护：
 | [模型](https://qwenpaw.agentscope.io/docs/models)                    | 配置云端、本地与自定义提供商                     |
 | [频道配置](https://qwenpaw.agentscope.io/docs/channels)              | 钉钉、飞书、QQ、Discord、iMessage 等             |
 | [Skills](https://qwenpaw.agentscope.io/docs/skills)                  | 扩展与自定义能力                                 |
-| [插件系统](https://qwenpaw.agentscope.io/docs/plugins)               | 插件体系与 Plugin Market                         |
 | [MCP 和工具](https://qwenpaw.agentscope.io/docs/mcp)                 | 管理 MCP 客户端                                  |
 | [Persona](https://qwenpaw.agentscope.io/docs/persona)                | 智能体人格定制（SOUL / PROFILE）                 |
 | [记忆](https://qwenpaw.agentscope.io/docs/memory)                    | 基于本地、可编辑、可检索且相互链接的 Markdown 记忆构建自进化个人知识库，由 [ReMe](https://github.com/agentscope-ai/ReMe) 驱动 |
@@ -258,7 +257,6 @@ QwenPaw 内置五层核心安全防护：
 | 方向               | 事项                                                               | 状态   |
 | ------------------ | ------------------------------------------------------------------ | ------ |
 | **发版榜单机制**   | 随版本发布自动评测并更新公开榜单。                                 | 进行中 |
-| **代码轻量化**     | 拆分非核心组件，以插件形式按需安装和启用能力，降低安装与运行开销。 | 进行中 |
 | **融合决策模型**   | 支持 Jev 等决策模型接入与协同决策。                                | 进行中 |
 | **UI/UX 深度优化** | 优化导航、交互与视觉，统一多端体验。                               | 进行中 |
 

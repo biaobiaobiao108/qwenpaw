@@ -26,7 +26,7 @@
 
 </div>
 
-Your personal AI assistant — deploy locally or in the cloud, extend with Skills & Plugins, connect across every channel.
+Your personal AI assistant — self-hosted in its own Docker container, extend with Skills, scheduled tasks & MCP, connect via Console and built-in channels.
 
 | | |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -219,7 +219,6 @@ See [Security](https://qwenpaw.agentscope.io/docs/security) for details.
 | [Models](https://qwenpaw.agentscope.io/docs/models)                     | Configure cloud, local, and custom providers    |
 | [Channels](https://qwenpaw.agentscope.io/docs/channels)                  | DingTalk, Lark, QQ, Discord, iMessage, and more |
 | [Skills](https://qwenpaw.agentscope.io/docs/skills)                      | Extend and customize capabilities               |
-| [Plugins](https://qwenpaw.agentscope.io/docs/plugins)                    | Plugin system and Plugin Market                  |
 | [MCP](https://qwenpaw.agentscope.io/docs/mcp)                            | Manage MCP clients                               |
 | [Persona](https://qwenpaw.agentscope.io/docs/persona)                   | Agent personality customization (SOUL / PROFILE)  |
 | [Memory](https://qwenpaw.agentscope.io/docs/memory)                     | Self-evolving personal knowledge base built on local, editable, searchable, and linked Markdown memory, powered by [ReMe](https://github.com/agentscope-ai/ReMe) |
@@ -258,7 +257,6 @@ For common questions, troubleshooting tips, and known issues, please visit the *
 | Area                            | Item                                                                                                                         | Status      |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | **Release Evaluation Rankings** | Evaluate each release and update the public leaderboard.                                                                     | In Progress |
-| **Lightweight Codebase**        | Split non-core components into plugins that can be installed and enabled on demand to reduce installation and runtime costs. | In Progress |
 | **Decision Model Integration**  | Integrate Jev and other decision models for collaborative decision-making.                                                   | In Progress |
 | **Deep UI/UX Optimization**     | Improve navigation, interactions, and visuals across screen sizes.                                                           | In Progress |
 

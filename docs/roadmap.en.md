@@ -5,7 +5,6 @@
 | Area                            | Item                                                                                                                         | Status      |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | **Release Evaluation Rankings** | Evaluate each release and update the public leaderboard.                                                                     | In Progress |
-| **Lightweight Codebase**        | Split non-core components into plugins that can be installed and enabled on demand to reduce installation and runtime costs. | In Progress |
 | **Decision Model Integration**  | Integrate Jev and other decision models for collaborative decision-making.                                                   | In Progress |
 | **Deep UI/UX Optimization**     | Improve navigation, interactions, and visuals across screen sizes.                                                           | In Progress |
 
