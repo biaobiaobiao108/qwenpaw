@@ -74,6 +74,46 @@ import type { BackupManager } from "../backup/manager.ts";
 import type { ProviderStore } from "../providers/store.ts";
 import type { TerminalManager } from "../services/terminal.ts";
 
+// 构建期预压缩产物（console/scripts/precompress-assets.mjs）在静态路径上
+// 按 Accept-Encoding 协商返回；哈希命名的 assets 文件名变即内容变，可长缓存。
+const HASHED_ASSET = /(?:^|\/)(?:main|chunk)-[A-Za-z0-9_-]+\.(?:js|css)$/;
+const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
+const NO_CACHE = "no-cache";
+
+async function serveStaticFile(
+  staticDir: string,
+  rel: string,
+  req: Request,
+): Promise<Response | null> {
+  const file = Bun.file(`${staticDir}${rel}`);
+  if (!(await file.exists())) return null;
+  const accept = req.headers.get("accept-encoding") ?? "";
+  const isHashedAsset = HASHED_ASSET.test(rel);
+  // worker 文件名（ts.worker.js 等）不含构建哈希，升级后内容变化，不可
+  // 长缓存；只有 main-/chunk- 哈希名适用 immutable。
+  const cacheControl = isHashedAsset ? IMMUTABLE_CACHE : NO_CACHE;
+  for (const [encoding, suffix] of [
+    ["br", ".br"],
+    ["gzip", ".gz"],
+  ] as const) {
+    if (!accept.includes(encoding)) continue;
+    const variant = Bun.file(`${staticDir}${rel}${suffix}`);
+    if (await variant.exists()) {
+      return new Response(variant, {
+        headers: {
+          "Content-Type": file.type || "application/octet-stream",
+          "Content-Encoding": encoding,
+          "Cache-Control": cacheControl,
+          Vary: "Accept-Encoding",
+        },
+      });
+    }
+  }
+  return new Response(file, {
+    headers: { "Cache-Control": cacheControl, Vary: "Accept-Encoding" },
+  });
+}
+
 export interface ServerDeps {
   health: HealthState;
   version?: string;
@@ -457,10 +497,10 @@ export function createFetchHandler(
     }
     if (deps.staticDir) {
       const rel = pathname === "/" ? "/index.html" : pathname;
-      const file = Bun.file(`${deps.staticDir}${rel}`);
-      if (await file.exists()) return new Response(file);
-      const index = Bun.file(`${deps.staticDir}/index.html`);
-      if (await index.exists()) return new Response(index);
+      const served = await serveStaticFile(deps.staticDir, rel, req);
+      if (served) return served;
+      const index = await serveStaticFile(deps.staticDir, "/index.html", req);
+      if (index) return index;
     }
     return new Response("not found", { status: 404 });
   };

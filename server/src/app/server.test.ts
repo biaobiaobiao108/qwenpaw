@@ -70,7 +70,7 @@ describe("server routes", () => {
   });
 });
 
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -154,5 +154,60 @@ describe("agents and theme routes", () => {
     );
     const body = (await res.json()) as Array<Record<string, unknown>>;
     expect(body.map((b) => b.id)).toEqual(["remelight", "none"]);
+  });
+});
+
+describe("static file serving", () => {
+  function setupStatic() {
+    const dir = mkdtempSync(join(tmpdir(), "qp-static-"));
+    const assets = join(dir, "assets");
+    mkdirSync(assets, { recursive: true });
+    writeFileSync(join(dir, "index.html"), "<html>shell</html>");
+    writeFileSync(join(assets, "main-abc123.js"), "raw-js");
+    writeFileSync(join(assets, "main-abc123.js.br"), "br-js");
+    writeFileSync(join(assets, "main-abc123.js.gz"), "gz-js");
+    writeFileSync(join(assets, "ts.worker.js"), "raw-worker");
+    writeFileSync(join(assets, "ts.worker.js.br"), "br-worker");
+    return createFetchHandler({ health, staticDir: dir });
+  }
+
+  test("hashed asset negotiates brotli and is immutable-cached", async () => {
+    const h = setupStatic();
+    const res = await h(
+      new Request("http://localhost/assets/main-abc123.js", {
+        headers: { "accept-encoding": "gzip, br" },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-encoding")).toBe("br");
+    expect(res.headers.get("cache-control")).toContain("immutable");
+    expect(res.headers.get("vary")).toContain("Accept-Encoding");
+    expect(await res.text()).toBe("br-js");
+  });
+
+  test("hashed asset without encoding support serves raw with immutable cache", async () => {
+    const h = setupStatic();
+    const res = await h(new Request("http://localhost/assets/main-abc123.js"));
+    expect(res.headers.get("content-encoding")).toBeNull();
+    expect(res.headers.get("cache-control")).toContain("immutable");
+    expect(await res.text()).toBe("raw-js");
+  });
+
+  test("unhashed worker file negotiates brotli but is not immutable-cached", async () => {
+    const h = setupStatic();
+    const res = await h(
+      new Request("http://localhost/assets/ts.worker.js", {
+        headers: { "accept-encoding": "br" },
+      }),
+    );
+    expect(res.headers.get("content-encoding")).toBe("br");
+    expect(res.headers.get("cache-control")).toBe("no-cache");
+  });
+
+  test("index.html is no-cache", async () => {
+    const h = setupStatic();
+    const res = await h(new Request("http://localhost/"));
+    expect(res.headers.get("cache-control")).toBe("no-cache");
+    expect(await res.text()).toBe("<html>shell</html>");
   });
 });
