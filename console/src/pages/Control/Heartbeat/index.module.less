@@ -418,6 +418,21 @@
   h2 {
     margin: 0;
   }
+  /* Long option labels (en) can exceed the card at tablet widths;
+     let the segmented control shrink and ellipsize instead of
+     pushing options off-screen. */
+  :global(.qwenpaw-segmented) {
+    max-width: 100%;
+    min-width: 0;
+  }
+  :global(.qwenpaw-segmented-item) {
+    min-width: 0;
+  }
+  :global(.qwenpaw-segmented-item-label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 .divider {
   height: 1px;

@@ -48,6 +48,7 @@ h3 {
 ) {
   border-radius: 16px !important;
   background: var(--app-glass) !important;
+  -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
   box-shadow: var(--app-shadow-panel) !important;
 }
@@ -116,6 +117,7 @@ svg.lucide-loader-circle {
     .ant-dropdown-menu,
     .qwenpaw-dropdown-menu
   ) {
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
     border: 1px solid var(--app-border-strong);
   }

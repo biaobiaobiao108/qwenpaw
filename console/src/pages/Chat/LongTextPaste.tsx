@@ -71,7 +71,7 @@ export function LongTextPasteProvider({
         open={!!request}
         title={t("chat.longTextPaste.title")}
         onCancel={() => finish("cancel")}
-        focusTriggerAfterClose={false}
+        focusable={{ focusTriggerAfterClose: false }}
         destroyOnHidden
         closeIcon={<X size={16} />}
         width={480}

@@ -118,7 +118,7 @@ export default function ComposerToolsMenu({
       align={{ overflow: { adjustX: true, adjustY: true, shiftX: true } }}
       open={open}
       autoFocus
-      overlayClassName={styles.popup}
+      classNames={{ root: styles.popup }}
       onOpenChange={(next) => {
         const bottom = ref.current?.closest<HTMLElement>(
           '[class$="-sender-content-bottom"]',

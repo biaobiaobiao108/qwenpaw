@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DatePicker, Segmented, Tooltip } from "antd";
 import { Card } from "@agentscope-ai/design";
-import { Line } from "@ant-design/plots";
+import { TrendLine } from "../../../components/charts/TrendLine";
 import { useTranslation } from "react-i18next";
 import dayjs, { type Dayjs } from "dayjs";
 import { useTheme } from "../../../contexts/ThemeContext";
@@ -21,7 +21,7 @@ import {
 import { useAgentStore } from "../../../stores/agentStore";
 import { getAgentDisplayName } from "../../../utils/agentDisplayName";
 import { useDataAggregation } from "./hooks/useDataAggregation";
-import { lineChartChrome } from "./hooks/lineChartChrome";
+import { trendChrome } from "./hooks/trendChrome";
 import { useModelTrendConfig } from "./hooks/useModelTrendConfig";
 import { useTokenTypeConfig } from "./hooks/useTokenTypeConfig";
 import { buildByDateRows } from "./tokenUsageRows";
@@ -143,14 +143,12 @@ function TokenUsagePage() {
     byDateModel: aggregatedData?.by_date_model ?? null,
     startDate,
     endDate,
-    isDark,
   });
 
   const tokenTypeConfig = useTokenTypeConfig({
     byDate: aggregatedData?.by_date ?? null,
     startDate,
     endDate,
-    isDark,
   });
 
   const llmToolConfig = useMemo(() => {
@@ -162,9 +160,7 @@ function TokenUsagePage() {
         { date: row.date, type: llmLabel, value: row.agent_llm_calls },
         { date: row.date, type: toolLabel, value: row.tool_calls },
       ]),
-      ...lineChartChrome({
-        isDark,
-        tickCount: Math.min(10, Math.max(3, days.length)),
+      ...trendChrome({
         startDate,
         endDate,
         seriesField: "type",
@@ -353,7 +349,19 @@ function TokenUsagePage() {
               ) ? (
               <EmptyState message={t("tokenUsage.noData")} />
             ) : (
-              <Line {...llmToolConfig} />
+              <div data-testid="llm-tool-line">
+                <TrendLine
+                  points={llmToolConfig.data.map((d) => ({
+                    date: d.date,
+                    series: String(d.type),
+                    value: d.value,
+                  }))}
+                  colors={llmToolConfig.seriesColors}
+                  height={llmToolConfig.height}
+                  formatXLabel={llmToolConfig.formatXLabel}
+                  formatYLabel={llmToolConfig.formatYLabel}
+                />
+              </div>
             )}
           </Card>
         )}

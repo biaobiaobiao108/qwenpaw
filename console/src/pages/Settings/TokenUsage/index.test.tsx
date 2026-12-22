@@ -75,7 +75,6 @@ const capturedProps = vi.hoisted(() => ({
   tables: null as TableProps | null,
   modelTrend: null as Record<string, unknown> | null,
   tokenType: null as Record<string, unknown> | null,
-  line: null as Record<string, unknown> | null,
 }));
 
 vi.mock("./components", () => ({
@@ -116,13 +115,6 @@ vi.mock("./components", () => ({
   DataTables: (props: TableProps) => {
     capturedProps.tables = props;
     return React.createElement("div", { "data-testid": "data-tables" });
-  },
-}));
-
-vi.mock("@ant-design/plots", () => ({
-  Line: (props: Record<string, unknown>) => {
-    capturedProps.line = props;
-    return React.createElement("div", { "data-testid": "llm-tool-line" });
   },
 }));
 
@@ -218,7 +210,6 @@ describe("TokenUsagePage", () => {
     capturedProps.tables = null;
     capturedProps.modelTrend = null;
     capturedProps.tokenType = null;
-    capturedProps.line = null;
     datePickerMock.rangeProps = null;
     setupDefaultMocks();
   });
@@ -363,7 +354,7 @@ describe("TokenUsagePage", () => {
     );
     // The trend card keeps showing a loading state.
     expect(screen.getAllByTestId("loading-state").length).toBeGreaterThan(0);
-    expect(capturedProps.line).toBeNull();
+    expect(screen.queryByTestId("llm-tool-line")).not.toBeInTheDocument();
   });
 
   it("shows the trend error state with a working retry", async () => {
@@ -394,7 +385,7 @@ describe("TokenUsagePage", () => {
     await waitFor(() =>
       expect(screen.getByText("tokenUsage.noData")).toBeInTheDocument(),
     );
-    expect(capturedProps.line).toBeNull();
+    expect(screen.queryByTestId("llm-tool-line")).not.toBeInTheDocument();
   });
 
   it("feeds the llm/tool line chart with labelled series", async () => {
@@ -402,14 +393,10 @@ describe("TokenUsagePage", () => {
     await waitFor(() =>
       expect(screen.getByTestId("llm-tool-line")).toBeInTheDocument(),
     );
-    expect(capturedProps.line!.data).toEqual([
-      {
-        date: "2026-09-01",
-        type: "tokenUsage.recordedTurnsAllAgents",
-        value: 4,
-      },
-      { date: "2026-09-01", type: "tokenUsage.toolCalls", value: 2 },
-    ]);
+    expect(
+      screen.getByText("tokenUsage.recordedTurnsAllAgents"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("tokenUsage.toolCalls")).toBeInTheDocument();
   });
 
   it("refetches both endpoints when the date range changes", async () => {

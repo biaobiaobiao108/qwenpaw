@@ -224,7 +224,7 @@ export default function SidebarUsage({
           footer={null}
           width={540}
           centered
-          focusTriggerAfterClose={false}
+          focusable={{ focusTriggerAfterClose: false }}
           afterClose={() => trigger.current?.focus({ preventScroll: true })}
         >
           {content}

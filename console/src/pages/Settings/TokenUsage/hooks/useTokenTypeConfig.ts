@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { type Dayjs } from "dayjs";
-import { lineChartChrome } from "./lineChartChrome";
+import { trendChrome, type TrendConfig } from "./trendChrome";
 
 interface UseTokenTypeConfigProps {
   byDate: Record<
@@ -13,7 +13,6 @@ interface UseTokenTypeConfigProps {
   > | null;
   startDate: Dayjs;
   endDate: Dayjs;
-  isDark: boolean;
 }
 
 const TYPE_COLORS: Record<string, string> = {
@@ -26,12 +25,9 @@ export function useTokenTypeConfig({
   byDate,
   startDate,
   endDate,
-  isDark,
-}: UseTokenTypeConfigProps) {
+}: UseTokenTypeConfigProps): TrendConfig | null {
   return useMemo(() => {
     if (!byDate || Object.keys(byDate).length === 0) return null;
-
-    const isDarkMode = isDark;
 
     const allDates: string[] = [];
     let current = startDate.clone();
@@ -77,22 +73,12 @@ export function useTokenTypeConfig({
 
     return {
       data: chartData,
-      ...lineChartChrome({
-        isDark: isDarkMode,
-        tickCount: Math.min(10, Math.max(3, allDates.length)),
+      ...trendChrome({
         startDate,
         endDate,
         seriesField: "type",
         colors,
-        legend: {
-          itemName: {
-            style: {
-              fill: isDarkMode ? "rgba(255, 255, 255, 0.85)" : "#333",
-              fontSize: 12,
-            },
-          },
-        },
       }),
     };
-  }, [byDate, startDate, endDate, isDark]);
+  }, [byDate, startDate, endDate]);
 }

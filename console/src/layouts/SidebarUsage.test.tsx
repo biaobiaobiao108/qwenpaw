@@ -48,8 +48,8 @@ vi.mock("../components/interaction/BottomSheet", () => ({
     ) : null,
 }));
 vi.mock("../components/interaction/SnapTrend", () => ({
-  SnapTrend: ({ config }: { config: { data: unknown } }) => (
-    <output>{JSON.stringify(config.data)}</output>
+  SnapTrend: ({ data }: { data: unknown }) => (
+    <output>{JSON.stringify(data)}</output>
   ),
 }));
 const render = (ui: ReactNode) => rtlRender(ui, { wrapper: MemoryRouter });

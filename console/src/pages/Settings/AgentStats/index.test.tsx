@@ -85,11 +85,6 @@ vi.mock("antd", () => ({
   Tooltip: ({ children }: { children?: ReactNode }) => <>{children}</>,
 }));
 
-vi.mock("@ant-design/plots", () => ({
-  Column: () => <div data-testid="column-chart" />,
-  Pie: () => <div data-testid="pie-chart" />,
-}));
-
 function summary(
   agentPromptTokens: number,
   agentCompletionTokens: number,
@@ -135,7 +130,11 @@ function summary(
 }
 
 function expectCard(label: string, value: string): void {
-  const labelNode = screen.getByText(label);
+  // Chart legends reuse card labels (e.g. "Completion Tokens" in the pie
+  // legend); the card is the one inside a <section>.
+  const labelNode =
+    screen.getAllByText(label).find((node) => node.closest("section")) ??
+    screen.getByText(label);
   const card = labelNode.closest("section");
   expect(card).not.toBeNull();
   expect(within(card as HTMLElement).getByText(value)).toBeInTheDocument();

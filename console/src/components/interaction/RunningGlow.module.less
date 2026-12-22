@@ -2,6 +2,9 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  /* Clip the blurred ambient layer to the box so the glow never
+     bleeds past the element's own edge. */
+  overflow: hidden;
   pointer-events: none;
   opacity: 0;
   &[data-active="true"] {

@@ -716,8 +716,16 @@
     }
 
     [class$="-sender-content-bottom"] {
+      /* At phone widths the single-row toolbar squeezes the
+         right-side chips to unreadable widths; wrap the actions
+         onto their own row instead of truncating them. */
+      flex-wrap: wrap;
       column-gap: 4px;
       row-gap: 4px;
+    }
+
+    [class$="-sender-actions-list"] {
+      margin-left: auto;
     }
 
     [class$="-sender-actions-list-length"] {

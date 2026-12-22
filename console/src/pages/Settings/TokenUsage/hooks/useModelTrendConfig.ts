@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { type Dayjs } from "dayjs";
-import { lineChartChrome } from "./lineChartChrome";
+import { trendChrome, type TrendConfig } from "./trendChrome";
 
 interface UseModelTrendConfigProps {
   byDateModel: Record<
@@ -18,19 +18,15 @@ interface UseModelTrendConfigProps {
   > | null;
   startDate: Dayjs;
   endDate: Dayjs;
-  isDark: boolean;
 }
 
 export function useModelTrendConfig({
   byDateModel,
   startDate,
   endDate,
-  isDark,
-}: UseModelTrendConfigProps) {
+}: UseModelTrendConfigProps): TrendConfig | null {
   return useMemo(() => {
     if (!byDateModel || Object.keys(byDateModel).length === 0) return null;
-
-    const isDarkMode = isDark;
 
     const allModelKeys = new Set<string>();
     Object.values(byDateModel).forEach((modelMap) => {
@@ -63,25 +59,11 @@ export function useModelTrendConfig({
 
     return {
       data: chartData,
-      ...lineChartChrome({
-        isDark: isDarkMode,
-        tickCount: Math.min(10, Math.max(3, allDates.length)),
+      ...trendChrome({
         startDate,
         endDate,
         seriesField: "model",
-        legend: {
-          maxRows: 2,
-          itemMarkerSize: 8,
-          itemLabelFontSize: 11,
-          itemSpacing: 8,
-          itemName: {
-            style: {
-              fill: isDarkMode ? "rgba(255, 255, 255, 0.85)" : "#333",
-              fontSize: 11,
-            },
-          },
-        },
       }),
     };
-  }, [byDateModel, startDate, endDate, isDark]);
+  }, [byDateModel, startDate, endDate]);
 }

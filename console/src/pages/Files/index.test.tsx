@@ -25,8 +25,7 @@
  *   6. the workspace slot wraps exactly one FilesWorkspace, so the page cannot
  *      silently render two workspaces or none.
  *
- * FilesWorkspace is replaced with a prop-capture stub (same shape as the
- * @ant-design/plots stub already used in TokenUsage/index.test.tsx) because the
+ * FilesWorkspace is replaced with a prop-capture stub because the
  * real one pulls in the file API, coding-mode store and preview pipeline; it
  * has its own coverage. The stub re-publishes the received props as data-*
  * attributes so assertions read the DOM rather than the stub's internals.

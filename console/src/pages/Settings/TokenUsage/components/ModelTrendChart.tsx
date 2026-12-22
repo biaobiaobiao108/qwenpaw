@@ -1,11 +1,11 @@
-import type { LineConfig } from "@ant-design/plots";
+import type { TrendConfig } from "../hooks/trendChrome";
 import { Card } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import { SnapTrend } from "@/components/interaction/SnapTrend";
 import styles from "../index.module.less";
 
 interface ModelTrendChartProps {
-  chartConfig: LineConfig | null;
+  chartConfig: TrendConfig | null;
 }
 
 export function ModelTrendChart({ chartConfig }: ModelTrendChartProps) {
@@ -20,7 +20,7 @@ export function ModelTrendChart({ chartConfig }: ModelTrendChartProps) {
         <span className={styles.chartTitle}>{t("tokenUsage.modelTrend")}</span>
       }
     >
-      <SnapTrend config={chartConfig} label={t("tokenUsage.date")} />
+      <SnapTrend {...chartConfig} label={t("tokenUsage.date")} />
     </Card>
   );
 }

@@ -15,26 +15,10 @@ function SidebarUsageTrend({
     <SnapTrend
       label={label}
       compact
-      config={{
-        data: points,
-        xField: "date",
-        yField: "value",
-        colorField: "model",
-        height: mobile ? 190 : 230,
-        axis: {
-          x: {
-            title: false,
-            labelFormatter: (value: string) => value.slice(5).replace("-", "/"),
-            labelAutoRotate: false,
-            tick: false,
-            line: false,
-          },
-          y: false,
-        },
-        legend: false,
-        style: { lineWidth: 2.5 },
-        animate: false,
-      }}
+      data={points}
+      seriesField="model"
+      height={mobile ? 190 : 230}
+      formatXLabel={(value: string) => value.slice(5).replace("-", "/")}
     />
   );
 }
