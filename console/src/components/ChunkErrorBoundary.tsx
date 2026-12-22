@@ -21,10 +21,7 @@ import {
 import type { ChunkDiagnostic } from "../utils/chunkDiagnostics";
 import { waitForChunkServerReady } from "../utils/chunkServerReadiness";
 import { copyText } from "../utils/clipboard";
-import {
-  redactConsoleGrant,
-  reloadConsole,
-} from "../features/platform-web/hostBridge";
+import { redactConsoleGrant, reloadConsole } from "../utils/chunkRecovery";
 import styles from "./ChunkErrorBoundary.module.less";
 
 interface Props {
@@ -232,11 +229,7 @@ export class ChunkErrorBoundary extends Component<Props, State> {
     this.diagnosticGeneration += 1;
     this.readinessController?.abort();
     try {
-      const pending = reloadConsole();
-      if (pending) {
-        this.setState({ recovering: true, restartError: "" });
-        await pending;
-      }
+      reloadConsole();
     } catch (error) {
       this.setState({
         recovering: false,

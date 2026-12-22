@@ -348,7 +348,7 @@ qwenpaw agent list  # Same with singular alias
 
 # Create a new agent
 qwenpaw agents create --name "Data Analyst"
-qwenpaw agents create --name "Helper" --template coder --skill web_search --skill pdf_reader
+qwenpaw agents create --name "Helper" --template coder --skill pdf_reader
 qwenpaw agents create --name "GPT Bot" --provider-id openai --model-id gpt-4
 
 # Delete an agent (default agent cannot be deleted)

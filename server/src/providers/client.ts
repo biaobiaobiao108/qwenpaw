@@ -7,7 +7,6 @@ import type {
 } from "../agentscope/message.ts";
 import { msgText, textMsg, toolResultText } from "../agentscope/message.ts";
 import type { ProviderPreset } from "./provider-catalog.ts";
-import { recordGeneration } from "../observability/langfuse.ts";
 
 // Model clients over fetch for the three wire protocols behind the
 // builtin presets: OpenAI Chat Completions, OpenAI Responses, and the
@@ -209,56 +208,7 @@ function httpError(prefix: string, status: number, body: string): Error {
   return err;
 }
 
-/**
- * Stream a chat completion, recording one Langfuse generation
- * observation when a trace is current (Python langfuse.openai
- * auto-instrumentation equivalent). No-op without a trace.
- */
 export async function* streamChat(
-  preset: ProviderPreset,
-  apiKey: string,
-  req: ChatRequest,
-  fetchFn: FetchFn = fetch,
-  signal?: AbortSignal,
-): AsyncGenerator<StreamEvent> {
-  const startTime = new Date();
-  let outputText = "";
-  let usage: StreamEvent["usage"];
-  let finished = false;
-  let failure: Error | null = null;
-  try {
-    for await (const ev of streamChatInner(
-      preset,
-      apiKey,
-      req,
-      fetchFn,
-      signal,
-    )) {
-      if (ev.type === "text_delta" && ev.text) outputText += ev.text;
-      if (ev.type === "done") {
-        usage = ev.usage;
-        finished = true;
-      }
-      yield ev;
-    }
-  } catch (exc) {
-    failure = exc instanceof Error ? exc : new Error(String(exc));
-    throw exc;
-  } finally {
-    if (finished || failure !== null) {
-      recordGeneration({
-        model: req.model,
-        input: req.messages,
-        output: failure !== null ? { status: "error" } : outputText || null,
-        usage,
-        startTime,
-        error: failure ?? undefined,
-      });
-    }
-  }
-}
-
-async function* streamChatInner(
   preset: ProviderPreset,
   apiKey: string,
   req: ChatRequest,

@@ -17,8 +17,6 @@ import { useTheme } from "../contexts/ThemeContext";
 import { applyLanguagePreference } from "../utils/languagePreference";
 import { openExternalLink } from "../utils/openExternalLink";
 import AppBrand from "./AppBrand";
-import { PlatformMobileButton } from "../features/platform-access/PlatformAccess";
-import { useLocation } from "react-router-dom";
 import {
   GITHUB_URL,
   getDocsUrl,
@@ -31,7 +29,6 @@ import styles from "./index.module.less";
 const { Header: AntHeader } = Layout;
 
 export default function Header({ showBrand = false }: { showBrand?: boolean }) {
-  const { pathname } = useLocation();
   const { t, i18n } = useTranslation();
   const { setThemeMode } = useTheme();
 
@@ -124,7 +121,6 @@ export default function Header({ showBrand = false }: { showBrand?: boolean }) {
     >
       <div className={styles.headerPluginLeft}>{showBrand && <AppBrand />}</div>
       <div className={styles.headerActions}>
-        {!pathname.startsWith("/chat") && <PlatformMobileButton />}
         {showBrand && (
           <>
             <div className={styles.utilityGroup}>

@@ -287,22 +287,6 @@ describe("local server readiness", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("skips local probes inside a Platform host frame", async () => {
-    const origin = document.createElement("meta");
-    origin.name = "qwenpaw-platform-origin";
-    origin.content = "https://platform.example";
-    document.head.append(origin);
-    try {
-      expect(await waitForChunkServerReady(null, caller.signal)).toMatchObject({
-        outcome: "not-applicable",
-        attempts: 0,
-      });
-      expect(fetch).not.toHaveBeenCalled();
-    } finally {
-      origin.remove();
-    }
-  });
-
   it("uses the runtime mount for version probes", async () => {
     const config = document.createElement("meta");
     config.name = "qwenpaw-base-path";

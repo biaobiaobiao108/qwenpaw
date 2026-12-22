@@ -1,4 +1,3 @@
-import { reloadConsole } from "../features/platform-web/hostBridge";
 import {
   captureChunkDiagnostic,
   failedResourceUrl,
@@ -15,6 +14,7 @@ import {
   isChunkLoadError,
   isErrorLike,
   reloadAfterChunkError,
+  reloadConsole,
 } from "../utils/chunkRecovery";
 import type { ErrorLike } from "../utils/chunkRecovery";
 import { waitForChunkServerReady } from "../utils/chunkServerReadiness";

@@ -1,8 +1,8 @@
 // Ports of the concrete lifecycle hooks under hooks/ plus
 // checkpoints/hooks.py: cron context isolation, bootstrap guidance,
 // checkpoint query gate + auto snapshot, agent context capture,
-// skill-env and Langfuse scope pairs (seam-gated until the skills /
-// observability slices land), and the ON_ERROR pair.
+// skill-env pairs (seam-gated until the skills slice lands),
+// and the ON_ERROR pair.
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Phase } from "./phases.ts";
@@ -421,86 +421,6 @@ export class SkillEnvCleanupHook extends HookBase {
       } catch (exc) {
         console.debug(
           `skill_env_cleanup: exit failed: ${exc instanceof Error ? exc.message : String(exc)}`,
-        );
-      }
-    }
-    return continueResult();
-  }
-}
-
-// --- langfuse pair (hooks/observability/langfuse_hook.py) ---
-// The observability module ships in observability/langfuse.ts and
-// start.ts injects the seam; without injection the hooks stay
-// disabled. The pair mirrors Python's trace open/close shape.
-
-export interface LangfuseScope {
-  close: (err: Error | null) => Promise<void>;
-}
-
-export interface LangfuseSeam {
-  enabled: () => boolean;
-  openScope: (args: {
-    traceId: string;
-    name: string;
-    metadata: Record<string, string>;
-    input: { query: string; messagesCount: number };
-  }) => Promise<LangfuseScope | null>;
-}
-
-const LANGFUSE_SCOPE_KEY = "_qp_langfuse_trace_scope";
-
-export class LangfuseTraceHook extends HookBase {
-  private readonly seam: LangfuseSeam | null;
-  constructor(opts: { seam?: LangfuseSeam | null } = {}) {
-    super({ phase: Phase.PreExecute, name: "langfuse_trace", priority: 12 });
-    this.seam = opts.seam ?? null;
-  }
-  async run(ctx: HookContext): Promise<HookResult> {
-    if (!this.seam || !this.seam.enabled()) return continueResult();
-    try {
-      const scope = await this.seam.openScope({
-        traceId: crypto.randomUUID().replace(/-/g, ""),
-        name: "qwenpaw.agent.react_loop",
-        metadata: {
-          session_id: ctx.session_id,
-          root_session_id: ctx.root_session_id,
-          agent_id: ctx.agent_id,
-          root_agent_id: ctx.root_agent_id,
-          user_id: String((ctx.request as JsonRecord)["user_id"] ?? ""),
-          channel: String((ctx.request as JsonRecord)["channel"] ?? ""),
-        },
-        input: {
-          query: lastUserText(ctx),
-          messagesCount: ctx.input_msgs.length,
-        },
-      });
-      if (scope) ctx.extras[LANGFUSE_SCOPE_KEY] = scope;
-    } catch (exc) {
-      console.warn(
-        `langfuse trace scope open failed: ${exc instanceof Error ? exc.message : String(exc)}`,
-      );
-    }
-    return continueResult();
-  }
-}
-
-export class LangfuseTraceCleanupHook extends HookBase {
-  constructor() {
-    super({
-      phase: Phase.Finally,
-      name: "langfuse_trace_cleanup",
-      priority: 50,
-    });
-  }
-  async run(ctx: HookContext): Promise<HookResult> {
-    const scope = ctx.extras[LANGFUSE_SCOPE_KEY] as LangfuseScope | undefined;
-    delete ctx.extras[LANGFUSE_SCOPE_KEY];
-    if (scope) {
-      try {
-        await scope.close(ctx.error);
-      } catch (exc) {
-        console.debug(
-          `langfuse trace cleanup failed: ${exc instanceof Error ? exc.message : String(exc)}`,
         );
       }
     }

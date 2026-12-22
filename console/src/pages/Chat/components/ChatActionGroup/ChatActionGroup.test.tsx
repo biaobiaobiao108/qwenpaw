@@ -34,10 +34,7 @@ describe("ChatActionGroup", () => {
     const workspace = screen.getByRole("button", {
       name: "files.openWorkspace",
     });
-    const phone = screen.getByRole("button", {
-      name: "platformAccess.addToPhone",
-    });
-    expect(screen.getAllByRole("button")).toEqual([phone, terminal, workspace]);
+    expect(screen.getAllByRole("button")).toEqual([terminal, workspace]);
     expect(terminal).toHaveAttribute("aria-expanded", "false");
     expect(terminal).toHaveStyle({
       width: "32px",

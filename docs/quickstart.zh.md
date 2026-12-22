@@ -117,23 +117,6 @@ QwenPaw 需要大语言模型才能工作。你可以选择以下任一方式：
 3. 按照 [频道配置](./channels) 文档获取凭据并填写
 4. 保存后即可在对应 app 中发消息给 QwenPaw
 
-#### 📊 启用 Langfuse tracing
-
-Langfuse tracing 是可选功能。服务端直接向 Langfuse ingestion API 发送数据，不需要 SDK 或额外依赖。用环境变量启用：
-
-```bash
-docker run -p 127.0.0.1:8088:8088 \
-  -e LANGFUSE_SECRET_KEY=sk-lf-... \
-  -e LANGFUSE_PUBLIC_KEY=pk-lf-... \
-  -e LANGFUSE_BASE_URL=https://your-langfuse.example.com \
-  -v qwenpaw-data:/app/working \
-  -v qwenpaw-secrets:/app/working.secret \
-  -v qwenpaw-backups:/app/working.backups \
-  qwenpaw:latest
-```
-
-`LANGFUSE_BASE_URL` 可指向 Langfuse Cloud 或自托管的 Langfuse 实例。
-
 #### 🔧 启用和扩展技能
 
 赋予 QwenPaw 更多能力（PDF 处理、Office 文档、新闻摘要等）：

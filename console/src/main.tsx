@@ -1,5 +1,4 @@
 import { createRoot } from "react-dom/client";
-import { initializeConsoleHost } from "./features/platform-web/consoleHost";
 
 const INITIAL_RENDER_TIMEOUT_MS = 3000;
 
@@ -44,7 +43,7 @@ if (typeof window !== "undefined") {
   };
 }
 
-void initializeConsoleHost().then(async () => {
+void (async () => {
   const [{ default: App }, { ThemeProvider }, { i18nReady }] =
     await Promise.all([
       import("./ConsoleApp"),
@@ -64,4 +63,4 @@ void initializeConsoleHost().then(async () => {
       <App />
     </ThemeProvider>,
   );
-});
+})();

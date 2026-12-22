@@ -12,10 +12,8 @@ import {
   SkillConflictError,
   SkillImportCancelled,
 } from "./models.ts";
-import { originFromPlatformUrl } from "./installation-origin.ts";
 import {
   ensureNotCancelled,
-  extractVersion,
   getCancelChecker,
   parseFrontmatter,
   setCancelChecker,
@@ -999,34 +997,6 @@ export function extractModelscopeSkillSpec(
   return [owner, skillName, versionHint];
 }
 
-const UUID_RE =
-  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-
-export function extractQwenpawSkillSpec(
-  url: string,
-): [string, string, string] | null {
-  const { host, parts: rawParts } = parseUrlParts(url);
-  if (host !== "platform.agentscope.io") return null;
-  const parts = rawParts.map(unquote);
-  if (parts.length === 0 || parts[0] !== "skills") return null;
-  if (parts.length === 2 && UUID_RE.test(parts[1] as string)) {
-    return ["", parts[1] as string, ""];
-  }
-  if (parts.length < 3) return null;
-  const owner = (parts[1] as string).trim();
-  const skillName = (parts[2] as string).trim();
-  if (!owner || !skillName) return null;
-  let versionHint = "";
-  if (parts.length >= 6 && parts[3] === "archive" && parts[4] === "zip") {
-    let archiveName = (parts[5] as string).trim();
-    if (archiveName.endsWith(".zip")) {
-      archiveName = archiveName.slice(0, -".zip".length);
-    }
-    versionHint = archiveName;
-  }
-  return [owner, skillName, versionHint];
-}
-
 export function extractAliyunSkillSpec(url: string): string | null {
   const { host, parts: rawParts } = parseUrlParts(url);
   if (host !== "api.aliyun.com" && host !== "www.api.aliyun.com") return null;
@@ -1246,16 +1216,6 @@ export function modelscopeArchiveToBundle(
   return archiveToBundle(payload, fallbackName, {
     stripFirstPart: true,
     label: "ModelScope",
-  });
-}
-
-export function qwenpawDetailArchiveToBundle(
-  payload: Uint8Array,
-  fallbackName: string,
-): Promise<JsonRecord> {
-  return archiveToBundle(payload, fallbackName, {
-    stripFirstPart: false,
-    label: "QwenPaw",
   });
 }
 
@@ -1734,50 +1694,6 @@ function quotePart(part: string, safe: string): string {
   return encoded;
 }
 
-async function fetchBundleFromQwenpawUrl(
-  bundleUrl: string,
-  requestedVersion: string,
-): Promise<BundleResult> {
-  const spec = extractQwenpawSkillSpec(bundleUrl);
-  if (spec === null) {
-    throw new ConfigurationException(
-      "Invalid QwenPaw URL format. Use URL like https://platform.agentscope.io/skills/@owner/skill-name",
-      "skills_hub.bundle_url",
-    );
-  }
-  const [owner, skillName, versionHint] = spec;
-  let archiveUrl: string;
-  if (owner) {
-    const branch = requestedVersion.trim() || versionHint || "master";
-    archiveUrl =
-      "https://platform.agentscope.io/skills/" +
-      `${quotePart(owner, "@")}/${quotePart(skillName, "")}` +
-      `/archive/zip/${quotePart(branch, "")}`;
-  } else {
-    archiveUrl =
-      "https://platform.agentscope.io/api/v1/skills/" +
-      `${quotePart(skillName, "")}/download`;
-  }
-  let payload: Uint8Array;
-  try {
-    payload = await httpBytesGet({
-      url: archiveUrl,
-      maxBytes: SKILL_PACKAGE_MAX_BYTES,
-    });
-  } catch (exc) {
-    if (exc instanceof HttpStatusError) {
-      throw new SkillsError(
-        `QwenPaw archive download failed: ${formatHttpErrorBody(exc)}.`,
-      );
-    }
-    throw exc;
-  }
-  const bundle = owner
-    ? await modelscopeArchiveToBundle(payload, skillName)
-    : await qwenpawDetailArchiveToBundle(payload, skillName);
-  return [bundle, bundleUrl];
-}
-
 async function fetchBundleFromModelscopeUrl(
   bundleUrl: string,
   requestedVersion: string,
@@ -2042,7 +1958,6 @@ export const PROVIDERS: Array<[string, ProviderMatcher, ProviderFetcher]> = [
     fetchBundleFromGithubUrl,
   ],
   ["lobehub", extractLobehubIdentifier, fetchBundleFromLobehubUrl],
-  ["qwenpaw", extractQwenpawSkillSpec, fetchBundleFromQwenpawUrl],
   ["modelscope", extractModelscopeSkillSpec, fetchBundleFromModelscopeUrl],
   ["aliyun", extractAliyunSkillSpec, fetchBundleFromAliyunUrl],
   ["skillsmp", extractSkillsmpSlug, fetchBundleFromSkillsmpUrl],
@@ -2154,13 +2069,6 @@ export async function prepareInstallPayload(opts: {
   if (normalizedTarget) {
     name = sanitizeSkillDirName(normalizedTarget);
   }
-  let installedVersion: string | null;
-  try {
-    installedVersion =
-      extractVersion(parseFrontmatter(normalized.content).metadata) || null;
-  } catch {
-    installedVersion = null;
-  }
   return {
     name,
     content: normalized.content,
@@ -2169,11 +2077,7 @@ export async function prepareInstallPayload(opts: {
     extraFiles: normalized.extraFiles,
     sourceUrl,
     installedFrom,
-    installationOrigin: originFromPlatformUrl(
-      bundleUrl,
-      "skill",
-      installedVersion,
-    ),
+    installationOrigin: null,
   };
 }
 

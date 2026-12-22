@@ -153,8 +153,8 @@ describe("settings search", () => {
       i18n.t("skills.uploadZip"),
     );
     expect(
-      searchToolNames("web_search", i18n.t, "工具")[0].target.targetId,
-    ).toBe("tool:web_search");
+      searchToolNames("browser", i18n.t, "工具")[0].target.targetId,
+    ).toBe("tool:browser");
   });
 
   it("finds the missing fields and combines page, group and field names", async () => {

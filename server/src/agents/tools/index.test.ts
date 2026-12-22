@@ -37,8 +37,6 @@ describe("builtin tool catalog", () => {
       "get_current_time",
       "set_user_timezone",
       "get_token_usage",
-      "web_search",
-      "web_fetch",
     ]) {
       expect(registry.has(name)).toBe(true);
     }

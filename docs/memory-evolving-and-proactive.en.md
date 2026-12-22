@@ -164,11 +164,9 @@ This is the biggest difference between `/proactive` and “guess what you want t
 
 It initializes a separate `ProactiveAssistant` that reuses the current Agent's model, with a toolset it is told to use lightest-first:
 
-1. `web_search` to find information;
-2. `web_fetch` to read a known URL;
-3. `browser` only for interactive cases (login, clicking, JS-heavy pages);
-4. `read_file` and `execute_shell_command` only when essential;
-5. `desktop_screenshot` additionally, on multimodal models.
+1. `browser` for interactive cases (login, clicking, JS-heavy pages);
+2. `read_file` and `execute_shell_command` only when essential;
+3. `desktop_screenshot` additionally, on multimodal models.
 
 It then runs the queries of **at most three** candidates in priority order, requiring the model to end each answer with a `[SUCCESS]` or `[FAILURE]` self-assessment. **The first candidate that both succeeds and actually returns content stops the remaining attempts** — good enough is enough; it does not run all three.
 

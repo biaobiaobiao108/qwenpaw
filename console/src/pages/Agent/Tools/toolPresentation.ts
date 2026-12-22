@@ -56,8 +56,6 @@ export const TOOL_PRESENTATION: Record<
   view_video: { group: "media", Icon: Video },
   view_audio: { group: "media", Icon: Headphones },
   enhance_and_generate_image: { group: "media", Icon: Sparkles },
-  web_search: { group: "web", Icon: Search },
-  web_fetch: { group: "web", Icon: Globe },
   browser: { group: "web", Icon: PanelsTopLeft },
   list_agents: { group: "agents", Icon: Users },
   chat_with_agent: { group: "agents", Icon: MessagesSquare },

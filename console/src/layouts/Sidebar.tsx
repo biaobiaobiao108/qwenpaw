@@ -12,11 +12,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import switchStyles from "../pages/Chat/components/ChatSessionTransition.module.less";
 import { useTranslation } from "react-i18next";
-import { usePlatformIdentity } from "../features/platform-access/usePlatformIdentity";
-import {
-  isPlatformWebApp,
-  useWebWorkspace,
-} from "../features/platform-web/client";
 import {
   Check,
   Grid2X2,
@@ -126,7 +121,6 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
   const location = useLocation();
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const { account: cloudAccount, target: webTarget } = useWebWorkspace();
   const localAvatar = useLocalAvatar((state) =>
     state.selected ? state.images[state.selected] : undefined,
   );
@@ -150,7 +144,6 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
   const { isDark } = useTheme();
   const [authEnabled, setAuthEnabled] = useState(false);
   const [authUsername, setAuthUsername] = useState("");
-  usePlatformIdentity({ localAccount: authUsername });
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [accountLoading, setAccountLoading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -298,7 +291,6 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
   }, []);
 
   useEffect(() => {
-    if (isPlatformWebApp) return;
     authApi
       .getStatus()
       .then(async (res) => {
@@ -1130,15 +1122,12 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
                   </span>
                   <span className={skin.identityText}>
                     <strong>
-                      {webTarget?.name ||
-                        authUsername ||
-                        t("sidebar.localWorkspace")}
+                      {authUsername || t("sidebar.localWorkspace")}
                     </strong>
                     <small>
-                      {cloudAccount?.display_name ||
-                        (authEnabled
-                          ? t("sidebar.consoleAccount")
-                          : t("sidebar.localMode"))}
+                      {authEnabled
+                        ? t("sidebar.consoleAccount")
+                        : t("sidebar.localMode")}
                     </small>
                   </span>
                   <SlidersHorizontal size={17} />

@@ -25,7 +25,6 @@ import {
   type SkillRequirements,
 } from "./models.ts";
 import { compareVersions } from "./pep440.ts";
-import { validatedOrigin } from "./installation-origin.ts";
 import {
   buildSkillMetadata,
   classifyPoolSkillSource,
@@ -976,9 +975,7 @@ function buildReconciledPoolEntry(
   if (existing["tags"] !== null && existing["tags"] !== undefined) {
     newEntry["tags"] = existing["tags"];
   }
-  newEntry["installation_origin"] = validatedOrigin(
-    existing["installation_origin"] ?? null,
-  );
+  newEntry["installation_origin"] = null;
   if (existing["installed_from"]) {
     newEntry["installed_from"] = existing["installed_from"];
   }
@@ -1114,9 +1111,7 @@ export function reconcileWorkspaceManifest(workspaceDir: string): JsonRecord {
           if (existing["tags"] !== null && existing["tags"] !== undefined) {
             entry["tags"] = existing["tags"];
           }
-          entry["installation_origin"] = validatedOrigin(
-            existing["installation_origin"] ?? null,
-          );
+          entry["installation_origin"] = null;
           if (existing["installed_from"]) {
             entry["installed_from"] = existing["installed_from"];
           }

@@ -1,7 +1,12 @@
-import {
-  redactConsoleGrant,
-  reloadConsole,
-} from "../features/platform-web/hostBridge";
+// The grant redaction covers the legacy platform console-frame URL
+// shape (/console-frames/<grant>/...) so diagnostics never leak it.
+export function redactConsoleGrant(value: string): string {
+  return value.replace(/(\/console-frames\/)[^/?#\s"'\\)]+/g, "$1[redacted]");
+}
+
+export function reloadConsole(): void {
+  window.location.reload();
+}
 
 const RELOAD_KEY = "qwenpaw:chunk-reload-build";
 const MAX_RELOADS = 2;
@@ -204,7 +209,7 @@ export function reloadAfterChunkError(
   const reloadFailed = () =>
     onDecision?.({ ...decision, reason: "reload-failed" });
   try {
-    void reloadConsole()?.catch(reloadFailed);
+    reloadConsole();
     return true;
   } catch {
     reloadFailed();

@@ -65,7 +65,6 @@ import {
   suggestConflictName,
 } from "../agents/skill-system/store.ts";
 import type { JsonRecord } from "../agents/skill-system/store.ts";
-import { validatedOrigin } from "../agents/skill-system/installation-origin.ts";
 import {
   searchHubSkills,
   importPoolSkillFromHub,
@@ -411,7 +410,7 @@ function buildWorkspaceSkillSpecs(workspaceDir: string): JsonRecord[] {
         description: String(metadata["description"] ?? ""),
         version_text: String(metadata["version_text"] ?? ""),
         source,
-        installation_origin: validatedOrigin(entry["installation_origin"]),
+        installation_origin: null,
         emoji: String(metadata["emoji"] ?? ""),
         enabled: Boolean(entry["enabled"] ?? false),
         channels:
@@ -465,7 +464,7 @@ function buildPoolSkillSpecs(workingDir: string): JsonRecord[] {
         description: String(metadata["description"] ?? ""),
         version_text: String(metadata["version_text"] ?? ""),
         source,
-        installation_origin: validatedOrigin(entry["installation_origin"]),
+        installation_origin: null,
         emoji: String(metadata["emoji"] ?? ""),
         external: isExternal,
         external_path: isExternal ? skillDir : "",
@@ -510,7 +509,7 @@ function buildWorkspaceSkillDetail(
     description: String(metadata["description"] ?? ""),
     version_text: String(metadata["version_text"] ?? ""),
     source,
-    installation_origin: validatedOrigin(entry["installation_origin"]),
+    installation_origin: null,
     emoji: String(metadata["emoji"] ?? ""),
     enabled: Boolean(entry["enabled"] ?? false),
     channels:
@@ -557,7 +556,7 @@ function buildPoolSkillDetail(
     description: String(metadata["description"] ?? ""),
     version_text: String(metadata["version_text"] ?? ""),
     source,
-    installation_origin: validatedOrigin(entry["installation_origin"]),
+    installation_origin: null,
     emoji: String(metadata["emoji"] ?? ""),
     external: isExternal,
     external_path: isExternal ? skillDir : "",

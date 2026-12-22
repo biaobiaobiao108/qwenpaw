@@ -51,7 +51,6 @@ export interface ToolContext {
   tokenUsageStore?: TokenUsageStore;
   credentialStore?: CredentialStore;
   secretStore?: SecretStore;
-  webSearchProvider?: string;
   fetchFn?: typeof fetch;
   toolkit?: Toolkit;
   shellExecutable?: string;

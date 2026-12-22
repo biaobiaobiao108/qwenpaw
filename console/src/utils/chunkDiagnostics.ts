@@ -1,5 +1,4 @@
-import { redactConsoleGrant } from "../features/platform-web/hostBridge";
-import { getFrontendBuildId } from "./chunkRecovery";
+import { getFrontendBuildId, redactConsoleGrant } from "./chunkRecovery";
 import type { ChunkReloadDecision, ErrorLike } from "./chunkRecovery";
 import { getLazyImportFailure } from "./lazyImportFailure";
 import type { ChunkServerReadiness } from "./chunkServerReadiness";

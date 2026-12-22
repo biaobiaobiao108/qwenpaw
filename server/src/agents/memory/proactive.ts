@@ -265,9 +265,8 @@ async function executeQuery(
 ): Promise<ProactiveQueryResult> {
   const prompt =
     `Task: Answer: ${query} using tools --\n` +
-    "Use `web_search` to find information, then `web_fetch` to read " +
-    "specific URLs. Use `browser` ONLY for interactive tasks (login, " +
-    "clicking, JS-heavy sites).\n" +
+    "Use `browser` for fetching web pages and interactive tasks " +
+    "(login, clicking, JS-heavy sites).\n" +
     "`execute_shell_command`/`read_file` only if essential.\n" +
     "Self-check: Did you retrieve new, query-relevant data or " +
     "complete given task?\n" +
@@ -412,20 +411,12 @@ export async function buildProactiveMemoryContext(args: {
 
 export const PROACTIVE_SYSTEM_PROMPT =
   "You are a helpful assistant. Tool priority:\n" +
-  "1. `web_search` for finding information online.\n" +
-  "2. `web_fetch` for reading a known URL's content.\n" +
-  "3. `browser` ONLY for interactive tasks (login, clicking, " +
-  "filling forms, or JS-heavy sites that web_fetch cannot handle).\n" +
+  "1. `browser` for fetching web pages and interactive tasks " +
+  "(login, clicking, filling forms, JS-heavy sites).\n" +
   "Prefer lightweight tools over browser whenever possible.";
 
 export function buildProactiveToolkit(defs: Tool[]): Toolkit {
-  const names = new Set([
-    "web_search",
-    "web_fetch",
-    "browser",
-    "read_file",
-    "execute_shell_command",
-  ]);
+  const names = new Set(["browser", "read_file", "execute_shell_command"]);
   const toolkit = new Toolkit();
   for (const def of defs) {
     if (names.has(def.name)) toolkit.register(def);

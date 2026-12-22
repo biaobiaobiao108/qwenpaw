@@ -14,7 +14,6 @@ import {
 import { dirname, join } from "node:path";
 import { SkillsError } from "./models.ts";
 import type { SkillInfo } from "./models.ts";
-import { validatedOrigin } from "./installation-origin.ts";
 import { writeTextAtomicSync } from "../tools/file-io.ts";
 import {
   buildImportConflict,
@@ -101,7 +100,6 @@ function registerPoolSkillEntry(
   const source = opts.source ?? "customized";
   const protectedFlag = opts.protected ?? false;
   const installedFrom = opts.installedFrom ?? "";
-  const installationOrigin = opts.installationOrigin ?? null;
   const config = opts.config ?? null;
   const tags = opts.tags ?? null;
   const skills = skillsOf(payload);
@@ -117,11 +115,7 @@ function registerPoolSkillEntry(
     protected: protectedFlag,
   });
   entry["external"] = !isPrimaryPoolSkillDir(skillDir, opts.workingDir);
-  entry["installation_origin"] = validatedOrigin(
-    installationOrigin !== null
-      ? installationOrigin
-      : preserveFrom["installation_origin"],
-  );
+  entry["installation_origin"] = null;
   const installedFromFinal =
     installedFrom || String(preserveFrom["installed_from"] ?? "");
   if (installedFromFinal) entry["installed_from"] = installedFromFinal;
@@ -193,9 +187,7 @@ export class SkillPoolService {
           : String(sourceValue);
       const skill = readSkillFromDir(skillDir, source);
       if (skill !== null) {
-        skill.installationOrigin = validatedOrigin(
-          entry["installation_origin"],
-        );
+        skill.installationOrigin = null;
         out.push(skill);
       }
     }
@@ -834,9 +826,7 @@ export class SkillPoolService {
             channels: oldSnapshot["channels"] || ["all"],
             preload: oldSnapshot["preload"] === true,
             source: metadata["source"],
-            installation_origin: validatedOrigin(
-              oldSnapshot["installation_origin"],
-            ),
+            installation_origin: null,
             installed_from: String(oldSnapshot["installed_from"] ?? ""),
             config: oldSnapshot["config"] || {},
             metadata,
@@ -928,9 +918,7 @@ export class SkillPoolService {
       registerPoolSkillEntry(payload, finalName, targetDir, {
         source: "customized",
         installedFrom: wsInstalledFrom,
-        installationOrigin: validatedOrigin(
-          workspaceEntry["installation_origin"],
-        ),
+        installationOrigin: null,
         config: Object.keys(wsConfig).length > 0 ? wsConfig : null,
         tags: wsTags,
         preserveFrom: {},
@@ -1148,7 +1136,7 @@ export class SkillPoolService {
           preload: prior["preload"] === true,
           source: metadata["source"],
           installed_from: poolInstalledFrom,
-          installation_origin: validatedOrigin(entry["installation_origin"]),
+          installation_origin: null,
           config: "config" in prior ? prior["config"] : poolConfig,
           metadata,
           requirements: metadata["requirements"],

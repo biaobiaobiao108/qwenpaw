@@ -29,14 +29,9 @@ describe("SUPPORTED_SKILL_URL_PREFIXES", () => {
 describe("isSupportedSkillUrl", () => {
   it.each([
     [
-      "qwenpaw readable URL",
+      "removed platform URL",
       "https://platform.agentscope.io/skills/@user/qwenpaw-docs-zh",
-      true,
-    ],
-    [
-      "qwenpaw detail URL",
-      "https://platform.agentscope.io/skills/019f5c27-c57d-7584-8617-9bf93c383950",
-      true,
+      false,
     ],
     ["skills.sh URL", "https://skills.sh/my-skill", true],
     ["clawhub URL", "https://clawhub.ai/skill", true],

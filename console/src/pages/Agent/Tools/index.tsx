@@ -25,14 +25,12 @@ import type { TFunction } from "i18next";
 import type { ToolInfo } from "../../../api/modules/tools";
 import { PageHeader } from "@/components/PageHeader";
 import { ConfigFields } from "@/components/ConfigFields";
-import { WebSearchConfigModal } from "./WebSearchConfigModal";
 import styles from "./index.module.less";
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import { Cascade } from "@/components/interaction/Cascade";
 import { TOOL_GROUPS, TOOL_PRESENTATION, toolGroup } from "./toolPresentation";
 
 const BROWSER_TOOL_NAMES = new Set(["browser"]);
-const WEBSEARCH_TOOL_NAMES = new Set(["web_search"]);
 
 function browserModeLabel(experimental: boolean, t: TFunction): string {
   return experimental
@@ -393,9 +391,7 @@ export default function ToolsPage() {
                       const Icon = tool.source_plugin_id
                         ? Wrench
                         : (TOOL_PRESENTATION[tool.name]?.Icon ?? Wrench);
-                      const canConfigure =
-                        tool.requires_config ||
-                        WEBSEARCH_TOOL_NAMES.has(tool.name);
+                      const canConfigure = tool.requires_config;
                       const hasActions =
                         tool.enabled &&
                         (BROWSER_TOOL_NAMES.has(tool.name) ||
@@ -503,11 +499,7 @@ export default function ToolsPage() {
                                 <div className={styles.rowActions}>
                                   {canConfigure && (
                                     <Button
-                                      data-settings-open={
-                                        WEBSEARCH_TOOL_NAMES.has(tool.name)
-                                          ? "web-search"
-                                          : undefined
-                                      }
+                                      data-settings-open={undefined}
                                       data-press
                                       className={styles.toggleButton}
                                       aria-label={`${t(
@@ -573,24 +565,14 @@ export default function ToolsPage() {
       </div>
 
       {/* Config modal — key forces remount when switching tools */}
-      {currentTool && WEBSEARCH_TOOL_NAMES.has(currentTool.name) ? (
-        <WebSearchConfigModal
+      {currentTool && (
+        <ToolConfigModal
           key={`${configAgentId}:${currentTool.name}`}
           tool={currentTool}
           visible={configModalVisible}
           onClose={() => setConfigModalVisible(false)}
           onSave={handleSaveConfig}
         />
-      ) : (
-        currentTool && (
-          <ToolConfigModal
-            key={`${configAgentId}:${currentTool.name}`}
-            tool={currentTool}
-            visible={configModalVisible}
-            onClose={() => setConfigModalVisible(false)}
-            onSave={handleSaveConfig}
-          />
-        )
       )}
     </div>
   );

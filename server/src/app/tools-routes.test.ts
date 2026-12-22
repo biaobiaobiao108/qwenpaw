@@ -1,15 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveSecretDir } from "../envs/store.ts";
 import { SecretStore } from "../security/secret-store.ts";
-import { CredentialStore } from "../mcp/stores.ts";
 import { createFetchHandler, type ServerDeps } from "./server.ts";
 
 let dir: string;
 let workspace: string;
-let credentialStore: CredentialStore;
 const reloads: string[] = [];
 
 beforeEach(async () => {
@@ -45,23 +43,8 @@ beforeEach(async () => {
             icon: "📄",
             config: {},
           },
-          web_search: {
-            name: "web_search",
-            enabled: true,
-            description: "Search",
-            display_to_user: true,
-            async_execution: true,
-            icon: "🔎",
-            config: { provider: "tavily" },
-          },
         },
       },
-    }),
-  );
-  credentialStore = new CredentialStore(
-    join(workspace, "credentials.yaml"),
-    new SecretStore(resolveSecretDir(dir), {
-      QWENPAW_DISABLE_KEYRING: "1",
     }),
   );
 });
@@ -77,9 +60,6 @@ function handler(extra?: Partial<ServerDeps>) {
     }),
     onAgentReload: (agentId) => {
       reloads.push(agentId);
-    },
-    tools: {
-      credentialStoreFor: () => credentialStore,
     },
     ...extra,
   });
@@ -114,12 +94,6 @@ describe("tools routes", () => {
     expect(byName.get("read_file")?.enabled).toBe(false);
     expect(byName.get("grep_search")?.enabled).toBe(true);
     expect(byName.get("append_file")?.enabled).toBe(false);
-    expect(byName.get("web_search")?.requires_config).toBe(true);
-    const fields = byName.get("web_search")?.config_fields as Array<
-      Record<string, unknown>
-    >;
-    expect(fields.map((f) => f.name)).toEqual(["provider", "api_key"]);
-    expect(fields[0]?.options).toEqual(["tavily", "anysearch", "firecrawl"]);
     expect(byName.get("read_file")?.icon).toBe("📄");
     expect(byName.get("execute_shell_command")?.icon).toBe("💻");
   });
@@ -170,70 +144,6 @@ describe("tools routes", () => {
       body: JSON.stringify({ async_execution: "yes" }),
     });
     expect(bad.status).toBe(422);
-  });
-
-  test("get config masks stored credential by provider", async () => {
-    credentialStore.put({
-      ref: "tool/web_search/tavily",
-      kind: "static",
-      public: {},
-      secrets: { api_key: "tvly-secret-key-1234" },
-      meta: {},
-    });
-    const res = await call(handler(), "/api/tools/web_search/config");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as Record<string, unknown>;
-    expect(body.provider).toBe("tavily");
-    expect(body.api_key).not.toBe("tvly-secret-key-1234");
-    expect(String(body.api_key)).toContain("*");
-
-    const byProvider = await call(
-      handler(),
-      "/api/tools/web_search/config?provider=firecrawl",
-    );
-    const body2 = (await byProvider.json()) as Record<string, unknown>;
-    expect(body2.provider).toBe("firecrawl");
-    expect(body2.api_key).toBeUndefined();
-  });
-
-  test("post config stores credential separately and strips api_key from agent.json", async () => {
-    const res = await call(handler(), "/api/tools/web_search/config", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        config: { provider: "anysearch", api_key: "as_sk_newkey" },
-      }),
-    });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      status: "success",
-      message: "Configuration updated",
-    });
-    expect(readAgentJson().tools.builtin_tools.web_search!.config).toEqual({
-      provider: "anysearch",
-    });
-    expect(
-      credentialStore.get("tool/web_search/anysearch").secrets.api_key,
-    ).toBe("as_sk_newkey");
-    expect(reloads).toEqual(["default"]);
-  });
-
-  test("post config with blank key deletes stored credential", async () => {
-    credentialStore.put({
-      ref: "tool/web_search/tavily",
-      kind: "static",
-      public: {},
-      secrets: { api_key: "old-key" },
-      meta: {},
-    });
-    const res = await call(handler(), "/api/tools/web_search/config", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ config: { provider: "tavily", api_key: "" } }),
-    });
-    expect(res.status).toBe(200);
-    expect(existsSync(join(workspace, "credentials.yaml"))).toBe(true);
-    expect(credentialStore.getOptional("tool/web_search/tavily")).toBeNull();
   });
 
   test("post config for unknown tool 404s", async () => {

@@ -350,7 +350,7 @@ qwenpaw agent list  # 单数别名效果相同
 
 # 创建新的智能体
 qwenpaw agents create --name "数据分析师"
-qwenpaw agents create --name "助手" --template coder --skill web_search --skill pdf_reader
+qwenpaw agents create --name "助手" --template coder --skill pdf_reader
 qwenpaw agents create --name "GPT Bot" --provider-id openai --model-id gpt-4
 
 # 删除智能体（默认智能体不可删除）

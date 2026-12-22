@@ -37,7 +37,6 @@ import { sendFileToUserToolDef } from "./send-file.ts";
 import { agentManagementTools } from "./agent-management.ts";
 import { viewMediaTools } from "./view-media.ts";
 import { browserToolDef } from "../../browser/tool.ts";
-import { webFetchToolDef, webSearchToolDef, webTools } from "./web-search.ts";
 
 // Side-effect imports above register descriptors via
 // defineToolDescriptor (module tag "server/src/agents/tools/...").
@@ -50,7 +49,6 @@ export {
 export { globSearchToolDef, grepSearchToolDef };
 export { getCurrentTimeToolDef, setUserTimezoneToolDef };
 export { getTokenUsageToolDef };
-export { webFetchToolDef, webSearchToolDef };
 export { runToolBatchToolDef };
 export { executeShellCommandToolDef };
 
@@ -59,7 +57,6 @@ export const BUILTIN_TOOL_DEFS: Tool[] = [
   ...fileSearchTools,
   ...currentTimeTools,
   getTokenUsageToolDef,
-  ...webTools,
   runToolBatchToolDef,
   executeShellCommandToolDef,
   ...migrationCompatTools,

@@ -164,11 +164,9 @@ Auto-Dream 不会每天从头重读整个 `memory/`：
 
 它会初始化一个独立的 `ProactiveAssistant`，复用当前 Agent 的模型，带一套工具，并按轻量优先的顺序使用：
 
-1. `web_search` 搜信息；
-2. `web_fetch` 读已知网址；
-3. `browser` 只用于需要交互的场景（登录、点击、重 JS 页面）；
-4. `read_file`、`execute_shell_command` 仅在必要时使用；
-5. 多模态模型下额外提供 `desktop_screenshot`。
+1. `browser` 用于交互场景（登录、点击、重 JS 页面）；
+2. `read_file`、`execute_shell_command` 仅在必要时使用；
+3. 多模态模型下额外提供 `desktop_screenshot`。
 
 然后它按优先级依次执行**最多 3 个**候选的 `query`，每次执行完要求模型在答案末尾给出 `[SUCCESS]` 或 `[FAILURE]` 自评。**第一个既成功、又确实拿到内容的候选就会中止后续尝试**——够用即止，不会把三件事全跑一遍。
 

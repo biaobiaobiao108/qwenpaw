@@ -5,7 +5,7 @@
 // - A trailing expression echoes only for single-expression scripts
 //   (no AST rewrite); use text(...) otherwise. See worker.ts.
 // - Nested calls execute through the builder-wrapped toolkit
-//   (wrapTool chain, e.g. Langfuse spans). Python additionally runs
+//   (wrapTool chain). Python additionally runs
 //   the governance PermissionEngine per nested call; the TS
 //   governance guard is not wired into the builder for top-level
 //   calls either, so nested calls get the same chain as top-level.

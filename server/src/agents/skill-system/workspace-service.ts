@@ -18,7 +18,6 @@ import {
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { SkillsError } from "./models.ts";
 import type { SkillInfo } from "./models.ts";
-import { validatedOrigin } from "./installation-origin.ts";
 import { writeTextAtomicSync } from "../tools/file-io.ts";
 import {
   buildImportConflict,
@@ -88,7 +87,6 @@ function registerWorkspaceSkillEntry(
 ): void {
   const enable = opts.enable ?? false;
   const installedFrom = opts.installedFrom ?? "";
-  const installationOrigin = opts.installationOrigin ?? null;
   const config = opts.config ?? null;
   const source = opts.source ?? null;
   const skills = skillsOf(payload);
@@ -117,7 +115,7 @@ function registerWorkspaceSkillEntry(
         : ["all"],
     preload: entry["preload"] === true,
     source: metadata["source"],
-    installation_origin: validatedOrigin(installationOrigin),
+    installation_origin: null,
     installed_from: installedFrom || String(entry["installed_from"] ?? ""),
     config:
       config !== null
@@ -284,9 +282,7 @@ export class SkillService {
           : String(sourceValue);
       const skill = readSkillFromDir(join(skillRoot, skillName), source);
       if (skill !== null) {
-        skill.installationOrigin = validatedOrigin(
-          entry["installation_origin"],
-        );
+        skill.installationOrigin = null;
         out.push(skill);
       }
     }
@@ -314,9 +310,7 @@ export class SkillService {
           : "customized";
       const skill = readSkillFromDir(join(skillRoot, skillName), sourceName);
       if (skill !== null) {
-        skill.installationOrigin = validatedOrigin(
-          entry["installation_origin"],
-        );
+        skill.installationOrigin = null;
         out.push(skill);
       }
     }
@@ -574,9 +568,7 @@ export class SkillService {
           channels: currentEntry["channels"] || ["all"],
           preload: currentEntry["preload"] === true,
           source: metadata["source"],
-          installation_origin: validatedOrigin(
-            currentEntry["installation_origin"],
-          ),
+          installation_origin: null,
           installed_from: String(currentEntry["installed_from"] ?? ""),
           config: newConfig,
           metadata,
@@ -634,9 +626,7 @@ export class SkillService {
           channels: currentEntry["channels"] || oldChannels,
           preload: currentEntry["preload"] === true,
           source: metadata["source"],
-          installation_origin: validatedOrigin(
-            currentEntry["installation_origin"],
-          ),
+          installation_origin: null,
           installed_from: String(currentEntry["installed_from"] ?? ""),
           config: oldConfigResolved,
           metadata,

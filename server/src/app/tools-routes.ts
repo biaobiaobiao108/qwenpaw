@@ -6,8 +6,7 @@
 // opaque. Plugin owners do not exist in the TS registry yet, so
 // source_plugin_id is always null for builtins. The browser tool is
 // not ported yet; its config branch still applies when a saved
-// browser entry exists. Credential persistence for web_search follows
-// Python's deferred-mutation + rollback ordering.
+// browser entry exists.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
@@ -20,14 +19,7 @@ import {
   saveRootConfig,
 } from "../config/root-config.ts";
 import { ToolRegistry } from "../runtime/tool-registry.ts";
-import { CredentialStore } from "../mcp/stores.ts";
-import { resolveSecretDir } from "../envs/store.ts";
 import type { SecretStore } from "../security/secret-store.ts";
-import { SecretStore as SecretStoreImpl } from "../security/secret-store.ts";
-import {
-  maskSecretValue,
-  restoreMaskedSecretValue,
-} from "../security/secret-store.ts";
 import {
   jsonResponse as json,
   readJsonBody,
@@ -38,10 +30,6 @@ import type { ServerDeps } from "./server.ts";
 
 export interface ToolsRouteDeps {
   registry?: ToolRegistry;
-  credentialStoreFor?: (
-    agentId: string,
-    workspaceDir: string,
-  ) => CredentialStore | null;
   onBrowserExperimental?: () => void | Promise<void>;
   browserTrackEffective?: () => string;
 }
@@ -65,45 +53,6 @@ export interface BuiltinToolEntry {
   async_execution: boolean;
   icon: string | null;
   config: Record<string, unknown>;
-}
-
-interface ToolConfigFieldDef {
-  name: string;
-  label: string;
-  type: string;
-  required?: boolean;
-  placeholder?: string;
-  help?: string;
-  options?: string[];
-  default?: unknown;
-  min?: number;
-  max?: number;
-}
-
-const BUILTIN_TOOL_CONFIG_FIELDS: Record<string, ToolConfigFieldDef[]> = {
-  web_search: [
-    {
-      name: "provider",
-      label: "Provider",
-      type: "select",
-      options: ["tavily", "anysearch", "firecrawl"],
-      default: "anysearch",
-    },
-    {
-      name: "api_key",
-      label: "API Key (optional)",
-      type: "password",
-    },
-  ],
-};
-
-export function builtinCredentialRef(
-  toolName: string,
-  config: Record<string, unknown>,
-): string {
-  const provider = String(config.provider ?? "").trim();
-  if (!provider) return "";
-  return `tool/${toolName}/${provider}`;
 }
 
 function registryOf(deps: ToolsDeps): ToolRegistry {
@@ -211,21 +160,6 @@ function serializeEntries(
   return out;
 }
 
-function serializeField(field: ToolConfigFieldDef): Record<string, unknown> {
-  return {
-    name: field.name,
-    label: field.label,
-    type: field.type,
-    required: field.required ?? false,
-    placeholder: field.placeholder ?? null,
-    help: field.help ?? null,
-    options: field.options ?? null,
-    default: field.default ?? null,
-    min: field.min ?? null,
-    max: field.max ?? null,
-  };
-}
-
 interface ToolInfoOut {
   [k: string]: unknown;
 }
@@ -255,20 +189,6 @@ function buildToolInfo(
     config_fields: null,
     config_values: null,
   };
-  const fields = BUILTIN_TOOL_CONFIG_FIELDS[entry.name];
-  if (fields) {
-    info.requires_config = true;
-    info.config_fields = fields.map(serializeField);
-    if (Object.keys(entry.config).length > 0) {
-      const masked: Record<string, unknown> = { ...entry.config };
-      for (const field of fields) {
-        if (field.type === "password" && masked[field.name]) {
-          masked[field.name] = "***";
-        }
-      }
-      info.config_values = masked;
-    }
-  }
   if (entry.name === "browser") {
     const values: Record<string, unknown> = {
       experimental: opts.browserExperimental ?? false,
@@ -280,11 +200,6 @@ function buildToolInfo(
       // Python swallows track-resolution failures here.
     }
     info.config_values = values;
-  } else if (fields) {
-    info.config_fields = fields.map(serializeField);
-    if (Object.keys(entry.config).length > 0) {
-      info.config_values = { ...entry.config };
-    }
   }
   return info;
 }
@@ -340,23 +255,6 @@ async function saveToolsState(state: ToolsState): Promise<void> {
     builtin_tools: serializeEntries(state.entries),
   };
   await writeJsonAtomic(state.agentJsonPath, state.rawDoc);
-}
-
-function credentialStoreFor(
-  deps: ToolsDeps,
-  agentId: string,
-  workspaceDir: string,
-): CredentialStore | null {
-  if (deps.tools?.credentialStoreFor) {
-    return deps.tools.credentialStoreFor(agentId, workspaceDir);
-  }
-  if (!deps.workingDir) return null;
-  const secretStore =
-    deps.secretStore ?? new SecretStoreImpl(resolveSecretDir(deps.workingDir));
-  return new CredentialStore(
-    join(workspaceDir, "credentials.yaml"),
-    secretStore,
-  );
 }
 
 async function browserExperimentalOf(deps: ToolsDeps): Promise<boolean> {
@@ -497,35 +395,7 @@ export async function handleToolsRoute(
 
   if (action === "get-config") {
     const entry = state.entries.get(toolName);
-    const result: Record<string, unknown> = entry ? { ...entry.config } : {};
-    const fields = BUILTIN_TOOL_CONFIG_FIELDS[toolName];
-    if (fields) {
-      const pwField = fields.find((f) => f.type === "password");
-      if (pwField) {
-        const url = new URL(req.url);
-        const refProvider =
-          (url.searchParams.get("provider") ?? "").trim() ||
-          String(result.provider ?? "").trim() ||
-          (toolName === "web_search" ? "anysearch" : "");
-        if (refProvider) {
-          result.provider = refProvider;
-          const ref = builtinCredentialRef(toolName, {
-            provider: refProvider,
-          });
-          if (ref) {
-            const store = credentialStoreFor(
-              toolsDeps,
-              resolved.agentId,
-              state.workspaceDir,
-            );
-            const record = store?.getOptional(ref);
-            const key = record?.secrets.api_key ?? "";
-            if (key) result[pwField.name] = maskSecretValue(key);
-          }
-        }
-      }
-    }
-    return json(result);
+    return json(entry ? { ...entry.config } : {});
   }
 
   // post-config
@@ -533,40 +403,8 @@ export async function handleToolsRoute(
   const requestedConfig: Record<string, unknown> = {
     ...((body.config as Record<string, unknown>) ?? {}),
   };
-  let credentialAction: {
-    kind: "put" | "delete";
-    ref: string;
-    key?: string;
-  } | null = null;
-  const fields = BUILTIN_TOOL_CONFIG_FIELDS[toolName];
-  const pwField = fields?.find((f) => f.type === "password");
-  if (pwField && pwField.name in requestedConfig) {
-    const incoming = requestedConfig[pwField.name];
-    delete requestedConfig[pwField.name];
-    const ref = builtinCredentialRef(toolName, requestedConfig);
-    if (ref) {
-      const store = credentialStoreFor(
-        toolsDeps,
-        resolved.agentId,
-        state.workspaceDir,
-      );
-      const oldRecord = store?.getOptional(ref) ?? null;
-      const oldKey = oldRecord?.secrets.api_key ?? "";
-      const newKey = restoreMaskedSecretValue(
-        typeof incoming === "string" ? incoming : String(incoming ?? ""),
-        oldKey,
-      );
-      if (newKey) {
-        credentialAction = { kind: "put", ref, key: newKey };
-      } else if (oldRecord) {
-        credentialAction = { kind: "delete", ref };
-      }
-    }
-  }
-
   const entry = state.entries.get(toolName);
   if (!entry) return detail(`Tool '${toolName}' not found`, 404);
-  const oldConfig: Record<string, unknown> = { ...entry.config };
   entry.config = { ...requestedConfig };
   try {
     await saveToolsState(state);
@@ -577,39 +415,6 @@ export async function handleToolsRoute(
     );
   }
   const persistedConfig = { ...entry.config };
-
-  if (credentialAction) {
-    try {
-      const store = credentialStoreFor(
-        toolsDeps,
-        resolved.agentId,
-        state.workspaceDir,
-      );
-      if (!store) throw new Error("credential store unavailable");
-      if (credentialAction.kind === "put") {
-        store.put({
-          ref: credentialAction.ref,
-          kind: "static",
-          public: {},
-          secrets: { api_key: credentialAction.key as string },
-          meta: {},
-        });
-      } else {
-        store.delete(credentialAction.ref);
-      }
-    } catch (err) {
-      entry.config = { ...oldConfig };
-      try {
-        await saveToolsState(state);
-      } catch {
-        // Best-effort rollback; the config write already failed.
-      }
-      return detail(
-        `Failed to save credential: ${err instanceof Error ? err.message : String(err)}`,
-        500,
-      );
-    }
-  }
 
   if (toolName === "browser") {
     const experimental = persistedConfig.experimental;

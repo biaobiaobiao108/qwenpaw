@@ -117,23 +117,6 @@ Chat with QwenPaw in DingTalk, Feishu, QQ, Discord, iMessage, and other apps:
 3. Follow the [Channels](./channels) documentation to obtain credentials and fill them in
 4. After saving, you can send messages to QwenPaw in the corresponding app
 
-#### 📊 Enable Langfuse tracing
-
-Langfuse tracing is optional. The server posts directly to the Langfuse ingestion API; no SDK or extra package is needed. Enable it with environment variables:
-
-```bash
-docker run -p 127.0.0.1:8088:8088 \
-  -e LANGFUSE_SECRET_KEY=sk-lf-... \
-  -e LANGFUSE_PUBLIC_KEY=pk-lf-... \
-  -e LANGFUSE_BASE_URL=https://your-langfuse.example.com \
-  -v qwenpaw-data:/app/working \
-  -v qwenpaw-secrets:/app/working.secret \
-  -v qwenpaw-backups:/app/working.backups \
-  qwenpaw:latest
-```
-
-`LANGFUSE_BASE_URL` can point to Langfuse Cloud or a self-hosted Langfuse instance.
-
 #### 🔧 Enable and extend skills
 
 Give QwenPaw more capabilities (PDF processing, Office documents, news summaries, etc.):

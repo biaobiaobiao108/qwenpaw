@@ -289,7 +289,7 @@ describe("conversation terminal dock", () => {
       screen
         .getAllByRole("button")
         .map((button) => button.getAttribute("aria-label")),
-    ).toEqual(["platformAccess.addToPhone", "Terminal", "files.openWorkspace"]);
+    ).toEqual(["Terminal", "files.openWorkspace"]);
     expect(
       screen.queryByRole("button", { name: "New terminal" }),
     ).not.toBeInTheDocument();
