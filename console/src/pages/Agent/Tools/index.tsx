@@ -110,6 +110,11 @@ function ToolConfigModal({
 }) {
   const [form] = Form.useForm();
   const [loadingConfig, setLoadingConfig] = useState(false);
+  // The save guard reads this ref, not state: state only flips on the
+  // next commit, so a fast close can still see loading=true after the
+  // config promise settled and bail out without saving.
+  const loadingConfigRef = useRef(false);
+  const loadRunRef = useRef(0);
   const { t } = useTranslation();
 
   // Fetch latest config from backend whenever the modal opens.
@@ -117,6 +122,8 @@ function ToolConfigModal({
   useEffect(() => {
     if (!visible) return;
     form.resetFields();
+    const run = ++loadRunRef.current;
+    loadingConfigRef.current = true;
     setLoadingConfig(true);
     let cancelled = false;
     api
@@ -128,6 +135,7 @@ function ToolConfigModal({
         // Leave form empty on error
       })
       .finally(() => {
+        if (loadRunRef.current === run) loadingConfigRef.current = false;
         if (!cancelled) setLoadingConfig(false);
       });
     return () => {
@@ -136,7 +144,7 @@ function ToolConfigModal({
   }, [visible, tool.name, form]);
 
   const { schedule, requestClose } = useAutoSave(async () => {
-    if (loadingConfig) return false;
+    if (loadingConfigRef.current) return false;
     const values = form.getFieldsValue(true);
     try {
       await form.validateFields();
