@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -80,6 +81,12 @@ export class InboxStore {
   private readonly path: string;
   private readonly notifications: NotificationStore;
   private lockTail: Promise<unknown> = Promise.resolve();
+  // Parsed-events cache keyed by (mtimeMs, size). The badge poll hits
+  // queryEvents every 15s; without this each hit re-reads and re-parses
+  // up to 5000 events (~2.5MB, ~4ms sync). Writes go through
+  // saveEvents, which refreshes the entry; external writes change the
+  // key. loadEvents returns a clone so callers may mutate freely.
+  private cache: { key: string; events: InboxEvent[] } | null = null;
 
   constructor(path: string, notifications: NotificationStore) {
     this.path = path;
@@ -102,15 +109,32 @@ export class InboxStore {
     return run;
   }
 
+  private fileKey(): string | null {
+    try {
+      const st = statSync(this.path);
+      return `${st.mtimeMs}:${st.size}`;
+    } catch {
+      return null;
+    }
+  }
+
   private loadEvents(): InboxEvent[] {
+    const key = this.fileKey();
+    if (key !== null && this.cache && this.cache.key === key) {
+      return structuredClone(this.cache.events);
+    }
     if (!existsSync(this.path)) return [];
     try {
       const data = JSON.parse(readFileSync(this.path, "utf8")) as unknown;
       if (!Array.isArray(data)) return [];
-      return data.filter(
+      const events = data.filter(
         (item): item is InboxEvent =>
           item !== null && typeof item === "object" && !Array.isArray(item),
       );
+      if (key !== null) {
+        this.cache = { key, events: structuredClone(events) };
+      }
+      return events;
     } catch (exc) {
       // Corrupted or unreadable inbox file: treat as empty; the next
       // append atomically replaces it with a valid payload.
@@ -126,6 +150,8 @@ export class InboxStore {
     const tmp = `${this.path}.tmp-${process.pid}`;
     writeFileSync(tmp, stringifySortedIndent2(events), "utf8");
     renameSync(tmp, this.path);
+    const key = this.fileKey();
+    this.cache = key !== null ? { key, events: structuredClone(events) } : null;
   }
 
   async appendEvent(args: AppendInboxEventArgs): Promise<InboxEvent> {
