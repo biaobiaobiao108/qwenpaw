@@ -1967,7 +1967,9 @@
       "available": "New version available: {{version}}"
     },
     "runtime": {
-      "missing_code": "Plugin not installed"
+      "missing_code": "Plugin not installed",
+      "running": "Running",
+      "failed": "Startup failed"
     },
     "qrcodeInstallRequired": "Install the plugin to scan a QR code",
     "manualCredentials": "Manual credentials",

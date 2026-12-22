@@ -186,7 +186,7 @@ export function builtinCatalogRow(key: BuiltinChannelKey): BuiltinCatalogRow {
       descriptor.config_fields,
     ),
     defaults: channelConfigDefaults(descriptor.config_schema),
-    availability: "validated",
+    availability: "",
     global_enabled: true,
     icon: "",
     doc_url: "https://qwenpaw.agentscope.io/docs/channels",

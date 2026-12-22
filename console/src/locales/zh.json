@@ -1774,7 +1774,9 @@
       "available": "发现新版本：{{version}}"
     },
     "runtime": {
-      "missing_code": "插件未安装"
+      "missing_code": "插件未安装",
+      "running": "运行中",
+      "failed": "启动失败"
     },
     "qrcodeInstallRequired": "安装插件后可扫码",
     "manualCredentials": "手动填写凭据",

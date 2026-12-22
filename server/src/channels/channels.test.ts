@@ -59,6 +59,7 @@ describe("channel descriptors", () => {
     expect(wechat.defaults.message_merge_enabled).toBe(false);
     expect(wechat.plugin_id).toBe("wechat");
     expect(wechat.owner).toBe("builtin");
+    expect(telegram.availability).toBe("");
   });
 
   test("invalid descriptors are rejected", () => {
