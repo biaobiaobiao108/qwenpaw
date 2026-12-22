@@ -198,6 +198,11 @@ describe("AgentLoop", () => {
     const events = await collectEvents(loop, [textMsg("user", "hi")]);
     const types = events.map((e) => e.type);
     expect(types).toContain("EXCEED_MAX_ITERS");
+    expect(
+      loop.state.context
+        .flatMap((m) => m.content)
+        .some((b) => b.type === "tool_use"),
+    ).toBe(false);
     expect(types[types.length - 1]).toBe("REPLY_END");
   });
 });

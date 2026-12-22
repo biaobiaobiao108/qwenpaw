@@ -297,6 +297,7 @@ describe("Envelope", () => {
       env.translateEvent({ type: "EXCEED_MAX_ITERS", name: "main" }),
     );
     const msg = env.response.output[0];
+    expect(env.response.metadata?.stop_reason).toBe("max_iterations");
     expect(msg?.content[0]?.["text"]).toContain("maximum number of iterations");
     expect(msg?.status).toBe("completed");
   });

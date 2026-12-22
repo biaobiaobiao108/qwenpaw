@@ -755,6 +755,10 @@ export class Envelope {
     }
 
     if (evtType === "EXCEED_MAX_ITERS") {
+      this.responseObj.metadata = {
+        ...this.responseObj.metadata,
+        stop_reason: "max_iterations",
+      };
       const agentName = String(event.name ?? "agent");
       const errMsgId = genMsgId();
       const errMessage = makeMessage({

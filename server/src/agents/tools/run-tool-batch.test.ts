@@ -361,3 +361,32 @@ describe("run_tool_batch file loading", () => {
     ).toBe("Missing arg: $args.missing");
   });
 });
+
+test("abort interrupts a pending wait and prevents later batch actions", async () => {
+  const { toolkit, state } = toolkitWithFakeTools();
+  const controller = new AbortController();
+  const run = runToolBatchTool(
+    { actions: [{ tool_name: "next", wait: 60 }, { tool_name: "next" }] },
+    { toolkit, signal: controller.signal },
+  );
+  await Bun.sleep(5);
+  controller.abort();
+  await expect(run).rejects.toMatchObject({ name: "AbortError" });
+  expect(state.count).toBe(1);
+});
+test("batch delegates registered steps to the configured child executor", async () => {
+  const { toolkit, state } = toolkitWithFakeTools();
+  const calls: string[] = [];
+  await runToolBatchTool(
+    { actions: [{ tool_name: "next" }, { tool_name: "echo" }] },
+    {
+      toolkit,
+      executeChild: async (tool) => {
+        calls.push(tool.name);
+        return "ok";
+      },
+    },
+  );
+  expect(calls).toEqual(["next", "echo"]);
+  expect(state.count).toBe(0);
+});

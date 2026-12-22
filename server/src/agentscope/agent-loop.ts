@@ -11,6 +11,7 @@ import type {
   ToolResultBlock,
   ToolUseBlock,
 } from "./message.ts";
+import { executeCoordinatedTool } from "../tool-calls/dispatch.ts";
 import { textMsg } from "./message.ts";
 import { streamChat, type ChatRequest } from "../providers/client.ts";
 import type { ProviderPreset } from "../providers/provider-catalog.ts";
@@ -1016,7 +1017,13 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       }
 
       if (this.state.cur_iter >= this.maxSteps) {
-        this.state.context.push(assistant);
+        // No tools will run. Do not persist unpaired tool_use blocks into
+        // the next model request.
+        const remaining = assistant.content.filter(
+          (block) => block.type !== "tool_use",
+        );
+        if (remaining.length)
+          this.state.context.push({ ...assistant, content: remaining });
         this.saveThroughScroll();
         yield { type: "EXCEED_MAX_ITERS", name: this.name };
         await this.memoryMiddleware?.afterReply({
@@ -1091,11 +1098,15 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
                         ) as ContentBlock[],
                       })
                     : null,
-                  run: async (input) =>
-                    tool.execute(input, {
-                      ...this.context,
-                      ...(signal ? { signal } : {}),
-                    }),
+                  run: (input, parent) =>
+                    executeCoordinatedTool(
+                      this.toolCoordinator!,
+                      parent,
+                      tool,
+                      input,
+                      this.context,
+                      signal,
+                    ),
                 });
               }
               let output: string | ContentBlock[];

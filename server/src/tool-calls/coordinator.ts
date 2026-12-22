@@ -96,6 +96,10 @@ export class ToolCoordinator {
   }
 
   async execute(req: ToolRunRequest): Promise<ToolFinalResponse> {
+    // Provider IDs may be local to one model response. Never replace a live call.
+    if (this.entries.has(req.toolCallId)) {
+      req = { ...req, toolCallId: crypto.randomUUID() };
+    }
     const entry = this.createEntry(req);
     const ctx = entry.ctx;
     const allowOffload = req.allowOffload ?? true;

@@ -16,6 +16,7 @@ import {
   type Tool,
   type ToolContext,
 } from "../../agentscope/toolkit.ts";
+import { setTimeout as sleep } from "node:timers/promises";
 import { toolResultText } from "../../agentscope/message.ts";
 import { defineToolDescriptor } from "../../runtime/tool-registry.ts";
 
@@ -536,11 +537,15 @@ function stepError(
   return result;
 }
 
-async function waitAfterStep(step: Record<string, unknown>): Promise<void> {
+async function waitAfterStep(
+  step: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<void> {
+  signal?.throwIfAborted();
   const raw = step.wait;
   const wait = typeof raw === "number" ? raw : Number(raw ?? 0);
   if (Number.isFinite(wait) && wait > 0) {
-    await Bun.sleep(wait * 1000);
+    await sleep(wait * 1000, undefined, { signal });
   }
 }
 
@@ -549,10 +554,11 @@ async function appendErrorAndShouldStop(
   error: StepResult,
   step: Record<string, unknown>,
   stop: boolean,
+  signal?: AbortSignal,
 ): Promise<boolean> {
   results.push(error);
   if (stop) return true;
-  await waitAfterStep(step);
+  await waitAfterStep(step, signal);
   return false;
 }
 
@@ -586,7 +592,11 @@ async function callTool(
     };
   }
   try {
-    const output = await tool.execute(args, ctx);
+    ctx.signal?.throwIfAborted();
+    const output = ctx.executeChild
+      ? await ctx.executeChild(tool, args)
+      : await tool.execute(args, ctx);
+    ctx.signal?.throwIfAborted();
     if (Array.isArray(output)) {
       const payload = responsePayload(toolResultText(output), false);
       const files: Array<{ url: string; name: string }> = [];
@@ -660,6 +670,7 @@ export async function runSteps(
   let pc = 0;
   let executionCount = 0;
   while (pc < actions.length) {
+    ctx.signal?.throwIfAborted();
     executionCount += 1;
     if (executionCount > maxstep) {
       results.push(
@@ -711,6 +722,7 @@ export async function runSteps(
             ),
             step,
             stepStop,
+            ctx.signal,
           )
         ) {
           break;
@@ -729,7 +741,7 @@ export async function runSteps(
         break;
       }
       results.push({ step: index, tool_name: toolName, ok: true, label: name });
-      await waitAfterStep(step);
+      await waitAfterStep(step, ctx.signal);
       pc += 1;
       continue;
     }
@@ -765,6 +777,7 @@ export async function runSteps(
             ),
             step,
             stepStop,
+            ctx.signal,
           )
         ) {
           break;
@@ -779,7 +792,7 @@ export async function runSteps(
         label,
         jumped: shouldJump,
       });
-      await waitAfterStep(step);
+      await waitAfterStep(step, ctx.signal);
       pc = shouldJump ? target : pc + 1;
       continue;
     }
@@ -807,6 +820,7 @@ export async function runSteps(
             ),
             step,
             stepStop,
+            ctx.signal,
           )
         ) {
           break;
@@ -822,7 +836,7 @@ export async function runSteps(
         name: varName,
         value: varValue,
       });
-      await waitAfterStep(step);
+      await waitAfterStep(step, ctx.signal);
       pc += 1;
       continue;
     }
@@ -833,7 +847,7 @@ export async function runSteps(
     const result: StepResult = { step: index, tool_name: toolName, ...payload };
     results.push(result);
     if (result.ok !== true && stepStop) break;
-    await waitAfterStep(step);
+    await waitAfterStep(step, ctx.signal);
     pc += 1;
   }
 

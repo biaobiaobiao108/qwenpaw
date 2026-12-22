@@ -82,6 +82,17 @@ export class DeadlineSignal extends CancelSignal {
   }
 }
 
+class ToolCancellation extends CancelSignal {
+  private readonly controller = new AbortController();
+  get signal(): AbortSignal {
+    return this.controller.signal;
+  }
+  override set(): void {
+    super.set();
+    this.controller.abort();
+  }
+}
+
 export class ToolCallContext {
   readonly toolCallId: string;
   readonly toolName: string;
@@ -92,7 +103,7 @@ export class ToolCallContext {
   readonly startedAt: number;
   offloadDeadline: number | null;
   killDeadline: number | null = null;
-  readonly cancelEvent = new CancelSignal();
+  readonly cancelEvent = new ToolCancellation();
   readonly deadlineChangedEvent = new DeadlineSignal();
   cancelReason: CancelReason | null = null;
   offloadReason: OffloadReason | null = null;

@@ -53,6 +53,10 @@ export interface ToolContext {
   secretStore?: SecretStore;
   fetchFn?: typeof fetch;
   toolkit?: Toolkit;
+  executeChild?: (
+    tool: Tool,
+    args: Record<string, unknown>,
+  ) => Promise<ToolOutput>;
   shellExecutable?: string;
   shellCommandTimeout?: number | null;
   browserKernel?: BrowserKernel;

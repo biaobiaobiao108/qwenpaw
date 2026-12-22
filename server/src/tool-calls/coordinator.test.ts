@@ -279,3 +279,37 @@ describe("per-agent timeouts", () => {
     expect(coordinator.setAgentToolTimeout("default", "echo", null)).toBe(true);
   });
 });
+
+test("overlapping provider IDs keep independent session cancellation", async () => {
+  const coordinator = new ToolCoordinator();
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const first = coordinator.execute(
+    req({
+      run: async (_, ctx) => {
+        await ctx.cancelEvent.wait();
+        ctx.cancelEvent.signal.throwIfAborted();
+        return "unexpected";
+      },
+    }),
+  );
+  const second = coordinator.execute(
+    req({
+      sessionId: "s2",
+      rootSessionId: "s2",
+      run: async () => {
+        await pending;
+        return "second";
+      },
+    }),
+  );
+  try {
+    expect(await coordinator.cancelRunningForSession("s1", "default")).toBe(1);
+    expect((await first).state).toBe("interrupted");
+  } finally {
+    release();
+  }
+  expect((await second).state).toBe("success");
+});
