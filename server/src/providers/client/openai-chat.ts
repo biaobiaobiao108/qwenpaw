@@ -1,4 +1,4 @@
-import { sourceLink } from "../native-search.ts";
+import { formatSourceLinks, sourceLink } from "../native-search.ts";
 import type { ToolUseBlock } from "../../agentscope/message.ts";
 import type { ProviderPreset } from "../provider-catalog.ts";
 import {
@@ -163,7 +163,7 @@ export async function* streamOpenAIChat(
   });
   checkEnd(done || finished, signal);
   if (sources.size)
-    yield { type: "text_delta", text: "\n\n" + [...sources].join(" ") };
+    yield { type: "text_delta", text: formatSourceLinks(sources) };
   yield* completedCalls(toolAcc.values());
   yield { type: "done", usage };
 }

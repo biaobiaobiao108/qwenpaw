@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { nativeSearch, searchMode } from "./native-search.ts";
+import {
+  formatSourceLinks,
+  nativeSearch,
+  searchMode,
+  sourceLink,
+} from "./native-search.ts";
 test("search requires opt-in, a recognized model, protocol and endpoint", () => {
   const p = {
     baseUrl: "https://api.openai.com/v1",
@@ -68,4 +73,23 @@ test("native mode dispatches by protocol without endpoint or model gating", () =
   ).toBeNull();
   expect(nativeSearch(custom, "group/workbuddy", "auto")).toBeNull();
   expect(nativeSearch(custom, "group/workbuddy", "off")).toBeNull();
+});
+
+test("formatSourceLinks renders a deduplicated capped markdown list", () => {
+  expect(formatSourceLinks([])).toBe("");
+  expect(
+    formatSourceLinks([
+      sourceLink("https://bun.com/blog"),
+      sourceLink("https://bun.com/blog"),
+      sourceLink("https://example.org/a"),
+    ]),
+  ).toBe(
+    "\n\n- [bun.com](https://bun.com/blog)\n- [example.org](https://example.org/a)",
+  );
+  const many = Array.from({ length: 15 }, (_, i) =>
+    sourceLink(`https://example.com/${i}`),
+  );
+  const rendered = formatSourceLinks(many);
+  expect(rendered).not.toContain("/14");
+  expect(rendered.split("\n").filter(Boolean)).toHaveLength(10);
 });

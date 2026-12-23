@@ -1,4 +1,4 @@
-import { sourceLink } from "../native-search.ts";
+import { formatSourceLinks, sourceLink } from "../native-search.ts";
 import { toolResultText } from "../../agentscope/message.ts";
 import type { Msg } from "../../agentscope/message.ts";
 import type { ProviderPreset } from "../provider-catalog.ts";
@@ -314,7 +314,7 @@ export async function* streamResponses(
   if (searchSources.size > 0 && !annotationEmitted) {
     yield {
       type: "text_delta",
-      text: "\n\n" + [...searchSources].join(" "),
+      text: formatSourceLinks(searchSources),
     };
   }
   yield* completedCalls(

@@ -472,7 +472,7 @@ describe("provider-hosted search", () => {
       { model: "gpt-5", messages: [], nativeSearch: "responses" },
       sseFetch(data),
     );
-    expect(result.text).toBe("Answer\n\n [bun.com](https://bun.com/blog)");
+    expect(result.text).toBe("Answer\n\n- [bun.com](https://bun.com/blog)");
   });
 
   test("Responses does not duplicate sources when an annotation was emitted", async () => {
@@ -554,7 +554,7 @@ describe("provider-hosted search", () => {
       ),
     );
     expect(JSON.parse(body).enable_search).toBe(true);
-    expect(result.text).toContain("example.org");
+    expect(result.text).toBe("\n\n- [example.org](https://example.org/)");
   });
   test("sends reasoning_effort for effort thinking on openai chat", async () => {
     let body = "";

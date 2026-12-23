@@ -571,11 +571,12 @@ describe("console font-size coverage", () => {
     expect(source).not.toMatch(/font-size:\s*\d+px/);
   });
 
-  it("scales collapsed-step text, status icon, arrow, and header height", () => {
+  it("scales collapsed-step text, status icon, and arrow without a framed header", () => {
     const rule = readRule(hostBubbleStyles, ".collapsedSteps");
 
     expect(rule).toContain("font-size: var(--app-font-caption)");
-    expect(rule).toContain("min-height: var(--app-icon-button)");
+    expect(rule).toContain("border: 0");
+    expect(rule).toContain("background-color: transparent");
     expect(rule).toContain("width: var(--app-icon-md)");
     expect(rule).toContain("width: 1em");
     expect(rule).toContain("font-size: var(--app-icon-sm)");

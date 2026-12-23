@@ -63,13 +63,22 @@
   width: 100%;
   overflow-anchor: none;
 
-  /* Closed headers add a 1px border; keep both content baselines equal. */
+  /* Borderless text row: the vendor header-close style carries a 1px
+     border, surface background and large radius that read as a heavy
+     pill above every reply. Keep both content baselines equal. */
   :global([class$="-accordion-group-header-close"]),
   :global([class$="-accordion-group-header-open"]) {
-    min-height: var(--app-icon-button);
-    padding-block: calc(6px * var(--app-font-scale));
+    border: 0;
+    border-radius: var(--app-radius);
+    background-color: transparent;
+    color: var(--app-text-secondary);
+    padding-block: calc(2px * var(--app-font-scale));
     font-size: var(--app-font-caption);
     line-height: 1.5;
+
+    &:hover {
+      background-color: var(--app-fill-subtle);
+    }
   }
 
   :global([class$="-accordion-group-header-close"]) {
@@ -137,6 +146,29 @@
 .quoteResponse {
   min-width: 0;
   max-width: 100%;
+
+  /* Source/citation links sit inside assistant prose: secondary text
+     color at a slightly reduced size instead of the accent color used
+     for navigational links. Scoped to assistant responses only; user
+     bubbles keep their link styling. */
+  &[data-quote-response="true"] {
+    a {
+      color: var(--app-text-secondary);
+      font-size: 0.85em;
+      text-decoration: underline;
+      text-decoration-color: var(--app-border-strong);
+      text-underline-offset: 2px;
+      overflow-wrap: anywhere;
+
+      &:hover {
+        color: var(--app-text);
+      }
+    }
+
+    :global(.dark-mode) & a {
+      color: var(--app-text-secondary) !important;
+    }
+  }
 
   // Native selection keeps prose/code layout while omitting their UI controls.
   button,
