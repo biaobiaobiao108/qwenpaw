@@ -2,13 +2,16 @@
 
 .header {
   .session-header();
-  background: var(--app-fill-subtle);
+  // Wider than the session rows by 4px each side, eating into the
+  // scroll container's padding: section headers outdent their rows.
+  width: calc(100% + 8px);
+  margin: 2px -4px;
+  background: transparent;
   color: var(--app-text-secondary);
 }
 
 .header:hover {
   .session-header-hover();
-  background: var(--app-fill);
 
   .more {
     opacity: 1;
@@ -17,12 +20,11 @@
 
 .source {
   margin-top: 8px;
-  background: color-mix(in srgb, var(--app-accent) 5%, transparent);
   color: var(--app-accent);
 }
 
 .pinned {
-  background: var(--app-fill-subtle);
+  background: transparent;
   color: var(--app-text-secondary);
 }
 
