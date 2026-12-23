@@ -89,6 +89,29 @@ describe("anthropic client (minimax preset)", () => {
     expect(text).toBe("Nihao");
     expect(seenUrl).toBe("https://api.minimax.io/anthropic/v1/messages");
   });
+
+  test("strips a trailing /v1 from the base URL instead of doubling it", async () => {
+    const body = [
+      'data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"OK"}}',
+      'data: {"type":"message_stop"}',
+      "",
+    ].join("\n\n");
+    let seenUrl = "";
+    await collectChat(
+      { ...preset("minimax"), baseUrl: "http://proxy.example/v1/" },
+      "key",
+      {
+        model: "some-model",
+        messages: [
+          { id: "1", role: "user", content: [{ type: "text", text: "hi" }] },
+        ],
+      },
+      sseFetch(body, (url) => {
+        seenUrl = url;
+      }),
+    );
+    expect(seenUrl).toBe("http://proxy.example/v1/messages");
+  });
 });
 
 describe("responses client", () => {

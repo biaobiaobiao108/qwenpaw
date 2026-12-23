@@ -1,6 +1,7 @@
 import {
   closeSync,
   existsSync,
+  mkdirSync,
   openSync,
   readdirSync,
   renameSync,
@@ -547,6 +548,16 @@ export async function handleWorkspaceRoute(
       limitRaw > MAX_PAGE_SIZE
     ) {
       return detail("limit must be between 1 and 500", 422);
+    }
+    // A bound root that does not exist yet is an empty directory, not a
+    // missing one: create it so a fresh workspace opens without a 404.
+    // Missing subdirectories still 404 through listDirectory below.
+    if (!existsSync(root)) {
+      try {
+        mkdirSync(root, { recursive: true });
+      } catch {
+        // Fall through: listDirectory reports the real error.
+      }
     }
     try {
       return json(

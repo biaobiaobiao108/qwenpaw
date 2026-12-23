@@ -389,8 +389,8 @@ export function getSystemInfo(): Record<string, unknown> {
     os_version: "",
     os_release: "",
     machine: process.arch === "x64" ? "x86_64" : process.arch,
-    python_version: `bun ${Bun.version}`,
-    python_implementation: "Bun",
+    runtime_version: `bun ${Bun.version}`,
+    runtime_implementation: "Bun",
   };
 }
 export function generateBackupId(version: string): string {

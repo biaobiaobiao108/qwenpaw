@@ -88,7 +88,9 @@ export async function* streamAnthropic(
       ? Math.max(req.maxTokens ?? 4096, thinkingBudget + 1024)
       : (req.maxTokens ?? 4096);
   const res = await fetchFn(
-    `${preset.baseUrl.replace(/\/$/, "")}/v1/messages`,
+    // Mirror anthropicBaseUrl in probe.ts: a base URL already ending in
+    // /v1 (the common OpenAI-style shape users paste) must not double up.
+    `${preset.baseUrl.replace(/\/+$/, "").replace(/\/v1$/, "")}/v1/messages`,
     {
       method: "POST",
       headers: {

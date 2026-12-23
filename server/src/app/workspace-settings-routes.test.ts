@@ -262,7 +262,7 @@ describe("audio and transcription settings", () => {
         method: "POST",
       },
     );
-    expect(install.status).toBe(503);
+    expect(install.status).toBe(404);
   });
 });
 describe("transcribe endpoint", () => {
@@ -391,6 +391,15 @@ describe("running config and prompt files", () => {
     expect(
       ((await bad.json()) as { detail: { reason: string } }).detail.reason,
     ).toBe("plugin_not_installed");
+    const missing = await call(
+      s.handler,
+      "/api/workspace/running-config",
+      put({ approval_level: "AUTO" }),
+    );
+    expect(missing.status).toBe(422);
+    expect(((await missing.json()) as { detail: string }).detail).toContain(
+      "memory_manager_backend is required",
+    );
     const res = await call(
       s.handler,
       "/api/workspace/running-config",

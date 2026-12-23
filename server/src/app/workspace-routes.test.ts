@@ -107,6 +107,32 @@ describe("workspace file routes", () => {
       ).status,
     ).toBe(403);
   });
+  test("tree creates a missing bound root instead of 404", async () => {
+    const { handler, dir } = await setup();
+    const missing = join(dir, "not-created-yet");
+    await Bun.write(
+      join(dir, "workspaces", "default", "agent.json"),
+      JSON.stringify({
+        id: "default",
+        name: "Main",
+        backend: "qwenpaw",
+        project_dirs: [{ path: missing }],
+      }),
+    );
+    const res = await call(
+      handler,
+      "/api/workspace/tree?root=project:" + encodeURIComponent(missing),
+    );
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { entries: unknown[] }).entries).toEqual([]);
+    expect(existsSync(missing)).toBe(true);
+    const sub = await call(
+      handler,
+      "/api/workspace/tree?path=nope&root=project:" +
+        encodeURIComponent(missing),
+    );
+    expect(sub.status).toBe(404);
+  });
   test("file-metadata, file-content chunk and optimistic save", async () => {
     const { handler, project } = await setup();
     const meta = (await (

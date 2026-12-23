@@ -248,9 +248,6 @@ export async function handleWorkspaceSettingsRoute(
       error: "Local Whisper is not available in this deployment",
     });
   }
-  if (rest === "local-whisper-install" && method === "POST") {
-    return detail("Local Whisper is not available in this deployment", 503);
-  }
   if (rest === "transcription-providers" && method === "GET") {
     const root = await rootConfig(workingDir);
     const agents = root.agents as unknown as Record<string, unknown>;
@@ -458,6 +455,12 @@ export async function handleWorkspaceSettingsRoute(
       .trim()
       .toLowerCase();
     if (!KNOWN_MEMORY_BACKENDS.has(backendId)) {
+      if (!backendId) {
+        return detail(
+          "memory_manager_backend is required. Send the full running config.",
+          422,
+        );
+      }
       return json(
         { detail: { backend: backendId, reason: "plugin_not_installed" } },
         422,
