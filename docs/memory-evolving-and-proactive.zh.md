@@ -1,93 +1,8 @@
 # 记忆自进化与主动交互（Beta）
 
-Auto-Dream 只负责将每日记忆整合为长期知识，主动交互继续使用现有的 `/proactive` 命令，二者独立运行。 Auto-Dream 不再接受旧的 `topic_count`、`topic_diversity_days` 参数。
+## 一、如何更新记忆
 
-> 本文承接[长期记忆](./memory)，只讲那篇没有展开的两件事：**同一条长期知识如何随时间被改写**，以及 **`/proactive` 主动交互到底怎样工作**。记忆目录、文件格式、索引原理、检索机制和完整配置都在[长期记忆](./memory)中。
-
-QwenPaw 里有两条相关但目前**各自独立**的链路：
-
-| 链路         | 数据来源                    | 产出                                |
-| ------------ | --------------------------- | ----------------------------------- |
-| 记忆自进化   | `memory/` 每日记忆          | `digest/` 长期知识                  |
-| `/proactive` | 近期聊天会话 + 可选桌面截图 | 一条以 `[PROACTIVE]` 开头的主动消息 |
-
-`/proactive` 目前**不读取** `digest/` 和 `interests.yaml`。这一点在文末「当前边界」中会再说明。
-
-<p align="center">
-  <img src="https://img.alicdn.com/imgextra/i3/O1CN01mG5Uot1GQdX33v4h4_!!6000000000617-55-tps-1200-640.svg" alt="QwenPaw 长期记忆从捕获、整理到检索与发现的全景" />
-</p>
-
----
-
-## 一、记忆怎样“进化”
-
-静态记忆只能追加和检索。自进化记忆要回答一个更难的问题：**新证据会怎样改变已经知道的事情？**
-
-### 一条结论被改写四次
-
-假设上周你告诉 QwenPaw：“生产发布前先验证 staging，发布说明要写清风险和回滚步骤。”几天后团队又补了一条例外：“紧急 hotfix 经负责人批准可以先发布，但事后必须补做检查。”
-
-这些话散落在不同日期的对话里。Auto-Dream 每天运行时，不会为每句话新建一个文件，而是找到**同一个**长期节点，并只选一种动作改写它（四种动作的定义见[长期记忆](./memory)）：
-
-| 时间     | 动作          | 节点发生了什么变化               |
-| -------- | ------------- | -------------------------------- |
-| 第 1 天  | `CREATE`      | 建立“生产前验证 staging”这条流程 |
-| 第 3 天  | `CORROBORATE` | 另一次发布再次确认，可信度提高   |
-| 第 8 天  | `REFINE`      | 补上发布说明、风险与回滚步骤     |
-| 第 20 天 | `CORRECT`     | 加入经批准的紧急 hotfix 例外     |
-
-到第 20 天，`digest/procedure/production-release.md` 已经变成这样：
-
-```markdown
----
-name: 生产发布流程
-description: 常规发布必须验证 staging；紧急 hotfix 使用经批准的例外流程。
----
-
-# 生产发布
-
-## 常规流程
-
-1. 在 staging 验证版本。
-2. 编写发布说明，并列出风险和回滚步骤。
-3. 验证通过后才能进入生产环境。
-
-## 紧急 hotfix 例外
-
-只有取得事故负责人批准后才可跳过完整 staging；必须记录原因，并在事后补做检查。
-
-relates_to:: [[digest/personal/release-communication-preference.md]]
-depends_on:: [[digest/procedure/rollback-verification.md]]
-
-## Sources
-
-- [[memory/2026-08-01/release-planning.md]]
-- [[memory/2026-08-08/release-notes.md]]
-- [[memory/2026-08-20/hotfix-retrospective.md]]
-```
-
-关键不是文件变长了，而是四件事同时成立：
-
-- **重复变成了可信度**，而不是四条互相矛盾的记录；
-- **细节变成了可执行步骤**，下次可以直接照着做；
-- **冲突变成了有适用范围的例外**，而不是把旧结论一笔删掉；
-- **每条结论都还能回到来源**，`## Sources` 保留了它是怎么形成的。
-
-除了 `[[...]]`，节点还可以用 `relates_to::`、`depends_on::` 这类带语义的关系字段说明“它和谁有关、依赖谁”，检索命中一个节点后就能顺着这些关系继续展开。
-
-### 每次进化只看必要的输入
-
-Auto-Dream 不会每天从头重读整个 `memory/`：
-
-- **扫描窗口**：只看目标日期及其**前一天**发生过变化的每日记忆；
-- **单次上限**：一轮最多抽取 5 个记忆单元，宁可分几天慢慢沉淀，也不会一次塞满 `digest/`；
-- **断点记录**：成功处理过的输入会写入 dream catalog，下次不再重复整合；
-- **失败可重试**：失败的路径**不会**被标记完成，所以下一次运行还会再试一遍；
-- **只写 `digest/`**：`memory/` 永远保留“当时看到了什么、怎么判断的”，Auto-Dream 从不回头改写它。
-
-这也是为什么长期记忆可以一直修正而不丢历史：结论可变，现场不可变。
-
----
+自动记忆根据主题键更新 `digest/facts/` 中的事实。Auto-Dream 按日期将每日笔记和当天更新的事实整理为历史摘要。更正事实不会重写过去的摘要。目录和检索设置见[长期记忆](./memory)。
 
 ## 二、`/proactive`：让 Agent 先开口
 
@@ -222,22 +137,6 @@ Proactive **不使用 `agent.json` 参数**，全部通过命令管理，作用�
 ```
 
 平时不需要手动跑：Auto-Dream 默认每天定时执行一次。手动运行需要发起请求的聊天身份先完成审批；经过身份验证的控制台可作为管理员审批。执行 `/reme help` 可查看当前可用且允许从聊天调用的全部 action。
-
-### 与本页相关的配置项
-
-以下几项位于 `agent.json` 的 `running.reme_light_memory_config`。完整配置（目录、Embedding、Daily Paper、Auto Fin、索引维护、其他 Backend）见[长期记忆](./memory)。
-
-| 配置项                              | 默认值         | 说明                                          |
-| ----------------------------------- | -------------- | --------------------------------------------- |
-| `dream_cron_enabled`                | `true`         | 是否定时运行 Auto-Dream                       |
-| `dream_cron`                        | `"0 23 * * *"` | 5 段 Cron 表达式；触发后随机延迟 0–60 秒启动  |
-| `auto_dream_inbox_push_enabled`     | `true`         | Auto-Dream 有实际变化或执行失败时推送到 Inbox |
-| `auto_memory_interval`              | `5`            | 每累计 N 个用户回合运行 Auto-Memory           |
-| `auto_memory_search_config.enabled` | `false`        | 是否在每个普通用户请求前自动检索记忆          |
-
-Auto-Memory 间隔越小，进入 Auto-Dream 的素材越新，但模型调用和 Token 消耗也越高。
-
----
 
 ## 相关页面
 

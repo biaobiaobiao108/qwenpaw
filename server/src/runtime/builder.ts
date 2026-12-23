@@ -86,6 +86,7 @@ import {
 import { loadRuntimeSkills } from "../agents/skill-system/runtime-cache.ts";
 import { getWorkspaceSkillsDir } from "../agents/skill-system/store.ts";
 import { BaseMemoryManager } from "../agents/memory/memory-manager.ts";
+import { channelScope } from "../agents/memory/memory-notes.ts";
 import { MemoryMiddlewareLogic } from "../agents/memory/memory-middleware.ts";
 import { makeMemoryTools } from "../agents/memory/memory-tools.ts";
 
@@ -834,10 +835,15 @@ export class AgentBuilder {
       );
     }
     const memoryManager = memoryManagerFrom(ctx);
+    const scope = channelScope(
+      channel,
+      String(ctx.request.user_id ?? ""),
+      ctx.session_id,
+    );
     const memoryTools: Tool[] = [];
     if (memoryManager !== null) {
       const wrap = this.deps.wrapTool ?? ((t: Tool) => t);
-      for (const tool of makeMemoryTools(memoryManager)) {
+      for (const tool of makeMemoryTools(memoryManager, scope)) {
         memoryTools.push(wrap(tool));
       }
     }
@@ -1182,6 +1188,7 @@ export class AgentBuilder {
               memoryManager,
               asString(requestContext.source) ?? "",
               ctx.session_id,
+              scope,
             ),
           }
         : {}),

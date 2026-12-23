@@ -190,7 +190,7 @@ describe("memory routes", () => {
     const undo = await post("/api/agents/default/memory/reindex/undo");
     expect(undo?.status).toBe(500);
     expect(await undo!.json()).toEqual({
-      detail: "embedding reindex is not staged in this build",
+      detail: "No pending embedding configuration",
     });
     const ghost = await post("/api/agents/ghost/memory/reindex");
     expect(ghost?.status).toBe(404);

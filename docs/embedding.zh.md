@@ -12,11 +12,11 @@ QwenPaw 的记忆仍然保存在 workspace 的 Markdown 文件中。启用 Embed
 
 - **BM25 关键词搜索**：擅长函数名、错误码、产品名和原句中的精确词；
 - **Embedding 语义搜索**：擅长同义表达、自然语言改写和主题相关内容；
-- **RRF 融合**：综合两路结果的排名，把更相关的记忆排在前面。
+- **候选合并** 为同一片段保留关键词匹配度和向量相似度中的较高分，再按需重排序。
 
 例如，搜索“用户平时怎样去上班”，关键词搜索未必能命中“我首选的通勤工具是一辆轻便自行车”，语义搜索则更容易把两者联系起来。反过来，搜索 `HTTP 409` 或具体函数名时，关键词搜索通常更可靠。
 
-Embedding 是可选的。没有配置时，BM25 和 Wikilink 展开仍然正常工作；小型知识库或主要搜索精确术语的场景，不一定需要向量模型。
+关闭嵌入服务后仍可使用本地关键词检索和记忆图谱。
 
 ## 可以把向量理解成“语义坐标”
 
@@ -33,14 +33,9 @@ Embedding 模型会把一段文本转换成一组固定长度的数字，也就�
 
 ## 当前能力与边界
 
-QwenPaw 通过 AgentScope 2.x 连接 `openai`、`dashscope`、`dashscope_multimodal`、`gemini` 和 `ollama` 后端。目前只有 ReMeLight 直接使用这里的配置。
+QwenPaw 内置 HTTP 客户端支持以下后端。
 
-需要注意：
-
-- 当前只向模型发送 ReMeLight 产生的**文本**；选择多模态类型或模型，不会让 QwenPaw 自动读取图片、音频、视频或 PDF；
-- Embedding 不会捕获或整理记忆，也没有独立的 Agent 工具；它只为 `memory_search` 和 digest 相似度查询补充语义信号；
-- 选择 ADBPG 等其他记忆后端时，向量能力由对应服务管理，不读取这里的 ReMeLight 配置；
-- 相同输入可以使用本地缓存，减少重复计算和 API 调用。
+嵌入请求只发送文本。开启缓存后，相同查询可复用向量。
 
 ## 在控制台中配置
 
@@ -69,16 +64,7 @@ QwenPaw 通过 AgentScope 2.x 连接 `openai`、`dashscope`、`dashscope_multimo
 
 1. 保存一条记忆：“我首选的通勤工具是一辆轻便自行车。”
 2. 搜索：“用户平时怎样去上班？”
-3. 检查原始结果中是否找回该记忆，并出现数值形式的 `vector=...`。
-
-```text
-请调用 memory_search 工具搜索“用户平时怎样去上班？”。请原样返回工具结果，
-包括 score、vector、keyword 字段，不要总结或改写。
-```
-
-- `vector` 为数值，表示向量分支命中；`-` 表示未命中；
-- `keyword` 为数值，表示 BM25 分支命中；`-` 表示未命中；
-- `score` 通常是两路候选的 RRF 融合分数，只有一路工作时也可能是该分支的原始分数。
+3. 检查返回的片段和路径。`score` 是最终得分，开启重排序时采用重排序模型的分数。可对比开启和关闭嵌入服务时的搜索结果。
 
 ## 常见问题
 
@@ -94,7 +80,7 @@ QwenPaw 通过 AgentScope 2.x 连接 `openai`、`dashscope`、`dashscope_multimo
 
 保存新的后端、地址、模型、维度或 `use_dimensions` 后，按照控制台提示重建索引。重建成功前，向量搜索保持不可用，但 BM25 关键词搜索仍可使用。只更换 API Key 不会改变向量空间，不需要重建。
 
-维护 API 可以通过 `scope=embedding` 只重建向量，`scope=tag` 只重建标签索引（用于标签索引恢复，不需要 Embedding 模型），`scope=bm25` 只重建关键词索引，或通过默认的 `scope=all` 重建 BM25、向量和标签索引。`embedding` 与 `all` 要求当前 Embedding 配置已经启用：
+使用 `scope=embedding` 重建向量、`scope=tag` 更新标签或 `scope=bm25` 重建全文索引。默认的 `scope=all` 重建本地索引，并在启用嵌入服务时生成向量。
 
 ```http
 POST /api/agents/{agentId}/memory/reindex?scope=embedding
@@ -112,8 +98,8 @@ POST /api/agents/{agentId}/memory/reindex/undo
 ### 服务地址无法访问
 
 - OpenAI 兼容服务请选择 `openai`，`base_url` 会作为 API 地址；
-- DashScope 当前使用官方 SDK 目的地，自定义 `base_url` 不会改变请求地址；
-- Gemini 当前不使用 `base_url`；
+- DashScope 默认使用官方 API 地址，自定义地址应包含 API 版本路径。
+- Gemini 默认使用 Google 的 v1beta 服务地址。
 - Ollama 把 `base_url` 当作 `host`。QwenPaw 在容器中运行时，`localhost` 指向容器自身，应填写进程实际可达的地址。
 
 ### 长文本或批量请求失败
@@ -129,9 +115,9 @@ POST /api/agents/{agentId}/memory/reindex/undo
 | `backend`              | 凭证与地址                             | 备注                                                                  |
 | ---------------------- | -------------------------------------- | --------------------------------------------------------------------- |
 | `openai`               | `api_key` 必填；`base_url` 可选        | 用于 OpenAI 及 OpenAI 兼容文本向量服务；仅此后端使用 `use_dimensions` |
-| `dashscope`            | `api_key` 必填                         | 模型名决定文本或多模态 API 路径；QwenPaw 当前只发送文本               |
-| `dashscope_multimodal` | `api_key` 必填                         | 与 `dashscope` 使用相同适配；不会自动读取多模态文件                   |
-| `gemini`               | `api_key` 必填                         | 当前只发送文本，不开放 `task_type`，也不使用 `base_url`               |
+| `dashscope` | `api_key` | 文本嵌入接口 |
+| `dashscope_multimodal` | `api_key` | 调用多模态接口，只发送文本 |
+| `gemini` | `api_key` | 批量文本嵌入 |
 | `ollama`               | 不需要 API Key；`base_url` 作为 `host` | 本地或自托管文本向量服务，QwenPaw 进程必须能访问该地址                |
 
 ### 字段
@@ -148,7 +134,7 @@ POST /api/agents/{agentId}/memory/reindex/undo
 | `max_cache_size`       | `10000`    | 本地缓存最大条目数                                      |
 | `max_input_length`     | `8192`     | 单条输入的近似字符预算                                  |
 | `max_batch_size`       | `10`       | ReMeLight 每批提交的最大条目数                          |
-| `health_check_timeout` | `15.0`     | 连接测试和启动健康检查的单次超时秒数，范围为 `(0, 300]` |
+| `health_check_timeout` | `15.0` | 每次请求的超时秒数，上限 300 秒 |
 
 OpenAI 兼容服务示例：
 
@@ -158,7 +144,7 @@ OpenAI 兼容服务示例：
     "reme_light_memory_config": {
       "embedding_model_config": {
         "backend": "openai",
-        "api_key": "your-api-key",
+        "api_key": "",
         "base_url": "https://your-embedding-service.example.com/v1",
         "model_name": "your-embedding-model",
         "dimensions": 1024,
@@ -174,7 +160,7 @@ OpenAI 兼容服务示例：
 }
 ```
 
-QwenPaw 正常运行时最多重试 3 次；测试时只重试 1 次，并使用 `health_check_timeout` 作为超时。AgentScope 还会按厂商限制继续拆分批次，因此 `max_batch_size` 是上游限制，实际可用值仍取决于具体模型和服务。
+在 Console 中输入密钥。连接测试发起一次请求。检索时嵌入服务失败会保留关键词结果，重建失败时可修正配置后重试。
 
 ## 相关页面
 

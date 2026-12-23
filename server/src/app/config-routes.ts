@@ -7,6 +7,7 @@ import type { RootConfig } from "../config/root-config.ts";
 import { resolveSecretDir, type EnvStore } from "../envs/store.ts";
 import {
   agentJsonPath,
+  profilesOf,
   jsonResponse as json,
   readJsonBody,
   resolveAgent,
@@ -278,6 +279,8 @@ export async function handleConfigRoute(
     await mutateRootConfig(workingDir, (cfg) => {
       cfg.user_timezone = resolved;
     });
+    for (const id of Object.keys(profilesOf(await rootConfig(workingDir))))
+      deps.onAgentReload?.(id);
     return json({ timezone: resolved });
   }
 

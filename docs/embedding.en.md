@@ -12,11 +12,11 @@ QwenPaw still stores memories as Markdown files in the workspace. When Embedding
 
 - **BM25 keyword search** works well for exact terms such as function names, error codes, product names, and quoted wording.
 - **Embedding semantic search** works well for synonyms, paraphrases, and topically related content.
-- **RRF fusion** combines the rankings from both paths and puts more relevant memories first.
+- **Candidate merging** keeps the higher of keyword coverage and vector similarity for each excerpt before optional reranking.
 
 For example, the query “How does the user usually travel to work?” may not keyword-match “My preferred commute is a lightweight bicycle,” but semantic search can connect them. For `HTTP 409` or a specific function name, keyword search is usually more dependable.
 
-Embeddings are optional. Without a configured model, BM25 and Wikilink expansion continue to work. A small knowledge base, or one searched mainly by exact terms, may not need vector retrieval at all.
+Local keyword search and the memory graph work without embeddings.
 
 ## Think of a Vector as a Semantic Coordinate
 
@@ -33,14 +33,9 @@ Memory files remain the source of truth. Vectors and indexes are derived data th
 
 ## Current Scope and Boundaries
 
-QwenPaw connects to `openai`, `dashscope`, `dashscope_multimodal`, `gemini`, and `ollama` backends through AgentScope 2.x. ReMeLight is currently the only direct consumer of this configuration.
+The built-in HTTP client supports the following backends.
 
-Keep these boundaries in mind:
-
-- QwenPaw currently sends only **text** produced by ReMeLight. Selecting a multimodal type or model does not make QwenPaw parse images, audio, video, or PDFs.
-- Embeddings do not capture or organize memories and do not provide a standalone agent tool. They only add a semantic signal to `memory_search` and digest similarity queries.
-- Other memory backends, such as ADBPG, manage their own vector behavior and do not read this ReMeLight configuration.
-- Identical inputs can use a local cache to reduce repeated computation and API calls.
+Embedding requests carry text only. Query caching reuses vectors for repeated queries.
 
 ## Configure in the Console
 
@@ -69,16 +64,7 @@ Use two sentences with similar meanings but little keyword overlap:
 
 1. Save the memory: “My preferred commute is a lightweight bicycle.”
 2. Search for: “How does the user usually travel to work?”
-3. Check that the memory is recalled and that the raw result contains a numeric `vector=...` value.
-
-```text
-Call memory_search for "How does the user usually travel to work?" Return the raw tool result,
-including the score, vector, and keyword fields, without summarizing or rewriting it.
-```
-
-- A numeric `vector` means the vector branch found the result; `-` means it did not.
-- A numeric `keyword` means the BM25 branch found the result; `-` means it did not.
-- `score` is normally the RRF-fused score. When only one path runs, it may be that branch's original score.
+3. Inspect the returned path and excerpt. The final `score` comes from the reranker when enabled. Compare results with and without embeddings.
 
 ## Common Problems
 
@@ -94,7 +80,7 @@ including the score, vector, and keyword fields, without summarizing or rewritin
 
 After saving a new backend, endpoint, model, dimensions, or `use_dimensions` value, follow the Console prompt and rebuild the index. Vector search remains unavailable until the rebuild succeeds, while BM25 keyword search remains available. Changing only the API key does not change the vector space and does not require a rebuild.
 
-Use `scope=embedding` to rebuild only vectors, `scope=tag` to rebuild only the tag index (for tag-index recovery, with no embedding model required), `scope=bm25` to rebuild only the keyword index, or the default `scope=all` to rebuild the BM25, embedding, and tag indexes. The `embedding` and `all` scopes require an enabled Embedding configuration:
+Use `scope=embedding` for vectors, `scope=tag` for tags or `scope=bm25` for full text. The default `scope=all` rebuilds the local indexes and generates vectors when embeddings are enabled.
 
 ```http
 POST /api/agents/{agentId}/memory/reindex?scope=embedding
@@ -112,8 +98,8 @@ POST /api/agents/{agentId}/memory/reindex/undo
 ### The Service Endpoint Is Unreachable
 
 - For an OpenAI-compatible service, select `openai`; `base_url` is used as the API endpoint.
-- DashScope currently uses the official SDK destination, so a custom `base_url` does not redirect its requests.
-- Gemini currently does not use `base_url`.
+- DashScope defaults to the official API. Include the API version path in custom base URLs.
+- Gemini defaults to Google's v1beta endpoint.
 - Ollama treats `base_url` as its `host`. When QwenPaw runs in a container, `localhost` refers to the container itself; use an address reachable from the QwenPaw process.
 
 ### Long or Batched Requests Fail
@@ -129,9 +115,9 @@ The configuration lives at `running.reme_light_memory_config.embedding_model_con
 | `backend`              | Credentials and endpoint                | Notes                                                                                             |
 | ---------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `openai`               | `api_key` required; optional `base_url` | OpenAI and OpenAI-compatible text embedding services; the only backend that uses `use_dimensions` |
-| `dashscope`            | `api_key` required                      | The model name selects the text or multimodal API path; QwenPaw currently sends only text         |
-| `dashscope_multimodal` | `api_key` required                      | Uses the same adapter as `dashscope`; does not automatically read multimodal files                |
-| `gemini`               | `api_key` required                      | Currently receives only text, does not expose `task_type`, and does not use `base_url`            |
+| `dashscope` | `api_key` | Text embedding API |
+| `dashscope_multimodal` | `api_key` | Text input via the multimodal API |
+| `gemini` | `api_key` | Batch text embeddings |
 | `ollama`               | No API key; `base_url` is the `host`    | Local or self-hosted text embedding service; the QwenPaw process must be able to reach it         |
 
 ### Fields
@@ -148,7 +134,7 @@ The configuration lives at `running.reme_light_memory_config.embedding_model_con
 | `max_cache_size`       | `10000`    | Maximum number of local cache entries                                                                |
 | `max_input_length`     | `8192`     | Approximate character budget per input                                                               |
 | `max_batch_size`       | `10`       | Maximum items ReMeLight submits per batch                                                            |
-| `health_check_timeout` | `15.0`     | Per-attempt timeout in seconds for connection tests and startup health checks; must be in `(0, 300]` |
+| `health_check_timeout` | `15.0` | Timeout per request in seconds, capped at 300 |
 
 Example for an OpenAI-compatible service:
 
@@ -158,7 +144,7 @@ Example for an OpenAI-compatible service:
     "reme_light_memory_config": {
       "embedding_model_config": {
         "backend": "openai",
-        "api_key": "your-api-key",
+        "api_key": "",
         "base_url": "https://your-embedding-service.example.com/v1",
         "model_name": "your-embedding-model",
         "dimensions": 1024,
@@ -174,7 +160,7 @@ Example for an OpenAI-compatible service:
 }
 ```
 
-QwenPaw uses up to three retries during normal operation. The test uses one retry and `health_check_timeout` as its timeout. AgentScope may split requests again to meet provider limits, so `max_batch_size` is an upstream limit; the usable value still depends on the model and service.
+Enter the key in Console. The connection test sends one request. Search keeps keyword results if embeddings fail. Correct the configuration and retry failed rebuilds.
 
 ## Related Pages
 

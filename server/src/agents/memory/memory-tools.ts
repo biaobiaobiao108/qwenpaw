@@ -6,7 +6,7 @@ import type {
   ReMeLightMemoryManager,
 } from "./memory-manager.ts";
 
-const MEMORY_SEARCH_DESCRIPTION = `Search memory files semantically.
+const MEMORY_SEARCH_DESCRIPTION = `Search memory snippets by keyword and optionally by meaning.
 
 Use this tool before answering questions about prior work,
 decisions, dates, people, preferences, or todos. Returns top
@@ -32,7 +32,10 @@ Args:
     page (\`int\`): 1-based page number.
     page_size (\`int\`): Number of tags per page, between 1 and 1000.`;
 
-export function makeMemorySearchTool(manager: BaseMemoryManager): Tool {
+export function makeMemorySearchTool(
+  manager: BaseMemoryManager,
+  scope = "",
+): Tool {
   return {
     name: "memory_search",
     description: MEMORY_SEARCH_DESCRIPTION,
@@ -50,6 +53,7 @@ export function makeMemorySearchTool(manager: BaseMemoryManager): Tool {
       const query = String(input["query"] ?? "").trim();
       if (!query) throw new ToolResultError("Error: query cannot be empty");
       const result = await manager.memorySearch({
+        scope,
         query,
         maxResults:
           typeof input["max_results"] === "number"
@@ -92,11 +96,15 @@ export function makeMemoryListTagsTool(manager: ReMeLightMemoryManager): Tool {
   };
 }
 
-export function makeMemoryTools(manager: BaseMemoryManager): Tool[] {
+export function makeMemoryTools(
+  manager: BaseMemoryManager,
+  scope = "",
+): Tool[] {
   const tools: Tool[] = [];
   if (manager.isMemorySearchEnabled())
-    tools.push(makeMemorySearchTool(manager));
+    tools.push(makeMemorySearchTool(manager, scope));
   if (
+    !scope &&
     tools.length > 0 &&
     manager.listTagsToolEnabled() &&
     "memoryListTags" in manager

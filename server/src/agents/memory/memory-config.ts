@@ -9,6 +9,11 @@ export interface EmbeddingSettings {
   baseUrl: string;
   modelName: string;
   dimensions: number;
+  useDimensions: boolean;
+  cacheSize: number;
+  maxInputLength: number;
+  maxBatchSize: number;
+  timeoutSeconds: number;
 }
 
 export interface RerankerSettings {
@@ -81,13 +86,35 @@ export function resolveMemoryBackend(profile: JsonRecord): string {
   return normalized !== "" ? normalized : "remelight";
 }
 
-function resolveEmbedding(raw: unknown): EmbeddingSettings {
+const defaults: Record<string, string> = {
+  gemini: "https://generativelanguage.googleapis.com/v1beta",
+  ollama: "http://127.0.0.1:11434",
+  dashscope: "https://dashscope.aliyuncs.com/api/v1",
+  dashscope_multimodal: "https://dashscope.aliyuncs.com/api/v1",
+  openai: "https://api.openai.com/v1",
+};
+export function resolveEmbedding(raw: unknown): EmbeddingSettings {
   const rec = asRecord(raw);
   return {
     backend: strField(rec, "backend", "openai"),
+    cacheSize: boolField(rec, "enable_cache", true)
+      ? Math.max(0, Math.min(10000, intField(rec, "max_cache_size", 10000)))
+      : 0,
     apiKey: strField(rec, "api_key", ""),
-    baseUrl: strField(rec, "base_url", ""),
+    baseUrl:
+      strField(rec, "base_url", "").trim() ||
+      defaults[strField(rec, "backend", "openai")] ||
+      "",
     modelName: strField(rec, "model_name", ""),
+    useDimensions:
+      strField(rec, "backend", "openai") === "openai" &&
+      boolField(rec, "use_dimensions", false),
+    maxInputLength: Math.max(1, intField(rec, "max_input_length", 8192)),
+    maxBatchSize: Math.max(
+      1,
+      Math.min(64, intField(rec, "max_batch_size", 10)),
+    ),
+    timeoutSeconds: floatField(rec, "health_check_timeout", 15),
     dimensions: intField(rec, "dimensions", 1024),
   };
 }

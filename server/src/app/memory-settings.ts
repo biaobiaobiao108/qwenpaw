@@ -1,0 +1,222 @@
+import { dirname, join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolveSecretDir } from "../envs/store.ts";
+import { SecretStore } from "../security/secret-store.ts";
+import { asRecord } from "../runtime/model-selection.ts";
+import {
+  resolveEmbedding,
+  resolveReMeLightSettings,
+} from "../agents/memory/memory-config.ts";
+import { parseCronExpression } from "../crons/schedule.ts";
+import { memoryPath } from "../agents/memory/memory-index.ts";
+type Data = Record<string, unknown>;
+const fields = [
+  "embedding_model_config",
+  "reranker_config",
+  "pending_reindex_embedding_config",
+];
+const prefix = "memory-secret:";
+function pathFor(working: string, agent: string, id: string) {
+  if (!/^[a-f0-9-]{36}$/.test(id)) throw Error("Invalid memory credential");
+  const dir = join(
+    resolveSecretDir(working),
+    "memory",
+    encodeURIComponent(agent).replaceAll(".", "%2E"),
+  );
+  return join(dir, id);
+}
+function endpoint(config: Data) {
+  return JSON.stringify([
+    config.backend ?? "openai",
+    resolveEmbedding(config).baseUrl,
+  ]);
+}
+function readKey(working: string, agent: string, config: Data) {
+  const ref = config.api_key;
+  if (typeof ref !== "string" || !ref.startsWith(prefix)) return ref;
+  const path = pathFor(working, agent, ref.slice(prefix.length));
+  const value = JSON.parse(
+    new SecretStore(resolveSecretDir(working)).decrypt(
+      readFileSync(path, "utf8"),
+    ),
+  );
+  if (value.endpoint !== endpoint(config))
+    throw Error("Re-enter key for changed memory endpoint");
+  return value.key;
+}
+function storeKey(working: string, agent: string, config: Data) {
+  const key = config.api_key;
+  if (!key || typeof key !== "string" || key.startsWith(prefix)) return;
+  const id = crypto.randomUUID();
+  const path = pathFor(working, agent, id);
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  writeFileSync(
+    path,
+    new SecretStore(resolveSecretDir(working)).encrypt(
+      JSON.stringify({ key, endpoint: endpoint(config) }),
+    ),
+    { mode: 0o600, flag: "wx" },
+  );
+  config.api_key = prefix + id;
+}
+export function memoryProfile(working: string, agent: string, profile: Data) {
+  const running = asRecord(profile.running);
+  const cfg = structuredClone(asRecord(running.reme_light_memory_config));
+  for (const field of fields.slice(0, 2)) {
+    const config = asRecord(cfg[field]);
+    config.api_key = readKey(working, agent, config);
+  }
+  return { ...profile, running: { ...running, reme_light_memory_config: cfg } };
+}
+export function testSettings(
+  working: string,
+  agent: string,
+  body: Data,
+  running: Data,
+) {
+  const old = asRecord(
+    asRecord(running.reme_light_memory_config).embedding_model_config,
+  );
+  if (body.api_key === "***") {
+    if (endpoint(body) !== endpoint(old))
+      throw Error("Re-enter key for changed endpoint");
+    body.api_key = readKey(working, agent, old);
+  }
+  return resolveEmbedding(body);
+}
+export function displaySettings(running: Data) {
+  const cfg = asRecord(running.reme_light_memory_config);
+  const s = resolveReMeLightSettings({ running });
+  const e = s.embedding;
+  const r = s.reranker;
+  const result: Data = {
+    needs_reindex: false,
+    daily_paper_topics: s.dailyPaperTopics,
+    daily_paper_use_hf_mirror: s.dailyPaperUseHfMirror,
+    auto_memory_interval: s.autoMemoryInterval,
+    auto_memory_generate_tags: s.autoMemoryGenerateTags,
+    auto_memory_include_images: s.autoMemoryIncludeImages,
+    auto_memory_search_config: {
+      enabled: s.autoMemorySearchEnabled,
+      max_results: s.autoMemorySearchMaxResults,
+    },
+    memory_search_enabled: s.memorySearchEnabled,
+    dream_cron_enabled: s.dreamCronEnabled,
+    dream_cron: s.dreamCron,
+    daily_paper_cron_enabled: s.dailyPaperCronEnabled,
+    daily_paper_cron: s.dailyPaperCron,
+    auto_fin_cron_enabled: s.autoFinCronEnabled,
+    auto_fin_cron: s.autoFinCron,
+    auto_fin_topics: s.autoFinTopics,
+    auto_fin_window_hours: s.autoFinWindowHours,
+    ...cfg,
+    embedding_model_config: {
+      backend: e.backend,
+      base_url: "",
+      enable_cache: e.cacheSize > 0,
+      max_cache_size: e.cacheSize || 10000,
+      model_name: e.modelName,
+      dimensions: e.dimensions,
+      use_dimensions: e.useDimensions,
+      max_input_length: e.maxInputLength,
+      max_batch_size: e.maxBatchSize,
+      health_check_timeout: e.timeoutSeconds,
+      ...asRecord(cfg.embedding_model_config),
+      api_key: e.apiKey ? "***" : "",
+    },
+    reranker_config: {
+      enabled: r.enabled,
+      model_name: r.modelName,
+      base_url: r.baseUrl,
+      candidate_multiplier: r.candidateMultiplier,
+      timeout: r.timeoutSeconds,
+      api_key: r.apiKey ? "***" : "",
+    },
+  };
+  for (const action of [
+    "auto_memory",
+    "auto_dream",
+    "daily_paper",
+    "auto_fin",
+  ]) {
+    const field = action + "_inbox_push_enabled";
+    result[field] = cfg[field] ?? cfg.inbox_push_enabled ?? true;
+  }
+  delete result.pending_reindex_embedding_config;
+  return result;
+}
+export function stageSettings(
+  working: string,
+  agent: string,
+  ws: string,
+  submitted: Data,
+  oldRunning: Data,
+) {
+  const old = asRecord(oldRunning.reme_light_memory_config);
+  const cfg = structuredClone(
+    asRecord(submitted.reme_light_memory_config ?? old),
+  );
+  const s = resolveReMeLightSettings({
+    running: { reme_light_memory_config: cfg },
+  });
+  for (const dir of [s.dailyDir, s.digestDir, s.metadataDir])
+    memoryPath(ws, dir);
+  for (const cron of [
+    s.dreamCronEnabled && s.dreamCron,
+    s.dailyPaperCronEnabled && s.dailyPaperCron,
+    s.autoFinCronEnabled && s.autoFinCron,
+  ])
+    if (cron) parseCronExpression(cron);
+  for (const field of fields.slice(0, 2)) {
+    const config = asRecord(cfg[field]);
+    const prev = asRecord(old[field]);
+    if (config.base_url) {
+      const url = new URL(String(config.base_url));
+      if (
+        !["https:", "http:"].includes(url.protocol) ||
+        url.username ||
+        url.password ||
+        url.search ||
+        url.hash
+      )
+        throw Error("Invalid memory endpoint");
+    }
+
+    if (config.api_key === "***") {
+      if (endpoint(config) !== endpoint(prev))
+        throw Error("Re-enter key for changed endpoint");
+      config.api_key = prev.api_key;
+    } else if (
+      typeof config.api_key === "string" &&
+      config.api_key.startsWith(prefix) &&
+      config.api_key !== prev.api_key
+    )
+      throw Error("Invalid credential reference");
+    storeKey(working, agent, config);
+  }
+  const prior = asRecord(
+    old.needs_reindex
+      ? old.pending_reindex_embedding_config
+      : old.embedding_model_config,
+  );
+  const before = resolveEmbedding(prior);
+  const after = resolveEmbedding(cfg.embedding_model_config);
+  const signature = (e: typeof before) =>
+    [
+      e.backend,
+      e.baseUrl,
+      e.modelName,
+      e.dimensions,
+      e.useDimensions,
+      e.maxInputLength,
+    ].join("\n");
+  cfg.needs_reindex = Boolean(
+    after.modelName && signature(before) !== signature(after),
+  );
+  if (cfg.needs_reindex) {
+    const previous = structuredClone(prior);
+    storeKey(working, agent, previous);
+    cfg.pending_reindex_embedding_config = previous;
+  } else delete cfg.pending_reindex_embedding_config;
+  submitted.reme_light_memory_config = cfg;
+}

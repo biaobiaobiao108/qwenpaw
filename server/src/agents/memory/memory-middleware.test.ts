@@ -254,3 +254,12 @@ describe("AgentLoop memory middleware integration", () => {
     expect(tasks[0]!.status).toBe("completed");
   });
 });
+
+test("explicit requests flush before the default five-turn threshold", async () => {
+  const { mgr } = await setupManager();
+  const logic = new MemoryMiddlewareLogic(mgr, "console", "s");
+  const state = loopState([externalUserQuery("请记住我偏爱乌龙茶", "q1")]);
+  await logic.afterReply({ state });
+  await mgr.close();
+  expect(mgr.listAutoMemoryTasks()[0]?.status).toBe("completed");
+});

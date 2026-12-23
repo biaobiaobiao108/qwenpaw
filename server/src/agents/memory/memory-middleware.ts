@@ -1,7 +1,7 @@
 // Auto-memory search injection before model calls, periodic flush
 // after replies, and snapshot preservation around compression.
 // Turn state lives in state.middleContext[AUTO_MEMORY_TURN_STATE_KEY].
-import type { Msg } from "../../agentscope/message.ts";
+import { msgText, type Msg } from "../../agentscope/message.ts";
 import {
   EXTERNAL_USER_QUERY_MESSAGE_TAG,
   MESSAGE_TAG_KEY,
@@ -170,6 +170,7 @@ export class MemoryMiddlewareLogic {
     manager: BaseMemoryManager,
     requestSource = "",
     sessionIdHint = "",
+    private readonly scope = "",
   ) {
     this.manager = manager;
     this.requestSource = requestSource.trim().toLowerCase();
@@ -192,6 +193,7 @@ export class MemoryMiddlewareLogic {
       inner.search = {};
       try {
         const result = await this.manager.autoMemorySearch({
+          scope: this.scope,
           messages: queryMsg ? [queryMsg] : [],
         });
         const memoryMsgs = this.extractMemoryMessages(
@@ -295,7 +297,13 @@ export class MemoryMiddlewareLogic {
       return;
     }
     discardUnresolvedPendingMarkers(args.state, inner);
-    if (pending.length < interval) return;
+    const query = latestExternalUserQuery(args.state.context);
+    const explicit =
+      query &&
+      /^(?:请)?(?:帮我)?(?:记住|记下|记一下|牢记)|^(?:please )?remember\b/i.test(
+        msgText(query).trim(),
+      );
+    if (!explicit && pending.length < interval) return;
     await this.flushAutoMemory(args.state, {
       count: interval,
       sessionIdHint: this.sessionIdHint,
@@ -329,6 +337,7 @@ export class MemoryMiddlewareLogic {
     const sessionId = args.sessionIdHint || this.sessionIdHint;
     try {
       this.manager.submitAutoMemory({
+        scope: this.scope,
         messages,
         trigger: args.trigger ?? "periodic",
         sessionId,

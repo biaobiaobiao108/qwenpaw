@@ -454,27 +454,11 @@ Controls agent runtime behavior, retry strategies, context management, and memor
 | `history_max_length`       | int    | `10000`         | Maximum output length (characters) for `/history` command               |
 | `context_manager_backend`  | string | `"light"`       | Context manager backend type                                            |
 | `memory_manager_backend`   | string | `"remelight"`   | Memory manager backend type                                             |
-| `memory_backend_configs`   | object | `{}`            | Per-Agent configuration maps owned by installed memory backend plugins  |
+| `memory_backend_configs` | object | `{}` | Backend configuration map |
 | `light_context_config`     | object | _(see below)_   | Light context manager configuration                                     |
 | `reme_light_memory_config` | object | _(see below)_   | ReMeLight memory manager configuration                                  |
 
-**Plugin Memory Backend Configuration (`memory_backend_configs` object):**
-
-Each key is a normalized memory backend ID and each value is that plugin's configuration object. For example:
-
-```json
-{
-  "memory_manager_backend": "example-memory",
-  "memory_backend_configs": {
-    "example-memory": {
-      "endpoint": "https://memory.example.com",
-      "api_key": "secret"
-    }
-  }
-}
-```
-
-QwenPaw keeps these settings per Agent. When the corresponding plugin is installed, its Pydantic schema validates and normalizes the object before it is saved. Fields declared by the plugin as secrets are returned as `"***"` by the running-config API, and submitting that mask preserves the existing value. Selecting an unregistered backend is rejected instead of falling back to a different memory store. See [Long-Term Memory](./memory) for the bundled ADBPG and PowerContext plugin configurations.
+Choose the built-in `remelight` or `none` backend. Save embedding and reranking credentials through Console memory settings.
 
 **Light Context Configuration (`light_context_config` object):**
 
@@ -535,7 +519,7 @@ See [Decision model compaction](./context#optional-decision-model-compaction) fo
 | `auto_fin_inbox_push_enabled`    | bool                     | `true`                           | Whether to push generated Auto Fin reports or failures to the inbox; successful skips are not pushed                                                                                                                                                                                                                                             |
 | `auto_memory_interval`           | int \| null              | `5`                              | Auto memory every N user queries. `None` or `<= 0` disables periodic auto memory                                                                                                                                                                                                                                                                 |
 | `auto_memory_include_images`     | bool                     | `false`                          | Include conversation images in Auto-Memory when the memory model has confirmed image-input support                                                                                                                                                                                                                                               |
-| `auto_memory_generate_tags`      | bool                     | `false`                          | Generate entity tags after Auto-Memory saves a note; adds model calls. Applies to subsequent memory jobs without a restart                                                                                                                                                                                                                       |
+| `auto_memory_generate_tags` | bool | `false` | Extract tags alongside facts |
 | `dream_cron_enabled`             | bool                     | `true`                           | Whether to enable the scheduled dream-based memory optimization job                                                                                                                                                                                                                                                                              |
 | `dream_cron`                     | string                   | `"0 23 * * *"`                   | Valid 5-field cron expression for dream-based memory optimization (required when enabled); scheduled runs start after a random delay of 0–60 seconds to avoid simultaneous calls                                                                                                                                                                 |
 | `daily_paper_cron_enabled`       | bool                     | `false`                          | Whether to enable the scheduled Daily Paper job                                                                                                                                                                                                                                                                                                  |
@@ -552,13 +536,9 @@ See [Decision model compaction](./context#optional-decision-model-compaction) fo
 | `memory_model`                   | object \| string \| null | `null`                           | Optional model slot for memory-writing jobs (auto-memory / auto-dream / Daily Paper / Auto Fin). The canonical form is `{"provider_id": "...", "model": "..."}`; a string is always treated as a bare model name and inherits the main model's provider, including version-tagged names such as `qwen2.5:7b`. Unset uses the agent's main model. |
 | `needs_reindex`                  | bool                     | `false`                          | Runtime-maintained flag indicating that the saved vector space changed and a manual index rebuild is required                                                                                                                                                                                                                                    |
 
-Enable **Include images in auto-memory** in the Agent's memory settings to remember visual details. ReMe uses `memory_model` when set, otherwise the Agent's main model (or the inherited global model); a chat session's temporary model selection does not change it.
+Set `memory_model` to select a dedicated model. Otherwise the Agent uses its main model. Image input requires both the image switch and confirmed model support.
 
-When an explicit `memory_model` is configured, it can still run if the main model cannot be constructed; the main model is then omitted from the fallback chain. When both models cannot be constructed, the memory job reports an error. Unset or `null` retains the existing main-model behavior.
-
-Image support must be recognized (`supports_image: true`); unknown capability leaves images disabled. Image jobs retain only fallback models with confirmed image support, including the Agent's main model when used as a fallback for `memory_model`. The default ReMe wrapper limit is **5 images per Auto-Memory invocation**, including all conversation turns submitted together. LLM-backed memory jobs run sequentially, so a long Dream or Daily Paper job can delay Auto-Memory; memory searches remain independent.
-
-> `rebuild_memory_index_on_start` is no longer supported. Rebuild an index only when needed from the Console or the maintenance API described in [Rebuilding the Memory Search Index](./memory#runtime-status-and-rebuilding-the-index).
+> `rebuild_memory_index_on_start` is no longer supported. Rebuild an index only when needed from the Console or the maintenance API described in [Rebuilding the Memory Search Index](./memory).
 
 The deprecated `inbox_push_enabled` field is accepted only for migration. Its value initializes any missing per-job Inbox switches, then the field is excluded from serialized configuration.
 
@@ -601,7 +581,7 @@ When the enable condition is not met, ReMe still keeps keyword indexes and wikil
 
 These settings can also be changed in the Console under **Agent → Runtime Config**. Fields read on demand, such as auto-memory cadence and auto-search limits, apply to later turns after saving. An Embedding save is transactional: QwenPaw persists the submitted running config, then tries to apply it to the live ReMe runtime. If the current service fingerprint was successfully tested, the running embedding model can be replaced in place; otherwise QwenPaw recreates the embedded ReMe application. If neither path succeeds, it rolls back the submitted fields when it can do so without overwriting a concurrent edit and reports an error. Saving always schedules the normal Agent reload, so no manual restart is required. An Embedding change is rejected with HTTP `409` while an index rebuild is active.
 
-Changes to `backend`, normalized `base_url`, `model_name`, `dimensions`, or `use_dimensions` set `needs_reindex=true`. Changing only the API key or cache/batch limits does not. A hot vector-space change clears the Embedding cache, but it does **not** rebuild existing file vectors automatically. Vector search remains unavailable while BM25 continues to work. Complete an explicit `scope=embedding` or `scope=all` rebuild in the Console or maintenance API; only a successful rebuild for the still-current vector-space fingerprint clears `needs_reindex`. To abandon a change that has not yet been rebuilt, use the Console undo action or call `POST /api/agents/{agentId}/memory/reindex/undo` to restore the previous configuration that matches the existing vectors. See [Runtime Status and Rebuilding the Index](./memory#runtime-status-and-rebuilding-the-index).
+Changes to `backend`, normalized `base_url`, `model_name`, `dimensions`, or `use_dimensions` set `needs_reindex=true`. Changing only the API key or cache/batch limits does not. A hot vector-space change clears the Embedding cache, but it does **not** rebuild existing file vectors automatically. Vector search remains unavailable while BM25 continues to work. Complete an explicit `scope=embedding` or `scope=all` rebuild in the Console or maintenance API; only a successful rebuild for the still-current vector-space fingerprint clears `needs_reindex`. To abandon a change that has not yet been rebuilt, use the Console undo action or call `POST /api/agents/{agentId}/memory/reindex/undo` to restore the previous configuration that matches the existing vectors. See [Runtime Status and Rebuilding the Index](./memory).
 
 The Console's Embedding **Enabled/Disabled** status is calculated in real time from the current unsaved form. It only indicates whether the Backend, model name, and required credentials meet the enable conditions above; it does not prove that the service is reachable or that the draft has been applied to the running agent. **Verified** means a real test request succeeded. Changes affect runtime state only after the configuration is saved.
 

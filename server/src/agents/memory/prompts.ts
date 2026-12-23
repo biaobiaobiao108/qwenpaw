@@ -2,8 +2,8 @@
 // only; doubled braces collapse to literals.
 
 const MEMORY_GUIDANCE: Record<string, string> = {
-  zh: "# 长期记忆\n\n- `MEMORY.md` 是你的核心长期记忆。你可以在主会话中自由读取、编辑和更新这个文件；用户也可能编辑它。\n- `{daily_dir}/YYYY-MM-DD.md` 是你的日记本和每日笔记，你同样可以自由读取、编辑和更新。它还包含当天 `{daily_dir}/YYYY-MM-DD/{{topic}}.md` 记忆笔记的索引；需要更多细节时，可沿索引渐进式展开。\n- `{daily_dir}/YYYY-MM-DD/{{topic}}.md` 是按主题命名的 session 记忆笔记，由后台异步任务总结和维护，通常不需要你主动管理。\n{search_guidance}",
-  en: "# Long-term Memory\n\n- `MEMORY.md` is your core long-term memory. In the main session, you may freely read, edit, and update it; the user may edit it too.\n- `{daily_dir}/YYYY-MM-DD.md` is your journal and daily note. You may also freely read, edit, and update it. It contains an index of that day's `{daily_dir}/YYYY-MM-DD/{{topic}}.md` memory notes; progressively follow the index when more detail is needed.\n- `{daily_dir}/YYYY-MM-DD/{{topic}}.md` is a topic-named memory note for an individual session. A background asynchronous task summarizes and maintains these notes, so you normally do not need to manage them yourself.\n{search_guidance}",
+  zh: "# 长期记忆\n\n- 主会话可维护 `MEMORY.md`。用户明确要求记住某件事时，及时更新相关条目。\n- `{daily_dir}/YYYY-MM-DD.md` 包含每日笔记和指向 `{digest_dir}/facts/qp-{{topic}}.md` 的链接。自动提炼的事实会随更正更新。历史摘要可能过时，以用户最新说明为准。\n{search_guidance}",
+  en: "# Long-term Memory\n\n- Maintain `MEMORY.md` in the main session. Update the relevant entry when the user explicitly asks you to remember something.\n- `{daily_dir}/YYYY-MM-DD.md` contains daily notes and links to `{digest_dir}/facts/qp-{{topic}}.md`. Corrections update extracted facts. Historical digests may be stale. Prefer the user's latest statement.\n{search_guidance}",
 };
 
 const MEMORY_SEARCH_GUIDANCE: Record<string, string> = {

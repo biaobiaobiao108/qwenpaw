@@ -1,0 +1,474 @@
+import { Database } from "bun:sqlite";
+import { mkdirSync, lstatSync } from "node:fs";
+import { readdir, lstat, readFile } from "node:fs/promises";
+import { join, dirname } from "node:path";
+import { parseFrontmatter } from "../skill-system/store.ts";
+import type { ReMeLightSettings } from "./memory-config.ts";
+import { embed, rerank } from "./model-search.ts";
+import { cosine } from "../../memory/markdown-memory.ts";
+
+// Python str.casefold() expands a few characters (ß→ss, ﬀ→ff, …)
+// that JS toLowerCase leaves unchanged; cover the expansions so
+// canonical tags match for the same inputs.
+const CASEFOLD_EXPANSIONS: Record<string, string> = {
+  ß: "ss",
+  ẞ: "ss",
+  ﬀ: "ff",
+  ﬁ: "fi",
+  ﬂ: "fl",
+  ﬃ: "ffi",
+  ﬄ: "ffl",
+  ﬅ: "st",
+  ﬆ: "st",
+  ſ: "s",
+  ϰ: "κ",
+  µ: "μ",
+};
+
+export function casefoldTag(raw: string): string {
+  let out = "";
+  for (const ch of raw) {
+    out += CASEFOLD_EXPANSIONS[ch] ?? ch.toLowerCase();
+  }
+  return out;
+}
+
+export function canonicalTag(rawTag: string): string {
+  return casefoldTag(rawTag.trim().split(/\s+/).filter(Boolean).join("_"));
+}
+
+export interface MemoryFileNode {
+  path: string;
+  name: string;
+  description: string;
+  modifiedAt: number;
+  tags: string[];
+  links: string[];
+}
+
+export function memoryPath(ws: string, relative: string) {
+  let path = ws;
+  for (const part of relative.split("/")) {
+    if (!part || part === "." || part === ".." || part.includes("\\"))
+      throw Error("Invalid memory path");
+    path = join(path, part);
+    if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink())
+      throw Error("Symlink in memory path");
+  }
+  return path;
+}
+
+function terms(text: string) {
+  const matches =
+    text
+      .normalize("NFKC")
+      .toLowerCase()
+      .match(/\p{Script=Han}+|(?:(?!\p{Script=Han})[\p{L}\p{N}_])+/gu) ?? [];
+  const result = new Set<string>();
+  for (const word of matches) {
+    if (!/^\p{Script=Han}/u.test(word)) {
+      result.add(word);
+      continue;
+    }
+    const chars = Array.from(word);
+    for (const [i, ch] of chars.entries()) {
+      if (!"我你他的是了在有和吗什么啊呢请问".includes(ch)) result.add(ch);
+      if (i) result.add(chars[i - 1] + ch);
+    }
+  }
+  return [...result];
+}
+interface Chunk {
+  id: number;
+  path: string;
+  text: string;
+  line: number;
+  vector: Uint8Array | null;
+  rank: number;
+}
+interface FileMeta {
+  path: string;
+  stamp: string;
+  bytes: number;
+}
+export class MemoryIndex {
+  readonly db: Database;
+  private queries = new Map<string, number[]>();
+  private tail: Promise<void> = Promise.resolve();
+  constructor(
+    private ws: string,
+    private config: ReMeLightSettings,
+  ) {
+    const path = memoryPath(ws, config.metadataDir + "/memory.sqlite");
+    mkdirSync(dirname(path), { recursive: true });
+    this.db = new Database(path, { create: true });
+    this.db.exec(`PRAGMA busy_timeout=5000; PRAGMA secure_delete=ON;
+ CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, stamp TEXT,bytes INTEGER,tags TEXT,scope TEXT,node TEXT);
+ CREATE TABLE IF NOT EXISTS chunks(id INTEGER PRIMARY KEY AUTOINCREMENT,path TEXT,line INTEGER,text TEXT,vector BLOB,model TEXT);
+ CREATE INDEX IF NOT EXISTS chunks_path ON chunks(path);
+ CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(tokens);
+ CREATE TABLE IF NOT EXISTS pending(id INTEGER PRIMARY KEY AUTOINCREMENT,payload TEXT);`);
+  }
+  async close() {
+    await this.tail;
+    this.db.close();
+  }
+  private lock<T>(fn: () => Promise<T>) {
+    const work = this.tail.then(fn);
+    this.tail = work.then(
+      () => {},
+      () => {},
+    );
+    return work;
+  }
+  private async refresh(mode = "incremental", resources = false) {
+    const previous = new Map(
+      this.db
+        .query<FileMeta, []>("SELECT path,stamp,bytes FROM files")
+        .all()
+        .map((f) => [f.path, f]),
+    );
+    const roots = new Set([
+      "MEMORY.md",
+      this.config.dailyDir,
+      this.config.digestDir,
+    ]);
+    const memoryRoots = [...roots];
+    const isResource = (path: string) =>
+      path.startsWith("resources/") &&
+      !memoryRoots.some((root) => path.startsWith(root + "/"));
+    if (!resources)
+      for (const path of previous.keys())
+        if (isResource(path) && previous.get(path)?.stamp.endsWith(":true"))
+          previous.delete(path);
+    const changed = new Map<
+      string,
+      {
+        stamp: string;
+        bytes: number;
+        body: string;
+        modifiedAt: number;
+        metadataOnly: boolean;
+      }
+    >();
+    const walk = async (path: string): Promise<void> => {
+      const absolute = join(this.ws, path);
+      const info = await lstat(absolute).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") throw error;
+          return null;
+        },
+      );
+      if (!info || info.isSymbolicLink()) return;
+      if (info.isDirectory()) {
+        const entries = await readdir(absolute, { withFileTypes: true });
+        const files = entries.filter(
+          (item) => item.isFile() && item.name.endsWith(".md"),
+        );
+        for (let i = 0; i < files.length; i += 32) {
+          await Promise.all(
+            files.slice(i, i + 32).map((item) => walk(path + "/" + item.name)),
+          );
+        }
+        for (const dir of entries)
+          if (dir.isDirectory()) await walk(path + "/" + dir.name);
+      } else if (info.isFile()) {
+        const stamp = [
+          info.mtimeMs,
+          info.size,
+          info.ctimeMs,
+          isResource(path),
+        ].join(":");
+        const unchanged = previous.get(path)?.stamp === stamp;
+        if (mode === "tag" || !unchanged)
+          changed.set(path, {
+            stamp,
+            modifiedAt: info.mtimeMs / 1000,
+            metadataOnly: unchanged && mode === "tag",
+            bytes: info.size,
+            body: await readFile(absolute, "utf8"),
+          });
+        previous.delete(path);
+      }
+    };
+    if (resources) roots.add("resources");
+    for (const root of roots) {
+      memoryPath(this.ws, root);
+      await walk(root);
+    }
+    if (!previous.size && !changed.size) return;
+    this.db.transaction(() => {
+      for (const path of [...previous.keys(), ...changed.keys()]) {
+        if (changed.get(path)?.metadataOnly) continue;
+        this.db
+          .query(
+            "DELETE FROM words WHERE rowid IN (SELECT id FROM chunks WHERE path=?)",
+          )
+          .run(path);
+        this.db.query("DELETE FROM chunks WHERE path=?").run(path);
+        this.db.query("DELETE FROM files WHERE path=?").run(path);
+      }
+      for (const [
+        path,
+        { stamp, bytes, body, modifiedAt, metadataOnly },
+      ] of changed) {
+        const { metadata, content } = parseFrontmatter(body);
+        const raw = metadata.memory_tags ?? metadata.tags;
+        const tags = Array.isArray(raw)
+          ? [
+              ...new Set(
+                raw.map((t) => canonicalTag(String(t))).filter(Boolean),
+              ),
+            ]
+          : [];
+        const node: MemoryFileNode = {
+          path,
+          name: typeof metadata.name === "string" ? metadata.name : "",
+          description:
+            typeof metadata.description === "string"
+              ? metadata.description
+              : "",
+          modifiedAt,
+          tags,
+          links: body.match(/\[\[[^\]\n]+\]\]/g) ?? [],
+        };
+        const scope = path.match(/\/channels\/([a-f0-9]{32})\//)?.[1] ?? "";
+        this.db
+          .query("INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?)")
+          .run(
+            path,
+            stamp,
+            bytes,
+            JSON.stringify(tags),
+            scope,
+            JSON.stringify(node),
+          );
+        if (metadataOnly || isResource(path)) continue;
+        const offset = body.slice(0, body.indexOf(content)).split("\n").length;
+        let line = offset;
+        let last = 0;
+        for (const match of content.matchAll(
+          /[^\n]+(?:\n(?!\n|#{1,6} )[^\n]+)*/g,
+        )) {
+          line += content.slice(last, match.index).split("\n").length - 1;
+          last = match.index;
+          let chunkLine = line;
+          for (let i = 0; i < match[0].length; i += 720) {
+            if (i)
+              chunkLine += match[0].slice(i - 720, i).split("\n").length - 1;
+            const text = match[0].slice(i, i + 800).trim();
+            if (!text || /^# \d{4}-\d\d-\d\d$/.test(text)) continue;
+            const id = this.db
+              .query("INSERT INTO chunks(path,line,text) VALUES(?,?,?)")
+              .run(path, chunkLine, text).lastInsertRowid;
+            this.db
+              .query("INSERT INTO words(rowid,tokens) VALUES(?,?)")
+              .run(id, terms(text).join(" "));
+          }
+        }
+      }
+    })();
+  }
+  nodes() {
+    return this.lock(async () => {
+      await this.refresh("incremental", true);
+      return this.db
+        .query<{ node: string }, []>("SELECT node FROM files ORDER BY path")
+        .all()
+        .map((r) => JSON.parse(r.node) as MemoryFileNode);
+    });
+  }
+  private get model() {
+    const c = this.config.embedding;
+    return JSON.stringify([
+      c.backend,
+      c.baseUrl,
+      c.modelName,
+      c.dimensions,
+      c.useDimensions,
+      c.maxInputLength,
+    ]);
+  }
+  private async vectors(force: boolean, scope?: string) {
+    const cfg = this.config.embedding;
+    const rows = this.db
+      .query<Chunk, [number, string, string | null, string | null, number]>(
+        "SELECT c.id,c.text FROM chunks c JOIN files f USING(path) WHERE (? OR model IS NOT ?) AND (? IS NULL OR scope=?) ORDER BY c.id DESC LIMIT ?",
+      )
+      .all(
+        Number(force),
+        this.model,
+        scope ?? null,
+        scope ?? null,
+        force ? -1 : cfg.maxBatchSize,
+      );
+    if (!rows.length) return;
+    // Stage batches separately so a failed provider call cannot leave a mixed vector space.
+    this.db.run(
+      "CREATE TEMP TABLE staged_vectors(id INTEGER PRIMARY KEY,vector BLOB)",
+    );
+    try {
+      for (let i = 0; i < rows.length; i += cfg.maxBatchSize) {
+        const batch = rows.slice(i, i + cfg.maxBatchSize);
+        const vectors = await embed(
+          cfg,
+          batch.map((r) => r.text),
+        );
+        this.db.transaction(() =>
+          batch.forEach((r, j) =>
+            this.db
+              .query("INSERT INTO staged_vectors VALUES(?,?)")
+              .run(r.id, new Uint8Array(Float32Array.from(vectors[j]!).buffer)),
+          ),
+        )();
+      }
+      this.db
+        .query(
+          "UPDATE chunks SET vector=s.vector,model=? FROM staged_vectors s WHERE chunks.id=s.id",
+        )
+        .run(this.model);
+    } finally {
+      this.db.run("DROP TABLE staged_vectors");
+    }
+  }
+  rebuild(scope: string) {
+    return this.lock(async () => {
+      if (!["all", "embedding", "tag", "bm25"].includes(scope))
+        throw Error("Invalid reindex scope");
+      const cfg = this.config.embedding;
+      const enabled = cfg.baseUrl && cfg.modelName;
+      if (scope === "embedding" && !enabled)
+        throw Error("Embedding service is not configured");
+      await this.refresh(
+        scope === "all" ? "tag" : scope,
+        scope === "tag" || scope === "all",
+      );
+      if (scope === "bm25" || scope === "all") {
+        this.db.transaction(() => {
+          this.db.run("DELETE FROM words");
+          for (const row of this.db
+            .query<{ id: number; text: string }, []>(
+              "SELECT id,text FROM chunks",
+            )
+            .iterate()) {
+            this.db
+              .query("INSERT INTO words(rowid,tokens) VALUES(?,?)")
+              .run(row.id, terms(row.text).join(" "));
+          }
+        })();
+      }
+      if (enabled && (scope === "all" || scope === "embedding")) {
+        this.queries.clear();
+        await this.vectors(true);
+      }
+    });
+  }
+  size() {
+    return this.lock(async () => {
+      await this.refresh("incremental", true);
+      return this.db
+        .query<{ bytes: number }, []>(
+          "SELECT coalesce(sum(bytes),0) AS bytes FROM files",
+        )
+        .get()!.bytes;
+    });
+  }
+  search(query: string, limit: number, tags: string[], scope: string) {
+    return this.lock(async () => {
+      await this.refresh();
+      const { embedding, reranker } = this.config;
+      const count = Math.min(
+        100,
+        limit *
+          (reranker.enabled ? Math.max(1, reranker.candidateMultiplier) : 2),
+      );
+      const filter =
+        "scope=? AND (?='[]' OR EXISTS(SELECT 1 FROM json_each(f.tags) WHERE value IN (SELECT value FROM json_each(?))))";
+      const params = [scope, JSON.stringify(tags), JSON.stringify(tags)];
+      const scores = new Map<number, Chunk>();
+      const tokens = terms(query).slice(0, 100);
+      if (tokens.length) {
+        const rows = this.db
+          .query<Chunk, (string | number)[]>(
+            "SELECT c.id,c.path,c.line,c.text,bm25(words) AS rank FROM words JOIN chunks c ON c.id=words.rowid JOIN files f USING(path) WHERE words MATCH ? AND " +
+              filter +
+              " ORDER BY rank,c.id DESC LIMIT ?",
+          )
+          .all(tokens.map((t) => '"' + t + '"').join(" OR "), ...params, count);
+        for (const row of rows) {
+          const matches = new Set(terms(row.text));
+          row.rank = row.text.toLowerCase().includes(query.toLowerCase())
+            ? 1
+            : tokens.filter((t) => matches.has(t)).length / tokens.length;
+          if (
+            row.rank === 1 ||
+            !/^\p{Script=Han}{2,}$/u.test(query) ||
+            tokens.some((t) => t.length > 1 && matches.has(t))
+          )
+            scores.set(row.id, row);
+        }
+      }
+      if (
+        !this.config.needsReindex &&
+        embedding.baseUrl &&
+        embedding.modelName
+      ) {
+        try {
+          await this.vectors(false, scope);
+          let vector = this.queries.get(query);
+          if (!vector) {
+            vector = (await embed(embedding, [query]))[0]!;
+            if (embedding.cacheSize > 0) {
+              if (this.queries.size >= embedding.cacheSize)
+                this.queries.delete(this.queries.keys().next().value!);
+              this.queries.set(query, vector);
+            }
+          }
+          for (const row of this.db
+            .query<Chunk, string[]>(
+              "SELECT c.* FROM chunks c JOIN files f USING(path) WHERE model=? AND " +
+                filter,
+            )
+            .iterate(this.model, ...params)) {
+            if (!row.vector) continue;
+            const sim = cosine(
+              vector!,
+              new Float32Array(row.vector.slice().buffer),
+            );
+            if (sim >= 0.5)
+              scores.set(row.id, {
+                ...row,
+                vector: null,
+                rank: Math.max(scores.get(row.id)?.rank ?? 0, sim),
+              });
+          }
+        } catch {
+          console.warn("Memory embedding unavailable, using keyword matches");
+        }
+      }
+      let ranked = [...scores.values()]
+        .sort((a, b) => b.rank - a.rank || b.id - a.id)
+        .slice(0, count);
+      if (reranker.enabled && ranked.length) {
+        try {
+          const order = await rerank(
+            reranker,
+            query,
+            ranked.map((r) => r.text),
+          );
+          ranked = order.map(({ index, score }) => ({
+            ...ranked[index]!,
+            rank: score,
+          }));
+        } catch {
+          console.warn("Memory reranking unavailable, keeping retrieval order");
+        }
+      }
+      return ranked.slice(0, limit).map((r) => ({
+        path: r.path + ":" + r.line,
+        text: r.text,
+        score: r.rank,
+      }));
+    });
+  }
+}

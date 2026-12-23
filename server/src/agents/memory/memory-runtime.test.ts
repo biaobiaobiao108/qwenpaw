@@ -1,0 +1,204 @@
+import { afterEach, expect, test } from "bun:test";
+import {
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  readdirSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { textMsg } from "../../agentscope/message.ts";
+import {
+  ReMeLightMemoryManager,
+  NO_RELEVANT_MEMORIES,
+  type MemoryManagerDeps,
+} from "./memory-manager.ts";
+import { channelScope, localDate } from "./memory-notes.ts";
+
+const dirs: string[] = [];
+const managers = new Set<ReMeLightMemoryManager>();
+afterEach(async () => {
+  for (const m of managers) await m.close();
+  managers.clear();
+  for (const dir of dirs.splice(0))
+    rmSync(dir, { recursive: true, force: true });
+});
+function workspace() {
+  const dir = mkdtempSync(join(tmpdir(), "qp-memory-runtime-"));
+  dirs.push(dir);
+  return dir;
+}
+async function start(
+  workspaceDir: string,
+  config: Record<string, unknown> = {},
+  summarize?: MemoryManagerDeps["summarize"],
+) {
+  const m = new ReMeLightMemoryManager({
+    workspaceDir,
+    agentId: "default",
+    profile: { running: { reme_light_memory_config: config } },
+    tokenEstimateDivisor: 4,
+    timezone: "Asia/Shanghai",
+    summarize,
+  });
+  managers.add(m);
+  await m.start();
+  return m;
+}
+const session = { session_id: "s" };
+const message = textMsg("user", "我最喜欢喝乌龙茶");
+const fact = (value: string) =>
+  JSON.stringify([{ key: "饮品偏好", fact: value, tags: ["饮品"] }]);
+test("Chinese partial queries, fragments, file refresh, scope and recall budget", async () => {
+  const ws = workspace();
+  const file = ws + "/memory/day.md";
+  await Bun.write(file, "我最喜欢喝乌龙茶\n\n不相关的段落");
+  await Bun.write(ws + "/skills/private/SKILL.md", "乌龙茶");
+  await Bun.write(ws + "/MEMORY.md", "核心记忆");
+  symlinkSync(ws + "/skills", ws + "/memory/link");
+  const m = await start(ws, { auto_memory_search_config: { enabled: true } });
+  const hits = await m.memorySearch({ query: "乌龙茶" });
+  expect(hits.text).toContain("day.md:1");
+  expect(hits.text).not.toMatch(/不相关|SKILL/);
+  expect(
+    (
+      await m.autoMemorySearch({
+        messages: [textMsg("user", "我喜欢喝什么茶？")],
+      })
+    )?.text,
+  ).toContain("乌龙茶");
+  expect((await m.memorySearch({ query: "核心" })).text).toContain("MEMORY.md");
+  await Bun.write(file, "红茶".repeat(9000));
+  expect(
+    (await m.memorySearch({ query: "红茶", maxResults: 30 })).text.length,
+  ).toBeLessThanOrEqual(6000);
+  unlinkSync(file);
+  expect((await m.memorySearch({ query: "红茶" })).text).toBe(
+    NO_RELEVANT_MEMORIES,
+  );
+});
+test("model facts replace corrections, deduplicate links, honor directories, tags, timezone and dream", async () => {
+  const ws = workspace();
+  let output = fact("偏爱乌龙茶");
+  const m = await start(
+    ws,
+    {
+      daily_dir: "journal",
+      digest_dir: "notes",
+      auto_memory_generate_tags: true,
+    },
+    async () => output,
+  );
+  const date = localDate("Asia/Shanghai", new Date("2026-12-23T16:10:00Z"));
+  expect(date).toBe("2026-12-24");
+  await m.autoMemory([message], { ...session, date });
+  expect(
+    (await m.memorySearch({ query: "乌龙茶", tags: ["饮品"] })).text,
+  ).toContain("偏爱乌龙茶");
+  output = fact("改喝咖啡");
+  await m.autoMemory([message], { ...session, date });
+  await m.autoMemory([message], { ...session, date });
+  expect(readdirSync(ws + "/notes/facts")).toHaveLength(1);
+  const journal = await Bun.file(ws + "/journal/" + date + ".md").text();
+  expect(journal.match(/\[\[/g)).toHaveLength(1);
+  expect(journal).not.toContain("user:");
+  expect((await m.memorySearch({ query: "乌龙茶" })).text).toBe(
+    NO_RELEVANT_MEMORIES,
+  );
+  expect((await m.memorySearch({ query: "咖啡" })).text).toContain("改喝咖啡");
+  output = "整理结果";
+  expect((await m.runAction("auto_dream", { date }))?.success).toBe(true);
+  expect(
+    await Bun.file(ws + "/notes/auto_dream/" + date + ".md").text(),
+  ).toContain(output);
+  const status = await m.runAction("status");
+  expect(JSON.stringify(status)).not.toContain('"estimated_bytes":0');
+});
+test("different channel sessions and console cannot recall each other's automatic notes", async () => {
+  const m = await start(workspace(), {}, async () => fact("偏爱乌龙茶"));
+  const scope = channelScope("wechat", "alice", "s");
+  await m.autoMemory([message], { ...session, scope });
+  expect((await m.memorySearch({ scope, query: "乌龙茶" })).text).toContain(
+    "偏爱乌龙茶",
+  );
+  for (const other of [
+    "",
+    channelScope("wechat", "bob", "s"),
+    channelScope("wechat", "alice", "s2"),
+  ])
+    expect((await m.memorySearch({ query: "乌龙茶", scope: other })).text).toBe(
+      NO_RELEVANT_MEMORIES,
+    );
+});
+test("failed queued extraction survives restart without transcript fallback and successful replay clears pending work", async () => {
+  const ws = workspace();
+  const m = await start(ws, {}, async () => "malformed");
+  m.submitAutoMemory({ messages: [message], sessionId: "session" });
+  await m.close();
+  managers.delete(m);
+  expect(m.listAutoMemoryTasks()[0]?.status).toBe("failed");
+  expect(readdirSync(ws)).toEqual(["mem_metadata"]);
+  const next = await start(ws, {}, async () => fact("偏爱乌龙茶"));
+  await next.close();
+  managers.delete(next);
+  expect(next.listAutoMemoryTasks()[0]?.status).toBe("completed");
+  const reopened = await start(ws);
+  expect(reopened.listAutoMemoryTasks()).toHaveLength(0);
+  expect((await reopened.memorySearch({ query: "乌龙茶" })).text).toContain(
+    "偏爱乌龙茶",
+  );
+});
+test("embedding index persists, reranker reorders, failed rebuild reports failure", async () => {
+  const ws = workspace();
+  let calls = 0;
+  let fail = false;
+  const service = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(req) {
+      if (fail) return new Response(null, { status: 503 });
+      const data = await req.json();
+      if (new URL(req.url).pathname === "/rerank")
+        return Response.json({
+          results: data.documents.map((text: string, index: number) => ({
+            index,
+            relevance_score: text === "红茶" ? 1 : 0,
+          })),
+        });
+      calls += data.input.length;
+      return Response.json({
+        data: data.input.map((_: string, index: number) => ({
+          index,
+          embedding: [1, 0],
+        })),
+      });
+    },
+  });
+  try {
+    await Bun.write(ws + "/digest/drinks.md", "红茶\n\n咖啡");
+    const base_url = service.url.origin;
+    const config = {
+      embedding_model_config: { model_name: "embed", base_url, dimensions: 2 },
+      reranker_config: { model_name: "rank", base_url, enabled: true },
+    };
+    const m = await start(ws, config);
+    expect(
+      (await m.runAction("reindex", { scope: "embedding" }))?.success,
+    ).toBe(true);
+    expect(calls).toBe(2);
+    for (const scope of ["bm25", "tag"])
+      expect((await m.runAction("reindex", { scope }))?.success).toBe(true);
+
+    const result = await m.memorySearch({ query: "饮品", maxResults: 1 });
+    expect(result.text).toContain("红茶");
+    expect(calls).toBe(3);
+    fail = true;
+    expect(
+      (await m.runAction("reindex", { scope: "embedding" }))?.success,
+    ).toBe(false);
+    expect((await m.memorySearch({ query: "咖啡" })).text).toContain("咖啡");
+  } finally {
+    await service.stop(true);
+  }
+});

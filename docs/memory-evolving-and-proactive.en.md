@@ -1,93 +1,8 @@
 # Memory Evolution and Proactive Interaction (Beta)
 
-> This page builds on [Long-Term Memory](./memory) and covers only the two things that page does not expand on: **how a single durable conclusion gets rewritten over time**, and **how `/proactive` actually works**. Memory directories, file formats, indexing internals, retrieval mechanics, and the complete configuration all live in [Long-Term Memory](./memory).
+## 1. Updating memory
 
-QwenPaw has two related but currently **independent** paths:
-
-| Path             | Input                                      | Output                                  |
-| ---------------- | ------------------------------------------ | --------------------------------------- |
-| Memory evolution | Daily memory under `memory/`               | Durable knowledge in `digest/`          |
-| `/proactive`     | Recent chat sessions + optional screenshot | One message prefixed with `[PROACTIVE]` |
-
-`/proactive` does **not** read `digest/` or `interests.yaml` today. See “Current boundary” at the end of this page.
-
-Auto-Dream only consolidates daily memory into durable knowledge. Proactive interaction uses the existing `/proactive` command and runs independently. Auto-Dream does not accept the former `topic_count` and `topic_diversity_days` arguments.
-
-<p align="center">
-  <img src="https://img.alicdn.com/imgextra/i3/O1CN01mG5Uot1GQdX33v4h4_!!6000000000617-55-tps-1200-640.svg" alt="QwenPaw long-term memory from capture and consolidation to retrieval and discovery" />
-</p>
-
----
-
-## 1. How Memory “Evolves”
-
-A static memory can only append and retrieve. An evolving memory has to answer a harder question: **what does new evidence mean for what is already known?**
-
-### One conclusion, rewritten four times
-
-Suppose last week you told QwenPaw: “Validate staging before production. Release notes must explain risks and rollback steps.” A few days later the team added an exception: “An emergency hotfix may ship with lead approval, but the skipped checks must be completed afterward.”
-
-Those statements sit in conversations from different days. When Auto-Dream runs, it does not create a new file per statement. It finds the **same** durable node and rewrites it with exactly one action (the four actions are defined in [Long-Term Memory](./memory)):
-
-| Time   | Action        | What changed in the node                          |
-| ------ | ------------- | ------------------------------------------------- |
-| Day 1  | `CREATE`      | Establish “validate staging before production”    |
-| Day 3  | `CORROBORATE` | Another release confirms it; confidence increases |
-| Day 8  | `REFINE`      | Add release notes, risks, and rollback steps      |
-| Day 20 | `CORRECT`     | Add the approved emergency-hotfix exception       |
-
-By Day 20, `digest/procedure/production-release.md` looks like this:
-
-```markdown
----
-name: Production release procedure
-description: Standard releases require staging validation; emergency hotfixes use an approved exception path.
----
-
-# Production release
-
-## Standard path
-
-1. Validate the release in staging.
-2. Write release notes including risks and rollback steps.
-3. Proceed to production only after validation passes.
-
-## Emergency hotfix exception
-
-Skip the full staging run only with incident-lead approval. Record the reason and complete the omitted checks afterward.
-
-relates_to:: [[digest/personal/release-communication-preference.md]]
-depends_on:: [[digest/procedure/rollback-verification.md]]
-
-## Sources
-
-- [[memory/2026-08-01/release-planning.md]]
-- [[memory/2026-08-08/release-notes.md]]
-- [[memory/2026-08-20/hotfix-retrospective.md]]
-```
-
-What matters is not that the file grew, but that four things hold at once:
-
-- **Repetition became confidence**, instead of four records that contradict each other.
-- **Detail became executable steps** you can follow next time.
-- **A conflict became a scoped exception**, instead of deleting the old conclusion.
-- **Every conclusion still leads back to its evidence** — `## Sources` preserves how it formed.
-
-Besides plain `[[...]]` links, a node can use semantic relation fields such as `relates_to::` and `depends_on::` to state what it relates to and what it depends on, so retrieval can expand along those relationships after hitting a node.
-
-### Each pass reads only what it needs
-
-Auto-Dream does not re-read all of `memory/` every day:
-
-- **Scan window**: only daily memory that changed on the target date and the **preceding day**.
-- **Per-pass cap**: at most five memory units per run — it would rather settle knowledge over several days than fill `digest/` in one go.
-- **Checkpointing**: successfully processed inputs are recorded in the dream catalog and are not consolidated again.
-- **Retry on failure**: failed paths are **not** checkpointed, so a later run tries them again.
-- **Writes only `digest/`**: `memory/` always keeps “what was seen and judged at the time” — Auto-Dream never rewrites it.
-
-That is why long-term memory can be corrected indefinitely without losing history: conclusions are mutable, the record of the moment is not.
-
----
+Automatic memory updates facts in `digest/facts/` by subject key. Auto-Dream summarizes the journal and facts updated that day. Corrections leave historical digests intact. See [Long-term memory](./memory) for directories and retrieval settings.
 
 ## 2. `/proactive`: Letting the Agent Speak First
 
@@ -222,22 +137,6 @@ Enabling it returns the current idle threshold together with the safety warning 
 ```
 
 You normally do not need this: Auto-Dream runs on a daily schedule by default. Manual runs require approval from the originating chat identity before the action starts; the authenticated Console can approve as an administrator. Run `/reme help` to see all currently available chat-allowed actions.
-
-### Settings relevant to this page
-
-These live under `running.reme_light_memory_config` in `agent.json`. For the complete configuration (directories, Embedding, Daily Paper, Auto Fin, index maintenance, and other backends) see [Long-Term Memory](./memory).
-
-| Field                               | Default        | Description                                                      |
-| ----------------------------------- | -------------- | ---------------------------------------------------------------- |
-| `dream_cron_enabled`                | `true`         | Enable scheduled Auto-Dream                                      |
-| `dream_cron`                        | `"0 23 * * *"` | Five-field cron; the run starts after a random 0–60 second delay |
-| `auto_dream_inbox_push_enabled`     | `true`         | Send Auto-Dream changes and failures to Inbox                    |
-| `auto_memory_interval`              | `5`            | Run Auto-Memory after every N user turns                         |
-| `auto_memory_search_config.enabled` | `false`        | Search memory automatically before every normal user request     |
-
-A smaller Auto-Memory interval feeds fresher material into Auto-Dream, at the cost of more model calls and tokens.
-
----
 
 ## Related Pages
 

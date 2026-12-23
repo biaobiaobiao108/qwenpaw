@@ -1,5 +1,11 @@
 import { patchJson } from "./json-file.ts";
-import { join } from "node:path";
+import { embed } from "../agents/memory/model-search.ts";
+import {
+  displaySettings,
+  stageSettings,
+  testSettings,
+} from "./memory-settings.ts";
+import { dirname, join } from "node:path";
 import {
   BUILTIN_QA_AGENT_ID,
   copyWorkspaceMdFiles,
@@ -70,10 +76,18 @@ function maskBackendConfigs(
       configs as Record<string, unknown>,
     )) {
       if (!KNOWN_MEMORY_BACKENDS.has(backendId)) continue;
-      out[backendId] = values;
+      if (
+        values &&
+        typeof values === "object" &&
+        "api_key" in values &&
+        values.api_key
+      )
+        out[backendId] = { ...values, api_key: "***" };
+      else out[backendId] = values;
     }
     masked.memory_backend_configs = out;
   }
+  masked.reme_light_memory_config = displaySettings(running);
   return masked;
 }
 function isWhisperCapable(rec: { id: string; chat_model?: unknown }): boolean {
@@ -426,6 +440,40 @@ export async function handleWorkspaceSettingsRoute(
       return detail("Transcription failed. Check provider configuration.", 500);
     return json({ text });
   }
+  if (rest === "embedding/test" && method === "POST") {
+    const resolved = await resolveAgent(req, workingDir);
+    if (resolved instanceof Response) return resolved;
+    const loaded = await loadAgentDoc(workingDir, resolved.agentId);
+    if (!loaded) return detail("Agent not found", 404);
+    const body = await readJsonBody(req);
+    const start = performance.now();
+    let actual: number;
+    try {
+      const config = testSettings(
+        workingDir,
+        resolved.agentId,
+        body,
+        (loaded.doc.running ?? {}) as Record<string, unknown>,
+      );
+      actual = (await embed(config, ["QwenPaw memory test"], false))[0]!.length;
+    } catch {
+      return json({
+        success: false,
+        configured_dimensions: body.dimensions,
+        actual_dimensions: null,
+        latency_ms: Math.round(performance.now() - start),
+        message: "Embedding request failed. Check endpoint and key.",
+      });
+    }
+    const success = actual === body.dimensions;
+    return json({
+      success,
+      configured_dimensions: body.dimensions,
+      actual_dimensions: actual,
+      latency_ms: Math.round(performance.now() - start),
+      message: success ? "OK" : "Embedding dimension mismatch",
+    });
+  }
   if (rest === "running-config" && method === "GET") {
     const resolved = await resolveAgent(req, workingDir);
     if (resolved instanceof Response) return resolved;
@@ -479,6 +527,20 @@ export async function handleWorkspaceSettingsRoute(
       typeof loaded.doc.running === "object" && loaded.doc.running !== null
         ? (loaded.doc.running as Record<string, unknown>)
         : {};
+    try {
+      stageSettings(
+        workingDir,
+        resolved.agentId,
+        dirname(loaded.path),
+        submitted,
+        oldRunning,
+      );
+    } catch {
+      return detail(
+        "Invalid memory directory, schedule or key. Re-enter the key after changing endpoints.",
+        422,
+      );
+    }
     const submittedBackends =
       typeof submitted.memory_backend_configs === "object" &&
       submitted.memory_backend_configs !== null

@@ -1057,6 +1057,16 @@ export async function handleAgentsRoute(
         ? ((existing["running"] as JsonObj)["reme_light_memory_config"] as
             JsonObj | undefined)
         : undefined;
+      if (
+        JSON.stringify(newMemory.reranker_config) !==
+          JSON.stringify(oldMemory?.reranker_config) ||
+        JSON.stringify(newMemory.pending_reindex_embedding_config) !==
+          JSON.stringify(oldMemory?.pending_reindex_embedding_config)
+      )
+        return detail(
+          "Use /workspace/running-config to change memory services",
+          409,
+        );
       const newEmbedding = newMemory["embedding_model_config"];
       const oldEmbedding = oldMemory?.["embedding_model_config"];
       if (JSON.stringify(newEmbedding) !== JSON.stringify(oldEmbedding)) {

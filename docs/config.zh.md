@@ -397,27 +397,11 @@ MCP（模型上下文协议）允许智能体连接外部服务（如 Filesystem
 | `history_max_length`       | int    | `10000`         | `/history` 命令输出的最大长度（字符数）               |
 | `context_manager_backend`  | string | `"light"`       | 上下文管理器后端类型                                  |
 | `memory_manager_backend`   | string | `"remelight"`   | 记忆管理器后端类型                                    |
-| `memory_backend_configs`   | object | `{}`            | 已安装记忆后端插件拥有的每 Agent 配置映射             |
+| `memory_backend_configs` | object | `{}` | 后端配置映射 |
 | `light_context_config`     | object | _（见下方）_    | Light 上下文管理器配置                                |
 | `reme_light_memory_config` | object | _（见下方）_    | ReMeLight 记忆管理器配置                              |
 
-**插件记忆后端配置（`memory_backend_configs` 对象）：**
-
-每个 key 是规范化后的 memory backend ID，对应的 value 是该插件的配置对象。例如：
-
-```json
-{
-  "memory_manager_backend": "example-memory",
-  "memory_backend_configs": {
-    "example-memory": {
-      "endpoint": "https://memory.example.com",
-      "api_key": "secret"
-    }
-  }
-}
-```
-
-这些设置按 Agent 保存。对应插件已安装时，保存前会使用插件的 Pydantic schema 校验并规范化配置。插件声明为 secret 的字段会由运行配置 API 返回为 `"***"`，提交这一遮罩值会保留原有 secret。选择未注册的 backend 会被拒绝，不会回退到其他记忆存储。内置提供的 ADBPG 和 PowerContext 插件配置见[长期记忆](./memory)。
+可选内置后端为 `remelight` 和 `none`。在 Console 的记忆设置中保存嵌入和重排序服务密钥。
 
 **Light 上下文配置（`light_context_config` 对象）：**
 
@@ -478,7 +462,7 @@ MCP（模型上下文协议）允许智能体连接外部服务（如 Filesystem
 | `auto_fin_inbox_push_enabled`    | bool                     | `true`                           | 是否将实际生成的 Auto Fin 报告或失败结果推送到收件箱；成功跳过时不推送                                                                                                                                                                            |
 | `auto_memory_interval`           | int \| null              | `5`                              | 每隔 N 次用户查询触发自动记忆。`None` 或 `<= 0` 表示禁用周期自动记忆                                                                                                                                                                              |
 | `auto_memory_include_images`     | bool                     | `false`                          | 记忆模型已确认支持图片输入时，在 Auto-Memory 中包含对话图片                                                                                                                                                                                       |
-| `auto_memory_generate_tags`      | bool                     | `false`                          | Auto-Memory 保存笔记后生成实体标签，会增加模型调用；无需重启，对后续记忆任务生效                                                                                                                                                                  |
+| `auto_memory_generate_tags` | bool | `false` | 提炼记忆时同时生成实体标签 |
 | `dream_cron_enabled`             | bool                     | `true`                           | 是否启用按 Cron 定时执行的梦境记忆优化任务                                                                                                                                                                                                        |
 | `dream_cron`                     | string                   | `"0 23 * * *"`                   | 梦境记忆优化任务的有效 5 段 Cron 表达式（启用时必填）；触发后随机延迟 0–60 秒启动，以避免集中调用                                                                                                                                                 |
 | `daily_paper_cron_enabled`       | bool                     | `false`                          | 是否启用按 Cron 定时执行的每日论文任务                                                                                                                                                                                                            |
@@ -495,11 +479,9 @@ MCP（模型上下文协议）允许智能体连接外部服务（如 Filesystem
 | `memory_model`                   | object \| string \| null | `null`                           | 记忆写入（auto-memory / auto-dream / Daily Paper / Auto Fin）使用的可选模型槽。规范格式为 `{"provider_id": "...", "model": "..."}`；字符串始终视为继承主模型 provider 的纯模型名，包括 `qwen2.5:7b` 等带版本标签的名称。未配置时使用 Agent 主模型 |
 | `needs_reindex`                  | bool                     | `false`                          | 运行时维护的标记，表示已保存的向量空间发生变化，需要手动重建索引                                                                                                                                                                                  |
 
-显式配置 `memory_model` 后，即使主模型构造失败，独立记忆模型仍可运行，此时主模型不会加入回退链。两个模型均无法构造时，记忆任务会报错。未配置或设为 `null` 时，保留原有主模型行为。
+配置 `memory_model` 后使用专用模型，否则使用智能体的主模型。开启图片选项后，仅向已确认支持图片输入的模型发送图片。
 
-在智能体的记忆设置中开启**在自动记忆中包含图片**，即可记住图片中的视觉信息，默认关闭。ReMe 优先使用 `memory_model`，未配置时使用 Agent 主模型（或继承的全局模型）；聊天会话中临时选择的模型不会改变记忆模型。模型必须已识别为支持图片输入（`supports_image: true`），能力未知时不启用图片；处理图片时也只保留已确认支持图片的回退模型，包括作为 `memory_model` 回退的 Agent 主模型。 ReMe wrapper 默认限制为**单次 Auto-Memory 最多 5 张图**，包含该次一并提交的所有对话轮次。需要模型的记忆任务按顺序运行，因此较长的 Dream 或 Daily Paper 任务可能延后 Auto-Memory；记忆检索仍可独立执行。
-
-> `rebuild_memory_index_on_start` 已不再支持。仅在确有需要时通过控制台或维护 API 重建索引，详见 [重建记忆搜索索引](./memory#状态与重建索引)。
+> `rebuild_memory_index_on_start` 已不再支持。仅在确有需要时通过控制台或维护 API 重建索引，详见 [重建记忆搜索索引](./memory)。
 
 已弃用的 `inbox_push_enabled` 仅用于迁移：它会初始化尚未设置的各任务 Inbox 开关，随后从序列化配置中排除。
 
@@ -542,7 +524,7 @@ MCP（模型上下文协议）允许智能体连接外部服务（如 Filesystem
 
 这些配置也可以在控制台的 **智能体 → 运行配置** 页面中修改。自动记忆间隔、自动搜索条数等按需读取的字段，保存后会作用于后续回合。Embedding 保存采用事务式流程：QwenPaw 先持久化提交的运行配置，再尝试应用到当前 ReMe runtime。若当前服务指纹已经成功测试，可以原位替换运行中的 Embedding 模型；否则会重新创建内嵌 ReMe。若两种方式都失败，系统会在不覆盖并发修改的前提下回滚本次字段并返回错误。保存后始终会调度正常的 Agent 自动重载，无需手动重启。索引正在重建时修改 Embedding 会返回 HTTP `409`。
 
-修改 `backend`、规范化后的 `base_url`、`model_name`、`dimensions` 或 `use_dimensions` 会设置 `needs_reindex=true`；只修改 API Key 或缓存、批量限制不会。向量空间热更新会清空 Embedding 缓存，但**不会**自动重建已有文件向量，向量搜索会保持不可用，BM25 仍可使用。请在 Console 或维护 API 中显式执行 `scope=embedding` 或 `scope=all` 的重建；只有针对当前向量空间成功完成的重建才会清除 `needs_reindex`。如果决定放弃尚未重建的变更，可以在控制台撤销，或调用 `POST /api/agents/{agentId}/memory/reindex/undo` 恢复与现有向量匹配的上一份配置。详见[状态与重建索引](./memory#状态与重建索引)。
+修改 `backend`、规范化后的 `base_url`、`model_name`、`dimensions` 或 `use_dimensions` 会设置 `needs_reindex=true`；只修改 API Key 或缓存、批量限制不会。向量空间热更新会清空 Embedding 缓存，但**不会**自动重建已有文件向量，向量搜索会保持不可用，BM25 仍可使用。请在 Console 或维护 API 中显式执行 `scope=embedding` 或 `scope=all` 的重建；只有针对当前向量空间成功完成的重建才会清除 `needs_reindex`。如果决定放弃尚未重建的变更，可以在控制台撤销，或调用 `POST /api/agents/{agentId}/memory/reindex/undo` 恢复与现有向量匹配的上一份配置。详见[状态与重建索引](./memory)。
 
 控制台中的 Embedding“已开启/未开启”状态会根据当前未保存表单实时计算，只表示 Backend、模型名称和必要凭证是否满足上述启用条件，不表示服务已经连通或配置已经应用到运行中的 Agent。“已验证”表示真实测试请求成功；只有保存配置后，变更才会应用到运行状态。
 

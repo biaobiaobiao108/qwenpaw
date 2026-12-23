@@ -129,7 +129,15 @@ import {
   ReMeLightMemoryManager,
   type BaseMemoryManager,
 } from "../agents/memory/memory-manager.ts";
-import { resolveMemoryBackend } from "../agents/memory/memory-config.ts";
+import { asRecord } from "../runtime/model-selection.ts";
+import { msgText, type Msg } from "../agentscope/message.ts";
+import { channelScope } from "../agents/memory/memory-notes.ts";
+import { patchJson } from "./json-file.ts";
+import { displaySettings, memoryProfile } from "./memory-settings.ts";
+import {
+  resolveReMeLightSettings,
+  resolveMemoryBackend,
+} from "../agents/memory/memory-config.ts";
 import {
   buildProactiveMemoryContext,
   buildProactiveToolkit,
@@ -771,12 +779,13 @@ export function startServer(opts: StartOptions = {}) {
   // profile. The same instance backs slash dispatch, builder tool /
   // prompt resolution, and stop handlers for the agent.
   // Per-agent memory managers: one cached instance per agent,
-  // started lazily on first use. Unknown non-default backends fall
+  // started at boot or on first use. Unknown non-default backends fall
   // back to remelight with a warning; a missing remelight backend
   // fails explicitly.
+  const closingMemory = new Map<string, Promise<void>>();
   const memoryManagers = new Map<string, Promise<BaseMemoryManager>>();
   const memoryManagerReady = new Map<string, BaseMemoryManager>();
-  const memoryManagerFor = (
+  const memoryManagerFor = async (
     agentId: string,
     workspaceDir: string,
     profile: Record<string, unknown>,
@@ -785,14 +794,93 @@ export function startServer(opts: StartOptions = {}) {
     if (existing !== undefined) return existing;
     const light = resolveLightContextConfig(profile);
     const configured = resolveMemoryBackend(profile);
+    const resolvedProfile =
+      configured === "none"
+        ? profile
+        : memoryProfile(workingDir, agentId, profile);
+    const settings = resolveReMeLightSettings(resolvedProfile);
+    const tz = readJsonSync(configPath(workingDir)).user_timezone;
+    const saved = asRecord(asRecord(profile.running).reme_light_memory_config);
     let backend = configured;
     const deps = {
       agentId,
       workspaceDir,
-      profile,
+      profile: resolvedProfile,
+      timezone: typeof tz === "string" ? tz : "UTC",
+      scheduled: true,
+      notify: (action: string, body: string, failed = false) => {
+        if (
+          (saved[action + "_inbox_push_enabled"] ??
+            saved.inbox_push_enabled ??
+            true) === true
+        )
+          appendInbox({
+            agentId,
+            sourceType: "memory",
+            sourceId: action,
+            eventType: action,
+            status: failed ? "failed" : "success",
+            title: action,
+            body: body.slice(0, 4000),
+          });
+      },
+      summarize: async ([system, ...messages]: Msg[]) => {
+        const primary = selectPrimaryModel(profile.active_model, {
+          defaultModel: providerStore.loadActiveModel(),
+        });
+        const model = settings.memoryModel?.model || primary?.model;
+        const provider =
+          settings.memoryModel?.provider_id || primary?.provider_id;
+        const record = providerStore.loadAll().find((r) => r.id === provider);
+        if (!record || !model) throw Error("Memory model is not configured");
+        const info = providerStore.getModelInfo(record, model);
+        if (!(info?.supports_image ?? info?.supports_multimodal))
+          for (const message of messages)
+            message.content = message.content.filter(
+              (block) => block.type !== "image",
+            );
+        try {
+          const result = await collectChat(
+            effectivePreset(record),
+            String(record.api_key ?? ""),
+            { model, system: system ? msgText(system) : "", messages },
+            fetch,
+            AbortSignal.timeout(90000),
+          );
+          return result.text.trim();
+        } catch {
+          throw Error("Memory model request failed");
+        }
+      },
+      finishReindex: async (undo: boolean) => {
+        const updated = await patchJson(
+          join(workspaceDir, "agent.json"),
+          profile,
+          (current) => {
+            const cfg = asRecord(
+              asRecord(current.running).reme_light_memory_config,
+            );
+            if (
+              !cfg.needs_reindex ||
+              JSON.stringify(cfg.embedding_model_config) !==
+                JSON.stringify(saved.embedding_model_config)
+            )
+              throw Error("Embedding configuration changed during rebuild");
+            if (undo)
+              cfg.embedding_model_config = cfg.pending_reindex_embedding_config;
+            delete cfg.pending_reindex_embedding_config;
+            cfg.needs_reindex = false;
+            return current;
+          },
+        );
+        wrappedOnAgentReload(agentId);
+        return displaySettings(asRecord(updated.running))
+          .embedding_model_config;
+      },
       tokenEstimateDivisor: light.tokenCountEstimateDivisor,
     };
     const promise = (async () => {
+      await closingMemory.get(agentId);
       let manager: BaseMemoryManager;
       try {
         manager = createMemoryManager({ backend, deps });
@@ -945,6 +1033,11 @@ export function startServer(opts: StartOptions = {}) {
       () => undefined,
     );
     const readyManager = memoryManagerSync(agentId);
+    const scope = channelScope(
+      String(ctx.request.channel ?? ""),
+      String(ctx.request.user_id ?? ""),
+      ctx.session_id,
+    );
     const chats = chatsStoreFor(workspaceDir);
     const memorySeam =
       readyManager === null
@@ -960,6 +1053,7 @@ export function startServer(opts: StartOptions = {}) {
               memoryHint?: string;
             }) =>
               readyManager.submitAutoMemory({
+                scope,
                 messages: args.messages,
                 trigger: args.trigger,
                 sessionId: args.sessionId,
@@ -973,11 +1067,20 @@ export function startServer(opts: StartOptions = {}) {
                   ? { memoryHint: args.memoryHint }
                   : {}),
               }),
-            listAutoMemoryTasks: () => readyManager.listAutoMemoryTasks(),
-            listActions: async () =>
-              readyManager instanceof ReMeLightMemoryManager
-                ? readyManager.listActions()
-                : null,
+            listAutoMemoryTasks: () =>
+              scope ? [] : readyManager.listAutoMemoryTasks(),
+            listActions: async () => {
+              if (!(readyManager instanceof ReMeLightMemoryManager))
+                return null;
+              const actions = readyManager.listActions();
+              return scope
+                ? Object.fromEntries(
+                    Object.entries(actions).filter(
+                      ([name]) => name === "search" || name === "auto_memory",
+                    ),
+                  )
+                : actions;
+            },
             runAction: async (
               action: string,
               kwargs: Record<string, unknown>,
@@ -985,7 +1088,16 @@ export function startServer(opts: StartOptions = {}) {
               if (!(readyManager instanceof ReMeLightMemoryManager)) {
                 return null;
               }
-              const result = await readyManager.runAction(action, kwargs);
+              if (scope && action !== "search")
+                return {
+                  success: false,
+                  answer: "Use Console for memory administration",
+                };
+              const result = await readyManager.runAction(
+                action,
+                kwargs,
+                scope,
+              );
               if (result === null) return null;
               return {
                 success: result.success,
@@ -1763,7 +1875,27 @@ export function startServer(opts: StartOptions = {}) {
     validateConfig: (channelKey, config) =>
       validateBuiltinChannelConfig(channelKey as BuiltinChannelKey, config),
   });
+  const closeMemory = (id: string) => {
+    const active = memoryManagers.get(id);
+    if (!active) return closingMemory.get(id);
+    memoryManagers.delete(id);
+    memoryManagerReady.delete(id);
+    const done = active
+      .then(async (manager) => {
+        if (memoryManagerReady.get(id) === manager)
+          memoryManagerReady.delete(id);
+        await manager.close();
+      })
+      .catch(() => console.error("Memory shutdown failed for " + id));
+    closingMemory.set(id, done);
+    return done;
+  };
   const closeBackground = async (): Promise<void> => {
+    await Promise.all(
+      [...new Set([...memoryManagers.keys(), ...closingMemory.keys()])].map(
+        closeMemory,
+      ),
+    );
     const monitors = [...mailMonitors.values()];
     mailMonitors.clear();
     await Promise.allSettled(monitors.map((m) => m.stop()));
@@ -2192,6 +2324,20 @@ export function startServer(opts: StartOptions = {}) {
   const accessEnabledChannels = (agentId: string): Set<string> =>
     channelManagers.get(agentId)?.accessEnabledChannels() ?? new Set<string>();
   const wrappedOnAgentReload = (agentId: string): void => {
+    void closeMemory(agentId);
+    const ref = asRecord(
+      asRecord(asRecord(readJsonSync(configPath(workingDir)).agents).profiles)[
+        agentId
+      ],
+    );
+    if (ref.enabled !== false && typeof ref.workspace_dir === "string") {
+      const ws = expandHomePath(ref.workspace_dir);
+      void memoryManagerFor(
+        agentId,
+        ws,
+        readJsonSync(join(ws, "agent.json")),
+      ).catch(() => console.error("Memory reload failed for " + agentId));
+    }
     cronManagers.get(agentId)?.rescheduleHeartbeat();
     const monitor = mailMonitors.get(agentId);
     if (monitor !== undefined) {
@@ -2460,6 +2606,9 @@ export function startServer(opts: StartOptions = {}) {
         }
         const workspaceDir = expandHomePath(ref.workspace_dir);
         const profile = readJsonSync(join(workspaceDir, "agent.json"));
+        void memoryManagerFor(agentId, workspaceDir, profile).catch(() =>
+          console.error("Memory start failed for " + agentId),
+        );
         try {
           mailMonitorFor(agentId, workspaceDir, profile);
         } catch (err) {

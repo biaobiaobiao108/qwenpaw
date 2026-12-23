@@ -454,3 +454,60 @@ describe("running config and prompt files", () => {
     expect(body.commands[0]?.name).toBe("x");
   });
 });
+
+test("memory credentials stay in secret storage, survive masked saves and cannot follow changed endpoints", async () => {
+  const s = await setup();
+  const path = "/api/workspace/running-config";
+  const service = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(req) {
+      if (req.headers.get("authorization") !== "Bearer synthetic-test-key")
+        return new Response(null, { status: 401 });
+      return Response.json({ data: [{ embedding: [1, 2] }] });
+    },
+  });
+  try {
+    const config = {
+      backend: "openai",
+      api_key: "synthetic-test-key",
+      model_name: "test",
+      base_url: service.url.origin,
+      dimensions: 2,
+    };
+    const save = await call(
+      s.handler,
+      path,
+      put({
+        memory_manager_backend: "remelight",
+        reme_light_memory_config: {
+          embedding_model_config: config,
+          reranker_config: { ...config, enabled: true },
+        },
+      }),
+    );
+    expect(save.status).toBe(200);
+    expect(JSON.stringify(agentDoc(s.workspaceDir))).not.toContain(
+      "synthetic-test-key",
+    );
+    const running = await (await call(s.handler, path)).json();
+    const memory = running.reme_light_memory_config;
+    expect(memory.needs_reindex).toBe(true);
+    expect(memory.embedding_model_config.api_key).toBe("***");
+    expect(memory.reranker_config.api_key).toBe("***");
+    expect((await call(s.handler, path, put(running))).status).toBe(200);
+    const probe = async () =>
+      (
+        await call(s.handler, "/api/workspace/embedding/test", {
+          ...put(memory.embedding_model_config),
+          method: "POST",
+        })
+      ).json();
+    expect((await probe()).actual_dimensions).toBe(2);
+    memory.embedding_model_config.base_url += "/changed";
+    expect((await probe()).success).toBe(false);
+    expect((await call(s.handler, path, put(running))).status).toBe(422);
+  } finally {
+    await service.stop(true);
+  }
+});

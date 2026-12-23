@@ -88,6 +88,8 @@ class MemoryPromptContributor extends SyncPromptContributor {
   contributeSync(ctx: HookContext): string | null {
     const manager = extrasOf(ctx)["memory_manager"] as
       MemoryManagerLike | undefined;
+    if (manager && ctx.request.channel && ctx.request.channel !== "console")
+      return "Use only memory tools available in this conversation for past preferences. Do not read or write shared memory files or infer facts about other users.";
     return manager?.getMemoryPrompt?.()?.trim() || null;
   }
 }
