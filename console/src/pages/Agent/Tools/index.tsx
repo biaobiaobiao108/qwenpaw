@@ -1,3 +1,4 @@
+import { Capabilities } from "./Capabilities";
 import { useAgentStore } from "@/stores/agentStore";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { SharedModal as Modal } from "@/components/interaction/SharedModal";
@@ -327,249 +328,268 @@ export default function ToolsPage() {
             }
           />
         )}
-        <div className={styles.toolbar}>
-          <Segmented
-            aria-label={t("tools.title")}
-            value={filter}
-            onChange={(value) => setFilter(String(value))}
-            options={[
-              { value: "all", label: t("tools.filterAll") },
-              { value: "enabled", label: t("tools.filterEnabled") },
-              { value: "disabled", label: t("tools.filterDisabled") },
-            ]}
-          />
-          <Input
-            className={styles.search}
-            aria-label={t("tools.search", "Search tools")}
-            placeholder={t("tools.search", "Search tools")}
-            prefix={<Search size={16} aria-hidden />}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
-        <div className={styles.summary}>
-          <span>
-            {t("tools.enabledCount", {
-              enabled: enabledTools.length,
-              total: tools.length,
-            })}
-          </span>
-          <div className={styles.batchActions}>
-            <Button
-              data-press
-              disabled={batchLoading || loading || disabledTools.length === 0}
-              onClick={enableAll}
-            >
-              {t("tools.enableAll")}
-            </Button>
-            <Button
-              data-press
-              disabled={batchLoading || loading || enabledTools.length === 0}
-              onClick={disableAll}
-            >
-              {t("tools.disableAll")}
-            </Button>
+        <Capabilities
+          key={selectedAgent || "default"}
+          agent={selectedAgent || "default"}
+          tools={tools}
+          disabled={batchLoading}
+          refresh={() => loadTools({ background: true })}
+        />
+        <details
+          open={tools.length <= 6 || undefined}
+          onToggle={(e) => {
+            if (e.currentTarget.open) entered.current = true;
+          }}
+        >
+          <summary className={styles.advanced}>{t("tools.advanced")}</summary>
+          <div className={styles.toolbar}>
+            <Segmented
+              aria-label={t("tools.title")}
+              value={filter}
+              onChange={(value) => setFilter(String(value))}
+              options={[
+                { value: "all", label: t("tools.filterAll") },
+                { value: "enabled", label: t("tools.filterEnabled") },
+                { value: "disabled", label: t("tools.filterDisabled") },
+              ]}
+            />
+            <Input
+              className={styles.search}
+              aria-label={t("tools.search", "Search tools")}
+              placeholder={t("tools.search", "Search tools")}
+              prefix={<Search size={16} aria-hidden />}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
           </div>
-        </div>
-        {tools.length === 0 || visibleTools.length === 0 ? (
-          <div className={styles.empty} role="status">
-            <Search size={24} aria-hidden />
+          <div className={styles.summary}>
             <span>
-              {tools.length === 0
-                ? t("tools.emptyState")
-                : t("tools.noSearchResults", "No matching tools")}
+              {t("tools.enabledCount", {
+                enabled: enabledTools.length,
+                total: tools.length,
+              })}
             </span>
+            <div className={styles.batchActions}>
+              <Button
+                data-press
+                disabled={batchLoading || loading || disabledTools.length === 0}
+                onClick={enableAll}
+              >
+                {t("tools.enableAll")}
+              </Button>
+              <Button
+                data-press
+                disabled={batchLoading || loading || enabledTools.length === 0}
+                onClick={disableAll}
+              >
+                {t("tools.disableAll")}
+              </Button>
+            </div>
           </div>
-        ) : (
-          groups.map(
-            (group) =>
-              group.tools.length > 0 && (
-                <section
-                  className={styles.section}
-                  key={group.label}
-                  aria-label={group.label}
-                  data-settings-target={`tools.groups.${group.key}`}
-                >
-                  <h2 className={styles.sectionTitle}>
-                    {group.label}
-                    <span className={styles.count}>{group.tools.length}</span>
-                  </h2>
-                  <div className={styles.toolList}>
-                    {group.tools.map((tool, index) => {
-                      const Icon = tool.source_plugin_id
-                        ? Wrench
-                        : (TOOL_PRESENTATION[tool.name]?.Icon ?? Wrench);
-                      const canConfigure = tool.requires_config;
-                      const hasActions =
-                        tool.enabled &&
-                        (BROWSER_TOOL_NAMES.has(tool.name) ||
-                          [
-                            "execute_shell_command",
-                            "delegate_external_agent",
-                          ].includes(tool.name));
-                      return (
-                        <Cascade
-                          key={tool.name}
-                          index={index}
-                          animate={!entered.current}
-                        >
-                          <InteractiveCard
-                            className={styles.toolCard}
-                            tilt={2}
-                            data-settings-target={`tool:${tool.name}`}
+          {tools.length === 0 || visibleTools.length === 0 ? (
+            <div className={styles.empty} role="status">
+              <Search size={24} aria-hidden />
+              <span>
+                {tools.length === 0
+                  ? t("tools.emptyState")
+                  : t("tools.noSearchResults", "No matching tools")}
+              </span>
+            </div>
+          ) : (
+            groups.map(
+              (group) =>
+                group.tools.length > 0 && (
+                  <section
+                    className={styles.section}
+                    key={group.label}
+                    aria-label={group.label}
+                    data-settings-target={`tools.groups.${group.key}`}
+                  >
+                    <h2 className={styles.sectionTitle}>
+                      {group.label}
+                      <span className={styles.count}>{group.tools.length}</span>
+                    </h2>
+                    <div className={styles.toolList}>
+                      {group.tools.map((tool, index) => {
+                        const Icon = tool.source_plugin_id
+                          ? Wrench
+                          : (TOOL_PRESENTATION[tool.name]?.Icon ?? Wrench);
+                        const canConfigure = tool.requires_config;
+                        const hasActions =
+                          tool.enabled &&
+                          (BROWSER_TOOL_NAMES.has(tool.name) ||
+                            [
+                              "execute_shell_command",
+                              "delegate_external_agent",
+                            ].includes(tool.name));
+                        return (
+                          <Cascade
+                            key={tool.name}
+                            index={index}
+                            animate={!entered.current}
                           >
-                            <div className={styles.cardHeader}>
-                              <span className={styles.toolIcon}>
-                                <Icon
-                                  size={20}
-                                  strokeWidth={1.75}
-                                  aria-hidden
-                                />
-                              </span>
-                              <h3 className={styles.toolName}>
-                                {toolLabel(tool)}
-                              </h3>
-                              <Popover
-                                trigger={["hover", "focus", "click"]}
-                                content={
-                                  <div className={styles.helpContent}>
-                                    <code>{tool.name}</code>
-                                    <p>
-                                      {tool.name === "browser"
-                                        ? browserTrackLabel(tool, t)
-                                        : toolDescription(tool)}
-                                    </p>
-                                  </div>
-                                }
-                              >
-                                <button
-                                  type="button"
-                                  data-press
-                                  className={styles.helpButton}
-                                  aria-label={`${toolLabel(tool)} · ${t(
-                                    "common.help",
-                                  )}`}
-                                >
-                                  <CircleHelp
-                                    size={16}
+                            <InteractiveCard
+                              className={styles.toolCard}
+                              tilt={2}
+                              data-settings-target={`tool:${tool.name}`}
+                            >
+                              <div className={styles.cardHeader}>
+                                <span className={styles.toolIcon}>
+                                  <Icon
+                                    size={20}
                                     strokeWidth={1.75}
                                     aria-hidden
                                   />
-                                </button>
-                              </Popover>
-                              <span className={styles.switchTarget}>
-                                <Switch
-                                  aria-label={`${t(
-                                    tool.enabled
-                                      ? "common.disable"
-                                      : "common.enable",
-                                  )} ${toolLabel(tool)}`}
-                                  checked={tool.enabled}
-                                  disabled={batchLoading}
-                                  onChange={() =>
-                                    tool.enabled
-                                      ? toggleEnabled(tool)
-                                      : handleAvailableItemClick(tool)
-                                  }
-                                />
-                              </span>
-                            </div>
-                            <p className={styles.description}>
-                              {toolDescription(tool)}
-                            </p>
-                            {tool.name === "browser" &&
-                              browserRestartPending(tool) && (
-                                <span className={styles.pending} role="status">
-                                  {t("tools.browserRestartPending", {
-                                    mode: browserModeLabel(
-                                      tool.config_values?.experimental !==
-                                        false,
-                                      t,
-                                    ),
-                                  })}
                                 </span>
-                              )}
-                            {(canConfigure || tool.source_plugin_id) && (
-                              <div className={styles.cardFooter}>
-                                {tool.source_plugin_id && (
-                                  <span className={styles.pluginSource}>
-                                    {tool.source_plugin_name ||
-                                      tool.source_plugin_id}
+                                <h3 className={styles.toolName}>
+                                  {toolLabel(tool)}
+                                </h3>
+                                <Popover
+                                  trigger={["hover", "focus", "click"]}
+                                  content={
+                                    <div className={styles.helpContent}>
+                                      <code>{tool.name}</code>
+                                      <p>
+                                        {tool.name === "browser"
+                                          ? browserTrackLabel(tool, t)
+                                          : toolDescription(tool)}
+                                      </p>
+                                    </div>
+                                  }
+                                >
+                                  <button
+                                    type="button"
+                                    data-press
+                                    className={styles.helpButton}
+                                    aria-label={`${toolLabel(tool)} · ${t(
+                                      "common.help",
+                                    )}`}
+                                  >
+                                    <CircleHelp
+                                      size={16}
+                                      strokeWidth={1.75}
+                                      aria-hidden
+                                    />
+                                  </button>
+                                </Popover>
+                                <span className={styles.switchTarget}>
+                                  <Switch
+                                    aria-label={`${t(
+                                      tool.enabled
+                                        ? "common.disable"
+                                        : "common.enable",
+                                    )} ${toolLabel(tool)}`}
+                                    checked={tool.enabled}
+                                    disabled={batchLoading}
+                                    onChange={() =>
+                                      tool.enabled
+                                        ? toggleEnabled(tool)
+                                        : handleAvailableItemClick(tool)
+                                    }
+                                  />
+                                </span>
+                              </div>
+                              <p className={styles.description}>
+                                {toolDescription(tool)}
+                              </p>
+                              {tool.name === "browser" &&
+                                browserRestartPending(tool) && (
+                                  <span
+                                    className={styles.pending}
+                                    role="status"
+                                  >
+                                    {t("tools.browserRestartPending", {
+                                      mode: browserModeLabel(
+                                        tool.config_values?.experimental !==
+                                          false,
+                                        t,
+                                      ),
+                                    })}
                                   </span>
                                 )}
-                                {tool.requires_config &&
-                                  !isToolConfigured(tool) && (
-                                    <span className={styles.notConfigured}>
-                                      <TriangleAlert size={14} aria-hidden />
-                                      {t("tools.requiresConfig")}
+                              {(canConfigure || tool.source_plugin_id) && (
+                                <div className={styles.cardFooter}>
+                                  {tool.source_plugin_id && (
+                                    <span className={styles.pluginSource}>
+                                      {tool.source_plugin_name ||
+                                        tool.source_plugin_id}
                                     </span>
                                   )}
-                                <div className={styles.rowActions}>
-                                  {canConfigure && (
+                                  {tool.requires_config &&
+                                    !isToolConfigured(tool) && (
+                                      <span className={styles.notConfigured}>
+                                        <TriangleAlert size={14} aria-hidden />
+                                        {t("tools.requiresConfig")}
+                                      </span>
+                                    )}
+                                  <div className={styles.rowActions}>
+                                    {canConfigure && (
+                                      <Button
+                                        data-settings-open={undefined}
+                                        data-press
+                                        className={styles.toggleButton}
+                                        aria-label={`${t(
+                                          "tools.configure",
+                                        )} ${toolLabel(tool)}`}
+                                        onClick={() => handleConfigure(tool)}
+                                        icon={
+                                          <SettingOutlined
+                                            size={16}
+                                            aria-hidden
+                                          />
+                                        }
+                                      >
+                                        {t("tools.configure")}
+                                      </Button>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                              {hasActions && (
+                                <div className={styles.extraActions}>
+                                  {BROWSER_TOOL_NAMES.has(tool.name) ? (
+                                    <BrowserExperimentalToggle
+                                      toolName={tool.name}
+                                      experimental={
+                                        tool.config_values?.experimental !==
+                                        false
+                                      }
+                                      onChange={handleExperimentalChange}
+                                    />
+                                  ) : (
                                     <Button
-                                      data-settings-open={undefined}
                                       data-press
                                       className={styles.toggleButton}
-                                      aria-label={`${t(
-                                        "tools.configure",
-                                      )} ${toolLabel(tool)}`}
-                                      onClick={() => handleConfigure(tool)}
+                                      aria-pressed={tool.async_execution}
+                                      data-settings-target="tools.asyncExecution"
+                                      onClick={() => toggleAsyncExecution(tool)}
+                                      disabled={batchLoading}
                                       icon={
-                                        <SettingOutlined
+                                        <ClockCircleOutlined
                                           size={16}
                                           aria-hidden
                                         />
                                       }
                                     >
-                                      {t("tools.configure")}
+                                      {t(
+                                        tool.async_execution
+                                          ? "tools.asyncExecutionEnabled"
+                                          : "tools.asyncExecutionDisabled",
+                                      )}
                                     </Button>
                                   )}
                                 </div>
-                              </div>
-                            )}
-                            {hasActions && (
-                              <div className={styles.extraActions}>
-                                {BROWSER_TOOL_NAMES.has(tool.name) ? (
-                                  <BrowserExperimentalToggle
-                                    toolName={tool.name}
-                                    experimental={
-                                      tool.config_values?.experimental !== false
-                                    }
-                                    onChange={handleExperimentalChange}
-                                  />
-                                ) : (
-                                  <Button
-                                    data-press
-                                    className={styles.toggleButton}
-                                    aria-pressed={tool.async_execution}
-                                    data-settings-target="tools.asyncExecution"
-                                    onClick={() => toggleAsyncExecution(tool)}
-                                    disabled={batchLoading}
-                                    icon={
-                                      <ClockCircleOutlined
-                                        size={16}
-                                        aria-hidden
-                                      />
-                                    }
-                                  >
-                                    {t(
-                                      tool.async_execution
-                                        ? "tools.asyncExecutionEnabled"
-                                        : "tools.asyncExecutionDisabled",
-                                    )}
-                                  </Button>
-                                )}
-                              </div>
-                            )}
-                          </InteractiveCard>
-                        </Cascade>
-                      );
-                    })}
-                  </div>
-                </section>
-              ),
-          )
-        )}
+                              )}
+                            </InteractiveCard>
+                          </Cascade>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ),
+            )
+          )}
+        </details>
       </div>
 
       {/* Config modal — key forces remount when switching tools */}

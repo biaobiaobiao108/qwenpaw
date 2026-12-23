@@ -662,6 +662,13 @@ When `null`, uses the global default model. Can be configured in Console (Agent 
 
 #### `tools` — Tool configuration
 
+The console groups file, terminal, browser, media and agent controls. Advanced settings retain individual switches. The following options sit alongside `builtin_tools`, default to disabled and take effect on the next turn.
+
+- `native_search` accepts `off`, `auto` and `native`. Auto checks the official HTTPS host, API protocol and model family. Recognized combinations include selected GPT-4o, 4.1 and 5 models on OpenAI Responses, Qwen models on DashScope compatible mode and Claude models on Anthropic Messages. OpenAI Chat does not switch to Responses automatically. Use `native` for matching custom HTTPS endpoints after confirming support. The UI estimates support for the default model. Each turn checks the actual model again. Entitlements and charges depend on the provider.
+- Provider-hosted searches may incur fees and run outside local tool approvals and local call counts. Code mode, allowlisted subtasks and a conflicting tool name suppress native search. No external search fallback is configured. Browser and MCP tools retain independent permissions.
+- Set `dynamic_loading` to `true` to select initial schemas using request text in ordinary mode with at least eight tools and no name conflict. The model can call `load_tools` for up to eight authorized schemas at a time. Each load consumes a tool call, grants no additional permissions and resets on the next reply.
+- Response metadata `turn_progress.tool_stats` groups finished top-level calls, successes, elapsed milliseconds and estimated result text tokens by tool. A batch counts as one top-level operation. Estimates do not represent provider billing.
+
 Controls the built-in tools available to the agent. Each tool can be individually enabled/disabled, configured whether to show to users, and whether to execute asynchronously.
 
 > **Complete configuration:** Detailed field structure, configuration examples, etc. for tools are documented in [MCP & Built-in Tools](./mcp).

@@ -863,3 +863,47 @@ test("persisted response defaults reach the model only for the same identity", a
   expect(prompt).toContain("concise");
   expect(prompt).toContain("A previous plan exists");
 });
+
+test("native search and discovery respect the effective model and subagent whitelist", async () => {
+  const captured: CapturedRequest[] = [];
+  const builder = new AgentBuilder({
+    modelSource: fakeSource(
+      [
+        {
+          ...openaiRecord,
+          id: "qwen",
+          base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        },
+      ],
+      null,
+    ),
+    workingDir: dir,
+    fetchFn: capturingFetch(captured),
+  });
+  const agentConfig = profile({
+    active_model: { provider_id: "qwen", model: "qwen-plus" },
+    tools: {
+      native_search: "auto",
+      dynamic_loading: true,
+      builtin_tools: { write_file: { enabled: false } },
+    },
+  });
+  const main = await builder.build(makeCtx({ agentConfig }));
+  await runOnce(main);
+  expect(captured[0]?.body.enable_search).toBe(true);
+  expect(JSON.stringify(captured[0]?.body.tools)).toContain("load_tools");
+  expect(main.toolkit.get("write_file")).toBeUndefined();
+  const child = await builder.build(
+    makeCtx({
+      agentConfig,
+      request: {
+        user_id: "u",
+        channel: "console",
+        request_context: { subagent_allowed_tools: ["read_file"] },
+      },
+    }),
+  );
+  await runOnce(child);
+  expect(captured[1]?.body).not.toHaveProperty("enable_search");
+  expect(child.toolkit.get("load_tools")).toBeUndefined();
+});

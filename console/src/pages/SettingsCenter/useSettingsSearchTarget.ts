@@ -56,6 +56,10 @@ export function useSettingsSearchTarget(
           )
         : [];
       const stableTarget = candidates.find(visible) ?? candidates[0];
+      const details = stableTarget?.closest<HTMLDetailsElement>(
+        "details:not([open])",
+      );
+      if (details) details.open = true;
       if (
         (!stableTarget || !visible(stableTarget)) &&
         target.surface &&

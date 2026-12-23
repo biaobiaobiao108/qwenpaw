@@ -121,7 +121,7 @@ Omit the `mcpServers` wrapper:
 }
 ```
 
-#### Web Search (Tavily)
+#### Optional external search (Tavily MCP)
 
 Tavily is an AI-optimized web search service that enables agents to perform real-time web searches.
 

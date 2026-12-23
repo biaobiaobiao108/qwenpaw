@@ -1,3 +1,4 @@
+import { sourceLink, type SearchAdapter } from "./native-search.ts";
 import { readFileSync } from "node:fs";
 import type {
   ContentBlock,
@@ -20,6 +21,7 @@ export interface ChatRequest {
   temperature?: number;
   maxTokens?: number;
   tools?: ToolDef[];
+  nativeSearch?: SearchAdapter | null;
   stream?: boolean;
 }
 
@@ -302,6 +304,12 @@ export async function* streamChat(
         : {}),
       ...(req.maxTokens !== undefined ? { max_tokens: req.maxTokens } : {}),
       ...(req.tools ? { tools: openAITools(req.tools) } : {}),
+      ...(req.nativeSearch === "dashscope"
+        ? {
+            enable_search: true,
+            search_options: { enable_source: true, enable_citation: true },
+          }
+        : {}),
     }),
     ...(signal ? { signal } : {}),
   });
@@ -314,6 +322,7 @@ export async function* streamChat(
     );
   }
   const toolAcc = new Map<number, { id: string; name: string; args: string }>();
+  const sources = new Set<string>();
   const toolStarted = new Set<number>();
   let usage: StreamEvent["usage"];
   yield* parseSse(res.body, (data) => {
@@ -329,6 +338,16 @@ export async function* streamChat(
         inputTokens: u.prompt_tokens,
         outputTokens: u.completion_tokens,
       };
+    }
+    const info = json.search_info as Record<string, unknown> | undefined;
+    if (
+      req.nativeSearch === "dashscope" &&
+      Array.isArray(info?.search_results)
+    ) {
+      for (const hit of info.search_results) {
+        const link = sourceLink(hit?.url);
+        if (link) sources.add(link);
+      }
     }
     const choices = json.choices as Array<Record<string, unknown>> | undefined;
     const choice = choices?.[0];
@@ -364,6 +383,8 @@ export async function* streamChat(
     if (text) events.push({ type: "text_delta", text });
     return events.length > 0 ? events : undefined;
   });
+  if (sources.size)
+    yield { type: "text_delta", text: "\n\n" + [...sources].join(" ") };
   for (const tc of toolAcc.values()) {
     let input: Record<string, unknown>;
     try {
@@ -430,14 +451,19 @@ async function* streamResponses(
         ? { max_output_tokens: req.maxTokens }
         : {}),
       stream: true,
-      ...(req.tools
+      ...(req.tools || req.nativeSearch === "responses"
         ? {
-            tools: req.tools.map((t) => ({
-              type: "function",
-              name: t.name,
-              description: t.description ?? "",
-              parameters: t.parameters,
-            })),
+            tools: [
+              ...(req.tools ?? []).map((t) => ({
+                type: "function",
+                name: t.name,
+                description: t.description ?? "",
+                parameters: t.parameters,
+              })),
+              ...(req.nativeSearch === "responses"
+                ? [{ type: "web_search" }]
+                : []),
+            ],
           }
         : {}),
     }),
@@ -460,6 +486,7 @@ async function* streamResponses(
     string,
     { callId: string; name: string; args: string }
   >();
+  let responseUsage: StreamEvent["usage"];
   const byItemId = new Map<string, string>();
   const callFor = (itemId: string, callId: string, name: string): string => {
     const existing = byItemId.get(itemId) ?? byItemId.get(callId);
@@ -490,6 +517,20 @@ async function* streamResponses(
       typeof json.delta === "string"
     ) {
       return { type: "text_delta", text: json.delta };
+    }
+    if (type === "response.completed") {
+      const usage = (json.response as { usage?: Record<string, number> })
+        ?.usage;
+      if (usage)
+        responseUsage = {
+          inputTokens: usage.input_tokens,
+          outputTokens: usage.output_tokens,
+        };
+    }
+    if (type === "response.output_text.annotation.added") {
+      const citation = json.annotation as Record<string, unknown> | undefined;
+      const link = sourceLink(citation?.url);
+      if (link) return { type: "text_delta", text: link };
     }
     if (type === "response.function_call_arguments.delta") {
       const key = callFor(
@@ -574,7 +615,7 @@ async function* streamResponses(
       toolCall: { type: "tool_use", id: c.callId || key, name: c.name, input },
     };
   }
-  yield { type: "done" };
+  yield { type: "done", usage: responseUsage };
 }
 
 async function* streamAnthropic(
@@ -656,13 +697,24 @@ async function* streamAnthropic(
           .map(toAnthropic),
         max_tokens: req.maxTokens ?? 4096,
         stream: true,
-        ...(req.tools
+        ...(req.tools || req.nativeSearch === "anthropic"
           ? {
-              tools: req.tools.map((t) => ({
-                name: t.name,
-                description: t.description ?? "",
-                input_schema: t.parameters,
-              })),
+              tools: [
+                ...(req.tools ?? []).map((t) => ({
+                  name: t.name,
+                  description: t.description ?? "",
+                  input_schema: t.parameters,
+                })),
+                ...(req.nativeSearch === "anthropic"
+                  ? [
+                      {
+                        type: "web_search_20250305",
+                        name: "web_search",
+                        max_uses: 3,
+                      },
+                    ]
+                  : []),
+              ],
             }
           : {}),
       }),
@@ -690,6 +742,12 @@ async function* streamAnthropic(
     if (type === "content_block_delta") {
       const delta = (json.delta ?? {}) as Record<string, unknown>;
       const idx = Number(json.index ?? 0);
+      if (delta.type === "citations_delta") {
+        const link = sourceLink(
+          (delta.citation as Record<string, unknown> | undefined)?.url,
+        );
+        if (link) return { type: "text_delta", text: link };
+      }
       if (delta.type === "text_delta" && typeof delta.text === "string") {
         return { type: "text_delta", text: delta.text };
       }
@@ -703,7 +761,8 @@ async function* streamAnthropic(
         delta.type === "input_json_delta" &&
         typeof delta.partial_json === "string"
       ) {
-        const cur = blocks.get(idx) ?? { id: "", name: "", json: "" };
+        const cur = blocks.get(idx);
+        if (!cur) return undefined; // Hosted tool inputs never run locally.
         cur.json += delta.partial_json;
         blocks.set(idx, cur);
         if (delta.partial_json) {

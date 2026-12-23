@@ -161,3 +161,38 @@ describe("tools routes", () => {
     expect(await res.json()).toEqual({});
   });
 });
+
+test("capabilities are scoped, validated and saved as one edit", async () => {
+  const h = handler(),
+    path = "/api/tools/capabilities/config";
+  const post = (config: unknown) =>
+    call(h, path, {
+      method: "POST",
+      body: JSON.stringify({ config }),
+      headers: { "content-type": "application/json" },
+    });
+  expect(await (await call(h, path)).json()).toMatchObject({
+    native_search: "off",
+    dynamic_loading: false,
+  });
+  expect((await post({ native_search: "external" })).status).toBe(422);
+  expect(
+    (await post({ enabled_tools: { read_file: true, invalid: true } })).status,
+  ).toBe(422);
+  expect(reloads).toHaveLength(0);
+  expect(
+    (
+      await post({
+        native_search: "auto",
+        dynamic_loading: true,
+        enabled_tools: { read_file: true, write_file: false },
+      })
+    ).status,
+  ).toBe(200);
+  expect(await (await call(h, path)).json()).toMatchObject({
+    native_search: "auto",
+    dynamic_loading: true,
+  });
+  expect(readAgentJson().tools.builtin_tools.read_file?.enabled).toBe(true);
+  expect(reloads).toEqual(["default"]);
+});

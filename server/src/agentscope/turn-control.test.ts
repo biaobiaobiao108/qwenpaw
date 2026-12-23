@@ -297,3 +297,16 @@ test("unfinished plan survives a serialized session without carrying the budget"
     "qwenpaw_pending_plan",
   );
 });
+
+test("per-tool metrics count success and estimate text without recording outputs", async () => {
+  const { run } = scenario([() => call("work"), answer], {}, () => "12345678");
+  const { metadata } = await run();
+  expect(metadata).toMatchObject({
+    turn_progress: {
+      tool_stats: {
+        work: { calls: 1, successes: 1, estimated_result_tokens: 2 },
+      },
+    },
+  });
+  expect(JSON.stringify(metadata)).not.toContain("12345678");
+});

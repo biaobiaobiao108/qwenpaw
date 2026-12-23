@@ -5,6 +5,7 @@
 // Envelope can translate them unchanged. Steer middleware hooks
 // (onReasoning before each model step, onReply continuation) are
 // honored when a SteerControl is supplied.
+import { toolResultText } from "./message.ts";
 import { fallbackSummary, PLAN_KEY } from "./continuity.ts";
 import { redactSecrets } from "../agents/context/scroll/continuation-summary.ts";
 import type {
@@ -85,6 +86,7 @@ export interface AgentLoopOptions {
   toolkit: Toolkit;
   maxSteps?: number;
   turnBudget?: TurnBudget;
+  nativeSearch?: ChatRequest["nativeSearch"];
   unchangedRoundLimit?: number;
   sessionId?: string;
   rootSessionId?: string;
@@ -190,6 +192,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
   private readonly toolkitRef: Toolkit;
   private readonly maxSteps: number;
   private readonly turnBudget: TurnBudget;
+  private readonly nativeSearch: ChatRequest["nativeSearch"];
   private readonly unchangedRoundLimit: number;
   previousToolResultChanged = false;
   private readonly temperature: number | undefined;
@@ -227,6 +230,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
     this.toolkitRef = opts.toolkit;
     this.maxSteps = opts.maxSteps ?? 25;
     this.turnBudget = opts.turnBudget ?? {};
+    this.nativeSearch = opts.nativeSearch;
     this.unchangedRoundLimit = opts.unchangedRoundLimit ?? 3;
     this.temperature = opts.temperature;
     this.fetchFn = opts.fetchFn ?? fetch;
@@ -791,6 +795,11 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
     turn: TurnControl,
     signal?: AbortSignal,
   ): AsyncGenerator<AgentLoopEvent> {
+    this.toolkitRef.startReply(
+      inputs
+        .flatMap((m) => m.content.map((b) => (b.type === "text" ? b.text : "")))
+        .join(" "),
+    );
     const toolContext = { ...this.context, turn };
     this.state.context.push(...inputs);
     this.saveThroughScroll();
@@ -872,12 +881,16 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       const system = [
         this.system,
         planGuidance,
+        this.toolkitRef.selectForReply
+          ? "If a task needs an unavailable tool, inspect load_tools and load its schema first."
+          : "",
         turn.guidance(this.unchangedRoundLimit),
       ]
         .filter(Boolean)
         .join("\n\n");
       const buildRequest = (messages?: Msg[] | null): ChatRequest => ({
         model: this.modelId,
+        ...(this.nativeSearch ? { nativeSearch: this.nativeSearch } : {}),
         ...(system ? { system } : {}),
         messages: this.applyVisualCompact(
           this.omitThinkingFromRequest(
@@ -1199,6 +1212,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
             tool_call_name: call.name,
           };
           signal?.throwIfAborted();
+          const startedAt = performance.now();
           const tool = this.toolkitRef.get(call.name);
           let result: ToolResultBlock;
           if (!tool) {
@@ -1309,6 +1323,15 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
             }
           }
           (call as ToolUseBlock).state = "finished";
+          turn.recordTool(
+            call.name,
+            result.state,
+            performance.now() - startedAt,
+            Math.ceil(
+              Buffer.byteLength(toolResultText(result.output)) /
+                this.tokenEstimateDivisor,
+            ),
+          );
           results.push(result);
           if (Array.isArray(result.output)) {
             // Block-list output: emit text and data deltas in block

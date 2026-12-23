@@ -233,3 +233,91 @@ describe("SSE framing", () => {
     expect(text).toBe("ABC");
   });
 });
+
+describe("provider-hosted search", () => {
+  test("Responses keeps function tools and emits safe citation links", async () => {
+    let payload: any;
+    const data = [
+      { type: "response.output_item.added", item: { type: "web_search_call" } },
+      { type: "response.output_text.delta", delta: "Source" },
+      {
+        type: "response.output_text.annotation.added",
+        annotation: { url: "https://example.org/a(b)" },
+      },
+      {
+        type: "response.output_text.annotation.added",
+        annotation: { url: "javascript:alert(1)" },
+      },
+    ]
+      .map((e) => "data: " + JSON.stringify(e) + "\n\n")
+      .join("");
+    const result = await collectChat(
+      preset("openai-response"),
+      "test",
+      {
+        model: "gpt-5",
+        messages: [],
+        tools: [{ name: "read_file", parameters: {} }],
+        nativeSearch: "responses",
+      },
+      sseFetch(data, (_, i) => (payload = JSON.parse(String(i.body)))),
+    );
+    expect(payload.tools.map((t: any) => t.type)).toEqual([
+      "function",
+      "web_search",
+    ]);
+    expect(result.toolCalls).toEqual([]);
+    expect(result.text).toBe(
+      "Source [example.org](https://example.org/a%28b%29)",
+    );
+  });
+  test("Anthropic server tool input does not become a local call", async () => {
+    let body = "";
+    const events = [
+      {
+        type: "content_block_start",
+        index: 0,
+        content_block: { type: "server_tool_use", name: "web_search" },
+      },
+      {
+        type: "content_block_delta",
+        index: 0,
+        delta: { type: "input_json_delta", partial_json: "{}" },
+      },
+      {
+        type: "content_block_delta",
+        index: 1,
+        delta: {
+          type: "citations_delta",
+          citation: { url: "https://example.org" },
+        },
+      },
+    ];
+    const result = await collectChat(
+      preset("minimax-cn"),
+      "test",
+      { model: "claude-sonnet-4", messages: [], nativeSearch: "anthropic" },
+      sseFetch(
+        events.map((e) => "data: " + JSON.stringify(e) + "\n\n").join(""),
+        (_, i) => (body = String(i.body)),
+      ),
+    );
+    expect(JSON.parse(body).tools[0].type).toBe("web_search_20250305");
+    expect(result.text).toContain("example.org");
+    expect(result.toolCalls).toHaveLength(0);
+  });
+  test("DashScope enables search and presents sources", async () => {
+    let body = "";
+    const result = await collectChat(
+      preset("openai"),
+      "test",
+      { model: "qwen-plus", messages: [], nativeSearch: "dashscope" },
+      sseFetch(
+        'data: {"search_info":{"search_results":[{"url":"https://example.org"}]}}\n\n',
+        (_, i) => (body = String(i.body)),
+      ),
+    );
+    expect(JSON.parse(body).enable_search).toBe(true);
+    expect(result.text).toContain("example.org");
+  });
+});

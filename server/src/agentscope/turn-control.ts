@@ -67,6 +67,33 @@ export const stopMessages: Record<StopReason, string> = {
 // Owned by a single reply, even when an AgentLoop instance is reused.
 export class TurnControl {
   private steps: Step[] = [];
+  private metrics = new Map<
+    string,
+    {
+      calls: number;
+      successes: number;
+      duration_ms: number;
+      estimated_result_tokens: number;
+    }
+  >();
+  recordTool(
+    name: string,
+    state: string | undefined,
+    elapsed: number,
+    resultTokens: number,
+  ) {
+    const stat = this.metrics.get(name) ?? {
+      calls: 0,
+      successes: 0,
+      duration_ms: 0,
+      estimated_result_tokens: 0,
+    };
+    stat.calls++;
+    stat.estimated_result_tokens += resultTokens;
+    if (!state || state === "success") stat.successes++;
+    stat.duration_ms += Math.round(elapsed);
+    this.metrics.set(name, stat);
+  }
   private usedTools = 0;
   private tokens = 0;
   private estimated = false;
@@ -228,6 +255,7 @@ export class TurnControl {
   }
   snapshot() {
     return {
+      tool_stats: Object.fromEntries(this.metrics),
       tool_calls: this.usedTools,
       tokens: this.tokens,
       estimated_tokens: this.estimated,

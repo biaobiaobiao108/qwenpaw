@@ -284,9 +284,9 @@ The **Add Skill** dropdown at the top right is the unified entry for every way o
 
 ![Tools](https://img.alicdn.com/imgextra/i3/O1CN01xbqxmkOa1wB3FPfU_!!6000000006028-2-tps-1600-1000.png)
 
-Toggle **built-in tools** by name (read files, run commands, browser, etc.). When off, this agent cannot call that tool in chat.
+Choose **Auto** under **Model web search** to use the current provider without a separate search key. For OpenAI, select the Responses API. Search and on-demand loading are off by default. See [configuration](./config).
 
-Use **Enable all** / **Disable all** at the top for batch changes. Changes apply to the **current agent** immediately.
+Toggle a capability group, or expand **Advanced** to search individual tools and apply bulk changes to the current agent. Bulk switches do not affect model web search.
 
 The **browser** tool card carries one extra button that switches between the **New (Beta)** and **Legacy (compat)** browser implementations. It is written to the global configuration, applies to every agent, and takes effect only after a service restart — see [Browser](./browser).
 

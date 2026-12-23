@@ -120,11 +120,18 @@ export class Toolkit {
     return [...this.tools.values()];
   }
 
+  selectForReply?: (text: string) => (name: string) => boolean;
+  private visible?: (name: string) => boolean;
+  startReply(text: string) {
+    if (this.selectForReply) this.visible = this.selectForReply(text);
+  }
   definitions(): ToolDef[] {
-    return this.list().map((t) => ({
-      name: t.name,
-      description: t.description,
-      parameters: t.parameters,
-    }));
+    return this.list()
+      .filter((t) => !this.visible || this.visible(t.name))
+      .map((t) => ({
+        name: t.name,
+        description: t.description,
+        parameters: t.parameters,
+      }));
   }
 }

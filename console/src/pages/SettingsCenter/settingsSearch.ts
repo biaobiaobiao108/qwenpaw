@@ -68,6 +68,8 @@ export const SETTINGS_SEARCH_KEYS: Record<string, string[]> = {
   ],
   tools: [
     "tools.groups.files",
+    "tools.groups.execution",
+    "tools.dynamic",
     "tools.groups.web",
     "tools.groups.media",
     "tools.groups.agents",
@@ -497,7 +499,8 @@ export function settingsSearchTarget(
   if (key.startsWith("tools.browser")) target.targetId = "tool:browser";
   if (key.startsWith("tools.browser"))
     target.hint = t("settingsCenter.searchToolAvailability");
-  if (key.startsWith("tools.groups.")) target.targetId = key;
+  if (key === "tools.dynamic" || key.startsWith("tools.groups."))
+    target.targetId = key;
   if (key === "voiceTranscription.providerTypeLabel") {
     target.hint = t("settingsCenter.searchConditionalSetting");
   }

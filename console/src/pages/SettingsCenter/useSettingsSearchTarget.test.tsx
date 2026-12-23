@@ -46,6 +46,33 @@ describe("settings search disclosure targeting", () => {
     vi.useRealTimers();
   });
 
+  it("reveals an individual tool inside collapsed advanced settings", async () => {
+    vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([
+      {},
+    ] as unknown as DOMRectList);
+    function Fixture() {
+      const root = useRef<HTMLDivElement>(null);
+      useSettingsSearchTarget(
+        root,
+        { page: "tools", label: "Read files", targetId: "tool:read_file" },
+        "tools",
+      );
+      return (
+        <div ref={root}>
+          <details>
+            <summary>Advanced</summary>
+            <div data-settings-target="tool:read_file">Read files</div>
+          </details>
+        </div>
+      );
+    }
+    render(<Fixture />);
+    await waitFor(() =>
+      expect(screen.getByText("Advanced").closest("details")).toHaveAttribute(
+        "open",
+      ),
+    );
+  });
   it("highlights an accessible switch without changing its value", async () => {
     vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([
       {},

@@ -7,6 +7,8 @@
 // source_plugin_id is always null for builtins. The browser tool is
 // not ported yet; its config branch still applies when a saved
 // browser entry exists.
+import { nativeSearch, searchMode } from "../providers/native-search.ts";
+import { effectivePreset, selectPrimaryModel } from "../runtime/builder.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
@@ -369,12 +371,90 @@ export async function handleToolsRoute(
   if (action === "list") {
     const out: ToolInfoOut[] = [];
     for (const entry of state.entries.values()) {
+      if (entry.name === "web_search") continue;
       out.push(await infoFor(toolsDeps, entry));
     }
     return json(out);
   }
 
   const toolName = match.toolName as string;
+  if (
+    toolName === "capabilities" &&
+    (action === "get-config" || action === "post-config")
+  ) {
+    const raw = state.rawDoc.tools;
+    const settings =
+      raw && typeof raw === "object" && !Array.isArray(raw)
+        ? (raw as Record<string, unknown>)
+        : {};
+    if (action === "post-config") {
+      const { config } = await readJsonBody(req);
+      if (!config || typeof config !== "object" || Array.isArray(config))
+        return detail("Invalid settings", 422);
+      const changes = config as Record<string, unknown>;
+      if (
+        !Object.keys(changes).length ||
+        Object.keys(changes).some(
+          (k) =>
+            !["native_search", "dynamic_loading", "enabled_tools"].includes(k),
+        )
+      )
+        return detail("Unknown capability", 422);
+      if ("native_search" in changes) {
+        if (searchMode(changes.native_search) !== changes.native_search)
+          return detail("Invalid search mode", 422);
+        settings.native_search = changes.native_search;
+      }
+      if ("dynamic_loading" in changes) {
+        if (typeof changes.dynamic_loading !== "boolean")
+          return detail("Invalid loading setting", 422);
+        settings.dynamic_loading = changes.dynamic_loading;
+      }
+      if ("enabled_tools" in changes) {
+        const flags = changes.enabled_tools;
+        if (!flags || typeof flags !== "object" || Array.isArray(flags))
+          return detail("Invalid tools", 422);
+        const saved = {
+          ...((settings.builtin_tools as Record<string, unknown>) ?? {}),
+        };
+        if (!Object.keys(saved).length)
+          Object.assign(saved, serializeEntries(state.entries));
+        const registry = registryOf(toolsDeps);
+        for (const [name, enabled] of Object.entries(flags)) {
+          if (
+            !state.entries.has(name) ||
+            !registry.get(name) ||
+            typeof enabled !== "boolean"
+          )
+            return detail("Unknown tool or invalid state", 422);
+          saved[name] = {
+            ...((saved[name] as object) ?? state.entries.get(name)),
+            enabled,
+          };
+        }
+        settings.builtin_tools = saved;
+      }
+      state.rawDoc.tools = settings;
+      await writeJsonAtomic(state.agentJsonPath, state.rawDoc);
+      await toolsDeps.onAgentReload?.(resolved.agentId);
+      return json({ status: "ok", message: "Saved" });
+    }
+    const slot = selectPrimaryModel(state.rawDoc.active_model, {
+      defaultModel: deps.providerStore?.loadActiveModel() ?? null,
+    });
+    const provider = slot?.provider_id
+      ? deps.providerStore?.getById(slot.provider_id)
+      : null;
+    const preset = provider ? effectivePreset(provider) : null;
+    return json({
+      native_search: searchMode(settings.native_search),
+      dynamic_loading: settings.dynamic_loading === true,
+      model: slot?.model ?? "",
+      auto: preset && slot ? nativeSearch(preset, slot.model, "auto") : null,
+      native:
+        preset && slot ? nativeSearch(preset, slot.model, "native") : null,
+    });
+  }
 
   if (action === "toggle" || action === "async-execution") {
     const entry = state.entries.get(toolName);
