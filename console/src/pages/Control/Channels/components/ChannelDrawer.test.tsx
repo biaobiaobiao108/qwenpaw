@@ -560,38 +560,6 @@ describe("ChannelDrawer plugin schema rendering", () => {
     expect(screen.queryByText("Custom Fields")).toBeNull();
   });
 
-  it("validates the wechat message merge delay validator", async () => {
-    // valid integer passes
-    const ok = renderDrawer({
-      activeKey: "wechat",
-      initialValues: { message_merge_enabled: true },
-    });
-    expect(screen.getByText("channels.wechatMessageMergeDelayMs")).toBeTruthy();
-    await ok.form.validateFields(["message_merge_delay_ms"]);
-
-    // empty string also passes (no-op branch)
-    ok.form.setFieldsValue({ message_merge_delay_ms: "" });
-    await ok.form.validateFields(["message_merge_delay_ms"]);
-
-    // negative / non-integer rejects
-    ok.form.setFieldsValue({ message_merge_delay_ms: -5 });
-    await expect(
-      ok.form.validateFields(["message_merge_delay_ms"]),
-    ).rejects.toBeTruthy();
-    ok.unmount();
-
-    const bad = renderDrawer({
-      activeKey: "wechat",
-      initialValues: {
-        message_merge_enabled: true,
-        message_merge_delay_ms: 1.5,
-      },
-    });
-    await expect(
-      bad.form.validateFields(["message_merge_delay_ms"]),
-    ).rejects.toBeTruthy();
-  });
-
   it("renders the generic settings title when no channel is active", async () => {
     renderDrawer({ activeKey: null, activeLabel: "" });
     await screen.findByText("channels.channelSettings");

@@ -155,6 +155,50 @@ export function splitText(text: string, maxLen = 3000): string[] {
   return buf.finalize();
 }
 
+const MESSAGE_SEPARATOR_RE = /^\s*---\s*$/;
+
+/** Split a channel reply into separate messages at standalone `---`
+ * separator lines (surrounded by blank lines) that the model emitted
+ * to mark message boundaries. Separator-looking lines inside code
+ * fences never split, so code blocks, lists, and tables stay intact.
+ * Returns the text as a single segment when no separator is present,
+ * which preserves the pre-existing single-message behavior. */
+export function splitMessageSegments(text: string): string[] {
+  const lines = text.split("\n");
+  const segments: string[] = [];
+  let current: string[] = [];
+  let fenceOpen = false;
+  const flush = () => {
+    const segment = current.join("\n").trim();
+    if (segment) segments.push(segment);
+    current = [];
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] as string;
+    const stripped = line.trim();
+    if (FENCE_RE.test(stripped)) {
+      fenceOpen = !fenceOpen;
+      current.push(line);
+      continue;
+    }
+    const prevBlank = i === 0 || (lines[i - 1] as string).trim() === "";
+    const nextBlank =
+      i === lines.length - 1 || (lines[i + 1] as string).trim() === "";
+    if (
+      !fenceOpen &&
+      MESSAGE_SEPARATOR_RE.test(line) &&
+      prevBlank &&
+      nextBlank
+    ) {
+      flush();
+      continue;
+    }
+    current.push(line);
+  }
+  flush();
+  return segments.length > 0 ? segments : [text];
+}
+
 /** Convert file:// URL or plain local path to a local path (no checks). */
 export function fileUrlToLocalPath(url: string): string | null {
   if (!url || typeof url !== "string") return null;

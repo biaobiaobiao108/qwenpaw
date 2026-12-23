@@ -173,6 +173,7 @@ import { providerInfo } from "./server.ts";
 import { ChannelQRCodeSessions } from "./qrcode-sessions.ts";
 import { validateBuiltinChannelConfig } from "./channel-routes.ts";
 import type { BuiltinChannelKey } from "../channels/registry.ts";
+import { splitMessageSegments } from "../channels/utils.ts";
 import { BUILTIN_PROVIDERS } from "../providers/provider-catalog.ts";
 import { normalizeProviderId } from "../providers/store.ts";
 import { SlashCommandRegistry } from "../runtime/slash-command-registry.ts";
@@ -2136,7 +2137,43 @@ export function startServer(opts: StartOptions = {}) {
           }
         }
       }
-      if (parts.length > 0) await reply(parts);
+      if (parts.length > 0) {
+        // The model marks message boundaries with standalone ---
+        // lines (see CHANNEL_MESSAGE_RULES in the builder). Send
+        // each segment as its own message with a short typing-like
+        // pause between them, then any non-text parts as one batch
+        // so each platform keeps its internal ordering.
+        let sentText = false;
+        let segmentFailed = false;
+        for (const part of parts) {
+          if (segmentFailed) break;
+          if (part.type === "text") {
+            for (const [index, segment] of splitMessageSegments(
+              part.text,
+            ).entries()) {
+              if (sentText) {
+                await Bun.sleep(Math.min(1500, 300 + segment.length * 2)).catch(
+                  () => undefined,
+                );
+              }
+              try {
+                await reply([{ type: "text", text: segment }]);
+              } catch (exc) {
+                console.warn(
+                  `channel segment send failed channel=${channel} segment=${index}: ${exc instanceof Error ? exc.message : String(exc)}`,
+                );
+                segmentFailed = true;
+                break;
+              }
+              sentText = true;
+            }
+          }
+        }
+        if (!segmentFailed) {
+          const mediaParts = parts.filter((part) => part.type !== "text");
+          if (mediaParts.length > 0) await reply(mediaParts);
+        }
+      }
     } catch (exc) {
       console.warn(
         `channel dispatch failed agent=${agentId} channel=${channel}: ${exc instanceof Error ? exc.message : String(exc)}`,

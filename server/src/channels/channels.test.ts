@@ -12,7 +12,7 @@ import {
   createBuiltinDriver,
   loadBuiltinDescriptor,
 } from "./registry.ts";
-import { splitText } from "./utils.ts";
+import { splitMessageSegments, splitText } from "./utils.ts";
 import {
   markdownToTelegramHtml,
   stripMarkdown,
@@ -56,7 +56,10 @@ describe("channel descriptors", () => {
     expect(dmPolicy?.type).toBe("select");
     expect(dmPolicy?.options).toEqual(["open", "allowlist"]);
     const wechat = builtinCatalogRow("wechat");
-    expect(wechat.defaults.message_merge_enabled).toBe(false);
+    expect(wechat.defaults.message_merge_enabled).toBeUndefined();
+    expect(
+      wechat.config_fields.some((f) => f.name === "message_merge_enabled"),
+    ).toBe(false);
     expect(wechat.plugin_id).toBe("wechat");
     expect(wechat.owner).toBe("builtin");
     expect(telegram.availability).toBe("");
@@ -157,6 +160,52 @@ describe("splitText", () => {
       .split("\n")
       .filter((line) => line.startsWith("| name-"));
     expect(new Set(joinedRows).size).toBe(50);
+  });
+});
+
+describe("splitMessageSegments", () => {
+  test("no separator returns the text as one segment", () => {
+    expect(splitMessageSegments("hello\n\nworld")).toEqual(["hello\n\nworld"]);
+  });
+
+  test("splits at standalone separator lines", () => {
+    const text = "第一句\n\n---\n\n第二句\n\n---\n\n第三句";
+    expect(splitMessageSegments(text)).toEqual(["第一句", "第二句", "第三句"]);
+  });
+
+  test("separator lines inside code fences do not split", () => {
+    const text = "看代码：\n\n```md\n# 标题\n\n---\n\n正文\n```\n\n搞定";
+    const segments = splitMessageSegments(text);
+    expect(segments).toHaveLength(1);
+    expect(segments[0]).toContain("```md");
+    expect(segments[0]).toContain("正文");
+  });
+
+  test("table separator rows do not split", () => {
+    const text = "| A | B |\n| --- | --- |\n| 1 | 2 |";
+    expect(splitMessageSegments(text)).toEqual([text]);
+  });
+
+  test("leading, trailing, and repeated separators produce no empty segments", () => {
+    const text = "\n\n---\n\n你好\n\n---\n\n---\n\n世界\n\n---\n\n";
+    expect(splitMessageSegments(text)).toEqual(["你好", "世界"]);
+  });
+
+  test("separator with surrounding spaces still splits", () => {
+    const text = "one\n\n  ---  \n\ntwo";
+    expect(splitMessageSegments(text)).toEqual(["one", "two"]);
+  });
+
+  test("separator without surrounding blank lines does not split", () => {
+    const text = "above\n---\nbelow";
+    expect(splitMessageSegments(text)).toEqual([text]);
+  });
+
+  test("code block between segments stays complete in its segment", () => {
+    const text = "第一条\n\n---\n\n```ts\nconst a = 1;\n```\n\n---\n\n第三条";
+    const segments = splitMessageSegments(text);
+    expect(segments).toHaveLength(3);
+    expect(segments[1]).toBe("```ts\nconst a = 1;\n```");
   });
 });
 

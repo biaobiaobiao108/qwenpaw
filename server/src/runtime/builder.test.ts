@@ -371,6 +371,39 @@ describe("AgentBuilder.build", () => {
     expect(system).toContain("Session ID: sess-1");
   });
 
+  test("channel turns get message-boundary rules, console turns do not", async () => {
+    const captured: CapturedRequest[] = [];
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([openaiRecord], null),
+      workingDir: dir,
+      fetchFn: capturingFetch(captured),
+    });
+    const channelCtx = makeCtx({
+      agentConfig: profile(),
+      request: { channel: "wechat", user_id: "u1" },
+    });
+    const channelAgent = await builder.build(channelCtx);
+    await runOnce(channelAgent);
+    const channelMessages = captured[0]?.body.messages as Array<{
+      content: string;
+    }>;
+    const channelSystem = String(channelMessages[0]?.content ?? "");
+    expect(channelSystem).toContain("replying through a chat app");
+    expect(channelSystem).toContain("line containing only ---");
+
+    const consoleCtx = makeCtx({
+      agentConfig: profile(),
+      request: { channel: "console", user_id: "u1" },
+    });
+    const consoleAgent = await builder.build(consoleCtx);
+    await runOnce(consoleAgent);
+    const consoleMessages = captured[1]?.body.messages as Array<{
+      content: string;
+    }>;
+    const consoleSystem = String(consoleMessages[0]?.content ?? "");
+    expect(consoleSystem).not.toContain("replying through a chat app");
+  });
+
   test("temperature from provider generate_kwargs reaches the request", async () => {
     const captured: CapturedRequest[] = [];
     const rec: StoredProvider = {
