@@ -76,52 +76,21 @@
   }
 }
 
-// Sticky current-group bar: always mounted, opacity driven by
-// [data-visible]; same shape as the group rows it mirrors.
+// Pinned current-group header: sits at the top while its group
+// scrolls underneath; the next group header pushes it up via the
+// inline transform. Solid bg so rows slide beneath it cleanly.
 .stickyGroupHeader {
   position: absolute;
   z-index: 4;
-  top: 0;
-  right: 4px;
-  left: 4px;
+  top: 2px;
+  right: 0;
+  left: 0;
   height: 36px;
   padding-bottom: 2px;
   background: var(--sidebar-header-bg);
-  opacity: 0;
-  transform: translateY(-4px);
-  pointer-events: none;
-  transition:
-    opacity 180ms ease,
-    transform 180ms ease;
-
-  &[data-visible="true"] {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-}
-
-.stickyGroupKey {
-  animation: stickyGroupIn 180ms ease;
-}
-
-@keyframes stickyGroupIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stickyGroupHeader {
-    transition: none;
-  }
-
-  .stickyGroupKey {
-    animation: none;
-  }
 }
 
 .group {

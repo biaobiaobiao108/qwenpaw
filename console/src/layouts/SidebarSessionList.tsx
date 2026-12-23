@@ -115,6 +115,7 @@ interface ListSection {
 /** Data passed to each virtual row */
 interface VirtualRowData {
   flatRows: FlatRow[];
+  stickyGroupId: string | null;
   unseenSessionIds: ReadonlySet<string>;
   currentSessionId: string | undefined;
   switchingSessionId: string | null;
@@ -186,11 +187,14 @@ const VirtualRow = React.memo<RowComponentProps<VirtualRowData>>(
     if (!row) return null;
 
     if (row.kind === "groupHeader") {
+      // The row currently pinned at the top is rendered by the
+      // sticky layer; hide the in-flow copy so it is not shown twice.
+      const hidden = data.stickyGroupId === row.group.id;
       return (
         <SessionDropZone
           id={`group:${row.group.id}`}
           groupId={row.group.id}
-          style={style}
+          style={hidden ? { ...style, visibility: "hidden" } : style}
           ariaAttributes={ariaAttributes}
         >
           <GroupHeaderContent row={row} data={data} />
@@ -776,6 +780,7 @@ export default function SidebarSessionList({
   /** Height of the virtual list container */
   const [listHeight, setListHeight] = useState(0);
   const [visibleStartIndex, setVisibleStartIndex] = useState(0);
+  const [listScrollTop, setListScrollTop] = useState(0);
   const observerRef = useRef<ResizeObserver | null>(null);
   const listRef = useRef<ListImperativeAPI>(null);
 
@@ -821,10 +826,49 @@ export default function SidebarSessionList({
     if (initialHeight > 0) setListHeight(initialHeight);
   }, []);
 
+  // True sticky behaviour: the current group's header pins to the
+  // top once it scrolls there; the next group's header pushes it up
+  // and out as it arrives. No fade — the pinned copy replaces the
+  // in-flow row, which VirtualRow hides while pinned.
+  const sticky = useMemo(() => {
+    if (searchQuery.trim() || isSessionDragging) return null;
+    // Null while the header's own row is the first visible row: it
+    // sits at the top in flow, not pinned yet.
+    const currentIndex = findStickyGroupHeaderIndex(
+      flatRows,
+      visibleStartIndex,
+    );
+    if (currentIndex === null) return null;
+    const row = flatRows[currentIndex] as GroupHeaderRow;
+    let nextIndex = -1;
+    for (let i = currentIndex + 1; i < flatRows.length; i++) {
+      if (flatRows[i].kind === "groupHeader") {
+        nextIndex = i;
+        break;
+      }
+    }
+    let push = 0;
+    if (nextIndex > currentIndex) {
+      let nextTop = 0;
+      for (let i = 0; i < nextIndex; i++) nextTop += getRowHeight(i);
+      const headerH = getRowHeight(currentIndex);
+      push = Math.max(0, Math.min(headerH, listScrollTop + headerH - nextTop));
+    }
+    return { row, push };
+  }, [
+    searchQuery,
+    isSessionDragging,
+    flatRows,
+    visibleStartIndex,
+    listScrollTop,
+    getRowHeight,
+  ]);
+
   /** Data passed to each virtual row */
   const virtualListData = useMemo(
     () => ({
       flatRows,
+      stickyGroupId: sticky?.row.group.id ?? null,
       unseenSessionIds,
       currentSessionId,
       switchingSessionId,
@@ -849,6 +893,7 @@ export default function SidebarSessionList({
       moveGroup: handleMoveGroup,
     }),
     [
+      sticky,
       toggleDateGroup,
       flatRows,
       unseenSessionIds,
@@ -874,19 +919,6 @@ export default function SidebarSessionList({
       handleMoveGroup,
     ],
   );
-
-  const stickyGroupRow = useMemo<GroupHeaderRow | null>(() => {
-    if (searchQuery.trim() || isSessionDragging) return null;
-    const index = findStickyGroupHeaderIndex(flatRows, visibleStartIndex);
-    return index === null ? null : (flatRows[index] as GroupHeaderRow);
-  }, [flatRows, isSessionDragging, searchQuery, visibleStartIndex]);
-
-  // The sticky bar stays mounted and fades by opacity instead of
-  // mounting/unmounting at group boundaries. It keeps showing the
-  // last group while hidden, so the fade-out has content to fade.
-  const lastStickyRowRef = useRef<GroupHeaderRow | null>(null);
-  if (stickyGroupRow) lastStickyRowRef.current = stickyGroupRow;
-  const stickyShownRow = stickyGroupRow ?? lastStickyRowRef.current;
 
   return (
     <div
@@ -1055,20 +1087,17 @@ export default function SidebarSessionList({
               onMove={handleDragMove}
               onDragStateChange={setIsSessionDragging}
             >
-              {stickyShownRow && (
+              {sticky && (
                 <div
                   className={styles.stickyGroupHeader}
-                  data-visible={stickyGroupRow ? "true" : "false"}
+                  style={{
+                    transform:
+                      sticky.push > 0
+                        ? `translateY(${-sticky.push}px)`
+                        : undefined,
+                  }}
                 >
-                  <div
-                    key={stickyShownRow.group.id}
-                    className={styles.stickyGroupKey}
-                  >
-                    <GroupHeaderContent
-                      row={stickyShownRow}
-                      data={virtualListData}
-                    />
-                  </div>
+                  <GroupHeaderContent row={sticky.row} data={virtualListData} />
                 </div>
               )}
               <VirtualList
@@ -1084,6 +1113,9 @@ export default function SidebarSessionList({
                   ) => React.ReactElement | null
                 }
                 overscanCount={10}
+                onScroll={(event) =>
+                  setListScrollTop(event.currentTarget.scrollTop)
+                }
                 onRowsRendered={({ startIndex: nextIndex }) =>
                   setVisibleStartIndex(nextIndex)
                 }
