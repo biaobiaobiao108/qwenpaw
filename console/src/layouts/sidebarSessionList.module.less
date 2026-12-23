@@ -65,17 +65,63 @@
   position: relative;
 }
 
+// react-window renders its own scroll container; hide its default
+// scrollbar (track + thumb) entirely.
+.sessionVirtualList {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// Sticky current-group bar: always mounted, opacity driven by
+// [data-visible]; same shape as the group rows it mirrors.
 .stickyGroupHeader {
   position: absolute;
   z-index: 4;
   top: 0;
   right: 4px;
   left: 4px;
+  height: 36px;
   padding-bottom: 2px;
-  border-bottom: 1px solid var(--sidebar-sticky-border);
-  background: var(--sidebar-sticky-bg);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: var(--sidebar-header-bg);
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+
+  &[data-visible="true"] {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+}
+
+.stickyGroupKey {
+  animation: stickyGroupIn 180ms ease;
+}
+
+@keyframes stickyGroupIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stickyGroupHeader {
+    transition: none;
+  }
+
+  .stickyGroupKey {
+    animation: none;
+  }
 }
 
 .group {

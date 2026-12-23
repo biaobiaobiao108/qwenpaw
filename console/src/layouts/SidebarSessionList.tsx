@@ -881,6 +881,13 @@ export default function SidebarSessionList({
     return index === null ? null : (flatRows[index] as GroupHeaderRow);
   }, [flatRows, isSessionDragging, searchQuery, visibleStartIndex]);
 
+  // The sticky bar stays mounted and fades by opacity instead of
+  // mounting/unmounting at group boundaries. It keeps showing the
+  // last group while hidden, so the fade-out has content to fade.
+  const lastStickyRowRef = useRef<GroupHeaderRow | null>(null);
+  if (stickyGroupRow) lastStickyRowRef.current = stickyGroupRow;
+  const stickyShownRow = stickyGroupRow ?? lastStickyRowRef.current;
+
   return (
     <div
       className={`${styles.sessionList} ${
@@ -1048,16 +1055,25 @@ export default function SidebarSessionList({
               onMove={handleDragMove}
               onDragStateChange={setIsSessionDragging}
             >
-              {stickyGroupRow && (
-                <div className={styles.stickyGroupHeader}>
-                  <GroupHeaderContent
-                    row={stickyGroupRow}
-                    data={virtualListData}
-                  />
+              {stickyShownRow && (
+                <div
+                  className={styles.stickyGroupHeader}
+                  data-visible={stickyGroupRow ? "true" : "false"}
+                >
+                  <div
+                    key={stickyShownRow.group.id}
+                    className={styles.stickyGroupKey}
+                  >
+                    <GroupHeaderContent
+                      row={stickyShownRow}
+                      data={virtualListData}
+                    />
+                  </div>
                 </div>
               )}
               <VirtualList
                 listRef={listRef}
+                className={styles.sessionVirtualList}
                 style={{ height: listHeight, width: "100%" }}
                 rowCount={flatRows.length}
                 rowHeight={getRowHeight}
