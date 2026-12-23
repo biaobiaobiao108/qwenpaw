@@ -61,6 +61,10 @@
   overflow: hidden;
   padding: 0 4px 8px;
   position: relative;
+  // Stacking context below AmbientLight (z-index 2): the halo must
+  // paint over the pinned header exactly as it paints over the
+  // rows, or the pinned copy reads as a flat colour band.
+  z-index: 1;
 }
 
 // react-window renders its own scroll container; hide its default
@@ -76,8 +80,9 @@
 
 // Pinned current-group header: sits at the top while its group
 // scrolls underneath; the next group header pushes it up via the
-// inline transform. Backdrop is the shell colour, the same one
-// behind the list, so pinned and unpinned rows match exactly.
+// inline transform. Solid backdrop in the header colour; the
+// scroll container's stacking context (below) keeps AmbientLight's
+// halo painting over this layer exactly as over the rows.
 .stickyGroupHeader {
   position: absolute;
   z-index: 4;
@@ -85,7 +90,7 @@
   right: 0;
   left: 0;
   height: 36px;
-  background: var(--app-shell-bg);
+  background: var(--sidebar-header-bg);
   pointer-events: none;
 }
 
