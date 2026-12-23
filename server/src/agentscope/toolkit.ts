@@ -43,6 +43,7 @@ export interface AgentContextInfo {
 }
 
 export interface ToolContext {
+  turn?: import("./turn-control.ts").TurnControl;
   agentId?: string;
   sessionId?: string;
   workspaceDir?: string;

@@ -18,6 +18,7 @@ import {
   describeCatalogText,
   makeRunCodeTool,
 } from "../modes/coding/code-mode.ts";
+import { planTool } from "../agentscope/turn-control.ts";
 import type { ToolCoordinator } from "../tool-calls/coordinator.ts";
 import { COORDINATOR_OWNED_EXEC_TIMEOUT_SECS } from "../tool-calls/timeout-helper.ts";
 import {
@@ -983,6 +984,13 @@ export class AgentBuilder {
         memoryTools.push(wrap(tool));
       }
     }
+    if (
+      !codingMode &&
+      requestContext.coding_mode !== true &&
+      asRecord(builtinTools.update_plan).enabled !== false
+    ) {
+      modeTools.push(this.deps.wrapTool?.(planTool) ?? planTool);
+    }
     const toolkit = buildToolkit({
       registry: buildBuiltinToolRegistryForBuilder(),
       builtinToolsConfig: builtinTools as Record<
@@ -1220,6 +1228,10 @@ export class AgentBuilder {
       effectiveToolkit.register(wrappedRunCode);
     }
 
+    const repetition = loopConfigFromProfile(profile).doomLoop;
+    const stopStage = repetition.stages.find(
+      (stage) => stage.action === "stop",
+    );
     const agent = new AgentLoop({
       preset,
       apiKey,
@@ -1227,6 +1239,11 @@ export class AgentBuilder {
       system: sysPrompt,
       toolkit: effectiveToolkit,
       maxSteps: effectiveMax,
+      turnBudget: asRecord(asRecord(profile.running).turn_budget),
+      unchangedRoundLimit:
+        repetition.enabled && stopStage
+          ? Math.max(repetition.windowSize, stopStage.after - 1)
+          : Infinity,
       sessionId: ctx.session_id,
       rootSessionId: ctx.root_session_id || ctx.session_id,
       rootAgentId: ctx.root_agent_id || agentId,

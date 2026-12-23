@@ -11,6 +11,12 @@ import type {
   ToolResultBlock,
   ToolUseBlock,
 } from "./message.ts";
+import {
+  TurnControl,
+  stopMessages,
+  type TurnBudget,
+  type StopReason,
+} from "./turn-control.ts";
 import { executeCoordinatedTool } from "../tool-calls/dispatch.ts";
 import { textMsg } from "./message.ts";
 import { streamChat, type ChatRequest } from "../providers/client.ts";
@@ -76,6 +82,8 @@ export interface AgentLoopOptions {
   system?: string;
   toolkit: Toolkit;
   maxSteps?: number;
+  turnBudget?: TurnBudget;
+  unchangedRoundLimit?: number;
   sessionId?: string;
   rootSessionId?: string;
   rootAgentId?: string;
@@ -179,6 +187,9 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
   private readonly system: string | undefined;
   private readonly toolkitRef: Toolkit;
   private readonly maxSteps: number;
+  private readonly turnBudget: TurnBudget;
+  private readonly unchangedRoundLimit: number;
+  previousToolResultChanged = false;
   private readonly temperature: number | undefined;
   private readonly fetchFn: typeof fetch;
   private readonly context: ToolContext;
@@ -213,6 +224,8 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
     this.system = opts.system;
     this.toolkitRef = opts.toolkit;
     this.maxSteps = opts.maxSteps ?? 25;
+    this.turnBudget = opts.turnBudget ?? {};
+    this.unchangedRoundLimit = opts.unchangedRoundLimit ?? 3;
     this.temperature = opts.temperature;
     this.fetchFn = opts.fetchFn ?? fetch;
     this.context = {
@@ -693,14 +706,81 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
     inputs: Msg[],
     signal?: AbortSignal,
   ): AsyncGenerator<AgentLoopEvent> {
+    this.previousToolResultChanged = false;
+    const turn = new TurnControl(this.turnBudget, this.maxSteps);
+    const replyId = "reply-" + crypto.randomUUID().replace(/-/g, "");
+    const remaining = turn.remainingMs;
+    const controller = new AbortController();
+    const timer =
+      remaining <= 2147483647
+        ? setTimeout(
+            () =>
+              controller.abort(
+                new DOMException("Turn deadline reached", "TimeoutError"),
+              ),
+            Math.ceil(remaining),
+          )
+        : undefined;
+    const deadline = timer ? controller.signal : undefined;
+    const combined =
+      deadline && signal
+        ? AbortSignal.any([signal, deadline])
+        : (deadline ?? signal);
+    try {
+      yield* this.runReply(inputs, replyId, turn, combined);
+    } catch (error) {
+      if (signal?.aborted || !deadline?.aborted) throw error;
+      yield* this.endLimited(replyId, turn, "time_budget");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async *endLimited(
+    replyId: string,
+    turn: TurnControl,
+    reason: StopReason,
+  ): AsyncGenerator<AgentLoopEvent> {
+    const message = stopMessages[reason];
+    this.state.context.push(textMsg("assistant", message, this.name));
+    this.saveThroughScroll();
+    yield {
+      type: reason === "max_iterations" ? "EXCEED_MAX_ITERS" : "TURN_LIMIT",
+      name: this.name,
+      reason,
+      message,
+    };
+    await this.memoryMiddleware?.afterReply({ state: this.memoryLoopState() });
+    yield {
+      type: "REPLY_END",
+      reply_id: replyId,
+      finished_reason: reason,
+      metadata: { turn_progress: turn.snapshot() },
+    };
+  }
+
+  private async *runReply(
+    inputs: Msg[],
+    replyId: string,
+    turn: TurnControl,
+    signal?: AbortSignal,
+  ): AsyncGenerator<AgentLoopEvent> {
+    const toolContext = { ...this.context, turn };
     this.state.context.push(...inputs);
     this.saveThroughScroll();
-    const replyId = `reply-${crypto.randomUUID().replace(/-/g, "")}`;
+
     yield { type: "REPLY_START", reply_id: replyId };
     this.state.cur_iter = 0;
     this.turnUsage = { promptTokens: 0, completionTokens: 0 };
     for (;;) {
       signal?.throwIfAborted();
+      const exhausted =
+        turn.exhausted() ??
+        (this.state.cur_iter >= this.maxSteps ? "max_iterations" : undefined);
+      if (exhausted) {
+        yield* this.endLimited(replyId, turn, exhausted);
+        return;
+      }
       this.state.cur_iter += 1;
       // Pre-check: pending gate actions deferred from the previous
       // tool-call iteration (Python _reasoning pre-check).
@@ -727,6 +807,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
             type: "REPLY_END",
             reply_id: replyId,
             finished_reason: "completed",
+            metadata: { turn_progress: turn.snapshot() },
           };
           return;
         }
@@ -758,14 +839,26 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
             ),
           }
         : null;
-      const buildRequest = (): ChatRequest => ({
+      const planGuidance = this.toolkitRef.get("update_plan")
+        ? "For complex tasks, use update_plan to track concrete milestones and validation. Revise the plan after new evidence. Report incomplete or blocked work honestly. Answer simple requests directly."
+        : "";
+      signal?.throwIfAborted();
+      const system = [
+        this.system,
+        planGuidance,
+        turn.guidance(this.unchangedRoundLimit),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      const buildRequest = (messages?: Msg[] | null): ChatRequest => ({
         model: this.modelId,
-        ...(this.system ? { system: this.system } : {}),
+        ...(system ? { system } : {}),
         messages: this.applyVisualCompact(
           this.omitThinkingFromRequest(
-            this.state.summary
-              ? [textMsg("user", this.state.summary), ...this.state.context]
-              : this.state.context,
+            messages ??
+              (this.state.summary
+                ? [textMsg("user", this.state.summary), ...this.state.context]
+                : this.state.context),
           ),
         ),
         tools: this.toolkitRef.definitions(),
@@ -783,20 +876,6 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
           requestMessages: base,
         });
       }
-      const buildRequestWithMemory = (): ChatRequest => {
-        if (requestMessages === null) return buildRequest();
-        return {
-          model: this.modelId,
-          ...(this.system ? { system: this.system } : {}),
-          messages: this.applyVisualCompact(
-            this.omitThinkingFromRequest(requestMessages),
-          ),
-          tools: this.toolkitRef.definitions(),
-          ...(this.temperature !== undefined
-            ? { temperature: this.temperature }
-            : {}),
-        };
-      };
       const textParts: string[] = [];
       const thinkingParts: string[] = [];
       const calls: ToolUseBlock[] = [];
@@ -819,18 +898,40 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
           openThinkingBlock = null;
         }
       };
+      let estimatedInput = 0;
+      const prepareRequest = () => {
+        const req = buildRequest(requestMessages);
+        estimatedInput = Math.ceil(
+          Buffer.byteLength(JSON.stringify(req)) / this.tokenEstimateDivisor,
+        );
+        if (Number.isFinite(turn.remainingTokens)) {
+          const remaining = turn.remainingTokens - estimatedInput;
+          if (remaining <= 0) return null;
+          req.maxTokens = Math.min(remaining, 4096);
+        }
+        return req;
+      };
+      signal?.throwIfAborted();
+      let request = prepareRequest();
+      if (!request) {
+        yield* this.endLimited(replyId, turn, "token_budget");
+        return;
+      }
       for await (const ev of streamWithOverflowRecovery(
         () =>
-          streamChat(
-            this.preset,
-            this.apiKey,
-            buildRequestWithMemory(),
-            this.fetchFn,
-            signal,
-          ),
-        (err) => this.recoverFromOverflow(err),
+          streamChat(this.preset, this.apiKey, request!, this.fetchFn, signal),
+        async (err) => {
+          signal?.throwIfAborted();
+          if (await turn.recover(err, signal)) return true;
+          if (!(await this.recoverFromOverflow(err))) return false;
+          // The old memory injection includes the oversized context.
+          requestMessages = null;
+          request = prepareRequest();
+          return request !== null;
+        },
         { meaningful: chatEventHasMeaningfulContent },
       )) {
+        signal?.throwIfAborted();
         if (ev.type === "thinking_delta") {
           const text = ev.text ?? "";
           thinkingParts.push(text);
@@ -909,6 +1010,15 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
         input_tokens: usage?.inputTokens ?? 0,
         output_tokens: usage?.outputTokens ?? 0,
       };
+      const estimatedOutput = Math.ceil(
+        Buffer.byteLength(JSON.stringify([textParts, thinkingParts, calls])) /
+          this.tokenEstimateDivisor,
+      );
+      turn.chargeTokens(
+        usage?.inputTokens ?? estimatedInput,
+        usage?.outputTokens ?? estimatedOutput,
+        usage?.inputTokens === undefined || usage?.outputTokens === undefined,
+      );
       this.turnUsage.promptTokens += usage?.inputTokens ?? 0;
       this.turnUsage.completionTokens += usage?.outputTokens ?? 0;
       if (this.sessionId) {
@@ -1012,11 +1122,18 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
           type: "REPLY_END",
           reply_id: replyId,
           finished_reason: "completed",
+          metadata: { turn_progress: turn.snapshot() },
         };
         return;
       }
 
-      if (this.state.cur_iter >= this.maxSteps) {
+      const limitReason =
+        this.state.cur_iter >= this.maxSteps
+          ? "max_iterations"
+          : turn.stalled(calls, this.unchangedRoundLimit)
+            ? "no_progress"
+            : turn.reserve(calls.length);
+      if (limitReason) {
         // No tools will run. Do not persist unpaired tool_use blocks into
         // the next model request.
         const remaining = assistant.content.filter(
@@ -1024,16 +1141,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
         );
         if (remaining.length)
           this.state.context.push({ ...assistant, content: remaining });
-        this.saveThroughScroll();
-        yield { type: "EXCEED_MAX_ITERS", name: this.name };
-        await this.memoryMiddleware?.afterReply({
-          state: this.memoryLoopState(),
-        });
-        yield {
-          type: "REPLY_END",
-          reply_id: replyId,
-          finished_reason: "completed",
-        };
+        yield* this.endLimited(replyId, turn, limitReason);
         return;
       }
 
@@ -1104,7 +1212,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
                       parent,
                       tool,
                       input,
-                      this.context,
+                      toolContext,
                       signal,
                     ),
                 });
@@ -1116,7 +1224,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
                 state = finalResponse.state;
               } else {
                 const rawOutput = await tool.execute(call.input, {
-                  ...this.context,
+                  ...toolContext,
                   ...(signal ? { signal } : {}),
                 });
                 output = Array.isArray(rawOutput)
@@ -1225,6 +1333,22 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
         }
       } finally {
         this.awaitingTools = false;
+        if (signal?.aborted && results.length < calls.length) {
+          // Preserve call/result pairing if the deadline lands between tools.
+          const interrupted = textMsg("user", "");
+          interrupted.content = [
+            ...results,
+            ...calls.slice(results.length).map((call) => ({
+              type: "tool_result" as const,
+              id: call.id,
+              name: call.name,
+              state: "interrupted",
+              output: "Interrupted. Verify external effects before retrying.",
+            })),
+          ];
+          this.state.context.push(interrupted);
+          this.saveThroughScroll();
+        }
       }
       const resultMsg = textMsg("user", "");
       resultMsg.content = results;
@@ -1251,6 +1375,8 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
           ] = fresh;
         }
       }
+      turn.observe(calls, results);
+      this.previousToolResultChanged = turn.resultChanged;
       this.state.context.push(resultMsg);
       this.saveThroughScroll();
       if (this.pruning) {

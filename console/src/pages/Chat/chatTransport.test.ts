@@ -58,8 +58,14 @@ it("normalizes cancelled output without rewriting completed content", () => {
     ],
   });
 });
-it("only translates the marked budget notice", () => {
-  const metadata = { stop_reason: "max_iterations" };
+it.each([
+  ["max_iterations", "stepLimitReached"],
+  ["tool_budget", "toolLimitReached"],
+  ["token_budget", "tokenLimitReached"],
+  ["time_budget", "timeLimitReached"],
+  ["no_progress", "noProgressStop"],
+])("only translates the marked %s notice", (reason, key) => {
+  const metadata = { stop_reason: reason };
   const frame = parseChatFrame(
     JSON.stringify({
       object: "response",
@@ -74,6 +80,6 @@ it("only translates the marked budget notice", () => {
   );
   expect(frame.output).toMatchObject([
     { content: [{ text: "result" }] },
-    { content: [{ text: "chat.stepLimitReached" }] },
+    { content: [{ text: "chat." + key }] },
   ]);
 });

@@ -4208,6 +4208,10 @@
       "stopFailed": "Could not stop the current run. Try again."
     },
     "submissionRecorded": "This submission was already recorded. Check the conversation before starting a new turn.",
+    "toolLimitReached": "The tool call limit was reached. Remaining actions were not started.",
+    "tokenLimitReached": "The remaining token budget is insufficient. Remaining actions were not started.",
+    "timeLimitReached": "The time limit was reached. Check any actions in progress before continuing.",
+    "noProgressStop": "Identical tool calls repeatedly returned the same results. Further repetition was stopped.",
     "stepLimitReached": "The step limit was reached. The last proposed tool calls did not run. Review progress before continuing.",
     "emptyOutputError": "The assistant returned an empty response.",
     "commands": {

@@ -744,7 +744,14 @@ export class Envelope {
         this.responseObj.metadata =
           Object.keys(metadata).length > 0 ? metadata : null;
       }
-      if (evtType === "REPLY_END") return;
+      if (evtType === "REPLY_END") {
+        if (eventMetadata.turn_progress)
+          this.responseObj.metadata = {
+            ...this.responseObj.metadata,
+            turn_progress: eventMetadata.turn_progress,
+          };
+        return;
+      }
       const usage = {
         input_tokens: event.input_tokens ?? 0,
         output_tokens: event.output_tokens ?? 0,
@@ -754,10 +761,14 @@ export class Envelope {
       return;
     }
 
-    if (evtType === "EXCEED_MAX_ITERS") {
+    if (evtType === "EXCEED_MAX_ITERS" || evtType === "TURN_LIMIT") {
+      const reason =
+        evtType === "EXCEED_MAX_ITERS"
+          ? "max_iterations"
+          : String(event.reason);
       this.responseObj.metadata = {
         ...this.responseObj.metadata,
-        stop_reason: "max_iterations",
+        stop_reason: reason,
       };
       const agentName = String(event.name ?? "agent");
       const errMsgId = genMsgId();
@@ -768,11 +779,14 @@ export class Envelope {
         status: "in_progress",
       });
       errMessage.name = "assistant";
-      errMessage.metadata = { stop_reason: "max_iterations" };
+      errMessage.metadata = { stop_reason: reason };
       errMessage.object = "message";
       yield this.tagSeq(errMessage);
       const errText = textContent({
-        text: `[Warning] Agent '${agentName}' has reached the maximum number of iterations.`,
+        text:
+          evtType === "TURN_LIMIT"
+            ? String(event.message)
+            : `[Warning] Agent '${agentName}' has reached the maximum number of iterations.`,
         delta: false,
         index: 0,
       });

@@ -4020,6 +4020,10 @@
       "stopFailed": "未能停止当前运行，请重试。"
     },
     "submissionRecorded": "此消息已被记录，未重复执行。请查看会话历史，确认结果后再发起新任务。",
+    "toolLimitReached": "本轮工具调用次数已达上限，剩余操作未启动。",
+    "tokenLimitReached": "本轮 Token 预算不足，剩余操作未启动。",
+    "timeLimitReached": "本轮已超时，请先核对正在执行的操作，再决定是否继续。",
+    "noProgressStop": "相同的工具操作连续返回相同结果，已停止重复执行。",
     "stepLimitReached": "本轮已达到执行步数上限，最后提出的工具操作未执行。请核对进度后再继续。",
     "emptyOutputError": "助手返回了空响应。",
     "commands": {

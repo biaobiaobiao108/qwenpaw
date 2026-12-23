@@ -220,11 +220,18 @@ async function* parseSse(
 // HTTP failures carry the structured status the Python SDK exposed
 // (status_code), so overflow/body-size classifiers can read it
 // without parsing the rendered message.
-function httpError(prefix: string, status: number, body: string): Error {
+function httpError(
+  prefix: string,
+  status: number,
+  body: string,
+  retryAfter?: string | null,
+): Error {
   const err = new Error(`${prefix}: ${status} ${body}`.trim()) as Error & {
     status_code: number;
+    retryAfter?: string;
     status: number;
   };
+  if (retryAfter) err.retryAfter = retryAfter;
   err.status_code = status;
   err.status = status;
   return err;
@@ -303,6 +310,7 @@ export async function* streamChat(
       "chat completions failed",
       res.status,
       await res.text().catch(() => ""),
+      res.headers?.get?.("retry-after"),
     );
   }
   const toolAcc = new Map<number, { id: string; name: string; args: string }>();
@@ -418,6 +426,9 @@ async function* streamResponses(
       model: req.model,
       ...(req.system ? { instructions: req.system } : {}),
       input,
+      ...(req.maxTokens !== undefined
+        ? { max_output_tokens: req.maxTokens }
+        : {}),
       stream: true,
       ...(req.tools
         ? {
@@ -437,6 +448,7 @@ async function* streamResponses(
       "responses failed",
       res.status,
       await res.text().catch(() => ""),
+      res.headers?.get?.("retry-after"),
     );
   }
   // A function_call item is identified by its item id (fc_...): the
@@ -662,6 +674,7 @@ async function* streamAnthropic(
       "anthropic messages failed",
       res.status,
       await res.text().catch(() => ""),
+      res.headers?.get?.("retry-after"),
     );
   }
   const blocks = new Map<number, { id: string; name: string; json: string }>();

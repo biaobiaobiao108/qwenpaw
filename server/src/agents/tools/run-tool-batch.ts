@@ -593,6 +593,7 @@ async function callTool(
   }
   try {
     ctx.signal?.throwIfAborted();
+    ctx.turn?.claimChild();
     const output = ctx.executeChild
       ? await ctx.executeChild(tool, args)
       : await tool.execute(args, ctx);

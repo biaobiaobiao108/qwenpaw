@@ -339,6 +339,7 @@ describe("AgentBuilder.build", () => {
     expect(names).toContain("migration_compat_inspect");
     expect(names).not.toContain("execute_shell_command");
     expect(names).not.toContain("write_file");
+    expect(names).not.toContain("update_plan");
     expect(agent.state.context.length).toBeGreaterThanOrEqual(1);
     expect(agent.state.context[0]?.role).toBe("user");
   });
@@ -795,4 +796,29 @@ describe("AgentBuilder default skill resolution and preload", () => {
     expect(system).toContain("Alpha preload body.");
     expect(ctx.extras["preloaded_skills"]).toBeUndefined();
   });
+});
+
+test("builder exposes the plan tool and respects agent-level budget and tool settings", async () => {
+  const captured: CapturedRequest[] = [];
+  const builder = new AgentBuilder({
+    modelSource: fakeSource([openaiRecord], null),
+    workingDir: dir,
+    fetchFn: capturingFetch(captured),
+  });
+  const agent = await builder.build(
+    makeCtx({
+      agentConfig: profile({ running: { turn_budget: { max_tokens: 1 } } }),
+    }),
+  );
+  expect(agent.toolkit.get("update_plan")).toBeDefined();
+  await runOnce(agent);
+  expect(captured).toHaveLength(0);
+  const disabled = await builder.build(
+    makeCtx({
+      agentConfig: profile({
+        tools: { builtin_tools: { update_plan: { enabled: false } } },
+      }),
+    }),
+  );
+  expect(disabled.toolkit.get("update_plan")).toBeUndefined();
 });

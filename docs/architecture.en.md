@@ -473,3 +473,25 @@ The console distinguishes expired sign-ins, permission errors, busy chats, overs
 When reconnecting with `materialized_replay=1`, the console receives `replay_end` between buffered and live frames. Each run retains a replay window of up to 8 MiB or 32,768 frames, keeping a single oversized frame intact. Subscribers outside this window receive `reconnect_required`. The console refreshes history once the task ends.
 
 With transcript recording enabled, a normal console message's client ID identifies a persisted turn. Reusing that ID returns `submission_recorded` and the recorded status to prevent repeated tool execution. Use a fresh ID for new submissions, including changed content. Explicit regeneration creates a separate turn.
+
+## Per-turn planning and execution budgets
+
+In normal mode the model can use `update_plan` to track up to 12 steps with one active step. Omit `steps` to reread the current turn's plan. Completion is self-reported and needs verification. Tool allowlists apply. Set `tools.builtin_tools.update_plan.enabled` to `false` to disable planning. Merge this example into the agent profile.
+
+```json
+{
+  "running": {
+    "turn_budget": {
+      "max_tool_calls": 60,
+      "max_tokens": 50000,
+      "max_seconds": 180,
+      "max_retries": 1
+    }
+  }
+}
+```
+
+- Tool calls default to the greater of 100 and four times the effective step limit. An over-budget group is skipped entirely. A batch and its nested calls consume separate slots.
+- Time and token limits are opt-in. Main model input and output accumulate across requests. Input preflight and missing usage rely on estimates, so bills can exceed the token target. Timeouts signal cancellation. Check for external effects before retrying operations already in flight.
+- Before meaningful model output, HTTP 429, 502, 503 and 504 qualify for one retry by default. Set zero to disable or two for the maximum. Retry-After delays over ten seconds or beyond the remaining budget prevent retry. Tool failures prompt the model to check side effects and change approach.
+- Repeated calls with identical results trigger guidance and then a stop based on loop detection settings. Changed results reset the counter. Terminal metadata includes `turn_progress` with the plan, tool count, token usage and estimate flag, retries and unchanged rounds. Check `stop_reason` for limit stops.

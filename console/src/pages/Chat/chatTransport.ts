@@ -1,3 +1,11 @@
+const stopKeys = new Map<string, string>([
+  ["max_iterations", "stepLimitReached"],
+  ["tool_budget", "toolLimitReached"],
+  ["token_budget", "tokenLimitReached"],
+  ["time_budget", "timeLimitReached"],
+  ["no_progress", "noProgressStop"],
+]);
+
 // Keep arbitrary proxy/server bodies out of the SDK's message renderer.
 export function rejectionKey(status: number): string {
   switch (status) {
@@ -75,20 +83,20 @@ export function parseChatFrame(
           message.content.forEach(cancelPending);
       }
   }
-  if (
-    record(frame.metadata) &&
-    frame.metadata.stop_reason === "max_iterations" &&
-    Array.isArray(frame.output)
-  ) {
+  const reason = record(frame.metadata)
+    ? frame.metadata.stop_reason
+    : undefined;
+  const key = typeof reason === "string" && stopKeys.get(reason);
+  if (key && Array.isArray(frame.output)) {
     for (const message of frame.output) {
       if (
         !record(message) ||
         !record(message.metadata) ||
-        message.metadata.stop_reason !== "max_iterations"
+        message.metadata.stop_reason !== reason
       )
         continue;
       if (Array.isArray(message.content) && record(message.content[0]))
-        message.content[0].text = translate("chat.stepLimitReached");
+        message.content[0].text = translate("chat." + key);
     }
   }
   return frame;

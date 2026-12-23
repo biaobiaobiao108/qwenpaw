@@ -105,6 +105,17 @@ export class DoomLoopGate extends LoopGate {
 
   override async check(ctx: StopGateContext): Promise<StopHandlerResult> {
     const state = this.ensureState();
+    // A repeated status query can be making progress. Its preceding
+    // result is only available at the next tool-call boundary.
+    if (
+      ctx.has_tool_calls &&
+      (ctx.agent as { previousToolResultChanged?: boolean } | undefined)
+        ?.previousToolResultChanged
+    ) {
+      state.history.length = 0;
+      state.consecutiveHits = 0;
+      state.prompt = "";
+    }
     this.autoRecordFromCtx(ctx, state);
     if (!state.historyDirty) {
       return { action: StopAction.Bypass };
