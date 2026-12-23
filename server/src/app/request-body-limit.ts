@@ -16,8 +16,6 @@ export const UPLOAD_PATH_PREFIXES = [
 
 export const DEFAULT_BODY_LIMIT_BYTES = 16 * 1024 * 1024;
 export const UPLOAD_BODY_LIMIT_BYTES = 512 * 1024 * 1024;
-const SLACK_BYTES = 1024 * 1024;
-
 export function bodyLimitForPath(pathname: string): number {
   const isUpload = UPLOAD_PATH_PREFIXES.some(
     (p) => pathname === p || pathname.startsWith(p + "/"),
@@ -32,5 +30,39 @@ export function declaredBodyTooLarge(
   const raw = req.headers.get("content-length");
   if (!raw) return false;
   const declared = Number(raw);
-  return Number.isFinite(declared) && declared > limitBytes + SLACK_BYTES;
+  return Number.isFinite(declared) && declared > limitBytes;
+}
+
+export function bodyTooLargeResponse(): Response {
+  return new Response(JSON.stringify({ detail: "Request body too large" }), {
+    status: 413,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+export async function enforceRequestBodyLimit(
+  req: Request,
+  limitBytes: number,
+): Promise<Request | Response> {
+  if (declaredBodyTooLarge(req, limitBytes)) return bodyTooLargeResponse();
+  if (!req.body) return req;
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limitBytes) {
+        await reader.cancel().catch(() => undefined);
+        return bodyTooLargeResponse();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return new Request(req, { body: new Blob(chunks as BlobPart[]) });
 }

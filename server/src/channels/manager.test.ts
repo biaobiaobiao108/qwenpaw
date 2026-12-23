@@ -254,7 +254,11 @@ describe("ChannelManager", () => {
 
   test("dispatches inbound events with reply routed to driver", async () => {
     const { manager, drivers, dispatched } = makeManager({
-      telegram: { enabled: true },
+      telegram: {
+        enabled: true,
+        access_control_dm: false,
+        access_control_group: false,
+      },
     });
     try {
       await manager.startAll();
@@ -284,7 +288,11 @@ describe("ChannelManager", () => {
 
   test("typing finishes even when the dispatch handler throws", async () => {
     const { manager, drivers } = makeManager({
-      telegram: { enabled: true },
+      telegram: {
+        enabled: true,
+        access_control_dm: false,
+        access_control_group: false,
+      },
     });
     manager.setDispatchHandler(async () => {
       throw new Error("turn exploded");
@@ -375,7 +383,13 @@ describe("ChannelManager", () => {
 
   test("open policy still dispatches unknown sender when explicitly configured", async () => {
     const { manager, drivers, dispatched } = makeManager({
-      telegram: { enabled: true, dm_policy: "open", group_policy: "open" },
+      telegram: {
+        enabled: true,
+        dm_policy: "open",
+        group_policy: "open",
+        access_control_dm: false,
+        access_control_group: false,
+      },
     });
     try {
       await manager.startAll();
@@ -395,7 +409,11 @@ describe("ChannelManager", () => {
 
   test("no-text debounce buffers media until text arrives", async () => {
     const { manager, drivers, dispatched } = makeManager({
-      telegram: { enabled: true },
+      telegram: {
+        enabled: true,
+        access_control_dm: false,
+        access_control_group: false,
+      },
     });
     try {
       await manager.startAll();
@@ -424,7 +442,12 @@ describe("ChannelManager", () => {
 
   test("require_mention drops group messages without mention", async () => {
     const { manager, drivers, dispatched } = makeManager({
-      telegram: { enabled: true, require_mention: true },
+      telegram: {
+        enabled: true,
+        require_mention: true,
+        access_control_dm: false,
+        access_control_group: false,
+      },
     });
     try {
       await manager.startAll();
@@ -476,6 +499,24 @@ describe("ChannelManager", () => {
       expect(
         manager.accessStoreRef().isWhitelisted("telegram", "legacy-user"),
       ).toBe(true);
+    } finally {
+      await manager.stopAll();
+    }
+  });
+
+  test("missing access-control fields use the secure schema defaults", async () => {
+    const { manager, drivers, dispatched } = makeManager({
+      telegram: { enabled: true },
+    });
+    try {
+      await manager.startAll();
+      const driver = drivers.get("telegram") as FakeDriver;
+      await driver.emit(
+        makeEvent({ sender_id: "stranger", acl_sender_id: "stranger" }),
+      );
+      await until(() => driver.sent.length === 1);
+      expect(dispatched.length).toBe(0);
+      expect(manager.accessStoreRef().getAllPending().length).toBe(1);
     } finally {
       await manager.stopAll();
     }

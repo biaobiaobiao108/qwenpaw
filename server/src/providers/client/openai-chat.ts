@@ -7,7 +7,13 @@ import {
   toOpenAIContent,
   toolResults,
 } from "./content.ts";
-import { checkEnd, completedCalls, parseFrame, parseSse } from "./sse.ts";
+import {
+  checkEnd,
+  completedCalls,
+  parseFrame,
+  parseSse,
+  readResponseTextLimited,
+} from "./sse.ts";
 import { defaultThinkingControl, thinkingBodyParams } from "../thinking.ts";
 import {
   httpError,
@@ -94,7 +100,7 @@ export async function* streamOpenAIChat(
     throw httpError(
       "chat completions failed",
       res.status,
-      await res.text().catch(() => ""),
+      await readResponseTextLimited(res).catch(() => ""),
       res.headers?.get?.("retry-after"),
     );
   }

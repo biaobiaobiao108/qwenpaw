@@ -13,6 +13,7 @@ import {
 import GithubIcon from "../../components/GithubIcon";
 import { authApi } from "../../api/modules/auth";
 import { setAuthToken } from "../../api/config";
+import { applyFileAccessResponse } from "../../auth/gate";
 import { useTheme } from "../../contexts/ThemeContext";
 import { getPostLoginHref } from "../../utils/navigationMode";
 import { getConsoleAssetUrl } from "../../utils/runtimeBasePath";
@@ -90,6 +91,7 @@ export default function LoginPage() {
           values.password,
           values.invite_code,
         );
+        applyFileAccessResponse(res);
         if (res.token) {
           setAuthToken(res.token);
           message.success(t("login.registerSuccess"));
@@ -97,6 +99,7 @@ export default function LoginPage() {
         }
       } else {
         const res = await authApi.login(values.username, values.password);
+        applyFileAccessResponse(res);
         if (res.token) {
           setAuthToken(res.token);
           finishNavigation(redirect);

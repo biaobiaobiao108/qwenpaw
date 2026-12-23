@@ -27,12 +27,23 @@ function workspaceHeaders(
   };
 }
 
-function openBlobHtml(content: string): void {
-  const url = URL.createObjectURL(
-    new Blob([content], { type: "text/html;charset=utf-8" }),
+function openSandboxedHtml(content: string): void {
+  const popup = window.open("about:blank", "_blank");
+  if (!popup) return;
+  popup.opener = null;
+  const doc = popup.document;
+  doc.open();
+  doc.write(
+    '<!doctype html><html><head><meta charset="utf-8"><title>HTML Preview</title>' +
+      "<style>html,body{margin:0;width:100%;height:100%;overflow:hidden}" +
+      "iframe{display:block;width:100%;height:100%;border:0}</style></head>" +
+      '<body><iframe id="preview" sandbox="allow-scripts"></iframe></body></html>',
   );
-  window.open(url, "_blank", "noopener,noreferrer");
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  doc.close();
+  const frame = doc.getElementById("preview");
+  if (frame?.tagName === "IFRAME") {
+    (frame as HTMLIFrameElement).srcdoc = content;
+  }
 }
 
 export function openHtmlFile(options: OpenHtmlFileOptions): void {
@@ -57,5 +68,5 @@ export function openHtmlFile(options: OpenHtmlFileOptions): void {
     return;
   }
 
-  openBlobHtml(content);
+  openSandboxedHtml(content);
 }

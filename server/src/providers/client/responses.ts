@@ -3,7 +3,13 @@ import { toolResultText } from "../../agentscope/message.ts";
 import type { Msg } from "../../agentscope/message.ts";
 import type { ProviderPreset } from "../provider-catalog.ts";
 import { promoteToolMediaResponses, toolResults } from "./content.ts";
-import { checkEnd, completedCalls, parseFrame, parseSse } from "./sse.ts";
+import {
+  checkEnd,
+  completedCalls,
+  parseFrame,
+  parseSse,
+  readResponseTextLimited,
+} from "./sse.ts";
 import { defaultThinkingControl, thinkingBodyParams } from "../thinking.ts";
 import {
   httpError,
@@ -141,7 +147,7 @@ export async function* streamResponses(
     throw httpError(
       "responses failed",
       res.status,
-      await res.text().catch(() => ""),
+      await readResponseTextLimited(res).catch(() => ""),
       res.headers?.get?.("retry-after"),
     );
   }

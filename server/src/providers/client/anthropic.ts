@@ -1,7 +1,13 @@
 import { sourceLink } from "../native-search.ts";
 import type { Msg } from "../../agentscope/message.ts";
 import type { ProviderPreset } from "../provider-catalog.ts";
-import { checkEnd, completedCalls, parseFrame, parseSse } from "./sse.ts";
+import {
+  checkEnd,
+  completedCalls,
+  parseFrame,
+  parseSse,
+  readResponseTextLimited,
+} from "./sse.ts";
 import { defaultThinkingControl, thinkingBodyParams } from "../thinking.ts";
 import {
   httpError,
@@ -135,7 +141,7 @@ export async function* streamAnthropic(
     throw httpError(
       "anthropic messages failed",
       res.status,
-      await res.text().catch(() => ""),
+      await readResponseTextLimited(res).catch(() => ""),
       res.headers?.get?.("retry-after"),
     );
   }

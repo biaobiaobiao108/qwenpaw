@@ -35,7 +35,11 @@ import {
   mcpAccessPolicyFromCard,
   type McpAccessPolicy,
 } from "./policy";
-import { listMcpTools, type McpToolInfo } from "./client";
+import {
+  listMcpTools,
+  type McpToolInfo,
+  type McpToolsClientDeps,
+} from "./client";
 import { McpHttpError } from "./errors";
 
 export { McpHttpError };
@@ -226,6 +230,17 @@ export class McpConfigService {
 
   listCards(): DriverCard[] {
     return this.cardStore.listCards(MCP_PROTOCOL);
+  }
+
+  runtimeCards(): DriverCard[] {
+    return this.listCards().filter((card) => card.enabled);
+  }
+
+  runtimeClientDeps(): McpToolsClientDeps {
+    return {
+      credentialStore: this.credentialStore,
+      ...(this.fetchFn ? { fetchFn: this.fetchFn } : {}),
+    };
   }
 
   private staticRefOf(card: DriverCard): string | null {

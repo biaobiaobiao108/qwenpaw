@@ -153,6 +153,7 @@ export interface BuilderDeps {
   promptManager?: PromptManager;
   extraTools?: Tool[];
   memoryTools?: Tool[];
+  mcpToolsFor?: (agentId: string, workspaceDir: string) => Promise<Tool[]>;
   wrapTool?: (tool: Tool) => Tool;
   effectiveSkills?:
     | string[]
@@ -858,6 +859,9 @@ export class AgentBuilder {
     ) {
       modeTools.push(this.deps.wrapTool?.(planTool) ?? planTool);
     }
+    const mcpTools = this.deps.mcpToolsFor
+      ? await this.deps.mcpToolsFor(agentId, workspaceDir)
+      : [];
     const toolkit = buildToolkit({
       registry: buildBuiltinToolRegistryForBuilder(),
       builtinToolsConfig: builtinTools as Record<
@@ -870,12 +874,14 @@ export class AgentBuilder {
       subagentAllowedTools: requestContext.subagent_allowed_tools,
       ...(this.deps.wrapTool ? { wrapTool: this.deps.wrapTool } : {}),
       ...(this.deps.extraTools ||
+      mcpTools.length > 0 ||
       modeTools.length > 0 ||
       scrollTools.length > 0 ||
       visualTools.length > 0
         ? {
             extraTools: [
               ...(this.deps.extraTools ?? []),
+              ...mcpTools,
               ...modeTools,
               ...scrollTools,
               ...visualTools,

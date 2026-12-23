@@ -29,6 +29,8 @@ import {
 
 export const TOKEN_EXPIRY_SECONDS = 7 * 24 * 3600;
 export const TOKEN_EXPIRY_MAX = 30 * 24 * 3600;
+export const FILE_ACCESS_SCOPE = "file-read";
+export const FILE_ACCESS_MAX_SECONDS = 15 * 60;
 
 export const PUBLIC_PATHS = new Set([
   "/api/auth/login",
@@ -40,6 +42,7 @@ export const PUBLIC_PATHS = new Set([
   "/api/healthz",
   "/api/settings/language",
   "/api/settings/upload-limit",
+  "/api/mcp/oauth/callback",
 ]);
 
 export const PUBLIC_PREFIXES = ["/assets/", "/logo.png", "/qwenpaw-symbol.svg"];
@@ -300,6 +303,58 @@ export class AuthStore {
       .update(payloadB64)
       .digest("hex");
     return `${payloadB64}.${sig}`;
+  }
+
+  createFileAccessToken(expirySeconds?: number | null): string {
+    const now = Math.floor(Date.now() / 1000);
+    const expiry =
+      typeof expirySeconds === "number" &&
+      Number.isFinite(expirySeconds) &&
+      expirySeconds > 0
+        ? Math.min(Math.trunc(expirySeconds), FILE_ACCESS_MAX_SECONDS)
+        : FILE_ACCESS_MAX_SECONDS;
+    const payload = JSON.stringify({
+      scope: FILE_ACCESS_SCOPE,
+      exp: now + expiry,
+      iat: now,
+      jti: randomBytes(16).toString("hex"),
+    });
+    const payloadB64 = Buffer.from(payload, "utf8")
+      .toString("base64")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+    const sig = createHmac("sha256", this.jwtSecret())
+      .update(payloadB64)
+      .digest("hex");
+    return `${payloadB64}.${sig}`;
+  }
+
+  verifyFileAccessToken(token: string): boolean {
+    try {
+      const dot = token.indexOf(".");
+      if (dot < 0) return false;
+      const payloadB64 = token.slice(0, dot);
+      const sig = token.slice(dot + 1);
+      const expected = createHmac("sha256", this.jwtSecret())
+        .update(payloadB64)
+        .digest("hex");
+      if (sig.length !== expected.length) return false;
+      if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected)))
+        return false;
+      const payload = JSON.parse(
+        Buffer.from(payloadB64, "base64url").toString("utf8"),
+      ) as { scope?: unknown; exp?: unknown; jti?: unknown };
+      if (payload.scope !== FILE_ACCESS_SCOPE) return false;
+      if (typeof payload.exp !== "number" || payload.exp < Date.now() / 1000)
+        return false;
+      return !(
+        typeof payload.jti === "string" &&
+        payload.jti &&
+        this.isTokenRevoked(payload.jti)
+      );
+    } catch {
+      return false;
+    }
   }
 
   verifyToken(token: string): string | null {

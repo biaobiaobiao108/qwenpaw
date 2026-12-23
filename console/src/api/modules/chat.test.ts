@@ -5,14 +5,14 @@ import { chatApi, sessionApi } from "./chat";
 vi.mock("../request", () => ({ request: vi.fn() }));
 vi.mock("../config", () => ({
   getApiUrl: (path: string) => `/api${path}`,
-  getApiToken: vi.fn(() => ""),
+  getFileAccessToken: vi.fn(() => ""),
 }));
 vi.mock("../authHeaders", () => ({
   buildAuthHeaders: vi.fn(() => ({})),
 }));
 
 import { request } from "../request";
-import { getApiToken } from "../config";
+import { getFileAccessToken } from "../config";
 
 it("resolves a deep link with an explicit alias scope and abort signal", async () => {
   const controller = new AbortController();
@@ -57,22 +57,23 @@ describe("chatApi.filePreviewUrl", () => {
     expect(result).toBe("/api/files/preview/img.png");
   });
 
-  it("appends ?token= param when token is present", () => {
-    vi.mocked(getApiToken).mockReturnValue("my-token");
+  it("appends a scoped file ticket instead of the login token", () => {
+    vi.mocked(getFileAccessToken).mockReturnValue("my-file-ticket");
     const result = chatApi.filePreviewUrl("img.png");
-    expect(result).toContain("?token=my-token");
+    expect(result).toContain("?ticket=my-file-ticket");
+    expect(result).not.toContain("token=");
   });
 
-  it("URL-encodes token with special characters", () => {
-    vi.mocked(getApiToken).mockReturnValue("tok en+1");
+  it("URL-encodes the file ticket", () => {
+    vi.mocked(getFileAccessToken).mockReturnValue("tok en+1");
     const result = chatApi.filePreviewUrl("img.png");
-    expect(result).toContain("token=tok%20en%2B1");
+    expect(result).toContain("ticket=tok%20en%2B1");
   });
 
   it("does not append query param when token is empty", () => {
-    vi.mocked(getApiToken).mockReturnValue("");
+    vi.mocked(getFileAccessToken).mockReturnValue("");
     const result = chatApi.filePreviewUrl("img.png");
-    expect(result).not.toContain("?token");
+    expect(result).not.toContain("?ticket");
   });
 });
 

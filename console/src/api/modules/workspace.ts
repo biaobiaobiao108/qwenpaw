@@ -1,5 +1,5 @@
 import { request } from "../request";
-import { getApiUrl } from "../config";
+import { getApiUrl, getFileAccessToken } from "../config";
 import { buildAuthHeaders } from "../authHeaders";
 import { useCodeFileCacheStore } from "../../stores/codeFileCacheStore";
 import type {
@@ -184,8 +184,14 @@ export const workspaceApi = {
     return response.json();
   },
 
-  getFileDownloadUrl: (path: string, root: WorkspaceRoot = "project") =>
-    getApiUrl(workspaceQuery("/workspace/file-download", { path, root })),
+  getFileDownloadUrl: (path: string, root: WorkspaceRoot = "project") => {
+    const url = getApiUrl(
+      workspaceQuery("/workspace/file-download", { path, root }),
+    );
+    const ticket = getFileAccessToken();
+    if (!ticket) return url;
+    return `${url}${url.includes("?") ? "&" : "?"}ticket=${encodeURIComponent(ticket)}`;
+  },
 
   getHtmlFileUriUrl: (path: string, root: WorkspaceRoot = "project") =>
     getApiUrl(workspaceQuery("/workspace/html-file-uri", { path, root })),

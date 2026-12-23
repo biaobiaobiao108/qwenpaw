@@ -1,6 +1,7 @@
 import { statSync } from "node:fs";
 import { configPath, loadRootConfig } from "../config/root-config.ts";
 import {
+  FILE_ACCESS_MAX_SECONDS,
   isAuthEnabled,
   isLoopbackIp,
   LoginRateLimiter,
@@ -77,9 +78,22 @@ export function extractBearerToken(req: Request): string {
 
 export function extractRequestToken(req: Request): string | null {
   const bearer = extractBearerToken(req);
-  if (bearer) return bearer;
-  const url = new URL(req.url);
-  return url.searchParams.get("token");
+  return bearer || null;
+}
+
+function isFilePreviewPath(pathname: string): boolean {
+  return (
+    pathname.startsWith("/api/files/preview/") ||
+    pathname === "/api/workspace/file-download"
+  );
+}
+
+function fileAccessTokenFor(store: AuthStore): Record<string, unknown> {
+  if (!isAuthEnabled()) return { file_token: "", file_access_expires_in: 0 };
+  return {
+    file_token: store.createFileAccessToken(),
+    file_access_expires_in: FILE_ACCESS_MAX_SECONDS,
+  };
 }
 
 export async function clientIpFor(
@@ -179,6 +193,10 @@ export async function checkAuth(
     if (foreign) return detail("Cross-origin requests are not allowed", 403);
     return null;
   }
+  if (req.method === "GET" && isFilePreviewPath(pathname)) {
+    const ticket = new URL(req.url).searchParams.get("ticket") ?? "";
+    if (ticket && store.verifyFileAccessToken(ticket)) return null;
+  }
   return requireToken(req, store);
 }
 
@@ -256,7 +274,8 @@ export async function handleAuthRoute(
     const body = await readBody(req);
     const username = stringField(body, "username");
     const password = stringField(body, "password");
-    if (!isAuthEnabled()) return json({ token: "", username: "" });
+    if (!isAuthEnabled())
+      return json({ token: "", username: "", ...fileAccessTokenFor(store) });
     const clientIp = await clientIpFor(req, deps, peerIp);
     if (limiter.isUserLocked(username)) {
       return detail("Account temporarily locked. Please try again later", 423);
@@ -273,7 +292,7 @@ export async function handleAuthRoute(
       return detail("Invalid username or password", 401);
     }
     limiter.recordLoginAttempt(clientIp, username, true);
-    return json({ token, username });
+    return json({ token, username, ...fileAccessTokenFor(store) });
   }
 
   if (pathname === "/api/auth/register" && method === "POST") {
@@ -307,16 +326,25 @@ export async function handleAuthRoute(
       expiryField(body),
     );
     if (token === null) return detail("Registration failed", 409);
-    return json({ token, username: usernameRaw.trim() });
+    return json({
+      token,
+      username: usernameRaw.trim(),
+      ...fileAccessTokenFor(store),
+    });
   }
 
   if (pathname === "/api/auth/verify" && method === "GET") {
-    if (!isAuthEnabled()) return json({ valid: true, username: "" });
+    if (!isAuthEnabled())
+      return json({
+        valid: true,
+        username: "",
+        ...fileAccessTokenFor(store),
+      });
     const token = extractBearerToken(req);
     if (!token) return detail("No token provided", 401);
     const username = store.verifyToken(token);
     if (username === null) return detail("Invalid or expired token", 401);
-    return json({ valid: true, username });
+    return json({ valid: true, username, ...fileAccessTokenFor(store) });
   }
 
   if (pathname === "/api/auth/update-profile" && method === "POST") {
@@ -347,7 +375,11 @@ export async function handleAuthRoute(
       expirySeconds: expiryField(body),
     });
     if (token === null) return detail("Current password is incorrect", 401);
-    return json({ token, username: newUsername ? newUsername.trim() : "" });
+    return json({
+      token,
+      username: newUsername ? newUsername.trim() : "",
+      ...fileAccessTokenFor(store),
+    });
   }
 
   if (pathname === "/api/auth/revoke-token" && method === "POST") {

@@ -963,6 +963,7 @@ QwenPaw supports optional web login authentication to protect the Console from u
    - After registration, subsequent visits show the **login page**
    - After entering credentials, a signed token is generated (valid for 7 days)
    - Token is stored in browser localStorage and automatically attached to all API requests
+   - File preview and download URLs use a separate in-memory ticket (at most 15 minutes) that only permits GET file reads and cannot call other APIs or act as a login token
 4. **Auto-registration** (optional):
    - Set `QWENPAW_AUTH_USERNAME` and `QWENPAW_AUTH_PASSWORD` environment variables
    - QwenPaw automatically creates the admin account on startup, skipping web registration
@@ -973,6 +974,7 @@ QwenPaw supports optional web login authentication to protect the Console from u
 
 - Password stored as salted SHA-256 hash, no plaintext stored
 - HMAC-SHA256 signed tokens with 7-day auto-expiry
+- File-access tickets use a separate `file-read` scope and are not written to localStorage
 - Uses only Python standard library (`hashlib`, `hmac`, `secrets`), no external dependencies
 - `auth.json` file protected with `0o600` permissions (owner read/write only)
 

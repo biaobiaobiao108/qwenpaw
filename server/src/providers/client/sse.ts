@@ -1,5 +1,43 @@
 import { ModelStreamError, type StreamEvent } from "./types.ts";
 
+export const MAX_PROVIDER_ERROR_BYTES = 256 * 1024;
+export const MAX_SSE_FRAME_BYTES = 8 * 1024 * 1024;
+export const MAX_SSE_TOTAL_BYTES = 64 * 1024 * 1024;
+
+export async function readResponseTextLimited(
+  response: Response,
+  limit = MAX_PROVIDER_ERROR_BYTES,
+): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const remaining = limit - total;
+      if (remaining <= 0) {
+        await reader.cancel().catch(() => undefined);
+        break;
+      }
+      const part =
+        value.byteLength > remaining ? value.slice(0, remaining) : value;
+      text += decoder.decode(part, { stream: true });
+      total += part.byteLength;
+      if (part.byteLength < value.byteLength) {
+        await reader.cancel().catch(() => undefined);
+        break;
+      }
+    }
+    text += decoder.decode();
+    return text;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export function parseFrame(data: string): Record<string, unknown> {
   let frame;
   try {
@@ -70,10 +108,15 @@ export function checkEnd(complete: boolean, signal?: AbortSignal) {
 export async function* parseSse(
   body: ReadableStream<Uint8Array>,
   onData: (data: string) => StreamEvent | StreamEvent[] | undefined,
+  limits: { maxFrameBytes?: number; maxTotalBytes?: number } = {},
 ): AsyncGenerator<StreamEvent, boolean> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
+  const maxFrameBytes = limits.maxFrameBytes ?? MAX_SSE_FRAME_BYTES;
+  const maxTotalBytes = limits.maxTotalBytes ?? MAX_SSE_TOTAL_BYTES;
   let buffer = "";
+  let frameBytes = 0;
+  let totalBytes = 0;
   // SSE frames are separated by a blank line, which may be CRLF.
   // One frame may carry several data: lines, joined with "\n"
   // before parsing (per the SSE spec). The final frame may have
@@ -97,14 +140,36 @@ export async function* parseSse(
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxTotalBytes) {
+        throw new ModelStreamError(
+          "invalid",
+          "SSE response exceeded size limit",
+        );
+      }
+      frameBytes += value.byteLength;
       buffer += decoder.decode(value, { stream: true });
       let match: RegExpExecArray | null;
       while ((match = frameEnd.exec(buffer)) !== null) {
         const chunk = buffer.slice(0, match.index);
+        const consumed = buffer.slice(0, match.index + match[0].length);
+        if (Buffer.byteLength(chunk, "utf8") > maxFrameBytes) {
+          throw new ModelStreamError(
+            "invalid",
+            "SSE frame exceeded size limit",
+          );
+        }
         buffer = buffer.slice(match.index + match[0].length);
+        frameBytes = Math.max(
+          0,
+          frameBytes - Buffer.byteLength(consumed, "utf8"),
+        );
         const events = dispatch(chunk);
         if (events === "done") return true;
         yield* events;
+      }
+      if (frameBytes > maxFrameBytes) {
+        throw new ModelStreamError("invalid", "SSE frame exceeded size limit");
       }
     }
     buffer += decoder.decode();

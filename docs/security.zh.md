@@ -958,6 +958,7 @@ QwenPaw 支持可选的 Web 登录认证,保护控制台免受未授权访问。
    - 注册完成后,后续访问显示**登录页面**
    - 输入凭据后,生成签名令牌(有效期 7 天)
    - 令牌存储在浏览器 localStorage,自动附加到所有 API 请求
+   - 文件预览和下载 URL 使用单独的内存票据(最长 15 分钟),票据只允许 GET 读取文件,不能调用其他 API 或替代登录令牌
 4. **自动注册**(可选):
    - 设置 `QWENPAW_AUTH_USERNAME` 和 `QWENPAW_AUTH_PASSWORD` 环境变量
    - QwenPaw 启动时自动创建管理员账户,跳过网页注册
@@ -968,6 +969,7 @@ QwenPaw 支持可选的 Web 登录认证,保护控制台免受未授权访问。
 
 - 密码加盐 SHA-256 哈希存储,不存储明文
 - HMAC-SHA256 签名令牌,7 天自动过期
+- 文件访问票据带独立 `file-read` 作用域,不写入 localStorage
 - 仅使用 Python 标准库(`hashlib`、`hmac`、`secrets`),无外部依赖
 - `auth.json` 文件以 `0o600` 权限保护(仅所有者可读写)
 

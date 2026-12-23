@@ -45,6 +45,7 @@ import {
   type McpConfigService,
 } from "../mcp/config-service.ts";
 import { McpOAuthBridge } from "../mcp/oauth.ts";
+import { buildMcpRuntimeTools } from "../mcp/runtime.ts";
 import { ChannelManager } from "../channels/manager.ts";
 import { TranscriptCatalog } from "../chats/transcript-catalog.ts";
 import { SteerRegistry, WorkspaceStreamQuery } from "./stream-query.ts";
@@ -2059,6 +2060,8 @@ export function startServer(opts: StartOptions = {}) {
       const builder = new AgentBuilder({
         modelSource: providerStore,
         workingDir,
+        mcpToolsFor: (aid, wsDir) =>
+          buildMcpRuntimeTools(mcpServiceFor(aid, wsDir), aid),
 
         toolCoordinator,
         pluginsFor: (aid, wsDir, profile) =>

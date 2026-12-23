@@ -67,7 +67,7 @@ describe("git routes", () => {
   });
 
   test("stage, commit, log, branches, diff, discard flow", async () => {
-    const { handler, project } = await setup();
+    const { handler, project, dir } = await setup();
     await call(handler, "/api/workspace/git/status");
     await Bun.write(join(project, "hello.txt"), "line one\nline two\n");
     await Bun.write(join(project, "new.txt"), "fresh\n");
@@ -148,6 +148,22 @@ describe("git routes", () => {
       await call(handler, "/api/workspace/git/status")
     ).json()) as Record<string, unknown>;
     expect(status2.branch).toBe("feature-x");
+
+    const injectedBranch = await call(
+      handler,
+      "/api/workspace/git/checkout",
+      post({ branch: "--orphan", create: true }),
+    );
+    expect(injectedBranch.status).toBe(400);
+
+    const outputFile = join(dir, "git-output-injection");
+    const injectedShow = await call(
+      handler,
+      "/api/workspace/git/commit-diff?commit_hash=" +
+        encodeURIComponent(`--output=${outputFile}`),
+    );
+    expect(injectedShow.status).toBe(400);
+    expect(existsSync(outputFile)).toBe(false);
   });
 
   test("empty commit message rejected, unknown chat 404", async () => {

@@ -354,8 +354,8 @@ SOCKS 代理无需额外安装任何包，在频道设置中配置代理即可�
   "bot_token_file": "",
   "base_url": "",
   "media_dir": "~/.qwenpaw/media",
-  "dm_policy": "open",
-  "group_policy": "open"
+  "dm_policy": "allowlist",
+  "group_policy": "allowlist"
 }
 ```
 
@@ -476,8 +476,10 @@ WECHAT_GROUP_POLICY=open
 | `tool_call_max_length`   | int      | `200`    | 工具调用预览长度；`0` 表示不截断                        |
 | `tool_result_max_length` | int      | `500`    | 工具结果预览长度；`0` 表示不截断                        |
 | `show_thinking`          | bool     | `true`   | 是否显示思考/推理内容                                   |
-| `dm_policy`              | string   | `"open"` | 私聊访问策略：`"open"`（开放）/ `"allowlist"`（白名单） |
-| `group_policy`           | string   | `"open"` | 群聊访问策略：`"open"`（开放）/ `"allowlist"`（白名单） |
+| `dm_policy`              | string   | `"allowlist"` | 私聊访问策略：`"open"`（开放）/ `"allowlist"`（白名单） |
+| `group_policy`           | string   | `"allowlist"` | 群聊访问策略：`"open"`（开放）/ `"allowlist"`（白名单）     |
+| `access_control_dm`      | bool     | `true`        | 未知私聊发送者是否需要审批后才能触发智能体              |
+| `access_control_group`   | bool     | `true`        | 未知群聊发送者是否需要审批后才能触发智能体              |
 | `allow_from`             | string[] | `[]`     | 白名单列表（当 policy 为 `"allowlist"` 时生效）         |
 | `deny_message`           | string   | `""`     | 拒绝访问时的提示消息                                    |
 | `require_mention`        | bool     | `false`  | 是否需要 @机器人 才响应                                 |

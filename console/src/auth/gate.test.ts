@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authApi } from "../api/modules/auth";
-import { resolveAuthGate, resolveBackendMode } from "./gate";
+import { clearAuthToken, getFileAccessToken } from "../api/config";
+import {
+  applyFileAccessResponse,
+  resolveAuthGate,
+  resolveBackendMode,
+} from "./gate";
 
 vi.mock("../api/modules/auth", () => ({
   authApi: { getStatus: vi.fn() },
@@ -11,6 +16,7 @@ const getStatus = vi.mocked(authApi.getStatus);
 
 describe("authentication gate", () => {
   beforeEach(() => {
+    clearAuthToken();
     localStorage.clear();
     vi.restoreAllMocks();
     vi.clearAllMocks();
@@ -75,6 +81,15 @@ describe("authentication gate", () => {
     });
   });
 
+  it("keeps login file access tickets in memory", () => {
+    applyFileAccessResponse({
+      file_token: "short-lived-ticket",
+      file_access_expires_in: 900,
+    });
+    expect(getFileAccessToken()).toBe("short-lived-ticket");
+    expect(localStorage.getItem("file_token")).toBeNull();
+  });
+
   it("clears a rejected token and requires login", async () => {
     localStorage.setItem("qwenpaw_auth_token", "expired-token");
     getStatus.mockResolvedValueOnce({ enabled: true, has_users: true });
@@ -84,6 +99,30 @@ describe("authentication gate", () => {
 
     await expect(resolveAuthGate()).resolves.toBe("auth-required");
     expect(localStorage.getItem("qwenpaw_auth_token")).toBeNull();
+  });
+
+  it("does not restore file access after the login token is cleared", async () => {
+    localStorage.setItem("qwenpaw_auth_token", "closing-token");
+    let finishFetch!: (response: Response) => void;
+    vi.spyOn(globalThis, "fetch").mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        finishFetch = resolve;
+      }),
+    );
+
+    const gate = resolveAuthGate({ enabled: true, has_users: true });
+    clearAuthToken();
+    finishFetch(
+      Response.json({
+        valid: true,
+        username: "alice",
+        file_token: "late-ticket",
+        file_access_expires_in: 900,
+      }),
+    );
+
+    await expect(gate).resolves.toBe("auth-required");
+    expect(getFileAccessToken()).toBe("");
   });
 
   it("fails closed and preserves the token on a service error", async () => {

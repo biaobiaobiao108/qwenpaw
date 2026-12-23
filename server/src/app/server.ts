@@ -74,6 +74,10 @@ import type { BackupManager } from "../backup/manager.ts";
 import type { ProviderStore } from "../providers/store.ts";
 import type { TerminalManager } from "../services/terminal.ts";
 import { withSecurityHeaders } from "./security-headers.ts";
+import {
+  bodyLimitForPath,
+  enforceRequestBodyLimit,
+} from "./request-body-limit.ts";
 
 // 构建期预压缩产物（console/scripts/precompress-assets.mjs）在静态路径上
 // 按 Accept-Encoding 协商返回；哈希命名的 assets 文件名变即内容变，可长缓存。
@@ -307,6 +311,12 @@ export function createFetchHandler(
     }
     const authBlock = await checkAuth(req, deps, pathname, peerIp);
     if (authBlock) return authBlock;
+    const limitedRequest = await enforceRequestBodyLimit(
+      req,
+      bodyLimitForPath(pathname),
+    );
+    if (limitedRequest instanceof Response) return limitedRequest;
+    req = limitedRequest;
     const authResponse = await handleAuthRoute(req, deps, pathname, peerIp);
     if (authResponse) return authResponse;
     if (pathname === "/api/healthz") {

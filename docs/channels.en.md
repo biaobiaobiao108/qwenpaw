@@ -353,8 +353,8 @@ You can also configure directly in the agent workspace `agent.json` (e.g., `~/.q
   "bot_token_file": "",
   "base_url": "",
   "media_dir": "~/.qwenpaw/media",
-  "dm_policy": "open",
-  "group_policy": "open"
+  "dm_policy": "allowlist",
+  "group_policy": "allowlist"
 }
 ```
 
@@ -473,8 +473,10 @@ All channels support the following common fields:
 | `tool_call_max_length`   | int      | `200`    | Tool call preview length; `0` means unlimited                             |
 | `tool_result_max_length` | int      | `500`    | Tool result preview length; `0` means unlimited                           |
 | `show_thinking`          | bool     | `true`   | Whether to show thinking/reasoning content                                |
-| `dm_policy`              | string   | `"open"` | Direct message access policy: `"open"` (open) / `"allowlist"` (whitelist) |
-| `group_policy`           | string   | `"open"` | Group chat access policy: `"open"` (open) / `"allowlist"` (whitelist)     |
+| `dm_policy`              | string   | `"allowlist"` | Direct message access policy: `"open"` (open) / `"allowlist"` (whitelist) |
+| `group_policy`           | string   | `"allowlist"` | Group chat access policy: `"open"` (open) / `"allowlist"` (whitelist)     |
+| `access_control_dm`      | bool     | `true`        | Require approval for unknown direct-message senders                    |
+| `access_control_group`   | bool     | `true`        | Require approval for unknown group-chat senders                        |
 | `allow_from`             | string[] | `[]`     | Whitelist (effective when policy is `"allowlist"`)                        |
 | `deny_message`           | string   | `""`     | Denial message when access is denied                                      |
 | `require_mention`        | bool     | `false`  | Whether @mention is required to respond                                   |

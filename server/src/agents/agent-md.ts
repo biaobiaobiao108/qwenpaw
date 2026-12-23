@@ -1,13 +1,21 @@
 import {
+  closeSync,
   existsSync,
+  lstatSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
   statSync,
   writeFileSync,
 } from "node:fs";
+import { constants as fsConstants } from "node:fs";
 import { basename, join, resolve, sep } from "node:path";
-import { modifiedAt } from "../services/workspace-files.ts";
+import {
+  assertRealPathInside,
+  InvalidWorkspacePath,
+  modifiedAt,
+} from "../services/workspace-files.ts";
 
 // Working/memory markdown files plus the strict text decoding
 // ladder. Memory section dirs come from agent config
@@ -120,6 +128,37 @@ export class AgentMdManager {
     }
   }
 
+  private safePath(baseDir: string, filePath: string): string {
+    AgentMdManager.assertWithinDir(filePath, baseDir);
+    try {
+      assertRealPathInside(baseDir, filePath);
+      if (lstatSync(filePath).isSymbolicLink()) {
+        throw new Error("Symbolic links are not allowed for Markdown files");
+      }
+    } catch (exc) {
+      if (exc instanceof InvalidWorkspacePath) {
+        throw new Error("Resolved path escapes the allowed directory", {
+          cause: exc,
+        });
+      }
+      if ((exc as NodeJS.ErrnoException).code === "ENOENT") return filePath;
+      throw exc;
+    }
+    return filePath;
+  }
+
+  private readSafeText(filePath: string): string {
+    const fd = openSync(
+      filePath,
+      fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW,
+    );
+    try {
+      return decodeTextBytes(new Uint8Array(readFileSync(fd)));
+    } finally {
+      closeSync(fd);
+    }
+  }
+
   private info(filePath: string, filename: string): MdFileInfo {
     const info = statSync(filePath);
     return {
@@ -148,18 +187,30 @@ export class AgentMdManager {
     let name = AgentMdManager.sanitizeMdName(mdName);
     if (!name.endsWith(".md")) name += ".md";
     const filePath = join(this.workingDir, name);
-    AgentMdManager.assertWithinDir(filePath, this.workingDir);
+    this.safePath(this.workingDir, filePath);
     if (!existsSync(filePath))
       throw new FileNotFoundError_("Working md file not found: " + name);
-    return readTextFileWithEncodingFallback(filePath).trim();
+    return this.readSafeText(filePath).trim();
   }
 
   writeWorkingMd(mdName: string, content: string): void {
     let name = AgentMdManager.sanitizeMdName(mdName);
     if (!name.endsWith(".md")) name += ".md";
     const filePath = join(this.workingDir, name);
-    AgentMdManager.assertWithinDir(filePath, this.workingDir);
-    writeFileSync(filePath, content, "utf8");
+    this.safePath(this.workingDir, filePath);
+    const fd = openSync(
+      filePath,
+      fsConstants.O_WRONLY |
+        fsConstants.O_CREAT |
+        fsConstants.O_TRUNC |
+        fsConstants.O_NOFOLLOW,
+      0o666,
+    );
+    try {
+      writeFileSync(fd, content, "utf8");
+    } finally {
+      closeSync(fd);
+    }
   }
 
   private memoryRoot(section: "daily" | "digest"): string {
@@ -174,7 +225,7 @@ export class AgentMdManager {
     if (section) {
       const base = this.memoryRoot(section);
       const target = join(base, relPath);
-      AgentMdManager.assertWithinDir(target, base);
+      this.safePath(base, target);
       return target;
     }
     const digestPrefix = basename(this.digestDir);
@@ -190,7 +241,7 @@ export class AgentMdManager {
       baseDir = this.memoryDir;
       target = join(this.memoryDir, relPath);
     }
-    AgentMdManager.assertWithinDir(target, baseDir);
+    this.safePath(baseDir, target);
     return target;
   }
 
@@ -252,7 +303,7 @@ export class AgentMdManager {
     const filePath = this.memoryPathForReadWrite(mdName, section);
     if (!existsSync(filePath))
       throw new FileNotFoundError_("Memory md file not found: " + mdName);
-    return readTextFileWithEncodingFallback(filePath).trim();
+    return this.readSafeText(filePath).trim();
   }
 
   writeMemoryMd(
@@ -262,7 +313,19 @@ export class AgentMdManager {
   ): void {
     const filePath = this.memoryPathForReadWrite(mdName, section);
     mkdirSync(join(filePath, ".."), { recursive: true });
-    writeFileSync(filePath, content, "utf8");
+    const fd = openSync(
+      filePath,
+      fsConstants.O_WRONLY |
+        fsConstants.O_CREAT |
+        fsConstants.O_TRUNC |
+        fsConstants.O_NOFOLLOW,
+      0o666,
+    );
+    try {
+      writeFileSync(fd, content, "utf8");
+    } finally {
+      closeSync(fd);
+    }
   }
 }
 

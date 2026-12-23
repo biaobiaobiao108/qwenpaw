@@ -651,6 +651,13 @@ export async function handleProjectDirectoryRoute(
     const body = await readJsonBody(req);
     const cloneUrl = typeof body["url"] === "string" ? body["url"].trim() : "";
     if (!cloneUrl) return detail("URL cannot be empty", 400);
+    if (
+      cloneUrl.startsWith("-") ||
+      cloneUrl.includes("\0") ||
+      /[\r\n]/.test(cloneUrl)
+    ) {
+      return detail("Invalid repository URL", 400);
+    }
     let repoName =
       typeof body["name"] === "string" && body["name"].trim()
         ? body["name"].trim()
@@ -672,7 +679,7 @@ export async function handleProjectDirectoryRoute(
         try {
           mkdirSync(base, { recursive: true });
           const proc = Bun.spawn(
-            ["git", "clone", "--progress", cloneUrl, target],
+            ["git", "clone", "--progress", "--", cloneUrl, target],
             {
               stdout: "pipe",
               stderr: "pipe",

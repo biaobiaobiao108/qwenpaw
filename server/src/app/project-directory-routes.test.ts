@@ -267,6 +267,19 @@ describe("project-directory routes", () => {
     ).toBe(true);
     const get = (await (await call(handler, P)).json()) as JsonObj;
     expect(get.path).toBe(join(workspace, "coding_projects", "cloned"));
+
+    const injected = await call(
+      handler,
+      `${P}/clone`,
+      send(
+        {
+          url: "--upload-pack=touch /tmp/qwenpaw-clone-injected",
+          name: "cloned",
+        },
+        "POST",
+      ),
+    );
+    expect(injected.status).toBe(400);
   });
 
   test("upload-zip extracts into coding_projects and activates", async () => {

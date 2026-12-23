@@ -1,5 +1,6 @@
 import type { ModelInfo } from "./model-info.ts";
 import type { StoredProvider } from "./store.ts";
+import { readResponseTextLimited } from "./client/sse.ts";
 // Fetch-based port of the provider reachability probes: check_connection,
 // check_model_connection, fetch_models and multimodal probing from
 // providers/openai_provider.py, anthropic_provider.py and
@@ -166,7 +167,7 @@ export async function checkConnection(
       if (res.status === 404 || res.status === 405) {
         return checkAnthropicViaMessages(settings, fetchFn, timeoutMs);
       }
-      const text = await res.text().catch(() => "");
+      const text = await readResponseTextLimited(res).catch(() => "");
       return [false, `Anthropic API error: ${errorDetail(res.status, text)}`];
     }
     const res = await withTimeout(timeoutMs, (signal) =>
@@ -177,7 +178,7 @@ export async function checkConnection(
       }),
     );
     if (res.ok) return [true, ""];
-    const text = await res.text().catch(() => "");
+    const text = await readResponseTextLimited(res).catch(() => "");
     return [
       false,
       `API error when connecting to \`${base}\` (status=${res.status}): ${sanitizeConnectionMessage(text)}`,
@@ -220,7 +221,7 @@ async function checkAnthropicViaMessages(
     if (res.ok) return [true, ""];
     if (res.status === 400 || res.status === 404 || res.status === 422)
       return [true, ""];
-    const text = await res.text().catch(() => "");
+    const text = await readResponseTextLimited(res).catch(() => "");
     return [false, `Anthropic API error: ${errorDetail(res.status, text)}`];
   } catch (exc) {
     return [
@@ -285,7 +286,7 @@ export async function fetchRemoteModels(
     );
     if (!res.ok)
       throw new Error(
-        `status=${res.status}: ${sanitizeConnectionMessage(await res.text().catch(() => ""))}`,
+        `status=${res.status}: ${sanitizeConnectionMessage(await readResponseTextLimited(res).catch(() => ""))}`,
       );
     const payload = (await res.json().catch(() => ({}))) as Record<
       string,
@@ -323,7 +324,7 @@ export async function fetchRemoteModels(
   );
   if (!res.ok)
     throw new Error(
-      `status=${res.status}: ${sanitizeConnectionMessage(await res.text().catch(() => ""))}`,
+      `status=${res.status}: ${sanitizeConnectionMessage(await readResponseTextLimited(res).catch(() => ""))}`,
     );
   const payload = (await res.json().catch(() => ({}))) as Record<
     string,
@@ -489,7 +490,7 @@ export async function checkModelConnection(
       );
       await consumeFirstEvent(res);
       if (res.ok) return { success: true, message: "" };
-      const text = await res.text().catch(() => "");
+      const text = await readResponseTextLimited(res).catch(() => "");
       return {
         success: false,
         message: `Model '${modelId}' is not reachable or usable: ${errorDetail(res.status, text)}`,
@@ -525,7 +526,7 @@ export async function checkModelConnection(
     );
     await consumeFirstEvent(res);
     if (res.ok) return { success: true, message: "" };
-    const text = await res.text().catch(() => "");
+    const text = await readResponseTextLimited(res).catch(() => "");
     const detail = errorDetail(res.status, text);
     const dedicated = [
       "does not support asynchronous calls",
@@ -776,7 +777,7 @@ async function chatText(
         }),
       }),
     );
-    const bodyText = await res.text().catch(() => "");
+    const bodyText = await readResponseTextLimited(res).catch(() => "");
     if (!res.ok) {
       const err = new Error(`status=${res.status}: ${bodyText}`) as Error & {
         status?: number;
@@ -813,7 +814,7 @@ async function chatText(
       }),
     }),
   );
-  const bodyText = await res.text().catch(() => "");
+  const bodyText = await readResponseTextLimited(res).catch(() => "");
   if (!res.ok) {
     const err = new Error(`status=${res.status}: ${bodyText}`) as Error & {
       status?: number;
@@ -1050,7 +1051,7 @@ async function probeToolCalling(
           }),
         }),
       );
-      const bodyText = await res.text().catch(() => "");
+      const bodyText = await readResponseTextLimited(res).catch(() => "");
       if (!res.ok)
         return classifyProbeError(res.status, bodyText, [
           "tool",
@@ -1098,7 +1099,7 @@ async function probeToolCalling(
           }),
         }),
       );
-      const bodyText = await res.text().catch(() => "");
+      const bodyText = await readResponseTextLimited(res).catch(() => "");
       if (!res.ok)
         return classifyProbeError(res.status, bodyText, [
           "tool",
@@ -1160,7 +1161,7 @@ async function probeToolCalling(
         }),
       }),
     );
-    const bodyText = await res.text().catch(() => "");
+    const bodyText = await readResponseTextLimited(res).catch(() => "");
     if (!res.ok)
       return classifyProbeError(res.status, bodyText, [
         "tool",
@@ -1256,7 +1257,7 @@ async function probeNativeSearch(
     } else {
       return [null, `Unknown native search adapter: ${adapter}`];
     }
-    const bodyText = await res.text().catch(() => "");
+    const bodyText = await readResponseTextLimited(res).catch(() => "");
     if (!res.ok)
       return classifyProbeError(res.status, bodyText, [
         "web_search",

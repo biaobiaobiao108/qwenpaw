@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 vi.mock("../request", () => ({ request: vi.fn() }));
 vi.mock("../config", () => ({
   getApiUrl: (path: string) => `/api${path}`,
+  getFileAccessToken: vi.fn(() => ""),
 }));
 vi.mock("../authHeaders", () => ({
   buildAuthHeaders: vi.fn(() => ({})),
@@ -14,6 +15,7 @@ vi.mock("../../stores/codeFileCacheStore", () => ({
 }));
 
 import { request } from "../request";
+import { getFileAccessToken } from "../config";
 import { workspaceApi } from "./workspace";
 
 describe("workspaceApi.listDirectory", () => {
@@ -103,6 +105,17 @@ describe("workspaceApi.getWatchUrl", () => {
     );
     expect(workspaceApi.getWatchUrl("workspace")).toBe(
       "/api/workspace/watch?root=workspace",
+    );
+  });
+});
+
+describe("workspaceApi.getFileDownloadUrl", () => {
+  afterEach(() => vi.clearAllMocks());
+
+  it("adds the scoped file ticket without replacing existing query options", () => {
+    vi.mocked(getFileAccessToken).mockReturnValue("file-ticket");
+    expect(workspaceApi.getFileDownloadUrl("notes.md", "workspace")).toBe(
+      "/api/workspace/file-download?path=notes.md&root=workspace&ticket=file-ticket",
     );
   });
 });

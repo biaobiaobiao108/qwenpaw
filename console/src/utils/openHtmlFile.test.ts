@@ -1,8 +1,8 @@
 /**
  * openHtmlFile renders raw HTML previews across two shells:
- * pywebview (legacy desktop) and blob URL (browser).
+ * pywebview (legacy desktop) and a sandboxed browser frame.
  * The workspace-backed flag decides whether native openers are used;
- * blob fallback must always carry the content.
+ * browser fallback must keep user HTML out of the console origin.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -32,39 +32,45 @@ const baseOptions = {
 };
 
 describe("openHtmlFile", () => {
-  let createObjectURL: unknown;
-  let revokeObjectURL: unknown;
   let openSpy: ReturnType<typeof vi.spyOn>;
+  let createObjectURLSpy: ReturnType<typeof vi.spyOn>;
+  let iframe: { tagName: string; srcdoc: string };
+  let writeSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    createObjectURL = URL.createObjectURL;
-    revokeObjectURL = URL.revokeObjectURL;
-    URL.createObjectURL = vi.fn(() => "blob:preview");
-    URL.revokeObjectURL = vi.fn();
-    // jsdom's window.open is a no-op stub; spy on it to observe navigation
-    openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    createObjectURLSpy = vi.spyOn(URL, "createObjectURL");
+    iframe = { tagName: "IFRAME", srcdoc: "" };
+    writeSpy = vi.fn();
+    const popup = {
+      opener: window,
+      document: {
+        open: vi.fn(),
+        write: writeSpy,
+        close: vi.fn(),
+        getElementById: () => iframe,
+      },
+    };
+    openSpy = vi
+      .spyOn(window, "open")
+      .mockImplementation(() => popup as unknown as Window);
     mockGetPyWebViewApi.mockReturnValue(undefined);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    URL.createObjectURL = createObjectURL as typeof URL.createObjectURL;
-    URL.revokeObjectURL = revokeObjectURL as typeof URL.revokeObjectURL;
   });
 
-  it("falls back to a blob URL in the browser (not workspace backed)", () => {
+  it("opens user HTML only inside a sandboxed frame", () => {
     openHtmlFile({ ...baseOptions });
-    expect(URL.createObjectURL).toHaveBeenCalled();
-    expect(openSpy).toHaveBeenCalledWith(
-      "blob:preview",
-      "_blank",
-      "noopener,noreferrer",
-    );
+    expect(openSpy).toHaveBeenCalledWith("about:blank", "_blank");
+    expect(writeSpy.mock.calls[0]?.[0]).toContain('sandbox="allow-scripts"');
+    expect(iframe.srcdoc).toBe(baseOptions.content);
+    expect(createObjectURLSpy).not.toHaveBeenCalled();
   });
 
-  it("falls back to a blob URL when workspace backed but no native shell", () => {
+  it("uses the sandboxed frame when workspace backed but no native shell", () => {
     openHtmlFile({ ...baseOptions, workspaceBacked: true });
-    expect(URL.createObjectURL).toHaveBeenCalled();
+    expect(iframe.srcdoc).toBe(baseOptions.content);
   });
 
   it("uses the pywebview bridge when workspace backed and available", async () => {
@@ -80,7 +86,7 @@ describe("openHtmlFile", () => {
         "X-Chat-Id": "chat-1",
       }),
     );
-    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(createObjectURLSpy).not.toHaveBeenCalled();
   });
 
   it("passes the project dir header instead of chat id when there is no chat", async () => {

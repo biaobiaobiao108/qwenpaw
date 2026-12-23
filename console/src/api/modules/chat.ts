@@ -1,5 +1,5 @@
 import { request } from "../request";
-import { getApiUrl, getApiToken } from "../config";
+import { getApiUrl, getFileAccessToken } from "../config";
 import { buildAuthHeaders } from "../authHeaders";
 import type {
   ChatSpec,
@@ -67,9 +67,9 @@ export const chatApi = {
     const path = `${FILES_PREVIEW}/${cleaned}`;
     const url = getApiUrl(path);
 
-    const token = getApiToken();
-    if (token) {
-      return `${url}?token=${encodeURIComponent(token)}`;
+    const ticket = getFileAccessToken();
+    if (ticket) {
+      return `${url}?ticket=${encodeURIComponent(ticket)}`;
     }
 
     return url;

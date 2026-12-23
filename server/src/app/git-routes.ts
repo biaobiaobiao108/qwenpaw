@@ -22,6 +22,10 @@ function detail(message: string, status: number): Response {
   return json({ detail: message }, status);
 }
 
+function isCommitHash(value: string): boolean {
+  return /^[0-9a-fA-F]{4,64}$/.test(value);
+}
+
 const GIT_IDENTITY_ARGS = [
   "-c",
   "user.email=qwenpaw@localhost",
@@ -322,6 +326,21 @@ export async function handleGitRoute(
     const branch = typeof body.branch === "string" ? body.branch : "";
     const resolved = await projectDirFor(req, workingDir);
     if (resolved instanceof Response) return resolved;
+    if (
+      !branch ||
+      branch.startsWith("-") ||
+      branch.includes("\0") ||
+      /[\r\n]/.test(branch)
+    ) {
+      return detail("Invalid branch name", 400);
+    }
+    const valid = await git(
+      resolved.cwd,
+      "check-ref-format",
+      "--branch",
+      branch,
+    );
+    if (valid.returncode !== 0) return detail("Invalid branch name", 400);
     const args = ["checkout"];
     if (body.create === true) args.push("-b", branch);
     else args.push(branch);
@@ -421,6 +440,7 @@ export async function handleGitRoute(
   }
   if (action === "commit-diff" && method === "GET") {
     const commitHash = url.searchParams.get("commit_hash") ?? "";
+    if (!isCommitHash(commitHash)) return detail("Invalid commit hash", 400);
     const resolved = await projectDirFor(req, workingDir);
     if (resolved instanceof Response) return resolved;
     const result = await git(
@@ -437,6 +457,7 @@ export async function handleGitRoute(
     const body = await readJsonBody(req);
     const commitHash =
       typeof body.commit_hash === "string" ? body.commit_hash : "";
+    if (!isCommitHash(commitHash)) return detail("Invalid commit hash", 400);
     const resolved = await projectDirFor(req, workingDir);
     if (resolved instanceof Response) return resolved;
     const result = await git(

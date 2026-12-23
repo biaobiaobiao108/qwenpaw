@@ -11,6 +11,8 @@ export function getApiBaseUrl(): string {
 }
 
 let authCleanup: Promise<unknown> = Promise.resolve();
+let fileAccessToken = "";
+let fileAccessExpiresAt = 0;
 
 /** Serialize cookie updates so a late old-account response cannot win. */
 export function updateBrowserSession<T>(
@@ -59,6 +61,27 @@ export function setAuthToken(token: string): void {
 
 export function clearAuthToken(): void {
   localStorage.removeItem(AUTH_TOKEN_KEY);
+  fileAccessToken = "";
+  fileAccessExpiresAt = 0;
   clearBrowserSessions();
   window.dispatchEvent(new Event("qwenpaw:auth-changed"));
+}
+
+export function setFileAccessToken(
+  token: string,
+  expiresInSeconds: number,
+): void {
+  if (!token || !Number.isFinite(expiresInSeconds) || expiresInSeconds <= 0) {
+    fileAccessToken = "";
+    fileAccessExpiresAt = 0;
+    return;
+  }
+  fileAccessToken = token;
+  fileAccessExpiresAt = Date.now() + expiresInSeconds * 1000;
+}
+
+export function getFileAccessToken(): string {
+  return fileAccessToken && Date.now() < fileAccessExpiresAt
+    ? fileAccessToken
+    : "";
 }

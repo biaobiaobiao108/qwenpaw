@@ -7,6 +7,7 @@ import { resolveSecretDir } from "../envs/store.ts";
 import { SecretStore } from "../security/secret-store.ts";
 import {
   AuthStore,
+  FILE_ACCESS_MAX_SECONDS,
   hashPassword,
   ipInNetwork,
   LoginRateLimiter,
@@ -259,6 +260,9 @@ describe("auth routes and middleware", () => {
       workingDir: dir,
       authStore: store,
       rateLimiter: new LoginRateLimiter(),
+      oauthBridge: {
+        callback: async () => ({ clientKey: "demo", agentId: "default" }),
+      } as never,
     });
     if (authOn) process.env.QWENPAW_AUTH_ENABLED = "true";
     else delete process.env.QWENPAW_AUTH_ENABLED;
@@ -318,9 +322,122 @@ describe("auth routes and middleware", () => {
       const verify = await call(handler, "/api/auth/verify", {
         headers: { Authorization: `Bearer ${String(reg.token)}` },
       });
-      expect(await verify.json()).toEqual({ valid: true, username: "alice" });
+      const verifyBody = (await verify.json()) as Record<string, unknown>;
+      expect(verifyBody.valid).toBe(true);
+      expect(verifyBody.username).toBe("alice");
+      expect(typeof verifyBody.file_token).toBe("string");
+      expect(verifyBody.file_access_expires_in).toBeLessThanOrEqual(
+        FILE_ACCESS_MAX_SECONDS,
+      );
       const verifyNoToken = await call(handler, "/api/auth/verify");
       expect(verifyNoToken.status).toBe(401);
+    } finally {
+      delete process.env.QWENPAW_AUTH_ENABLED;
+    }
+  });
+
+  test("scoped file tokens are bounded and cannot act as login tokens", () => {
+    const { store } = makeStore();
+    const login = store.registerUser("alice", "pw-one")!;
+    const fileToken = store.createFileAccessToken(999_999);
+    expect(store.verifyFileAccessToken(fileToken)).toBe(true);
+    expect(store.verifyToken(fileToken)).toBeNull();
+    expect(store.verifyFileAccessToken(login)).toBe(false);
+    const payload = JSON.parse(
+      Buffer.from(fileToken.split(".")[0]!, "base64url").toString("utf8"),
+    ) as { exp: number; iat: number };
+    expect(payload.exp - payload.iat).toBe(FILE_ACCESS_MAX_SECONDS);
+  });
+
+  test("file tickets authorize only GET file endpoints", async () => {
+    const { handler, store } = await setup();
+    try {
+      const register = await call(
+        handler,
+        "/api/auth/register",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: "alice", password: "pw-one" }),
+        },
+        "127.0.0.1",
+      );
+      const loginToken = String(
+        ((await register.json()) as Record<string, unknown>).token,
+      );
+      const ticket = encodeURIComponent(store.createFileAccessToken());
+      const preview = await call(
+        handler,
+        `/api/files/preview/missing.png?ticket=${ticket}`,
+        undefined,
+        "172.18.0.1",
+      );
+      expect(preview.status).not.toBe(401);
+
+      const download = await call(
+        handler,
+        `/api/workspace/file-download?path=missing.png&ticket=${ticket}`,
+        undefined,
+        "172.18.0.1",
+      );
+      expect(download.status).not.toBe(401);
+
+      const loginInQuery = await call(
+        handler,
+        `/api/files/preview/missing.png?token=${encodeURIComponent(loginToken)}`,
+        undefined,
+        "172.18.0.1",
+      );
+      expect(loginInQuery.status).toBe(401);
+
+      const ticketOnApi = await call(
+        handler,
+        `/api/mcp/clients?ticket=${ticket}`,
+        undefined,
+        "172.18.0.1",
+      );
+      expect(ticketOnApi.status).toBe(401);
+
+      const ticketOnPost = await call(
+        handler,
+        `/api/files/preview/missing.png?ticket=${ticket}`,
+        { method: "POST" },
+        "172.18.0.1",
+      );
+      expect(ticketOnPost.status).toBe(401);
+    } finally {
+      delete process.env.QWENPAW_AUTH_ENABLED;
+    }
+  });
+
+  test("MCP OAuth callback bypasses bearer auth only on its exact path", async () => {
+    const { handler } = await setup();
+    try {
+      const register = await call(
+        handler,
+        "/api/auth/register",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: "alice", password: "pw-one" }),
+        },
+        "127.0.0.1",
+      );
+      expect(register.status).toBe(200);
+      const callback = await call(
+        handler,
+        "/api/mcp/oauth/callback?state=state&code=code",
+        undefined,
+        "172.18.0.1",
+      );
+      expect(callback.status).toBe(200);
+      const mcpWithoutBearer = await call(
+        handler,
+        "/api/mcp/clients",
+        undefined,
+        "172.18.0.1",
+      );
+      expect(mcpWithoutBearer.status).toBe(401);
     } finally {
       delete process.env.QWENPAW_AUTH_ENABLED;
     }
@@ -466,9 +583,19 @@ describe("auth routes and middleware", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ username: "x", password: "y" }),
     });
-    expect(await login.json()).toEqual({ token: "", username: "" });
+    expect(await login.json()).toEqual({
+      token: "",
+      username: "",
+      file_token: "",
+      file_access_expires_in: 0,
+    });
     const verify = await call(handler, "/api/auth/verify");
-    expect(await verify.json()).toEqual({ valid: true, username: "" });
+    expect(await verify.json()).toEqual({
+      valid: true,
+      username: "",
+      file_token: "",
+      file_access_expires_in: 0,
+    });
   });
 
   test("healthz stays public with auth on and a registered user", async () => {

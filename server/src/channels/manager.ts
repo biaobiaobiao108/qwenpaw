@@ -7,13 +7,19 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { channelConfigDefaults } from "../channel-protocol/descriptor.ts";
 import type { ContentPart } from "../channel-protocol/content-part.ts";
 import {
   accessControlStoreForWorkspace,
   type AccessControlStore,
 } from "./access-control.ts";
 import { UnifiedQueueManager, type EnqueueResult } from "./queue.ts";
-import { createBuiltinDriver, type CreateDriverDeps } from "./registry.ts";
+import {
+  BUILTIN_CHANNEL_KEYS,
+  createBuiltinDriver,
+  loadBuiltinDescriptor,
+  type CreateDriverDeps,
+} from "./registry.ts";
 import type {
   ChannelDriver,
   ChannelInboundEvent,
@@ -81,6 +87,26 @@ const ACL_I18N: Record<string, Record<string, string>> = {
 
 function boolOf(value: unknown): boolean {
   return value === true;
+}
+
+function normalizeChannelConfig(
+  key: string,
+  config: Record<string, unknown>,
+): Record<string, unknown> {
+  const defaults: Record<string, unknown> = (
+    BUILTIN_CHANNEL_KEYS as readonly string[]
+  ).includes(key)
+    ? channelConfigDefaults(loadBuiltinDescriptor(key).config_schema)
+    : {
+        dm_policy: "allowlist",
+        group_policy: "allowlist",
+        access_control_dm: true,
+        access_control_group: true,
+      };
+  for (const [name, value] of Object.entries(config)) {
+    if (value !== undefined) defaults[name] = value;
+  }
+  return defaults;
 }
 
 function aclIdentityOf(event: ChannelInboundEvent): string {
@@ -264,14 +290,15 @@ export class ChannelManager {
     this.queue.startCleanupLoop();
     const configs = await this.deps.loadConfigs();
     for (const [key, config] of Object.entries(configs)) {
+      const normalized = normalizeChannelConfig(key, config);
       this.entries.set(key, {
         key,
-        config: { ...config },
+        config: normalized,
         driver: null,
         state: "stopped",
         lastError: null,
       });
-      this.maybeImportAllowFrom(key, config);
+      this.maybeImportAllowFrom(key, normalized);
     }
     const starts: Promise<unknown>[] = [];
     for (const entry of this.entries.values()) {
@@ -414,11 +441,12 @@ export class ChannelManager {
     key: string,
     config: Record<string, unknown>,
   ): Promise<void> {
+    const normalized = normalizeChannelConfig(key, config);
     let entry = this.entries.get(key);
     if (!entry) {
       entry = {
         key,
-        config: { ...config },
+        config: normalized,
         driver: null,
         state: "stopped",
         lastError: null,
@@ -426,8 +454,8 @@ export class ChannelManager {
       this.entries.set(key, entry);
     }
     const wasRunning = entry.driver !== null;
-    entry.config = { ...config };
-    if (boolOf(config.enabled)) {
+    entry.config = normalized;
+    if (boolOf(normalized.enabled)) {
       if (wasRunning) await this.stopEntry(entry);
       if (!this.started) {
         this.started = true;

@@ -4,6 +4,8 @@ import { responseErrorMessage } from "../error";
 export interface LoginResponse {
   token: string;
   username: string;
+  file_token?: string;
+  file_access_expires_in?: number;
   message?: string;
 }
 
@@ -20,6 +22,8 @@ export interface AuthStatusResponse {
 export interface AuthUserResponse {
   valid: boolean;
   username: string;
+  file_token?: string;
+  file_access_expires_in?: number;
 }
 
 export const authApi = {

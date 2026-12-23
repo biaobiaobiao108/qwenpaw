@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { authApi } from "../../api/modules/auth";
+import { clearAuthToken, getFileAccessToken } from "../../api/config";
 import LoginPage from ".";
 
 const navigate = vi.fn();
@@ -46,6 +47,7 @@ vi.mock("../../hooks/useAppMessage", () => ({
 
 describe("LoginPage", () => {
   beforeEach(() => {
+    clearAuthToken();
     vi.clearAllMocks();
     localStorage.clear();
   });
@@ -140,5 +142,30 @@ describe("LoginPage", () => {
       screen.queryByRole("button", { name: "login.switchLanguage" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "login.submit" })).toBeEnabled();
+  });
+
+  it("stores the short-lived file ticket after login", async () => {
+    vi.mocked(authApi.getStatus).mockResolvedValue({
+      enabled: true,
+      has_users: true,
+    });
+    vi.mocked(authApi.login).mockResolvedValue({
+      token: "login-token",
+      username: "ray",
+      file_token: "file-ticket",
+      file_access_expires_in: 900,
+    });
+
+    render(<LoginPage />);
+    fireEvent.change(screen.getByPlaceholderText("login.usernamePlaceholder"), {
+      target: { value: "ray" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("login.passwordPlaceholder"), {
+      target: { value: "password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "login.submit" }));
+
+    await waitFor(() => expect(getFileAccessToken()).toBe("file-ticket"));
+    expect(localStorage.getItem("file_token")).toBeNull();
   });
 });
