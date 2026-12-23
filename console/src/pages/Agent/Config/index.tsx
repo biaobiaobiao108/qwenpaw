@@ -28,6 +28,10 @@ import { useReMeRuntimeStatus } from "./useReMeRuntimeStatus";
 import { getEmbeddingConfigFingerprint } from "./components/embeddingUtils";
 import { useMemoryBackends } from "@/utils/memoryBackends";
 import { handleRerankerFieldsChange } from "./rerankerVisibility";
+import {
+  DEFAULT_MODEL_CONTEXT_WINDOW,
+  effectiveModelContextWindow,
+} from "@/utils/modelContext";
 
 function AgentConfigPage() {
   const { t } = useTranslation();
@@ -97,7 +101,10 @@ function AgentConfigPage() {
     }
   }, [runtimeStatus]);
 
-  const [maxInputLength, setMaxInputLength] = useState(131072);
+  const [maxInputLength, setMaxInputLength] = useState(
+    DEFAULT_MODEL_CONTEXT_WINDOW,
+  );
+  const [activeModelId, setActiveModelId] = useState<string | null>(null);
   const refreshEffectiveContextWindow = useCallback(() => {
     return api
       .getActiveModels({
@@ -105,6 +112,7 @@ function AgentConfigPage() {
         agent_id: selectedAgent || undefined,
       })
       .then((info) => {
+        setActiveModelId(info.active_llm?.model ?? null);
         if (info.effective_max_input_length != null) {
           setMaxInputLength(info.effective_max_input_length);
           return;
@@ -115,14 +123,15 @@ function AgentConfigPage() {
               (p) => p.id === info.active_llm?.provider_id,
             );
             const all = [
-              ...(provider?.models ?? []),
               ...(provider?.extra_models ?? []),
+              ...(provider?.models ?? []),
+              ...(provider?.discovered_models ?? []),
             ];
             const model = all.find(
               (item) => item.id === info.active_llm?.model,
             );
-            if (model?.max_input_length != null) {
-              setMaxInputLength(model.max_input_length);
+            if (model) {
+              setMaxInputLength(effectiveModelContextWindow(model));
             }
           });
         }
@@ -221,7 +230,10 @@ function AgentConfigPage() {
         ),
         children: (
           <div className={styles.tabContent}>
-            <ContextComponent maxInputLength={maxInputLength} />
+            <ContextComponent
+              maxInputLength={maxInputLength}
+              activeModelId={activeModelId}
+            />
           </div>
         ),
       });
@@ -303,6 +315,7 @@ function AgentConfigPage() {
     handleTimezoneChange,
     llmRetryEnabled,
     maxInputLength,
+    activeModelId,
     contextBackend,
     memoryBackend,
     memoryBackends,

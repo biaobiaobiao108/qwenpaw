@@ -375,10 +375,36 @@ describe("running config and prompt files", () => {
       await call(s.handler, "/api/workspace/running-config")
     ).json()) as Record<string, unknown>;
     expect(body.approval_level).toBe("AUTO");
+    expect(body.llm_retry_enabled).toBe(true);
+    expect(body.llm_max_retries).toBe(3);
+    expect(body.llm_backoff_base).toBe(1);
+    expect(body.llm_backoff_cap).toBe(10);
+    expect(body.llm_max_concurrent).toBe(10);
+    expect(body.llm_max_qpm).toBe(600);
+    expect(body.llm_rate_limit_pause).toBe(5);
+    expect(body.llm_rate_limit_jitter).toBe(1);
+    expect(body.llm_acquire_timeout).toBe(300);
+    expect(body.shell_command_timeout).toBe(60);
+    expect(body.context_manager_backend).toBe("light");
+    expect(body.memory_manager_backend).toBe("remelight");
     expect(dig(body, "memory_backend_configs", "remelight", "model")).toBe(
       "m1",
     );
     expect(dig(body, "memory_backend_configs", "bogus")).toBeUndefined();
+    expect(
+      dig(body, "light_context_config", "context_compact_config", "enabled"),
+    ).toBe(true);
+    expect(
+      dig(
+        body,
+        "light_context_config",
+        "tool_result_pruning_config",
+        "pruning_recent_msg_max_bytes",
+      ),
+    ).toBe(50000);
+    expect(
+      dig(body, "light_context_config", "token_count_estimate_divisor"),
+    ).toBe(4);
   });
   test("PUT rejects unknown backend and restores masked secrets", async () => {
     const s = await setup();

@@ -2,6 +2,11 @@ import {
   resolveModelSlotOverride,
   type ProviderManagerSlotLike,
 } from "../providers/model-selection.ts";
+import { allModelsForCatalogKey } from "../providers/catalog.ts";
+import {
+  effectiveModelContextWindow,
+  resolveRecordModelInfo,
+} from "../providers/model-info.ts";
 import type { ModelSlot, StoredProvider } from "../providers/store.ts";
 import type { ProviderStore } from "../providers/store.ts";
 import { withCatalogThinkingControl } from "../providers/store.ts";
@@ -148,20 +153,16 @@ export function findModelWithCatalog(
   rec: StoredProvider,
   modelId: string,
 ): Record<string, unknown> | null {
-  const lists = [rec.models, rec.extra_models, rec.discovered_models];
-  for (const list of lists) {
-    if (!Array.isArray(list)) continue;
-    const found = list.find(
-      (m) => m && typeof m === "object" && String(m.id ?? "") === modelId,
-    );
-    if (found) {
-      return withCatalogThinkingControl(
-        rec,
-        found as Parameters<typeof withCatalogThinkingControl>[1],
-      ) as Record<string, unknown>;
-    }
-  }
-  return null;
+  const found = resolveRecordModelInfo(
+    rec,
+    modelId,
+    allModelsForCatalogKey(rec.id),
+  );
+  if (!found) return null;
+  return withCatalogThinkingControl(
+    rec,
+    found as Parameters<typeof withCatalogThinkingControl>[1],
+  ) as Record<string, unknown>;
 }
 
 // Effective thinking for an actual request. Mirrors thinkingView's
@@ -320,6 +321,7 @@ function decisionModelConfigured(
 export function thinkingView(args: ThinkingViewArgs): Record<string, unknown> {
   const { profile, deps } = args;
   const store = deps.providerStore;
+  const find = deps.findModel ?? findModelWithCatalog;
   let modelSource: string = args.modelOverride
     ? "session"
     : profile["active_model"]
@@ -370,7 +372,7 @@ export function thinkingView(args: ThinkingViewArgs): Record<string, unknown> {
       }
     }
     if (rec && rec["enabled"] !== false) {
-      const model = deps.findModel?.(rec, resolvedSlot.model) ?? null;
+      const model = find(rec, resolvedSlot.model);
       const mt =
         model && typeof model["model_type"] === "string"
           ? model["model_type"]
@@ -379,10 +381,7 @@ export function thinkingView(args: ThinkingViewArgs): Record<string, unknown> {
         providerId = resolvedSlot.provider_id;
         modelName = resolvedSlot.model;
         control = controlFromModel(model);
-        contextSize =
-          typeof model["max_input_length"] === "number"
-            ? model["max_input_length"]
-            : null;
+        contextSize = effectiveModelContextWindow(model);
       }
     }
   }
@@ -397,7 +396,7 @@ export function thinkingView(args: ThinkingViewArgs): Record<string, unknown> {
   let effective = resolved;
   if (effective.level === "inherit" && providerId && store) {
     const rec = store.getById(providerId);
-    const model = rec ? (deps.findModel?.(rec, modelName!) ?? null) : null;
+    const model = rec ? find(rec, modelName!) : null;
     if (rec && model) {
       const modelDefault = modelDefaultFor(rec, model, control);
       if (modelDefault.level !== "inherit") effective = modelDefault;
@@ -411,9 +410,7 @@ export function thinkingView(args: ThinkingViewArgs): Record<string, unknown> {
       providerId && store
         ? (() => {
             const rec = store.getById(providerId);
-            const model = rec
-              ? (deps.findModel?.(rec, modelName!) ?? null)
-              : null;
+            const model = rec ? find(rec, modelName!) : null;
             return model && typeof model["name"] === "string"
               ? model["name"]
               : modelName;

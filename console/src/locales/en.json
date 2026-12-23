@@ -5281,6 +5281,7 @@
     "totalWait": "Total wait",
     "budgetTitle": "Context budget",
     "budgetHint": "Configured model capacity, not live usage.",
+    "budgetHintForModel": "Configured capacity for agent default model {{model}}, not live usage.",
     "trigger": "Compression trigger",
     "retained": "Retained context",
     "advanced": "Advanced settings",

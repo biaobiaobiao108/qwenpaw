@@ -5276,6 +5276,7 @@
     "totalWait": "总等待",
     "budgetTitle": "上下文预算",
     "budgetHint": "当前模型的配置容量；并非实时使用量。",
+    "budgetHintForModel": "Agent 默认模型 {{model}} 的配置容量；并非实时使用量。",
     "trigger": "触发压缩",
     "retained": "保留上下文",
     "advanced": "高级参数",

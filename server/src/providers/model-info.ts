@@ -70,3 +70,66 @@ export interface CatalogProviderFile {
   default_model_ids?: string[] | null;
   models?: ModelInfo[];
 }
+
+export const DEFAULT_MODEL_CONTEXT_WINDOW = 128 * 1024;
+
+function positiveNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.trunc(value)
+    : null;
+}
+
+export function resolveRecordModelInfo(
+  record: Readonly<Record<string, unknown>>,
+  modelId: string,
+  presetModels: readonly ModelInfo[] = [],
+): ModelInfo | null {
+  const removed = new Set(
+    Array.isArray(record["removed_model_ids"])
+      ? record["removed_model_ids"].filter(
+          (value): value is string => typeof value === "string",
+        )
+      : [],
+  );
+  if (removed.has(modelId)) return null;
+  const lists = [
+    record["extra_models"],
+    record["models"],
+    record["discovered_models"],
+    presetModels,
+  ];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (
+        typeof item === "object" &&
+        item !== null &&
+        String((item as ModelInfo).id ?? "") === modelId
+      ) {
+        return item as ModelInfo;
+      }
+    }
+  }
+  return null;
+}
+
+export function effectiveModelContextWindow(
+  model: ModelInfo | Readonly<Record<string, unknown>> | null | undefined,
+  fallback = DEFAULT_MODEL_CONTEXT_WINDOW,
+): number {
+  if (!model) return fallback;
+  const values = model as Readonly<Record<string, unknown>>;
+  const configuredMax = positiveNumber(values["max_input_length"]);
+  if (
+    values["max_input_length_configured"] === true &&
+    configuredMax !== null
+  ) {
+    return configuredMax;
+  }
+  return (
+    positiveNumber(values["max_input_length_auto_detected"]) ??
+    configuredMax ??
+    positiveNumber(values["automatic_max_input_length"]) ??
+    fallback
+  );
+}

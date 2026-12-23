@@ -269,3 +269,57 @@ export function resolveContextConfig(
     };
   }
 }
+
+export function lightContextConfigForUi(running: unknown): JsonRecord {
+  const profile = { running: asRecord(running) };
+  const raw = asRecord(asRecord(profile.running).light_context_config);
+  const resolved = resolveLightContextConfig(profile);
+  return {
+    ...raw,
+    strategy: resolved.strategy,
+    dialog_path: resolved.dialogPath,
+    token_count_estimate_divisor: resolved.tokenCountEstimateDivisor,
+    context_compact_config: {
+      ...asRecord(raw.context_compact_config),
+      enabled: resolved.compact.enabled,
+      compact_threshold_ratio: resolved.compact.triggerRatio,
+      reserve_threshold_ratio: resolved.compact.reserveRatio,
+    },
+    scroll_config: {
+      ...asRecord(raw.scroll_config),
+      db_filename: resolved.scrollConfig.dbFilename,
+      summary_timeout_seconds: resolved.scrollConfig.summaryTimeoutSeconds,
+      history_retention_days: resolved.scrollConfig.historyRetentionDays,
+      allow_unsandboxed: resolved.scrollConfig.allowUnsandboxed,
+      offload_dialog: resolved.scrollConfig.offloadDialog,
+    },
+    tool_result_pruning_config: {
+      ...asRecord(raw.tool_result_pruning_config),
+      enabled: resolved.pruning.enabled,
+      pruning_recent_n: resolved.pruning.recentN,
+      pruning_old_msg_max_bytes: resolved.pruning.oldMaxBytes,
+      pruning_recent_msg_max_bytes: resolved.pruning.recentMaxBytes,
+      exempt_file_extensions: resolved.pruning.exemptFileExtensions,
+      exempt_tool_names: resolved.pruning.exemptToolNames,
+      offload_retention_days: resolved.pruning.offloadRetentionDays,
+      tool_results_cache: resolved.pruning.toolResultsCache,
+    },
+    decision_compact_config: {
+      ...asRecord(raw.decision_compact_config),
+      enabled: resolved.decisionCompactEnabled,
+      drop_threshold: resolved.decisionCompact.dropThreshold,
+      preserve_recent_messages: resolved.decisionCompact.preserveRecentMessages,
+      preview_chars: resolved.decisionCompact.previewChars,
+      total_timeout_seconds: resolved.decisionCompact.totalTimeoutSeconds,
+      max_state_tokens: resolved.decisionCompact.maxStateTokens,
+      max_request_tokens: resolved.decisionCompact.maxRequestTokens,
+      evidence_chars: resolved.decisionCompact.evidenceChars,
+      max_concurrency: resolved.decisionCompact.maxConcurrency,
+    },
+    visual_compact_config: {
+      ...asRecord(raw.visual_compact_config),
+      enabled: resolved.visualCompactEnabled,
+      effort: resolved.visualCompactEffort,
+    },
+  };
+}

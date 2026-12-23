@@ -9,10 +9,12 @@ export function ContextBudgetOverview({
   capacity,
   trigger,
   retained,
+  modelId,
 }: {
   capacity: number;
   trigger: number;
   retained: number;
+  modelId?: string | null;
 }) {
   const { t } = useTranslation();
   const reduced = useReducedMotion();
@@ -59,7 +61,11 @@ export function ContextBudgetOverview({
           </strong>
         </div>
       </div>
-      <p>{t("runtimeDesign.budgetHint")}</p>
+      <p>
+        {modelId
+          ? t("runtimeDesign.budgetHintForModel", { model: modelId })
+          : t("runtimeDesign.budgetHint")}
+      </p>
     </div>
   );
 }

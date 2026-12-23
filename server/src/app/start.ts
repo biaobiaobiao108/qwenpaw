@@ -20,6 +20,11 @@ import { TaskTracker } from "./task-tracker.ts";
 import { AuthStore, LoginRateLimiter } from "./auth-store.ts";
 import { TerminalManager } from "../services/terminal.ts";
 import { ProviderStore } from "../providers/store.ts";
+import {
+  effectiveModelContextWindow,
+  resolveRecordModelInfo,
+} from "../providers/model-info.ts";
+import { allModelsForCatalogKey } from "../providers/catalog.ts";
 import { CronManager } from "../crons/manager.ts";
 import { CronExecutor } from "../crons/executor.ts";
 import { InboxTraceStore } from "../crons/trace-store.ts";
@@ -974,19 +979,13 @@ export function startServer(opts: StartOptions = {}) {
         typeof kwargs["temperature"] === "number"
           ? (kwargs["temperature"] as number)
           : undefined;
-      const models = Array.isArray(record["models"]) ? record["models"] : [];
-      const found =
-        models.find(
-          (m) =>
-            typeof m === "object" &&
-            m !== null &&
-            String((m as Record<string, unknown>)["id"] ?? "") === slot.model,
-        ) ?? preset.models.find((m) => m.id === slot.model);
-      const maxInput = (found as Record<string, unknown> | undefined)?.[
-        "max_input_length"
-      ];
-      const contextSize =
-        typeof maxInput === "number" && maxInput > 0 ? maxInput : 128 * 1024;
+      const contextSize = effectiveModelContextWindow(
+        resolveRecordModelInfo(
+          record,
+          slot.model,
+          allModelsForCatalogKey(record.id),
+        ),
+      );
       return { slot, preset, apiKey, temperature, contextSize };
     };
     const summarizeWith =
@@ -1457,22 +1456,13 @@ export function startServer(opts: StartOptions = {}) {
           .loadAll()
           .find((r) => String(r.id) === target.provider_id);
         if (!record) return 128 * 1024;
-        const preset = effectivePreset(record);
-        const models = Array.isArray(record["models"]) ? record["models"] : [];
-        const found =
-          models.find(
-            (m) =>
-              typeof m === "object" &&
-              m !== null &&
-              String((m as Record<string, unknown>)["id"] ?? "") ===
-                target.model,
-          ) ?? preset.models.find((m) => m.id === target.model);
-        const maxInput = (found as Record<string, unknown> | undefined)?.[
-          "max_input_length"
-        ];
-        return typeof maxInput === "number" && maxInput > 0
-          ? maxInput
-          : 128 * 1024;
+        return effectiveModelContextWindow(
+          resolveRecordModelInfo(
+            record,
+            target.model,
+            allModelsForCatalogKey(record.id),
+          ),
+        );
       },
       parseContinuationSummary: (block) =>
         ContinuationSummary.fromDict(block)?.render() ?? "",

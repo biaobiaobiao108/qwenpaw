@@ -498,6 +498,41 @@ describe("buildModel contextSize (light-context)", () => {
     expect(built.contextSize).toBe(128000);
   });
 
+  test("extra and discovered models keep configured and detected context sizes", () => {
+    const rec: StoredProvider = {
+      ...openaiRecord,
+      extra_models: [
+        {
+          id: "group/flash",
+          max_input_length: 300_000,
+          max_input_length_configured: true,
+          max_input_length_auto_detected: 400_000,
+        },
+      ],
+      discovered_models: [
+        {
+          id: "group/deepseek",
+          max_input_length_auto_detected: 400_000,
+        },
+      ],
+    };
+    const builder = new AgentBuilder({
+      modelSource: fakeSource([rec], null),
+    });
+    expect(
+      builder.buildModel(profile(), {
+        provider_id: "openai",
+        model: "group/flash",
+      }).contextSize,
+    ).toBe(300_000);
+    expect(
+      builder.buildModel(profile(), {
+        provider_id: "openai",
+        model: "group/deepseek",
+      }).contextSize,
+    ).toBe(400_000);
+  });
+
   test("supportsImage requires explicit supports_image true on the record entry", () => {
     const rec: StoredProvider = {
       ...openaiRecord,

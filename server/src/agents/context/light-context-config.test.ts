@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  lightContextConfigForUi,
   resolveContextConfig,
   resolveLightContextConfig,
 } from "./light-context-config.ts";
@@ -79,5 +80,42 @@ describe("resolveLightContextConfig", () => {
     );
     expect(off.toolResultLimit).toBe(50000);
     expect(off.reserveRatio).toBeCloseTo(0.2 - 0.000001, 10);
+  });
+
+  test("fills effective defaults for the settings form", () => {
+    const config = lightContextConfigForUi({
+      light_context_config: {
+        context_compact_config: {
+          compact_threshold_ratio: 0.79,
+          reserve_threshold_ratio: 0.02,
+        },
+        tool_result_pruning_config: { enabled: false },
+        custom_field: "keep",
+      },
+    });
+    expect(config.strategy).toBe("scroll");
+    expect(config.token_count_estimate_divisor).toBe(4);
+    expect(config.custom_field).toBe("keep");
+    expect(config.context_compact_config).toMatchObject({
+      enabled: true,
+      compact_threshold_ratio: 0.79,
+      reserve_threshold_ratio: 0.02,
+    });
+    expect(config.tool_result_pruning_config).toMatchObject({
+      enabled: false,
+      pruning_recent_n: 2,
+      pruning_old_msg_max_bytes: 3000,
+      pruning_recent_msg_max_bytes: 50000,
+      offload_retention_days: 30,
+    });
+    expect(config.decision_compact_config).toMatchObject({
+      enabled: false,
+      max_state_tokens: 25000,
+      max_concurrency: 4,
+    });
+    expect(config.visual_compact_config).toMatchObject({
+      enabled: false,
+      effort: "low",
+    });
   });
 });

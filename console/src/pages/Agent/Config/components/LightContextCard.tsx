@@ -21,13 +21,17 @@ import styles from "../index.module.less";
 
 interface LightContextCardProps {
   maxInputLength: number;
+  activeModelId?: string | null;
 }
 
 // Retention windows longer than this many days trigger a (non-blocking)
 // storage warning. 0 (keep forever) warns separately.
 const HISTORY_RETENTION_LARGE_WARN_DAYS = 30;
 
-export function LightContextCard({ maxInputLength }: LightContextCardProps) {
+export function LightContextCard({
+  maxInputLength,
+  activeModelId,
+}: LightContextCardProps) {
   const { t } = useTranslation();
 
   const compactThresholdRatio = Form.useWatch([
@@ -94,6 +98,7 @@ export function LightContextCard({ maxInputLength }: LightContextCardProps) {
         capacity={maxInputLength}
         trigger={compactThreshold}
         retained={reserveThreshold}
+        modelId={activeModelId}
       />
       <SettingsField
         label={t("agentConfig.contextCompactRatio")}

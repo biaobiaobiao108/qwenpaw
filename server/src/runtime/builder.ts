@@ -28,6 +28,10 @@ import {
 } from "../config/agent-config.ts";
 import { configPath, loadRootConfig } from "../config/root-config.ts";
 import { type ProviderPreset } from "../providers/provider-catalog.ts";
+import {
+  effectiveModelContextWindow,
+  resolveRecordModelInfo,
+} from "../providers/model-info.ts";
 import type { ModelSlot, StoredProvider } from "../providers/store.ts";
 import { buildToolkit } from "../agents/tools/index.ts";
 import { HookContext } from "./hooks.ts";
@@ -369,23 +373,11 @@ export class AgentBuilder {
     const kwargs = asRecord(record.generate_kwargs);
     const temperature =
       typeof kwargs.temperature === "number" ? kwargs.temperature : undefined;
-    let contextSize: number | undefined;
-    const models = Array.isArray(record["models"]) ? record["models"] : [];
-    const found =
-      models.find(
-        (m) =>
-          typeof m === "object" &&
-          m !== null &&
-          String((m as JsonRecord)["id"] ?? "") === slot.model,
-      ) ?? preset.models.find((m) => m.id === slot.model);
-    const maxInput = (found as JsonRecord | undefined)?.["max_input_length"];
-    if (typeof maxInput === "number" && maxInput > 0) {
-      contextSize = maxInput;
-    }
+    const found = resolveRecordModelInfo(record, slot.model, preset.models);
+    const contextSize = found ? effectiveModelContextWindow(found) : undefined;
     // Explicit supports_image True only; unknown metadata is not
     // sufficient for Visual Compact.
-    const supportsImage =
-      (found as JsonRecord | undefined)?.["supports_image"] === true;
+    const supportsImage = found?.supports_image === true;
     return {
       preset,
       apiKey,

@@ -11,7 +11,7 @@ interface BackendMapping<T> {
 
 export const CONTEXT_MANAGER_BACKEND_MAPPINGS: Record<
   string,
-  BackendMapping<{ maxInputLength: number }>
+  BackendMapping<{ maxInputLength: number; activeModelId?: string | null }>
 > = {
   light: {
     configField: "light_context_config",

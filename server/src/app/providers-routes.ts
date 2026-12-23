@@ -10,7 +10,11 @@ import {
 } from "./feature-routes.ts";
 import { listModelTemplates } from "../providers/catalog.ts";
 import { allModelsForCatalogKey } from "../providers/catalog.ts";
-import type { ModelInfo } from "../providers/model-info.ts";
+import {
+  effectiveModelContextWindow,
+  resolveRecordModelInfo,
+  type ModelInfo,
+} from "../providers/model-info.ts";
 import {
   checkConnection,
   checkModelConnection,
@@ -84,11 +88,11 @@ const CUSTOM_CHAT_MODELS = new Set([
 ]);
 function modelsOf(rec: StoredProvider): Array<Record<string, unknown>> {
   const all = [
-    ...(Array.isArray(rec.models)
-      ? (rec.models as Array<Record<string, unknown>>)
-      : []),
     ...(Array.isArray(rec.extra_models)
       ? (rec.extra_models as Array<Record<string, unknown>>)
+      : []),
+    ...(Array.isArray(rec.models)
+      ? (rec.models as Array<Record<string, unknown>>)
       : []),
     ...(Array.isArray(rec.discovered_models)
       ? (rec.discovered_models as Array<Record<string, unknown>>)
@@ -112,9 +116,12 @@ function activeModelsInfo(store: ProviderStore, slot: ModelSlot | null) {
   if (slot && slot.provider_id && slot.model) {
     const rec = store.getById(slot.provider_id);
     if (rec) {
-      const model = findModel(rec, slot.model);
-      const value = model?.max_input_length;
-      effective = typeof value === "number" ? value : null;
+      const model = resolveRecordModelInfo(
+        rec,
+        slot.model,
+        allModelsForCatalogKey(rec.id),
+      );
+      effective = model ? effectiveModelContextWindow(model) : null;
     }
   }
   return {

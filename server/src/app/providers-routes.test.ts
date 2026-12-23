@@ -305,6 +305,71 @@ describe("provider config GET", () => {
   });
 });
 describe("model pool and mutations", () => {
+  test("active model context covers extra and auto-detected models", async () => {
+    const { handler, providerStore } = await setup();
+    const created = await call(
+      handler,
+      "/api/models/custom-providers",
+      post({
+        id: "context-provider",
+        name: "Context Provider",
+        default_base_url: "https://api.example.com/v1",
+        chat_model: "OpenAIResponseModel",
+      }),
+    );
+    expect(created.status).toBe(201);
+    providerStore.addModelChecked("context-provider", {
+      id: "configured",
+      name: "Configured",
+      max_input_length: 300_000,
+      max_input_length_configured: true,
+      max_input_length_auto_detected: 400_000,
+    });
+    providerStore.addModelChecked("context-provider", {
+      id: "detected",
+      name: "Detected",
+      max_input_length_auto_detected: 400_000,
+    });
+    providerStore.applyDiscovery(
+      "context-provider",
+      [
+        {
+          id: "discovered",
+          name: "Discovered",
+          max_input_length_auto_detected: 400_000,
+        },
+      ],
+      new Date().toISOString(),
+    );
+
+    providerStore.saveActiveModel(
+      { provider_id: "context-provider", model: "configured" },
+      "chat",
+    );
+    let active = (await (
+      await call(handler, "/api/models/active?scope=global")
+    ).json()) as JsonObj;
+    expect(active.effective_max_input_length).toBe(300_000);
+
+    providerStore.saveActiveModel(
+      { provider_id: "context-provider", model: "detected" },
+      "chat",
+    );
+    active = (await (
+      await call(handler, "/api/models/active?scope=global")
+    ).json()) as JsonObj;
+    expect(active.effective_max_input_length).toBe(400_000);
+
+    providerStore.saveActiveModel(
+      { provider_id: "context-provider", model: "discovered" },
+      "chat",
+    );
+    active = (await (
+      await call(handler, "/api/models/active?scope=global")
+    ).json()) as JsonObj;
+    expect(active.effective_max_input_length).toBe(400_000);
+  });
+
   test("pool page filters and counts", async () => {
     const { handler } = await setup();
     const res = await call(handler, "/api/models/openai/pool?limit=3");

@@ -5,6 +5,7 @@ import {
   stageSettings,
   testSettings,
 } from "./memory-settings.ts";
+import { lightContextConfigForUi } from "../agents/context/light-context-config.ts";
 import { dirname, join } from "node:path";
 import {
   BUILTIN_QA_AGENT_ID,
@@ -89,6 +90,34 @@ function maskBackendConfigs(
   }
   masked.reme_light_memory_config = displaySettings(running);
   return masked;
+}
+const RUNNING_CONFIG_DEFAULTS: Record<string, unknown> = {
+  max_iters: 100,
+  shell_command_timeout: 60,
+  shell_command_executable: "",
+  llm_retry_enabled: true,
+  llm_max_retries: 3,
+  llm_backoff_base: 1,
+  llm_backoff_cap: 10,
+  llm_max_concurrent: 10,
+  llm_max_qpm: 600,
+  llm_rate_limit_pause: 5,
+  llm_rate_limit_jitter: 1,
+  llm_acquire_timeout: 300,
+  history_max_length: 10000,
+  context_manager_backend: "light",
+  memory_manager_backend: "remelight",
+};
+function runningConfigForUi(
+  running: Record<string, unknown>,
+): Record<string, unknown> {
+  const config: Record<string, unknown> = { ...running };
+  for (const [key, fallback] of Object.entries(RUNNING_CONFIG_DEFAULTS)) {
+    if (config[key] === undefined || config[key] === null)
+      config[key] = fallback;
+  }
+  config.light_context_config = lightContextConfigForUi(running);
+  return config;
 }
 function isWhisperCapable(rec: { id: string; chat_model?: unknown }): boolean {
   const chatModel = typeof rec.chat_model === "string" ? rec.chat_model : "";
@@ -488,8 +517,9 @@ export async function handleWorkspaceSettingsRoute(
       loaded && typeof loaded.doc.approval_level === "string"
         ? loaded.doc.approval_level
         : "AUTO";
+    const safe = runningConfigForUi(running);
     return json({
-      ...maskBackendConfigs(structuredClone(running)),
+      ...maskBackendConfigs(safe),
       approval_level: approval,
     });
   }

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import type { StoredProvider } from "../providers/store.ts";
-import { effectiveThinkingForSlot } from "./session-thinking.ts";
+import type { ProviderStore, StoredProvider } from "../providers/store.ts";
+import { effectiveThinkingForSlot, thinkingView } from "./session-thinking.ts";
 
 function record(modelOverrides: Record<string, unknown>): StoredProvider {
   return {
@@ -82,5 +82,45 @@ describe("effectiveThinkingForSlot", () => {
     });
     expect(result.preference.level).toBe("inherit");
     expect(result.control.kind).toBe("unknown");
+  });
+});
+
+describe("thinkingView context window", () => {
+  test("uses configured and auto-detected context sizes from extra models", () => {
+    const record: StoredProvider = {
+      id: "magpie",
+      extra_models: [
+        {
+          id: "group/flash",
+          max_input_length: 300_000,
+          max_input_length_configured: true,
+          max_input_length_auto_detected: 400_000,
+        },
+        {
+          id: "group/deepseek",
+          max_input_length_auto_detected: 400_000,
+        },
+      ],
+    };
+    const store = {
+      getById: (id: string) => (id === "magpie" ? record : null),
+      loadActiveModel: () => ({ provider_id: "magpie", model: "group/flash" }),
+    } as unknown as ProviderStore;
+    expect(
+      thinkingView({ profile: {}, deps: { providerStore: store } })
+        .effective_max_input_length,
+    ).toBe(300_000);
+
+    const detectedStore = {
+      getById: (id: string) => (id === "magpie" ? record : null),
+      loadActiveModel: () => ({
+        provider_id: "magpie",
+        model: "group/deepseek",
+      }),
+    } as unknown as ProviderStore;
+    expect(
+      thinkingView({ profile: {}, deps: { providerStore: detectedStore } })
+        .effective_max_input_length,
+    ).toBe(400_000);
   });
 });
