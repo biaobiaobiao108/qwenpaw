@@ -1,15 +1,7 @@
-import { motion, useReducedMotion } from "motion/react";
 import styles from "./index.module.less";
 
+// Static glow: an infinitely pulsing full-viewport radial gradient keeps
+// the compositor repainting on every frame for a barely visible effect.
 export default function AmbientLight() {
-  const reduced = useReducedMotion();
-  return (
-    <motion.div
-      aria-hidden="true"
-      className={styles.ambientLight}
-      initial={false}
-      animate={{ opacity: reduced ? 0.55 : [0.45, 0.75, 0.45] }}
-      transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-    />
-  );
+  return <div aria-hidden="true" className={styles.ambientLight} />;
 }
