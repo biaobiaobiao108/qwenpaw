@@ -118,7 +118,7 @@ export async function* streamOpenAIChat(
       Array.isArray(info?.search_results)
     ) {
       for (const hit of info.search_results) {
-        const link = sourceLink(hit?.url);
+        const link = sourceLink(hit?.url, hit?.title);
         if (link) sources.add(link);
       }
     }

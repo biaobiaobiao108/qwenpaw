@@ -180,8 +180,8 @@ export async function* streamResponses(
     const sources = action?.sources;
     if (!Array.isArray(sources)) return;
     for (const s of sources) {
-      const url = (s as Record<string, unknown>)?.url;
-      const link = sourceLink(url);
+      const src = s as Record<string, unknown>;
+      const link = sourceLink(src?.url, src?.title);
       if (link) searchSources.add(link);
     }
   };
@@ -216,7 +216,7 @@ export async function* streamResponses(
     }
     if (type === "response.output_text.annotation.added") {
       const citation = json.annotation as Record<string, unknown> | undefined;
-      const link = sourceLink(citation?.url);
+      const link = sourceLink(citation?.url, citation?.title);
       if (link) {
         annotationEmitted = true;
         return { type: "text_delta", text: link };

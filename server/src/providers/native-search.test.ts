@@ -93,3 +93,21 @@ test("formatSourceLinks renders a deduplicated capped markdown list", () => {
   expect(rendered).not.toContain("/14");
   expect(rendered.split("\n").filter(Boolean)).toHaveLength(10);
 });
+
+test("sourceLink prefers a cleaned title and falls back to hostname", () => {
+  expect(sourceLink("https://bun.com/blog", "Bun Blog: [News]")).toBe(
+    " [Bun Blog: News](https://bun.com/blog)",
+  );
+  expect(sourceLink("https://bun.com/blog")).toBe(
+    " [bun.com](https://bun.com/blog)",
+  );
+  expect(sourceLink("https://bun.com/blog", "   ")).toBe(
+    " [bun.com](https://bun.com/blog)",
+  );
+  expect(sourceLink("https://bun.com/blog", 42)).toBe(
+    " [bun.com](https://bun.com/blog)",
+  );
+  const long = sourceLink("https://bun.com/", "x".repeat(200));
+  expect(long).toContain("x".repeat(120));
+  expect(long).not.toContain("x".repeat(121));
+});

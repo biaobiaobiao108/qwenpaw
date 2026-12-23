@@ -455,7 +455,7 @@ describe("provider-hosted search", () => {
             type: "search",
             query: "bun news",
             sources: [
-              { type: "url", url: "https://bun.com/blog" },
+              { type: "url", url: "https://bun.com/blog", title: "Bun Blog" },
               { type: "url", url: "https://bun.com/blog" },
               { type: "url", url: "javascript:alert(1)" },
             ],
@@ -472,7 +472,7 @@ describe("provider-hosted search", () => {
       { model: "gpt-5", messages: [], nativeSearch: "responses" },
       sseFetch(data),
     );
-    expect(result.text).toBe("Answer\n\n- [bun.com](https://bun.com/blog)");
+    expect(result.text).toBe("Answer\n\n- [Bun Blog](https://bun.com/blog)");
   });
 
   test("Responses does not duplicate sources when an annotation was emitted", async () => {
@@ -480,7 +480,7 @@ describe("provider-hosted search", () => {
       { type: "response.output_text.delta", delta: "Answer" },
       {
         type: "response.output_text.annotation.added",
-        annotation: { url: "https://bun.com/blog" },
+        annotation: { url: "https://bun.com/blog", title: "Bun Blog" },
       },
       {
         type: "response.output_item.done",
@@ -503,7 +503,7 @@ describe("provider-hosted search", () => {
       { model: "gpt-5", messages: [], nativeSearch: "responses" },
       sseFetch(data),
     );
-    expect(result.text).toBe("Answer [bun.com](https://bun.com/blog)");
+    expect(result.text).toBe("Answer [Bun Blog](https://bun.com/blog)");
   });
 
   test("Anthropic server tool input does not become a local call", async () => {

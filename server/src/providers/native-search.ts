@@ -55,7 +55,17 @@ export function nativeSearch(
     return "dashscope";
   return null;
 }
-export function sourceLink(raw: unknown): string {
+function linkLabel(title: unknown, hostname: string): string {
+  if (typeof title !== "string") return hostname;
+  const cleaned = title
+    .replace(/\s+/g, " ")
+    .replace(/[[\]]/g, "")
+    .trim()
+    .slice(0, 120);
+  return cleaned || hostname;
+}
+
+export function sourceLink(raw: unknown, title?: unknown): string {
   if (typeof raw !== "string") return "";
   try {
     const url = new URL(raw);
@@ -67,7 +77,7 @@ export function sourceLink(raw: unknown): string {
       return "";
     return (
       " [" +
-      url.hostname +
+      linkLabel(title, url.hostname) +
       "](" +
       url.href.replaceAll("(", "%28").replaceAll(")", "%29") +
       ")"
@@ -78,15 +88,18 @@ export function sourceLink(raw: unknown): string {
 }
 
 /** Render collected source links as a markdown list appended to the
- * reply: one source per line, deduplicated by URL text, capped. Input
- * items are sourceLink outputs (leading space stripped here). */
+ * reply: one source per line, deduplicated by target URL (first label
+ * wins), capped. Input items are sourceLink outputs (leading space
+ * stripped here). */
 export function formatSourceLinks(links: Iterable<string>): string {
   const seen = new Set<string>();
   const items: string[] = [];
   for (const raw of links) {
     const link = raw.trim();
-    if (!link || seen.has(link)) continue;
-    seen.add(link);
+    if (!link) continue;
+    const key = link.match(/\(([^()]*)\)$/)?.[1] ?? link;
+    if (seen.has(key)) continue;
+    seen.add(key);
     items.push(link);
     if (items.length >= 10) break;
   }

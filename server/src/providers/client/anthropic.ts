@@ -150,9 +150,8 @@ export async function* streamAnthropic(
       const delta = (json.delta ?? {}) as Record<string, unknown>;
       const idx = Number(json.index ?? 0);
       if (delta.type === "citations_delta") {
-        const link = sourceLink(
-          (delta.citation as Record<string, unknown> | undefined)?.url,
-        );
+        const citation = delta.citation as Record<string, unknown> | undefined;
+        const link = sourceLink(citation?.url, citation?.title);
         if (link) return { type: "text_delta", text: link };
       }
       if (delta.type === "text_delta" && typeof delta.text === "string") {
