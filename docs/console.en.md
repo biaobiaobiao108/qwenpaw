@@ -286,6 +286,8 @@ The **Add Skill** dropdown at the top right is the unified entry for every way o
 
 Choose **Auto** under **Model web search** to use the current provider without a separate search key. For OpenAI, select the Responses API. Search and on-demand loading are off by default. See [configuration](./config).
 
+Native search is wired for three paths only: the official OpenAI Responses API, Alibaba Cloud DashScope compatible API, and the official Anthropic Messages API. Native search for other providers such as Gemini or DeepSeek is not connected and shows as unavailable; configure an MCP search service explicitly when you need web access.
+
 Toggle a capability group, or expand **Advanced** to search individual tools and apply bulk changes to the current agent. Bulk switches do not affect model web search.
 
 The **browser** tool card carries one extra button that switches between the **New (Beta)** and **Legacy (compat)** browser implementations. It is written to the global configuration, applies to every agent, and takes effect only after a service restart — see [Browser](./browser).

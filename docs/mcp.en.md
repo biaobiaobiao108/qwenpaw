@@ -139,7 +139,7 @@ Tavily is an AI-optimized web search service that enables agents to perform real
 }
 ```
 
-> **Built-in Support**: A `tavily_search` client is automatically created at system startup. It auto-enables when the `TAVILY_API_KEY` environment variable is set. You can also directly modify the tavily mcp configuration.
+> Tavily is available only when you explicitly add the MCP configuration above. The system never creates a Tavily client automatically, and native web search never falls back to Tavily silently.
 
 This configures the Tavily **MCP client**.
 
