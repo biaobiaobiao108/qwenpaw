@@ -364,6 +364,9 @@ export function thinkingBodyParams(
     if (wire === "native" && protocol === "openai_responses") {
       return { reasoning: { effort: "medium" } };
     }
+    if (protocol === "anthropic") {
+      return { thinking: { type: "enabled", budget_tokens: budget } };
+    }
     return { thinking_budget: budget };
   }
   const effort = pref.level;
@@ -381,6 +384,15 @@ export function thinkingBodyParams(
   }
   if (protocol === "openai_responses") {
     return { reasoning: { effort } };
+  }
+  if (protocol === "anthropic") {
+    // Unknown wire on the Anthropic protocol: fall back to the
+    // native adaptive shape instead of emitting reasoning_effort,
+    // which strict Anthropic-shaped gateways reject.
+    return {
+      thinking: { type: "adaptive" },
+      output_config: { effort },
+    };
   }
   return { reasoning_effort: effort };
 }

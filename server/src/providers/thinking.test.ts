@@ -150,4 +150,43 @@ describe("thinking preferences", () => {
       ),
     ).toEqual({});
   });
+
+  test("unknown wire on anthropic falls back to native anthropic shapes", () => {
+    const odd = parseThinkingControl({
+      kind: "effort",
+      efforts: ["low", "high"],
+      wire: "something_new",
+    });
+    expect(
+      thinkingBodyParams(
+        { level: "high", budget_tokens: null },
+        odd,
+        "anthropic",
+      ),
+    ).toEqual({
+      thinking: { type: "adaptive" },
+      output_config: { effort: "high" },
+    });
+    const oddBudget = parseThinkingControl({
+      kind: "budget",
+      budget_min: 1024,
+      budget_max: 8192,
+      wire: "something_new",
+    });
+    expect(
+      thinkingBodyParams(
+        { level: "budget", budget_tokens: 2048 },
+        oddBudget,
+        "anthropic",
+      ),
+    ).toEqual({ thinking: { type: "enabled", budget_tokens: 2048 } });
+    // The chat protocol keeps its existing fallback.
+    expect(
+      thinkingBodyParams(
+        { level: "high", budget_tokens: null },
+        odd,
+        "openai_chat",
+      ),
+    ).toEqual({ reasoning_effort: "high" });
+  });
 });
