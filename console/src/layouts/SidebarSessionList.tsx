@@ -44,7 +44,6 @@ import {
 import {
   groupChats,
   groupChatsByDate,
-  findStickyGroupHeaderIndex,
   localizeSystemGroups,
   resolveChatGroupId,
   type ChatDateGroup,
@@ -115,7 +114,10 @@ interface ListSection {
 /** Data passed to each virtual row */
 interface VirtualRowData {
   flatRows: FlatRow[];
-  stickyGroupId: string | null;
+  /** Row index of the group header currently stuck at the top. */
+  stuckGroupIndex: number | null;
+  /** Clamped content-offset Y for the stuck header row, from scroll. */
+  stuckGroupTop: number;
   unseenSessionIds: ReadonlySet<string>;
   currentSessionId: string | undefined;
   switchingSessionId: string | null;
@@ -187,14 +189,23 @@ const VirtualRow = React.memo<RowComponentProps<VirtualRowData>>(
     if (!row) return null;
 
     if (row.kind === "groupHeader") {
-      // The row currently pinned at the top is rendered by the
-      // sticky layer; hide the in-flow copy so it is not shown twice.
-      const hidden = data.stickyGroupId === row.group.id;
+      // The current group header sticks itself: its own row gets a
+      // clamped offset so it stops at the top instead of scrolling
+      // away and being replaced by a copy. Once the virtual list
+      // unmounts it, the sticky layer takes over at the same spot.
+      const stuck = data.stuckGroupIndex === index;
+      const stuckStyle = stuck
+        ? {
+            ...style,
+            transform: `translateY(${data.stuckGroupTop}px)`,
+            zIndex: 4,
+          }
+        : style;
       return (
         <SessionDropZone
           id={`group:${row.group.id}`}
           groupId={row.group.id}
-          style={hidden ? { ...style, visibility: "hidden" } : style}
+          style={stuckStyle}
           ariaAttributes={ariaAttributes}
         >
           <GroupHeaderContent row={row} data={data} />
@@ -826,20 +837,32 @@ export default function SidebarSessionList({
     if (initialHeight > 0) setListHeight(initialHeight);
   }, []);
 
-  // True sticky behaviour: the current group's header pins to the
-  // top once it scrolls there; the next group's header pushes it up
-  // and out as it arrives. No fade — the pinned copy replaces the
-  // in-flow row, which VirtualRow hides while pinned.
-  const sticky = useMemo(() => {
+  // True sticky behaviour: the current group's own header row is
+  // clamped to the top as scrolling reaches it — it never scrolls
+  // away and is never replaced mid-flight. The next group's header
+  // pushes it up and out. Only after the virtual list unmounts the
+  // stuck row (scrolled far past it) does the sticky layer below
+  // take over, at the identical spot.
+  const stuck = useMemo(() => {
     if (searchQuery.trim() || isSessionDragging) return null;
-    // Null while the header's own row is the first visible row: it
-    // sits at the top in flow, not pinned yet.
-    const currentIndex = findStickyGroupHeaderIndex(
-      flatRows,
-      visibleStartIndex,
-    );
-    if (currentIndex === null) return null;
+    const offsets: number[] = [0];
+    for (let i = 0; i < flatRows.length; i++) {
+      offsets.push(offsets[i] + getRowHeight(i));
+    }
+    let currentIndex = -1;
+    for (
+      let i = Math.min(visibleStartIndex, flatRows.length - 1);
+      i >= 0;
+      i--
+    ) {
+      if (flatRows[i].kind === "groupHeader") {
+        currentIndex = i;
+        break;
+      }
+    }
+    if (currentIndex < 0) return null;
     const row = flatRows[currentIndex] as GroupHeaderRow;
+    const headerH = getRowHeight(currentIndex);
     let nextIndex = -1;
     for (let i = currentIndex + 1; i < flatRows.length; i++) {
       if (flatRows[i].kind === "groupHeader") {
@@ -847,14 +870,12 @@ export default function SidebarSessionList({
         break;
       }
     }
-    let push = 0;
-    if (nextIndex > currentIndex) {
-      let nextTop = 0;
-      for (let i = 0; i < nextIndex; i++) nextTop += getRowHeight(i);
-      const headerH = getRowHeight(currentIndex);
-      push = Math.max(0, Math.min(headerH, listScrollTop + headerH - nextTop));
-    }
-    return { row, push };
+    const cap =
+      nextIndex > currentIndex
+        ? offsets[nextIndex] - headerH
+        : Number.POSITIVE_INFINITY;
+    const top = Math.min(Math.max(offsets[currentIndex], listScrollTop), cap);
+    return { row, index: currentIndex, top, shift: top - listScrollTop };
   }, [
     searchQuery,
     isSessionDragging,
@@ -868,7 +889,8 @@ export default function SidebarSessionList({
   const virtualListData = useMemo(
     () => ({
       flatRows,
-      stickyGroupId: sticky?.row.group.id ?? null,
+      stuckGroupIndex: stuck?.index ?? null,
+      stuckGroupTop: stuck?.top ?? 0,
       unseenSessionIds,
       currentSessionId,
       switchingSessionId,
@@ -893,7 +915,7 @@ export default function SidebarSessionList({
       moveGroup: handleMoveGroup,
     }),
     [
-      sticky,
+      stuck,
       toggleDateGroup,
       flatRows,
       unseenSessionIds,
@@ -1087,17 +1109,20 @@ export default function SidebarSessionList({
               onMove={handleDragMove}
               onDragStateChange={setIsSessionDragging}
             >
-              {sticky && (
+              {/* Fallback only: shown when the stuck row itself has
+                  been unmounted by overscan (fast/deep scroll). At the
+                  identical spot, shifted by the same clamp. */}
+              {stuck && stuck.index < visibleStartIndex - 10 && (
                 <div
                   className={styles.stickyGroupHeader}
                   style={{
                     transform:
-                      sticky.push > 0
-                        ? `translateY(${-sticky.push}px)`
+                      stuck.shift !== 0
+                        ? `translateY(${stuck.shift}px)`
                         : undefined,
                   }}
                 >
-                  <GroupHeaderContent row={sticky.row} data={virtualListData} />
+                  <GroupHeaderContent row={stuck.row} data={virtualListData} />
                 </div>
               )}
               <VirtualList
