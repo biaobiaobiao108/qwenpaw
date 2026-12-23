@@ -219,20 +219,20 @@ describe("FilesDrawer", () => {
     );
     await screen.findByRole("button", { name: "common.copy" });
     const drawer = screen.getByRole("region");
-    expect(drawer).toHaveStyle({ width: "480px" });
+    await waitFor(() => expect(drawer).toHaveStyle({ width: "480px" }));
 
     fireEvent.click(
       screen.getByRole("button", { name: "files.enterFullscreen" }),
     );
     expect(drawer.className).toContain("drawerFullscreen");
-    expect(drawer.style.width).toBe("");
+    await waitFor(() => expect(drawer.style.width).toBe("100%"));
     expect(screen.queryByRole("separator")).not.toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: "files.exitFullscreen" }),
     );
     expect(drawer.className).not.toContain("drawerFullscreen");
-    expect(drawer).toHaveStyle({ width: "480px" });
+    await waitFor(() => expect(drawer).toHaveStyle({ width: "480px" }));
     expect(screen.getByRole("separator")).toBeInTheDocument();
     expect(localStorage.getItem("qwenpaw-files-preview-width")).toBe("480");
     expect(dispatch).not.toHaveBeenCalled();
@@ -678,7 +678,7 @@ describe("FilesDrawer", () => {
     });
   });
 
-  it("applies persisted widths when the drawer mode changes", () => {
+  it("applies persisted widths when the drawer mode changes", async () => {
     localStorage.setItem("qwenpaw-files-preview-width", "480");
     localStorage.setItem("qwenpaw-files-workspace-width", "720");
     const dispatch = vi.fn();
@@ -700,7 +700,9 @@ describe("FilesDrawer", () => {
       />,
     );
 
-    expect(screen.getByRole("region")).toHaveStyle({ width: "480px" });
+    await waitFor(() =>
+      expect(screen.getByRole("region")).toHaveStyle({ width: "480px" }),
+    );
 
     rerender(
       <FilesDrawer
@@ -710,7 +712,9 @@ describe("FilesDrawer", () => {
       />,
     );
 
-    expect(screen.getByRole("region")).toHaveStyle({ width: "720px" });
+    await waitFor(() =>
+      expect(screen.getByRole("region")).toHaveStyle({ width: "720px" }),
+    );
   });
 
   // Download button — regression for #4670

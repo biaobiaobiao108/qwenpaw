@@ -6117,7 +6117,7 @@ export default function ChatPage() {
           </Modal>
         </div>
         {/* End of main chat area */}
-        <AnimatePresence initial={false} mode="popLayout">
+        <AnimatePresence initial={false}>
           {!isSessionTransition && filesDrawerState.kind !== "closed" ? (
             <FilesDrawer
               key="session-files-drawer"

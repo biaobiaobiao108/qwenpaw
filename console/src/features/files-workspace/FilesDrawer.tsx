@@ -350,8 +350,31 @@ export default function FilesDrawer({
     window.addEventListener("pointercancel", up);
   };
 
-  const drawerStyle =
-    !isFullscreen && width > 0 ? { width: `${width}px` } : undefined;
+  // Width is motion-controlled so open/close animates the panel itself
+  // growing/shrinking from the right edge. Without a stored width, fall
+  // back to the same fractions as the stylesheet classes (preview 30%
+  // with a 420px floor, workspace 75%).
+  const isOverlayLayout =
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 1024px)").matches;
+  useLayoutEffect(() => {
+    if (width > 0 || isFullscreen) return;
+    const parentWidth =
+      drawerRef.current?.parentElement?.getBoundingClientRect().width ?? 0;
+    if (parentWidth > 0) {
+      setWidth(
+        Math.round(
+          isWorkspace ? parentWidth * 0.75 : Math.max(420, parentWidth * 0.3),
+        ),
+      );
+    }
+    // Mount-only fallback; width changes afterwards come from resize.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const animatedWidth =
+    isFullscreen || isOverlayLayout || width <= 0
+      ? undefined
+      : Math.max(width, 420);
   const filename = target?.path.split("/").pop() ?? t("files.title");
   const canCopy =
     metadata?.preview_kind === "text" || metadata?.preview_kind === "csv";
@@ -373,31 +396,45 @@ export default function FilesDrawer({
       } ${isResizing ? styles.drawerResizing : ""} ${
         isFullscreen ? styles.drawerFullscreen : ""
       }`}
-      style={drawerStyle}
-      layout={isResizing || prefersReducedMotion ? false : "size"}
+      style={
+        animatedWidth === undefined
+          ? undefined
+          : { width: `${animatedWidth}px` }
+      }
       initial={
-        prefersReducedMotion ? false : { opacity: 0, x: 18, scale: 0.995 }
+        prefersReducedMotion || isResizing ? false : { width: 0, opacity: 0 }
       }
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={
-        prefersReducedMotion
-          ? { opacity: 0 }
-          : { opacity: 0, x: 14, scale: 0.995 }
-      }
-      transition={
-        prefersReducedMotion
-          ? { duration: 0 }
-          : {
-              layout: {
-                type: "spring",
-                stiffness: 360,
-                damping: 38,
-                mass: 0.82,
-              },
-              opacity: { duration: 0.2, ease: "easeOut" },
-              x: { duration: 0.28, ease: [0.22, 0.78, 0.24, 1] },
-              scale: { duration: 0.28, ease: [0.22, 0.78, 0.24, 1] },
+      animate={
+        isResizing
+          ? {
+              width: isFullscreen ? "100%" : animatedWidth,
+              opacity: 1,
+              transition: { duration: 0 },
             }
+          : {
+              width: isFullscreen ? "100%" : animatedWidth,
+              opacity: 1,
+              transition: prefersReducedMotion
+                ? { duration: 0 }
+                : {
+                    width: { duration: 0.3, ease: [0.22, 0.78, 0.24, 1] },
+                    opacity: { duration: 0.18, ease: "easeOut" },
+                  },
+            }
+      }
+      exit={
+        prefersReducedMotion || isResizing
+          ? { opacity: 0 }
+          : animatedWidth === undefined
+            ? { opacity: 0, transition: { duration: 0.18 } }
+            : {
+                width: 0,
+                opacity: 0,
+                transition: {
+                  width: { duration: 0.26, ease: [0.32, 0.72, 0.24, 1] },
+                  opacity: { duration: 0.26, ease: "easeIn" },
+                },
+              }
       }
       role={isFullscreen ? "dialog" : "region"}
       aria-modal={isFullscreen || undefined}
