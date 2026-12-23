@@ -774,8 +774,24 @@ export default function SidebarSessionList({
 
   /** Height of the virtual list container */
   const [listHeight, setListHeight] = useState(0);
+  const [listScrollTop, setListScrollTop] = useState(0);
   const observerRef = useRef<ResizeObserver | null>(null);
   const listRef = useRef<ListImperativeAPI>(null);
+
+  // Edge fade classes: only edges with more content fade. At the
+  // very top nothing is clipped above, at the very bottom nothing
+  // is clipped below, so neither edge fades there.
+  const listFadeClass = useMemo(() => {
+    let total = 0;
+    for (let i = 0; i < flatRows.length; i++) total += getRowHeight(i);
+    const maxScroll = Math.max(0, total - listHeight);
+    const canUp = listScrollTop > 1;
+    const canDown = listScrollTop < maxScroll - 1;
+    if (canUp && canDown) return styles.fadeBoth;
+    if (canUp) return styles.fadeTopOnly;
+    if (canDown) return styles.fadeBottomOnly;
+    return "";
+  }, [flatRows, getRowHeight, listHeight, listScrollTop]);
 
   useEffect(() => {
     if (isSessionDragging && listRef.current?.element) {
@@ -1042,7 +1058,7 @@ export default function SidebarSessionList({
             >
               <VirtualList
                 listRef={listRef}
-                className={styles.sessionVirtualList}
+                className={`${styles.sessionVirtualList} ${listFadeClass}`}
                 style={{ height: listHeight, width: "100%" }}
                 rowCount={flatRows.length}
                 rowHeight={getRowHeight}
@@ -1053,6 +1069,9 @@ export default function SidebarSessionList({
                   ) => React.ReactElement | null
                 }
                 overscanCount={10}
+                onScroll={(event) =>
+                  setListScrollTop(event.currentTarget.scrollTop)
+                }
               />
             </SessionGroupDndProvider>
           )}

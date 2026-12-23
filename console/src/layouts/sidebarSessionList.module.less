@@ -64,7 +64,10 @@
 }
 
 // react-window renders its own scroll container; hide its default
-// scrollbar (track + thumb) entirely.
+// scrollbar (track + thumb) entirely. Edge masks fade rows in/out
+// instead of hard-clipping them, but only on edges that actually
+// have more content: at the very top the first group header must
+// render at full opacity. Pointer events ignore masks.
 .sessionVirtualList {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -72,6 +75,53 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+.fadeBottomOnly {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0),
+    rgb(0 0 0) calc(100% - 24px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0),
+    rgb(0 0 0) calc(100% - 24px),
+    transparent
+  );
+}
+
+.fadeTopOnly {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(0 0 0) 24px,
+    rgb(0 0 0)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(0 0 0) 24px,
+    rgb(0 0 0)
+  );
+}
+
+.fadeBoth {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(0 0 0) 24px,
+    rgb(0 0 0) calc(100% - 24px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    rgb(0 0 0) 24px,
+    rgb(0 0 0) calc(100% - 24px),
+    transparent
+  );
 }
 
 .group {
