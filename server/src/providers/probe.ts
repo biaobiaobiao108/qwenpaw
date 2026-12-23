@@ -891,7 +891,9 @@ async function probeImage(
       modelId,
       imageContent(settings),
       fetchFn,
-      15000,
+      // Image-capable gateways can take well over 15s on first
+      // image requests; an abort here only yields "inconclusive".
+      60000,
     );
     const answer = text.toLowerCase().trim();
     if (RED_KW.some((k) => answer.includes(k)))
