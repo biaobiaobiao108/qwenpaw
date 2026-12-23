@@ -95,7 +95,7 @@ export class ILinkClient {
     path: string,
     body: JsonObj,
     timeoutMs = DEFAULT_TIMEOUT_MS,
-    opts: { retryConnections?: boolean } = {},
+    opts: { retryConnections?: boolean; signal?: AbortSignal } = {},
   ): Promise<JsonObj> {
     this.requireStarted();
     const headers = makeHeaders(this.botToken);
@@ -103,11 +103,14 @@ export class ILinkClient {
     let lastError: unknown = null;
     for (let attempt = 0; attempt < attempts; attempt++) {
       try {
+        const signal = opts.signal
+          ? AbortSignal.any([AbortSignal.timeout(timeoutMs), opts.signal])
+          : AbortSignal.timeout(timeoutMs);
         const response = await this.fetchFn(this.url(path), {
           method: "POST",
           headers,
           body: JSON.stringify(body),
-          signal: AbortSignal.timeout(timeoutMs),
+          signal,
         });
         if (!response.ok) {
           console.warn(`WeChat ${path} failed: HTTP ${response.status}`);
@@ -213,25 +216,37 @@ export class ILinkClient {
     });
   }
 
-  async getConfig(ilinkUserId = "", contextToken = ""): Promise<JsonObj> {
+  async getConfig(
+    ilinkUserId = "",
+    contextToken = "",
+    signal?: AbortSignal,
+  ): Promise<JsonObj> {
     const body: JsonObj = {};
     if (ilinkUserId) body.ilink_user_id = ilinkUserId;
     if (contextToken) body.context_token = contextToken;
     body.base_info = { channel_version: CHANNEL_VERSION };
-    return this.post("ilink/bot/getconfig", body);
+    return this.post("ilink/bot/getconfig", body, DEFAULT_TIMEOUT_MS, {
+      ...(signal ? { signal } : {}),
+    });
   }
 
   async sendTyping(
     toUserId: string,
     typingTicket: string,
     status = 1,
+    signal?: AbortSignal,
   ): Promise<JsonObj> {
-    const resp = await this.post("ilink/bot/sendtyping", {
-      ilink_user_id: toUserId,
-      typing_ticket: typingTicket,
-      status,
-      base_info: { channel_version: CHANNEL_VERSION },
-    });
+    const resp = await this.post(
+      "ilink/bot/sendtyping",
+      {
+        ilink_user_id: toUserId,
+        typing_ticket: typingTicket,
+        status,
+        base_info: { channel_version: CHANNEL_VERSION },
+      },
+      DEFAULT_TIMEOUT_MS,
+      { ...(signal ? { signal } : {}) },
+    );
     const { ret, errcode } = responseCodes(resp);
     if ((ret !== null && ret !== 0) || (errcode !== null && errcode !== 0)) {
       console.warn(

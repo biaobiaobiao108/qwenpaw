@@ -229,6 +229,10 @@ export class WeChatPlatform {
 
   private sleepWithAbort(ms: number, signal: AbortSignal): Promise<void> {
     return new Promise((resolvePromise, rejectPromise) => {
+      if (signal.aborted) {
+        rejectPromise(new Error("aborted"));
+        return;
+      }
       const timer = setTimeout(resolvePromise, ms);
       signal.addEventListener(
         "abort",
@@ -385,7 +389,7 @@ export class WeChatPlatform {
       if (cached && cached.expiresAt > Date.now() / 1000) {
         ticket = cached.ticket;
       } else if (this.client) {
-        const data = await this.client.getConfig(user, context);
+        const data = await this.client.getConfig(user, context, signal);
         ticket = String(data.typing_ticket ?? "").trim();
         const { ret, errcode } = responseCodes(data);
         const rejected =
@@ -414,12 +418,12 @@ export class WeChatPlatform {
       if (!ticket || !this.client) return;
       let first = true;
       while (!this.stopping && !signal.aborted) {
-        await this.client.sendTyping(user, ticket, 1);
         if (first) {
           const current = this.typingUsers.get(user);
           if (current) current.started = true;
           first = false;
         }
+        await this.client.sendTyping(user, ticket, 1, signal);
         await this.sleepWithAbort(5000, signal).catch(() => undefined);
       }
     } catch (exc) {

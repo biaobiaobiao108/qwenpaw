@@ -288,10 +288,32 @@ describe("WeChatPlatform", () => {
     }
   });
 
+  function sleepUnlessAborted(
+    ms: number,
+    signal: AbortSignal | null,
+  ): Promise<void> {
+    return new Promise((resolvePromise) => {
+      if (signal?.aborted) {
+        resolvePromise();
+        return;
+      }
+      const timer = setTimeout(resolvePromise, ms);
+      signal?.addEventListener(
+        "abort",
+        () => {
+          clearTimeout(timer);
+          resolvePromise();
+        },
+        { once: true },
+      );
+    });
+  }
+
   function makeTypingFetch(
     opts: {
       getconfigBody?: JsonObj;
       getconfigDelayMs?: number;
+      sendtypingDelayMs?: number;
     } = {},
   ) {
     const captured: Captured[] = [];
@@ -300,6 +322,7 @@ describe("WeChatPlatform", () => {
       init: RequestInit = {},
     ) => {
       const u = String(url);
+      const signal = init.signal ?? null;
       let body: JsonObj | null = null;
       if (init.body) {
         try {
@@ -319,7 +342,10 @@ describe("WeChatPlatform", () => {
         return jsonResponse({ ret: 0, get_updates_buf: "c1", msgs: [] });
       }
       if (u.includes("/ilink/bot/getconfig")) {
-        if (opts.getconfigDelayMs) await Bun.sleep(opts.getconfigDelayMs);
+        if (opts.getconfigDelayMs) {
+          await sleepUnlessAborted(opts.getconfigDelayMs, signal);
+          if (signal?.aborted) throw new DOMException("aborted", "AbortError");
+        }
         return jsonResponse(
           opts.getconfigBody ?? {
             typing_ticket: "ticket-1",
@@ -329,6 +355,11 @@ describe("WeChatPlatform", () => {
         );
       }
       if (u.includes("/ilink/bot/sendtyping")) {
+        const status = (body as JsonObj | null)?.status;
+        if (opts.sendtypingDelayMs && status === 1) {
+          await sleepUnlessAborted(opts.sendtypingDelayMs, signal);
+          if (signal?.aborted) throw new DOMException("aborted", "AbortError");
+        }
         return jsonResponse({ ret: 0, errcode: 0 });
       }
       return jsonResponse({ ret: 0, errcode: 0 });
@@ -432,6 +463,71 @@ describe("WeChatPlatform", () => {
       expect(
         captured.some((c) => c.url.includes("/ilink/bot/sendtyping")),
       ).toBe(false);
+    } finally {
+      await platform.stop();
+    }
+  });
+
+  test("finish aborts an in-flight typing request and sends status 2 promptly", async () => {
+    const { fetchFn, captured } = makeTypingFetch({
+      sendtypingDelayMs: 3000,
+    });
+    const platform = makeTypingPlatform(fetchFn);
+    await platform.start();
+    try {
+      platform.startTyping("turn:1", {
+        wechat_from_user_id: "user1@im.wechat",
+        wechat_context_token: "ctx-1",
+      });
+      await waitFor(() =>
+        captured.some(
+          (c) =>
+            c.url.includes("/ilink/bot/sendtyping") &&
+            (c.body as JsonObj)?.status === 1,
+        ),
+      );
+      const startedAt = Date.now();
+      await platform.finishResponse("turn:1");
+      expect(Date.now() - startedAt).toBeLessThan(1500);
+      const statuses = captured
+        .filter((c) => c.url.includes("/ilink/bot/sendtyping"))
+        .map((c) => (c.body as JsonObj)?.status);
+      expect(statuses).toEqual([1, 2]);
+    } finally {
+      await platform.stop();
+    }
+  });
+
+  test("status 2 is sent without waiting a full refresh interval", async () => {
+    // The ticket is cached from the first call, so the second turn takes
+    // the cached path in typeLoop and the in-flight status 1 completes
+    // before the abort. Regression: the stop used to wait out the 5s
+    // refresh sleep even though the signal was already aborted.
+    const { fetchFn, captured } = makeTypingFetch({
+      sendtypingDelayMs: 60,
+    });
+    const platform = makeTypingPlatform(fetchFn);
+    await platform.start();
+    try {
+      platform.startTyping("turn:1", {
+        wechat_from_user_id: "user1@im.wechat",
+        wechat_context_token: "ctx-1",
+      });
+      await waitFor(() =>
+        captured.some(
+          (c) =>
+            c.url.includes("/ilink/bot/sendtyping") &&
+            (c.body as JsonObj)?.status === 1,
+        ),
+      );
+      await Bun.sleep(120);
+      const startedAt = Date.now();
+      await platform.finishResponse("turn:1");
+      expect(Date.now() - startedAt).toBeLessThan(1500);
+      const statuses = captured
+        .filter((c) => c.url.includes("/ilink/bot/sendtyping"))
+        .map((c) => (c.body as JsonObj)?.status);
+      expect(statuses).toEqual([1, 2]);
     } finally {
       await platform.stop();
     }
