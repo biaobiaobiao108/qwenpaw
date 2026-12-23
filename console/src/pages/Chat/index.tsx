@@ -1297,30 +1297,59 @@ export default function ChatPage() {
     [currentSessionFilesScopeKey],
   );
   const filesWorkspaceOpen = filesDrawerState.kind === "workspace";
-  // The drawer panel animates its own transform; the chat column
-  // mirrors the panel's current offset every frame so the shared edge
-  // between them moves once, without a second animation clock. Open:
-  // the column sits at its post-mount width, so its offset equals the
-  // panel's. Close: the panel owns its layout slot until the exit
-  // finishes, so the column is offset by panel minus slide distance.
-  const filesDrawerStateRef = useRef(filesDrawerState);
-  filesDrawerStateRef.current = filesDrawerState;
-  const applyDrawerSlide = useCallback(
-    (offset: number, slideDistance: number) => {
-      const el = chatMessagesAreaRef.current;
-      if (!el) return;
-      const x =
-        filesDrawerStateRef.current.kind === "closed"
-          ? offset - slideDistance
-          : offset;
-      el.style.transform = x === 0 ? "" : `translateX(${x}px)`;
-    },
-    [],
-  );
-  const settleDrawerSlide = useCallback(() => {
-    const el = chatMessagesAreaRef.current;
-    if (el) el.style.transform = "";
+  // Mounting the drawer shrinks the chat column instantly; FLIP the
+  // page root by half the panel width so the column's centre (and the
+  // centred bubbles/input) stays continuous while its width reflows
+  // once. Open: +W/2 -> 0. Close: 0 -> +W/2, cancelled when the exit
+  // completes. Preview<->workspace swaps: +(newW-oldW)/2 -> 0.
+  // Widths are measured from the live panel, never estimated.
+  const prevDrawerKindRef = useRef(filesDrawerState.kind);
+  const drawerAnimRef = useRef<Animation | null>(null);
+  const settleDrawerAnim = useCallback(() => {
+    drawerAnimRef.current?.cancel();
+    drawerAnimRef.current = null;
   }, []);
+  useLayoutEffect(() => {
+    const kind = filesDrawerState.kind;
+    const prevKind = prevDrawerKindRef.current;
+    prevDrawerKindRef.current = kind;
+    if (kind === prevKind) return;
+    const open = kind !== "closed";
+    const root = chatPageRootRef.current;
+    if (!root || typeof root.animate !== "function") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const panel = Array.from(root.querySelectorAll<HTMLElement>("aside")).find(
+      (el) => el.className.includes("drawer"),
+    );
+    let w = panel ? panel.getBoundingClientRect().width : 0;
+    if (!open && w <= 0) {
+      const main = root.firstElementChild as HTMLElement | null;
+      if (main)
+        w = Math.max(0, root.clientWidth - main.getBoundingClientRect().width);
+    }
+    if (!open && w <= 0) w = drawerSlideWidthRef.current;
+    if (w <= 0) return;
+    const prevW = drawerSlideWidthRef.current;
+    if (open) drawerSlideWidthRef.current = w;
+    settleDrawerAnim();
+    const swapping = prevKind !== "closed" && open;
+    const delta = swapping ? w - prevW : 0;
+    if (swapping && Math.abs(delta) < 1) return;
+    const fromX = swapping ? delta / 2 : open ? w / 2 : 0;
+    const toX = swapping || open ? 0 : w / 2;
+    const frames = [
+      { transform: `translateX(${fromX}px)` },
+      { transform: `translateX(${toX}px)` },
+    ];
+    const anim = root.animate(frames, {
+      duration: open ? 300 : 220,
+      easing: open
+        ? "cubic-bezier(0.22, 0.78, 0.24, 1)"
+        : "cubic-bezier(0.32, 0.72, 0.24, 1)",
+      fill: !open && !swapping ? "forwards" : "none",
+    });
+    drawerAnimRef.current = anim;
+  }, [filesDrawerState.kind, settleDrawerAnim]);
   const toggleFilesWorkspace = useCallback(() => {
     const current = useFilesSurfaceStore.getState().sessionDrawers[
       currentSessionFilesScopeKey
@@ -4111,6 +4140,8 @@ export default function ChatPage() {
   );
 
   const chatMessagesAreaRef = useRef<HTMLDivElement>(null);
+  const chatPageRootRef = useRef<HTMLDivElement>(null);
+  const drawerSlideWidthRef = useRef(0);
   useLayoutEffect(() => {
     const requestedSession = pendingLatestScrollRef.current;
     if (historyViewActive || !requestedSession) return;
@@ -5867,6 +5898,7 @@ export default function ChatPage() {
       setOpen={setTerminalOpen}
     >
       <div
+        ref={chatPageRootRef}
         className={`${styles.chatPageRoot} ${filesDrawerClass}`}
         onClickCapture={handleInternalFileLink}
       >
@@ -6141,15 +6173,13 @@ export default function ChatPage() {
           </Modal>
         </div>
         {/* End of main chat area */}
-        <AnimatePresence initial={false}>
+        <AnimatePresence initial={false} onExitComplete={settleDrawerAnim}>
           {!isSessionTransition && filesDrawerState.kind !== "closed" ? (
             <FilesDrawer
               key="session-files-drawer"
               state={filesDrawerState}
               dispatch={dispatchFilesDrawer}
               scope={sessionScope}
-              onSlideUpdate={applyDrawerSlide}
-              onSlideSettled={settleDrawerSlide}
             />
           ) : null}
         </AnimatePresence>
