@@ -1297,6 +1297,30 @@ export default function ChatPage() {
     [currentSessionFilesScopeKey],
   );
   const filesWorkspaceOpen = filesDrawerState.kind === "workspace";
+  // The drawer panel animates its own transform; the chat column
+  // mirrors the panel's current offset every frame so the shared edge
+  // between them moves once, without a second animation clock. Open:
+  // the column sits at its post-mount width, so its offset equals the
+  // panel's. Close: the panel owns its layout slot until the exit
+  // finishes, so the column is offset by panel minus slide distance.
+  const filesDrawerStateRef = useRef(filesDrawerState);
+  filesDrawerStateRef.current = filesDrawerState;
+  const applyDrawerSlide = useCallback(
+    (offset: number, slideDistance: number) => {
+      const el = chatMessagesAreaRef.current;
+      if (!el) return;
+      const x =
+        filesDrawerStateRef.current.kind === "closed"
+          ? offset - slideDistance
+          : offset;
+      el.style.transform = x === 0 ? "" : `translateX(${x}px)`;
+    },
+    [],
+  );
+  const settleDrawerSlide = useCallback(() => {
+    const el = chatMessagesAreaRef.current;
+    if (el) el.style.transform = "";
+  }, []);
   const toggleFilesWorkspace = useCallback(() => {
     const current = useFilesSurfaceStore.getState().sessionDrawers[
       currentSessionFilesScopeKey
@@ -6124,6 +6148,8 @@ export default function ChatPage() {
               state={filesDrawerState}
               dispatch={dispatchFilesDrawer}
               scope={sessionScope}
+              onSlideUpdate={applyDrawerSlide}
+              onSlideSettled={settleDrawerSlide}
             />
           ) : null}
         </AnimatePresence>

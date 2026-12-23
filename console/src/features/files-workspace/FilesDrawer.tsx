@@ -49,6 +49,8 @@ interface FilesDrawerProps {
   state: Exclude<FilesDrawerState, { kind: "closed" }>;
   dispatch: (event: FilesDrawerEvent) => void;
   scope: Extract<FilesWorkspaceScope, { kind: "session" }>;
+  onSlideUpdate?: (offset: number, slideDistance: number) => void;
+  onSlideSettled?: () => void;
 }
 
 function insertFileReference(path: string): void {
@@ -75,6 +77,8 @@ export default function FilesDrawer({
   state,
   dispatch,
   scope,
+  onSlideUpdate,
+  onSlideSettled,
 }: FilesDrawerProps) {
   const { t } = useTranslation();
   const { message } = useAppMessage();
@@ -364,8 +368,27 @@ export default function FilesDrawer({
     isFullscreen || width <= 0 ? undefined : Math.max(width, 420);
   const slideDistance =
     drawerWidth === undefined
-      ? drawerRef.current?.getBoundingClientRect().width || 0
+      ? // No stored width yet: estimate from the stylesheet fractions
+        // (preview 30% floored at 420, workspace 75%), capped so the
+        // chat column keeps its 420px minimum on wide layouts.
+        typeof window === "undefined"
+        ? 0
+        : Math.min(
+            Math.max(
+              420,
+              Math.round(window.innerWidth * (isWorkspace ? 0.75 : 0.3)),
+            ),
+            Math.max(420, window.innerWidth - 420),
+          )
       : drawerWidth;
+  const reportSlide = useCallback(
+    (latest: { x?: unknown }) => {
+      if (typeof latest.x === "number") {
+        onSlideUpdate?.(latest.x, slideDistance);
+      }
+    },
+    [onSlideUpdate, slideDistance],
+  );
   const filename = target?.path.split("/").pop() ?? t("files.title");
   const canCopy =
     metadata?.preview_kind === "text" || metadata?.preview_kind === "csv";
@@ -416,6 +439,8 @@ export default function FilesDrawer({
               opacity: { duration: 0.18, ease: "easeOut" },
             }
       }
+      onUpdate={reportSlide}
+      onAnimationComplete={onSlideSettled}
       role={isFullscreen ? "dialog" : "region"}
       aria-modal={isFullscreen || undefined}
       aria-label={t("files.title")}
