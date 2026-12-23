@@ -1704,6 +1704,7 @@
       "namePlaceholder": "My MCP Server",
       "nameRequired": "Display name is required",
       "transport": "Transport",
+      "unsupportedTransport": "Only Stdio and Streamable HTTP are supported. Change legacy SSE settings to Streamable HTTP.",
       "url": "Server URL",
       "urlRequired": "URL is required for remote MCP servers",
       "command": "Command",

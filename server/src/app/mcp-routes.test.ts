@@ -32,12 +32,14 @@ const reader = Bun.stdin.stream().getReader();
       let msg;
       try { msg = JSON.parse(line); } catch { continue; }
       if (msg.method === "initialize") {
-        send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: "2024-11-05", capabilities: {}, serverInfo: { name: "fake", version: "0" } } });
+        send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "fake", version: "0" } } });
       } else if (msg.method === "tools/list") {
         send({ jsonrpc: "2.0", id: msg.id, result: { tools: [
           { name: "echo", description: "Echo tool", inputSchema: { type: "object" } },
           { name: "noop", description: "", inputSchema: { type: "object" } },
         ] } });
+      } else if (msg.id !== undefined) {
+        send({ jsonrpc: "2.0", id: msg.id, error: { code: -32601, message: "Method not found" } });
       }
     }
   }
@@ -58,6 +60,7 @@ const okFetch = async () =>
   new Response(
     JSON.stringify({
       access_token: "tok-123",
+      token_type: "Bearer",
       expires_in: 3600,
       scope: "read",
     }),
@@ -396,6 +399,31 @@ describe("mcp routes", () => {
     expect(html).toContain("Denied");
   });
 
+  test("oauth callback rejects an issuer mismatch without reflecting it", async () => {
+    const s = await setup();
+    await call(s.handler, "/api/mcp", send("POST", httpClientBody()));
+    const start = await call(
+      s.handler,
+      "/api/mcp/oauth/start/remote",
+      send("POST", {
+        url: "https://mcp.example.com/mcp",
+        auth_endpoint: "https://auth.example.com/authorize",
+        token_endpoint: "https://auth.example.com/token",
+        client_id: "cid-1",
+      }),
+    );
+    expect(start.status).toBe(200);
+    const state = String(((await start.json()) as JsonObj).session_id);
+    const callback = await call(
+      s.handler,
+      `/api/mcp/oauth/callback?code=code-1&state=${state}&iss=${encodeURIComponent("https://evil.example")}`,
+    );
+    expect(callback.status).toBe(400);
+    const html = await callback.text();
+    expect(html).toContain("OAuth issuer validation failed");
+    expect(html).not.toContain("evil.example");
+  });
+
   test("oauth discovery with mocked metadata endpoints", async () => {
     const discoveryFetch = (async (
       input: string | URL | Request,
@@ -414,6 +442,7 @@ describe("mcp routes", () => {
       }
       if (url === "https://as.example.com/prm") {
         return Response.json({
+          resource: "https://mcp.example.com/mcp",
           authorization_servers: ["https://as.example.com"],
         });
       }
@@ -421,13 +450,21 @@ describe("mcp routes", () => {
         url === "https://as.example.com/.well-known/oauth-authorization-server"
       ) {
         return Response.json({
+          issuer: "https://as.example.com",
           authorization_endpoint: "https://as.example.com/authorize",
           token_endpoint: "https://as.example.com/token",
           registration_endpoint: "https://as.example.com/register",
+          response_types_supported: ["code"],
         });
       }
       if (url === "https://as.example.com/register" && method === "POST") {
-        return Response.json({ client_id: "dyn-42" }, { status: 201 });
+        return Response.json(
+          {
+            client_id: "dyn-42",
+            redirect_uris: ["http://localhost/api/mcp/oauth/callback"],
+          },
+          { status: 201 },
+        );
       }
       return new Response("not found", { status: 404 });
     }) as typeof fetch;

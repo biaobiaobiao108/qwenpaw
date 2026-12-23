@@ -12,7 +12,9 @@ import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/PageHeader";
 import styles from "./index.module.less";
 
-type MCPTransport = "stdio" | "streamable_http" | "sse";
+type MCPTransport = "stdio" | "streamable_http";
+
+class UnsupportedTransportError extends Error {}
 
 function normalizeTransport(raw?: unknown): MCPTransport | undefined {
   if (typeof raw !== "string") return undefined;
@@ -20,8 +22,6 @@ function normalizeTransport(raw?: unknown): MCPTransport | undefined {
   switch (value) {
     case "stdio":
       return "stdio";
-    case "sse":
-      return "sse";
     case "streamablehttp":
     case "streamable_http":
     case "streamable-http":
@@ -33,10 +33,13 @@ function normalizeTransport(raw?: unknown): MCPTransport | undefined {
 }
 
 function normalizeClientData(key: string, rawData: Record<string, unknown>) {
+  const rawTransport = rawData.transport ?? rawData.type;
+  const normalizedTransport = normalizeTransport(rawTransport);
+  if (rawTransport && !normalizedTransport) {
+    throw new UnsupportedTransportError("Unsupported MCP transport");
+  }
   const transport =
-    normalizeTransport(
-      (rawData.transport as string) ?? (rawData.type as string),
-    ) ??
+    normalizedTransport ??
     (rawData.url || rawData.baseUrl || !rawData.command
       ? "streamable_http"
       : "stdio");
@@ -225,8 +228,14 @@ function MCPPage() {
         setCreateModalOpen(false);
         resetModal();
       }
-    } catch {
-      setCreateError(t("mcp.invalidJson"));
+    } catch (error) {
+      setCreateError(
+        t(
+          error instanceof UnsupportedTransportError
+            ? "mcp.form.unsupportedTransport"
+            : "mcp.invalidJson",
+        ),
+      );
     }
   };
 
@@ -246,8 +255,7 @@ function MCPPage() {
       return;
     }
 
-    const isHttp =
-      form.transport === "streamable_http" || form.transport === "sse";
+    const isHttp = form.transport === "streamable_http";
 
     if (isHttp && !form.url.trim()) {
       setCreateError(t("mcp.form.urlRequired"));
@@ -296,8 +304,7 @@ function MCPPage() {
     }
   };
 
-  const isHttpTransport =
-    form.transport === "streamable_http" || form.transport === "sse";
+  const isHttpTransport = form.transport === "streamable_http";
 
   return (
     <div className={styles.mcpPage}>
@@ -583,13 +590,12 @@ function MCPPage() {
                           label: "Streamable HTTP",
                           value: "streamable_http",
                         },
-                        { label: "SSE", value: "sse" },
                         { label: "Stdio", value: "stdio" },
                       ]}
                     />
                   </div>
 
-                  {/* URL (HTTP/SSE) or Command (stdio) */}
+                  {/* URL (Streamable HTTP) or Command (stdio) */}
                   {isHttpTransport ? (
                     <div>
                       <label className={styles.formLabel}>

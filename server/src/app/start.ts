@@ -1733,7 +1733,9 @@ export function startServer(opts: StartOptions = {}) {
   ): McpConfigService => {
     let service = mcpServices.get(agentId);
     if (!service) {
-      service = createMcpConfigService(workspaceDir, secretStore);
+      service = createMcpConfigService(workspaceDir, secretStore, {
+        reloadDriver: () => wrappedOnAgentReload(agentId),
+      });
       mcpServices.set(agentId, service);
     }
     return service;
@@ -1892,7 +1894,9 @@ export function startServer(opts: StartOptions = {}) {
     return done;
   };
   const closeBackground = async (): Promise<void> => {
-    for (const service of mcpServices.values()) service.close();
+    await Promise.all(
+      [...mcpServices.values()].map((service) => service.close()),
+    );
     await Promise.all(
       [...new Set([...memoryManagers.keys(), ...closingMemory.keys()])].map(
         closeMemory,

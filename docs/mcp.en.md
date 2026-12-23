@@ -173,11 +173,12 @@ You do not create this client manually on the general MCP page, but a source ins
 
 #### Transport Types
 
-MCP supports three transport protocols, usually auto-detected:
+MCP uses the official TypeScript SDK v2 and supports two transports, usually auto-detected:
 
 - **stdio** — Local command-line tools, requires `command` field
 - **streamable_http** — Remote HTTP services, requires `url` field
-- **sse** — Server-Sent Events, requires `url` and `transport: "sse"`
+
+The client negotiates protocol revision `2026-07-28` first and falls back automatically through the SDK when the server only supports a 2025 revision. The legacy `sse` transport is no longer accepted; change existing configurations to `streamable_http`.
 
 #### Configuration Field Descriptions
 
@@ -186,22 +187,23 @@ MCP supports three transport protocols, usually auto-detected:
 | `name`        | string   | -         | Client name (required)                                          |
 | `description` | string   | `""`      | Client description                                              |
 | `enabled`     | bool     | `true`    | Whether the client is enabled                                   |
-| `transport`   | string   | `"stdio"` | Transport type: `"stdio"` / `"streamable_http"` / `"sse"`       |
-| `url`         | string   | `""`      | Remote MCP server URL (for HTTP/SSE transport)                  |
-| `headers`     | object   | `{}`      | HTTP request headers (for HTTP/SSE transport)                   |
+| `transport`   | string   | `"stdio"` | Transport type: `"stdio"` / `"streamable_http"`                 |
+| `url`         | string   | `""`      | Remote MCP server URL (for Streamable HTTP transport)           |
+| `headers`     | object   | `{}`      | HTTP request headers (for Streamable HTTP transport)            |
 | `command`     | string   | `""`      | Launch command (for stdio transport, e.g., `"npx"`, `"python"`) |
 | `args`        | string[] | `[]`      | Command arguments (for stdio transport)                         |
 | `env`         | object   | `{}`      | Client runtime environment variables                            |
 | `cwd`         | string   | `""`      | Working directory (for stdio transport)                         |
 
-> **Tip:** `transport` is usually auto-detected based on config (has `command` → stdio, has `url` → http/sse), no need to specify manually.
+> **Tip:** `transport` is usually auto-detected based on config (has `command` → stdio, has `url` → `streamable_http`), no need to specify manually.
 
 #### Connection Reuse and Tool Discovery
 
-- Enabled MCP clients reuse healthy connections, sharing one session for tool discovery and calls. Connections are recreated after a stdio process exits, an SSE stream drops, or configuration or credentials change.
-- Tool catalogs are cached for up to 30 minutes, and concurrent discoveries for the same client share a connection. A server `notifications/tools/list_changed` notification invalidates the catalog immediately, so the next load fetches it again.
+- The official SDK owns protocol negotiation, pagination, structured results, cancellation, progress, tool-change notifications and OAuth issuer validation.
+- Enabled MCP clients reuse healthy connections for discovery and calls. Connections are recreated after a stdio process exits or configuration or credentials change, while concurrent connections for one client are shared.
+- Tool catalogs use a 30-minute default TTL unless the server returns `ttlMs`. A server `notifications/tools/list_changed` notification invalidates the catalog immediately, so the next load fetches it again.
 - Failed discovery enters a 5-second cooldown to avoid repeated connections. Runtime uses a stale catalog when one is available, while a manual refresh on the config page forces a live query and reports errors.
-- Server shutdown terminates MCP subprocesses, SSE streams and in-flight requests.
+- Server shutdown terminates MCP subprocesses and in-flight requests.
 
 ---
 

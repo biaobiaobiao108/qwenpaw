@@ -143,7 +143,7 @@ export function useMCP() {
         description?: string;
         command: string;
         enabled?: boolean;
-        transport?: "stdio" | "streamable_http" | "sse";
+        transport?: "stdio" | "streamable_http";
         url?: string;
         headers?: Record<string, string>;
         args?: string[];
@@ -183,7 +183,7 @@ export function useMCP() {
         description?: string;
         command?: string;
         enabled?: boolean;
-        transport?: "stdio" | "streamable_http" | "sse";
+        transport?: "stdio" | "streamable_http";
         url?: string;
         headers?: Record<string, string>;
         args?: string[];

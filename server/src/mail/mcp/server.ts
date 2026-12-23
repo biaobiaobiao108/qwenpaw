@@ -1,9 +1,13 @@
-// MCP stdio server layer: registers 22 tools over the MailClient core.
-// Hand-rolled JSON-RPC (initialize/ping/tools/list/tools/call) matching
-// the FastMCP wire shape this package previously served: success returns
-// content text JSON plus structuredContent; errors return isError=true
-// with the actionable message as text.
-import { createInterface } from "node:readline";
+// MCP tool layer: registers 22 tools over the MailClient core using the
+// official server SDK. Success returns text JSON plus structuredContent;
+// errors return isError=true with the actionable message as text.
+import {
+  McpServer,
+  fromJsonSchema,
+  type CallToolResult,
+  type JsonSchemaType,
+  type ToolAnnotations,
+} from "@modelcontextprotocol/server";
 import { loadConfig, type MailConfig } from "./config.ts";
 import {
   CapabilityError,
@@ -95,7 +99,7 @@ interface ToolDef {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  annotations: Record<string, unknown>;
+  annotations: ToolAnnotations;
   handler: (args: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
 
@@ -106,7 +110,7 @@ function ann(
     destructive?: boolean;
     idempotent?: boolean;
   } = {},
-): Record<string, unknown> {
+): ToolAnnotations {
   return {
     title,
     readOnlyHint: opts.readOnly ?? false,
@@ -814,7 +818,7 @@ export class MailMcpServer {
   async callTool(
     name: string,
     args: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
+  ): Promise<CallToolResult> {
     const tool = this.tools.find((t) => t.name === name);
     if (!tool) {
       return {
@@ -826,7 +830,7 @@ export class MailMcpServer {
       const result = await tool.handler(args ?? {});
       return {
         content: [{ type: "text", text: JSON.stringify(result) }],
-        structuredContent: result,
+        structuredContent: result as never,
         isError: false,
       };
     } catch (exc) {
@@ -840,108 +844,38 @@ export class MailMcpServer {
       };
     }
   }
-
-  listToolsPayload(): Record<string, unknown>[] {
-    return this.tools.map((tool) => ({
-      name: tool.name,
-      description: tool.description,
-      inputSchema: tool.inputSchema,
-      annotations: tool.annotations,
-    }));
-  }
-}
-
-interface JsonRpcMessage {
-  jsonrpc?: string;
-  id?: number | string | null;
-  method?: string;
-  params?: Record<string, unknown>;
-}
-
-export async function serveStdio(server: MailMcpServer): Promise<void> {
-  const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  const write = (obj: Record<string, unknown>) => {
-    process.stdout.write(JSON.stringify(obj) + "\n");
-  };
-  for await (const line of rl) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    let message: JsonRpcMessage;
-    try {
-      message = JSON.parse(trimmed) as JsonRpcMessage;
-    } catch {
-      write({
-        jsonrpc: "2.0",
-        id: null,
-        error: { code: -32700, message: "Parse error" },
-      });
-      continue;
-    }
-    const id = message.id ?? null;
-    const isNotification = message.id === undefined;
-    try {
-      if (message.method === "initialize") {
-        const params = message.params ?? {};
-        const protocolVersion =
-          typeof params.protocolVersion === "string"
-            ? params.protocolVersion
-            : "2024-11-05";
-        write({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            protocolVersion,
-            capabilities: { tools: {} },
-            serverInfo: { name: "qwenpawmail-mcp", version: "0.1.0" },
-            instructions: SERVER_INSTRUCTIONS,
-          },
-        });
-      } else if (message.method === "ping") {
-        if (!isNotification) write({ jsonrpc: "2.0", id, result: {} });
-      } else if (message.method === "tools/list") {
-        write({
-          jsonrpc: "2.0",
-          id,
-          result: { tools: server.listToolsPayload() },
-        });
-      } else if (message.method === "tools/call") {
-        const params = message.params ?? {};
-        const name = typeof params.name === "string" ? params.name : "";
-        const args =
-          typeof params.arguments === "object" &&
-          params.arguments !== null &&
-          !Array.isArray(params.arguments)
-            ? (params.arguments as Record<string, unknown>)
-            : {};
-        const result = await server.callTool(name, args);
-        write({ jsonrpc: "2.0", id, result });
-      } else if (isNotification) {
-        // notifications/* require no response.
-      } else {
-        write({
-          jsonrpc: "2.0",
-          id,
-          error: {
-            code: -32601,
-            message: `Method not found: ${message.method ?? ""}`,
-          },
-        });
-      }
-    } catch (exc) {
-      if (!isNotification) {
-        write({
-          jsonrpc: "2.0",
-          id,
-          error: {
-            code: -32603,
-            message: exc instanceof Error ? exc.message : String(exc),
-          },
-        });
-      }
-    }
-  }
 }
 
 export function createMailServer(deps: MailMcpServerDeps = {}): MailMcpServer {
   return new MailMcpServer(deps);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function createMailMcpServer(deps: MailMcpServerDeps = {}): McpServer {
+  const core = new MailMcpServer(deps);
+  const server = new McpServer(
+    { name: "qwenpawmail-mcp", version: "0.1.0" },
+    {
+      capabilities: { tools: {} },
+      instructions: SERVER_INSTRUCTIONS,
+    },
+  );
+  for (const tool of core.tools) {
+    server.registerTool(
+      tool.name,
+      {
+        description: tool.description,
+        inputSchema: fromJsonSchema(
+          tool.inputSchema as unknown as JsonSchemaType,
+        ),
+        annotations: tool.annotations,
+      },
+      async (args: unknown) =>
+        core.callTool(tool.name, isRecord(args) ? args : {}),
+    );
+  }
+  return server;
 }

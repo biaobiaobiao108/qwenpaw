@@ -313,7 +313,7 @@ QwenPaw 会在单个服务进程内串行写入智能体配置，并拒绝基于
 
 MCP（模型上下文协议）允许智能体连接外部服务（如 Filesystem、Git、SQLite 等 MCP 服务器）。
 
-每个 MCP 客户端包含名称、启用状态、传输方式（stdio/HTTP/SSE）、启动命令或 URL 等字段。
+每个 MCP 客户端包含名称、启用状态、传输方式（stdio/Streamable HTTP）、启动命令或 URL 等字段。
 
 > **完整配置说明：** MCP 客户端的完整字段说明、配置格式、示例和使用方式请参见 [MCP](./mcp)。
 

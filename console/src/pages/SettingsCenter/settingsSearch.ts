@@ -328,7 +328,7 @@ const SETTINGS_SEARCH_ALIASES: Record<string, string> = {
   "models.maxInputLengthLabel": "最大输入长度 Max Input Length context window",
   "environments.liveSettings":
     "QwenPaw 已知配置 QwenPaw settings known settings",
-  "mcp.form.transport": "Stdio Streamable HTTP SSE",
+  "mcp.form.transport": "Stdio Streamable HTTP",
   "cronJobs.scheduleTimezone": "调度时区 任务时区 schedule timezone",
   "modelSelector.subagentModel": "Sub-agent model",
   "cronJobs.runtimeMisfireGraceSeconds": "misfire grace",

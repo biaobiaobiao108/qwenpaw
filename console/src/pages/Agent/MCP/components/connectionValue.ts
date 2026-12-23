@@ -15,6 +15,8 @@ export function connectionError(
   if (!config) return "skills.configInvalidJson";
   if (typeof config.name !== "string" || !config.name.trim())
     return "mcp.form.nameRequired";
+  if (config.transport !== "stdio" && config.transport !== "streamable_http")
+    return "mcp.form.unsupportedTransport";
   const local = config.transport === "stdio";
   const endpoint = local ? config.command : config.url;
   if (typeof endpoint !== "string" || !endpoint.trim())

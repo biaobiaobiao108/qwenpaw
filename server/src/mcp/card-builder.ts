@@ -25,7 +25,11 @@ import {
 } from "./types.ts";
 export const STATIC_CREDENTIAL_ALIAS = "static";
 export const OAUTH_CREDENTIAL_ALIAS = "oauth";
-export const OAUTH_TOKEN_FIELDS = new Set(["access_token", "refresh_token"]);
+export const OAUTH_TOKEN_FIELDS = new Set([
+  "access_token",
+  "refresh_token",
+  "client_secret",
+]);
 export function mcpCredentialRef(clientKey: string): string {
   return `mcp/${clientKey}`;
 }

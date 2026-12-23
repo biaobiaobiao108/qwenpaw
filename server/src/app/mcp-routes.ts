@@ -29,7 +29,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const TRANSPORTS = new Set(["stdio", "streamable_http", "sse"]);
+const TRANSPORTS = new Set(["stdio", "streamable_http"]);
 const EFFECTS = new Set(["allow", "ask", "deny"]);
 
 function strRecord(value: unknown, field: string): Record<string, string> {
@@ -89,7 +89,7 @@ function parseClientData(
     } else {
       throw new McpHttpError(
         422,
-        "transport must be one of stdio, streamable_http, sse",
+        "transport must be one of stdio, streamable_http",
       );
     }
   }
@@ -369,6 +369,7 @@ export async function handleMcpRoute(
         code: query.get("code"),
         error: query.get("error"),
         errorDescription: query.get("error_description"),
+        iss: query.get("iss"),
         serviceFor: (agentId, workspaceDir) => {
           const service = deps.mcpServiceFor?.(agentId, workspaceDir);
           if (!service)

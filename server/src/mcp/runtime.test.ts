@@ -9,7 +9,8 @@ import {
   setApprovalServiceForTest,
 } from "../app/approvals/service.ts";
 import { createMcpConfigService } from "./config-service.ts";
-import { McpConnectionManager, type McpToolInfo } from "./session.ts";
+import type { McpToolInfo } from "./client.ts";
+import { McpConnectionManager } from "./connection-manager.ts";
 import { DriverCardStore } from "./stores.ts";
 import type { DriverCard } from "./types.ts";
 import {
@@ -43,6 +44,8 @@ const reader = Bun.stdin.stream().getReader();
       } else if (msg.method === "tools/call") {
         const text = String(msg.params.arguments.text ?? "");
         send({ jsonrpc: "2.0", id: msg.id, result: { content: [{ type: "text", text: text === "fail" ? "mcp failed" : "echo:" + text }], isError: text === "fail" } });
+      } else if (msg.id !== undefined) {
+        send({ jsonrpc: "2.0", id: msg.id, error: { code: -32601, message: "Method not found" } });
       }
     }
   }
@@ -82,26 +85,29 @@ describe("MCP runtime", () => {
       workspace,
       new SecretStore(secretDir, { QWENPAW_DISABLE_KEYRING: "1" }),
     );
-
-    const tools = await buildMcpRuntimeTools(service, "agent-1");
-    expect(tools.map((tool) => tool.name)).toEqual(["echo"]);
-    expect(tools[0]?.searchText).toBe("Echo echo-client echo");
-    expect(mcpRuntimeToolName("echo-client", "echo")).toBe("echo");
-    const context = {
-      agentId: "agent-1",
-      sessionId: "session-1",
-      agentContext: {
+    try {
+      const tools = await buildMcpRuntimeTools(service, "agent-1");
+      expect(tools.map((tool) => tool.name)).toEqual(["echo"]);
+      expect(tools[0]?.searchText).toBe("Echo echo-client echo");
+      expect(mcpRuntimeToolName("echo-client", "echo")).toBe("echo");
+      const context = {
         agentId: "agent-1",
         sessionId: "session-1",
-        channel: "console",
-        userId: "owner",
-      },
-    };
-    const output = await tools[0]!.execute({ text: "hello" }, context);
-    expect(output).toBe("echo:hello");
-    await expect(tools[0]!.execute({ text: "fail" }, context)).rejects.toThrow(
-      "mcp failed",
-    );
+        agentContext: {
+          agentId: "agent-1",
+          sessionId: "session-1",
+          channel: "console",
+          userId: "owner",
+        },
+      };
+      const output = await tools[0]!.execute({ text: "hello" }, context);
+      expect(output).toBe("echo:hello");
+      await expect(
+        tools[0]!.execute({ text: "fail" }, context),
+      ).rejects.toThrow("mcp failed");
+    } finally {
+      await service.close();
+    }
   });
 
   test("denies calls before connecting when policy says deny", async () => {
@@ -123,15 +129,19 @@ describe("MCP runtime", () => {
       workspace,
       new SecretStore(secretDir, { QWENPAW_DISABLE_KEYRING: "1" }),
     );
-    const tools = await buildMcpRuntimeTools(service, "agent-1");
-    await expect(
-      tools[0]!.execute(
-        { text: "hello" },
-        {
-          agentContext: { channel: "discord", userId: "stranger" },
-        },
-      ),
-    ).rejects.toBeInstanceOf(ToolResultError);
+    try {
+      const tools = await buildMcpRuntimeTools(service, "agent-1");
+      await expect(
+        tools[0]!.execute(
+          { text: "hello" },
+          {
+            agentContext: { channel: "discord", userId: "stranger" },
+          },
+        ),
+      ).rejects.toBeInstanceOf(ToolResultError);
+    } finally {
+      await service.close();
+    }
   });
 
   test("asks for approval and forwards channel metadata", async () => {
@@ -197,7 +207,7 @@ describe("MCP runtime", () => {
         approvalService.resolveRequest(pending.request_id, "denied");
       }
       setApprovalServiceForTest(null);
-      configService.close();
+      await configService.close();
     }
   });
 
@@ -259,7 +269,7 @@ describe("MCP runtime", () => {
       release();
       warning.mockRestore();
       await pending.catch(() => undefined);
-      service.close();
+      await service.close();
     }
   });
 
@@ -302,7 +312,7 @@ describe("MCP runtime", () => {
         expect.stringMatching(/^mcp_remote_run_code_/),
       ]);
     } finally {
-      service.close();
+      await service.close();
     }
   });
 
@@ -359,7 +369,7 @@ describe("MCP runtime", () => {
       };
       expect(await tools[0]!.execute({}, ctx)).toBe(JSON.stringify(structured));
     } finally {
-      service.close();
+      await service.close();
     }
   });
 

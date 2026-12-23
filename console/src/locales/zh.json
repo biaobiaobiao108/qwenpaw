@@ -1511,6 +1511,7 @@
       "namePlaceholder": "My MCP Server",
       "nameRequired": "请填写显示名称",
       "transport": "传输方式",
+      "unsupportedTransport": "仅支持 Stdio 与 Streamable HTTP，请将旧 SSE 配置改为 Streamable HTTP",
       "url": "服务器 URL",
       "urlRequired": "远程 MCP 服务器需要填写 URL",
       "command": "启动命令",

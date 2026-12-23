@@ -19,7 +19,7 @@ export interface MCPClientInfo {
   name: string;
   description: string;
   enabled: boolean;
-  transport: "stdio" | "streamable_http" | "sse";
+  transport: "stdio" | "streamable_http";
   url: string;
   headers: Record<string, string>;
   command: string;
@@ -27,9 +27,8 @@ export interface MCPClientInfo {
   env: Record<string, string>;
   cwd: string;
   /**
-   * HTTP MCP connect/write/pool timeout in seconds.
-   * Also raises the SSE/HTTP read budget to at least this value.
-   * null keeps the client default (30s / 300s); HTTP/SSE only.
+   * HTTP MCP connect, tool discovery and tool call timeout in seconds.
+   * null uses the 30-second client default. Streamable HTTP only.
    */
   http_timeout: number | null;
   /** Tool whitelist (null means all tools enabled) */
@@ -71,7 +70,7 @@ export interface MCPClientCreateRequest {
     name: string;
     description?: string;
     enabled?: boolean;
-    transport?: "stdio" | "streamable_http" | "sse";
+    transport?: "stdio" | "streamable_http";
     url?: string;
     headers?: Record<string, string>;
     command?: string;
@@ -79,9 +78,8 @@ export interface MCPClientCreateRequest {
     env?: Record<string, string>;
     cwd?: string;
     /**
-     * HTTP MCP connect/write/pool timeout in seconds.
-     * Also raises the SSE/HTTP read budget to at least this value.
-     * Omit for the client default (30s / 300s); HTTP/SSE only.
+     * HTTP MCP connect, tool discovery and tool call timeout in seconds.
+     * Omit for the 30-second client default. Streamable HTTP only.
      */
     http_timeout?: number;
   };
@@ -140,7 +138,7 @@ export interface MCPClientUpdateRequest {
   name?: string;
   description?: string;
   enabled?: boolean;
-  transport?: "stdio" | "streamable_http" | "sse";
+  transport?: "stdio" | "streamable_http";
   url?: string;
   headers?: Record<string, string>;
   command?: string;
@@ -148,9 +146,8 @@ export interface MCPClientUpdateRequest {
   env?: Record<string, string>;
   cwd?: string;
   /**
-   * HTTP MCP connect/write/pool timeout in seconds.
-   * Also raises the SSE/HTTP read budget to at least this value.
-   * Omit to leave unchanged; HTTP/SSE only.
+   * HTTP MCP connect, tool discovery and tool call timeout in seconds.
+   * Omit to leave unchanged. Streamable HTTP only.
    */
   http_timeout?: number;
 }

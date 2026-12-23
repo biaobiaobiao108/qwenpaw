@@ -17,7 +17,7 @@ interface MCPClientUpdate {
   description?: string;
   command?: string;
   enabled?: boolean;
-  transport?: "stdio" | "streamable_http" | "sse";
+  transport?: "stdio" | "streamable_http";
   url?: string;
   headers?: Record<string, string>;
   args?: string[];
@@ -60,8 +60,7 @@ export const MCPClientCard = React.memo(function MCPClientCard({
   const [oauthTokenEndpoint, setOauthTokenEndpoint] = useState("");
 
   // Determine if MCP client is remote or local based on command
-  const isRemote =
-    client.transport === "streamable_http" || client.transport === "sse";
+  const isRemote = client.transport !== "stdio";
   const clientType = t(isRemote ? "mcp.remote" : "mcp.local");
 
   const oauthStatus = client.oauth_status;

@@ -173,11 +173,12 @@ Tavily 是一个专为 AI 优化的网络搜索服务，可让智能体进行实
 
 #### 传输类型
 
-MCP 支持三种传输协议，通常自动识别：
+MCP 使用官方 TypeScript SDK v2，支持两种传输，通常自动识别：
 
 - **stdio** — 本地命令行工具，需要 `command` 字段
 - **streamable_http** — 远程 HTTP 服务，需要 `url` 字段
-- **sse** — Server-Sent Events，需要 `url` 和 `transport: "sse"`
+
+客户端优先协商 `2026-07-28` 协议；服务端仅支持 2025 版本时，由 SDK 自动回退。旧 `sse` 传输不再支持，已有配置会被明确拒绝，请改为 `streamable_http`。
 
 #### 配置项说明
 
@@ -185,22 +186,24 @@ MCP 支持三种传输协议，通常自动识别：
 - `args` — 命令参数
 - `env` — 环境变量（如 API 密钥）
 - `cwd` — 工作目录
-- `url` — 远程服务地址（HTTP/SSE 必填）
+- `url` — 远程服务地址（Streamable HTTP 必填）
 - `headers` — 请求头（用于认证）
 - `transport` — 传输类型（通常可自动识别）
 
 #### 配置验证规则
 
 - **stdio 传输**：`command` 字段为必填项，不能为空
-- **streamable_http / sse 传输**：`url` 字段为必填项，不能为空
+- **streamable_http 传输**：`url` 字段为必填项，不能为空
+- **sse 或其他传输**：创建和更新会返回错误，不再接受旧传输
 - 如果配置不符合要求，创建客户端时会返回错误
 
 #### 连接复用与工具发现
 
-- 已启用的 MCP 客户端会复用健康连接，工具发现和工具调用共享同一会话；stdio 进程退出、SSE 断流或配置、凭据变更后会自动重建连接。
-- 工具目录缓存最多 30 分钟，同一客户端并发发现会共用一次连接；服务端发送 `notifications/tools/list_changed` 时目录立即失效，下一次加载重新拉取。
+- 官方 SDK 负责协议握手、版本与能力协商、分页 `tools/list`、结果结构、取消、进度、工具变更通知和 OAuth issuer 校验。
+- 已启用的 MCP 客户端会复用健康连接，工具发现和工具调用共享同一连接；stdio 进程退出或配置、凭据变更后会自动重建连接，同一客户端的并发连接会合并。
+- 工具目录默认缓存 30 分钟，服务端返回的 `ttlMs` 优先；服务端发送 `notifications/tools/list_changed` 时目录立即失效，下一次加载重新拉取。
 - 发现失败会冷却 5 秒并避免重复连接；运行时存在旧目录时会继续使用旧目录，配置页手动刷新则强制实时查询并在失败时返回错误。
-- 服务关闭时会终止 MCP 子进程、SSE 事件流和进行中的请求。
+- 服务关闭时会终止 MCP 子进程和进行中的请求。
 
 ---
 
@@ -213,15 +216,15 @@ MCP 支持三种传输协议，通常自动识别：
 | `name`        | string   | -         | 客户端名称（必填）                                                 |
 | `description` | string   | `""`      | 客户端描述                                                         |
 | `enabled`     | bool     | `true`    | 是否启用该客户端                                                   |
-| `transport`   | string   | `"stdio"` | 传输方式：`"stdio"`（标准输入输出）/ `"streamable_http"` / `"sse"` |
-| `url`         | string   | `""`      | 远程 MCP 服务器地址（用于 HTTP/SSE 传输）                          |
-| `headers`     | object   | `{}`      | HTTP 请求头（用于 HTTP/SSE 传输）                                  |
+| `transport`   | string   | `"stdio"` | 传输方式：`"stdio"`（标准输入输出）/ `"streamable_http"`           |
+| `url`         | string   | `""`      | 远程 MCP 服务器地址（用于 Streamable HTTP 传输）                   |
+| `headers`     | object   | `{}`      | HTTP 请求头（用于 Streamable HTTP 传输）                           |
 | `command`     | string   | `""`      | 启动命令（用于 stdio 传输，如 `"npx"`、`"python"`）                |
 | `args`        | string[] | `[]`      | 命令参数（用于 stdio 传输）                                        |
 | `env`         | object   | `{}`      | 客户端运行时环境变量                                               |
 | `cwd`         | string   | `""`      | 工作目录（用于 stdio 传输）                                        |
 
-> **提示：** `transport` 通常会根据配置自动识别（有 `command` → stdio，有 `url` → http/sse），无需手动指定。
+> **提示：** `transport` 通常会根据配置自动识别（有 `command` → stdio，有 `url` → `streamable_http`），无需手动指定。
 
 ---
 

@@ -100,8 +100,11 @@ describe("MCP connection editor", () => {
     expect(connectionError({ ...config, command: " " })).toBe(
       "mcp.form.commandRequired",
     );
+    expect(
+      connectionError({ ...config, transport: "streamable_http", url: "" }),
+    ).toBe("mcp.form.urlRequired");
     expect(connectionError({ ...config, transport: "sse", url: "" })).toBe(
-      "mcp.form.urlRequired",
+      "mcp.form.unsupportedTransport",
     );
     expect(connectionError(config)).toBeNull();
   });

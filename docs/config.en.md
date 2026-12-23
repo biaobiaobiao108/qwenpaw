@@ -363,7 +363,7 @@ Management: Console (Agent → Channels) or directly edit `agent.json`.
 
 MCP (Model Context Protocol) allows agents to connect to external services (like Filesystem, Git, SQLite MCP servers, etc.).
 
-Each MCP client includes name, enabled state, transport method (stdio/HTTP/SSE), startup command or URL, and other fields.
+Each MCP client includes name, enabled state, transport method (stdio/Streamable HTTP), startup command or URL, and other fields.
 
 > **Complete configuration:** Full field descriptions, config formats, examples, and usage for MCP clients are documented in [MCP](./mcp).
 

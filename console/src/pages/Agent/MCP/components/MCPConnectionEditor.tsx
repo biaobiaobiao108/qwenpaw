@@ -96,7 +96,6 @@ export function MCPConnectionEditor({
                   value: "streamable_http",
                   label: <span title="Streamable HTTP">HTTP</span>,
                 },
-                { value: "sse", label: "SSE" },
               ]}
               onChange={(next) => set("transport", next)}
             />

@@ -37,7 +37,7 @@ import {
 } from "./policy";
 import { type McpToolInfo, type McpToolsClientDeps } from "./client";
 import { McpHttpError } from "./errors";
-import { McpConnectionManager } from "./session.ts";
+import { McpConnectionManager } from "./connection-manager.ts";
 
 export { McpHttpError };
 export type { McpClientData };
@@ -201,7 +201,11 @@ export class McpConfigService {
       );
     this.reloadDriver = opts.reloadDriver;
     this.listToolsImpl = opts.listToolsImpl;
-    this.connections = opts.connectionManager ?? new McpConnectionManager();
+    this.connections =
+      opts.connectionManager ??
+      new McpConnectionManager({
+        ...(this.reloadDriver ? { onToolsChanged: this.reloadDriver } : {}),
+      });
     this.chatsLoader = opts.chatsLoader;
     this.fetchFn = opts.fetchFn;
   }
@@ -244,8 +248,8 @@ export class McpConfigService {
     };
   }
 
-  close(): void {
-    this.connections.closeAll();
+  close(): Promise<void> {
+    return this.connections.closeAll();
   }
 
   private staticRefOf(card: DriverCard): string | null {

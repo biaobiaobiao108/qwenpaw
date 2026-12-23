@@ -1,9 +1,21 @@
-// The callback publishes a fresh candidate record through the
-// service CAS commit and attaches it to the card. Attempt identity
-// covers agent/client only (no user/channel binding).
-import { createHash, randomBytes } from "node:crypto";
-import type { CredentialRecord, DriverCard } from "./types";
-import { cloneCard } from "./types";
+// OAuth bridge: keeps the existing popup routes and credential-store CAS
+// contract while delegating discovery, registration, PKCE, issuer binding,
+// code exchange and refresh to the official MCP client SDK.
+import { randomBytes } from "node:crypto";
+import {
+  AuthorizationServerMismatchError,
+  IssuerMismatchError,
+  auth,
+  discoverOAuthServerInfo,
+  extractResourceMetadataUrl,
+  type AuthorizationServerMetadata,
+  type OAuthClientInformationContext,
+  type OAuthClientMetadata,
+  type OAuthClientProvider,
+  type OAuthDiscoveryState,
+  type StoredOAuthClientInformation,
+  type StoredOAuthTokens,
+} from "@modelcontextprotocol/client";
 import {
   attachMcpOauthCredential,
   detachMcpOauthCredential,
@@ -16,6 +28,7 @@ import {
   type McpConfigService,
 } from "./config-service";
 import { McpHttpError } from "./errors";
+import { cloneCard, type CredentialRecord, type DriverCard } from "./types";
 
 export { McpHttpError };
 
@@ -28,14 +41,19 @@ interface OAuthSession {
   clientKey: string;
   agentId: string;
   workspaceDir: string;
-  verifier: string;
-  clientId: string;
-  authEndpoint: string;
-  tokenEndpoint: string;
+  mcpUrl: string;
   redirectUri: string;
-  scope: string;
+  state: string;
+  requestedScope: string;
   cardSnapshot: DriverCard;
   createdAt: number;
+  discoveryState?: OAuthDiscoveryState;
+  clientInformation?: StoredOAuthClientInformation;
+  preexistingClient?: StoredOAuthClientInformation;
+  explicitClientId: boolean;
+  codeVerifier?: string;
+  tokens?: StoredOAuthTokens & { issuer?: string };
+  authorizationUrl?: string;
 }
 
 interface OAuthAttempt {
@@ -61,188 +79,33 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function base64Url(bytes: Uint8Array): string {
-  return Buffer.from(bytes).toString("base64url");
+function sameIssuer(left: string, right: string): boolean {
+  return (
+    left === right ||
+    (left.endsWith("/") && left.slice(0, -1) === right) ||
+    (right.endsWith("/") && right.slice(0, -1) === left)
+  );
 }
 
-function codeChallenge(verifier: string): string {
-  return base64Url(createHash("sha256").update(verifier, "ascii").digest());
-}
-
-async function fetchJson(
-  fetchFn: typeof fetch,
-  url: string,
-): Promise<Record<string, unknown> | null> {
-  try {
-    const response = await fetchFn(url, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (response.status !== 200) return null;
-    const parsed: unknown = await response.json().catch(() => null);
-    return isRecord(parsed) ? parsed : null;
-  } catch {
-    return null;
+function safeOAuthError(error: unknown): string {
+  if (
+    error instanceof IssuerMismatchError ||
+    error instanceof AuthorizationServerMismatchError
+  ) {
+    return "OAuth issuer validation failed. Start authorization again from the MCP settings.";
   }
-}
-
-async function probeResourceMetadataUrl(
-  fetchFn: typeof fetch,
-  mcpUrl: string,
-): Promise<string | null> {
-  try {
-    const response = await fetchFn(mcpUrl, {
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (response.status !== 401) return null;
-    const header = response.headers.get("www-authenticate") ?? "";
-    for (const part of header.split(",")) {
-      if (part.toLowerCase().includes("resource_metadata=")) {
-        const eq = part.indexOf("=");
-        return eq >= 0
-          ? (part
-              .slice(eq + 1)
-              .trim()
-              .replace(/^"|"$/g, "") ?? null)
-          : null;
-      }
-    }
-    return null;
-  } catch {
-    return null;
+  const message = error instanceof Error ? error.message : String(error);
+  if (/issuer/i.test(message) && /mismatch|unexpected|invalid/i.test(message)) {
+    return "OAuth issuer validation failed. Start authorization again from the MCP settings.";
   }
-}
-
-async function resolveAuthServerUrl(
-  fetchFn: typeof fetch,
-  mcpUrl: string,
-): Promise<string | null> {
-  const rmUrl = await probeResourceMetadataUrl(fetchFn, mcpUrl);
-  if (rmUrl) {
-    const prm = await fetchJson(fetchFn, rmUrl);
-    const servers = prm?.authorization_servers;
-    if (Array.isArray(servers) && typeof servers[0] === "string") {
-      return servers[0];
-    }
-  }
-  const parsed = new URL(mcpUrl.replace(/\/+$/, ""));
-  const root = `${parsed.protocol}//${parsed.host}`;
-  const pathSuffix = parsed.pathname.replace(/^\/+/, "");
-  const candidates = [
-    pathSuffix
-      ? `${root}/.well-known/oauth-protected-resource/${pathSuffix}`
-      : null,
-    `${root}/.well-known/oauth-protected-resource`,
-  ];
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    const prm = await fetchJson(fetchFn, candidate);
-    const servers = prm?.authorization_servers;
-    if (Array.isArray(servers) && typeof servers[0] === "string") {
-      return servers[0];
-    }
-  }
-  return null;
-}
-
-async function fetchAsMetadata(
-  fetchFn: typeof fetch,
-  authServerUrl: string,
-): Promise<Record<string, unknown> | null> {
-  const trimmed = authServerUrl.replace(/\/+$/, "");
-  const parsed = new URL(trimmed);
-  const root = `${parsed.protocol}//${parsed.host}`;
-  const asPath = parsed.pathname.replace(/^\/+/, "");
-  const candidates = asPath
-    ? [
-        `${root}/.well-known/oauth-authorization-server/${asPath}`,
-        `${root}/.well-known/openid-configuration/${asPath}`,
-        `${trimmed}/.well-known/openid-configuration`,
-      ]
-    : [
-        `${root}/.well-known/oauth-authorization-server`,
-        `${root}/.well-known/openid-configuration`,
-      ];
-  for (const candidate of candidates) {
-    const meta = await fetchJson(fetchFn, candidate);
-    if (meta && "authorization_endpoint" in meta) return meta;
-  }
-  return null;
-}
-
-async function discoverOAuthMetadata(
-  fetchFn: typeof fetch,
-  mcpUrl: string,
-): Promise<{
-  authorizationEndpoint: string;
-  tokenEndpoint: string;
-  registrationEndpoint: string | null;
-}> {
-  const authServerUrl = await resolveAuthServerUrl(fetchFn, mcpUrl);
-  if (!authServerUrl) {
-    throw new McpHttpError(
-      400,
-      "Could not discover OAuth authorization server for this MCP endpoint. The server may not expose Protected Resource Metadata (RFC 9728). Please enter auth_endpoint and token_endpoint manually.",
-    );
-  }
-  const meta = await fetchAsMetadata(fetchFn, authServerUrl);
-  if (!meta || !("authorization_endpoint" in meta)) {
-    throw new McpHttpError(
-      400,
-      `Could not retrieve authorization server metadata from ${authServerUrl}. Please enter auth_endpoint and token_endpoint manually.`,
-    );
-  }
-  if (!("token_endpoint" in meta)) {
-    throw new McpHttpError(
-      400,
-      `Authorization server metadata from ${authServerUrl} is missing 'token_endpoint'. Please enter auth_endpoint and token_endpoint manually.`,
-    );
-  }
-  return {
-    authorizationEndpoint: String(meta.authorization_endpoint),
-    tokenEndpoint: String(meta.token_endpoint),
-    registrationEndpoint:
-      typeof meta.registration_endpoint === "string"
-        ? meta.registration_endpoint
-        : null,
-  };
-}
-
-async function dynamicRegister(
-  fetchFn: typeof fetch,
-  registrationEndpoint: string,
-  redirectUri: string,
-): Promise<string | null> {
-  try {
-    const response = await fetchFn(registrationEndpoint, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        client_name: "QwenPaw MCP Client",
-        redirect_uris: [redirectUri],
-        grant_types: ["authorization_code", "refresh_token"],
-        response_types: ["code"],
-        token_endpoint_auth_method: "none",
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (response.status === 200 || response.status === 201) {
-      const parsed: unknown = await response.json().catch(() => null);
-      if (isRecord(parsed) && typeof parsed.client_id === "string") {
-        return parsed.client_id;
-      }
-    }
-  } catch {
-    return null;
-  }
-  return null;
+  return message || "OAuth authorization failed";
 }
 
 function versionedStaticCredential(
   record: CredentialRecord,
   clientKey: string,
 ): CredentialRecord {
-  const base = mcpRef(clientKey);
+  const base = `mcp/${clientKey}`;
   return {
     ...record,
     ref: `${base}/static/${randomBytes(16).toString("hex")}`,
@@ -250,13 +113,207 @@ function versionedStaticCredential(
       ...record.meta,
       candidate_owner: "mcp-config-static",
       candidate_source: clientKey,
-      candidate_expires_at: Date.now() / 1000 + 600,
+      candidate_expires_at: Date.now() / 1000 + TTL_SECONDS,
     },
   };
 }
 
-function mcpRef(clientKey: string): string {
-  return `mcp/${clientKey}`;
+function clientMetadataFor(
+  redirectUri: string,
+  hasSecret: boolean,
+): OAuthClientMetadata {
+  return {
+    client_name: "QwenPaw MCP Client",
+    redirect_uris: [redirectUri],
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    token_endpoint_auth_method: hasSecret ? "client_secret_basic" : "none",
+  };
+}
+
+function preexistingClient(
+  service: McpConfigService,
+  card: DriverCard,
+  explicitClientId: string,
+): { information?: StoredOAuthClientInformation; explicit: boolean } {
+  const record = service.savedOauthRecords(card).record;
+  if (!record) {
+    return explicitClientId
+      ? { information: { client_id: explicitClientId }, explicit: true }
+      : { explicit: false };
+  }
+  const storedId =
+    typeof record.public.client_id === "string" ? record.public.client_id : "";
+  const clientId = explicitClientId || storedId;
+  if (!clientId) return { explicit: Boolean(explicitClientId) };
+  const clientSecret = record.secrets.client_secret;
+  const issuer =
+    typeof record.public.issuer === "string" ? record.public.issuer : "";
+  return {
+    explicit: Boolean(explicitClientId),
+    information: {
+      client_id: clientId,
+      ...(clientSecret ? { client_secret: clientSecret } : {}),
+      ...(!explicitClientId && issuer ? { issuer } : {}),
+    },
+  };
+}
+
+function manualMetadata(
+  authEndpoint: string,
+  tokenEndpoint: string,
+): AuthorizationServerMetadata {
+  const authorizationEndpoint = new URL(authEndpoint).toString();
+  const token = new URL(tokenEndpoint).toString();
+  const issuer = new URL(authorizationEndpoint).origin;
+  return {
+    issuer,
+    authorization_endpoint: authorizationEndpoint,
+    token_endpoint: token,
+    response_types_supported: ["code"],
+    grant_types_supported: ["authorization_code", "refresh_token"],
+    code_challenge_methods_supported: ["S256"],
+  } as AuthorizationServerMetadata;
+}
+
+async function initialDiscoveryState(
+  url: string,
+  body: OAuthStartBody,
+  fetchFn: typeof fetch,
+): Promise<OAuthDiscoveryState> {
+  const authEndpoint = body.auth_endpoint?.trim() ?? "";
+  const tokenEndpoint = body.token_endpoint?.trim() ?? "";
+  if (authEndpoint && tokenEndpoint) {
+    const metadata = manualMetadata(authEndpoint, tokenEndpoint);
+    return {
+      authorizationServerUrl: metadata.issuer,
+      authorizationServerMetadata: metadata,
+    };
+  }
+  let resourceMetadataUrl: URL | undefined;
+  try {
+    const response = await fetchFn(url, {
+      headers: { accept: "application/json, text/event-stream" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    resourceMetadataUrl = extractResourceMetadataUrl(response);
+    await response.body?.cancel().catch(() => undefined);
+  } catch {
+    // Fall through to RFC 9728 well-known discovery.
+  }
+  const info = await discoverOAuthServerInfo(url, {
+    fetchFn,
+    ...(resourceMetadataUrl ? { resourceMetadataUrl } : {}),
+  });
+  if (!info.authorizationServerMetadata) {
+    throw new McpHttpError(
+      400,
+      "Could not discover OAuth authorization server metadata. Provide both auth_endpoint and token_endpoint manually.",
+    );
+  }
+  const metadata: AuthorizationServerMetadata = {
+    ...info.authorizationServerMetadata,
+    ...(authEndpoint ? { authorization_endpoint: authEndpoint } : {}),
+    ...(tokenEndpoint ? { token_endpoint: tokenEndpoint } : {}),
+  };
+  return {
+    authorizationServerUrl: info.authorizationServerUrl,
+    ...(info.resourceMetadata
+      ? { resourceMetadata: info.resourceMetadata }
+      : {}),
+    authorizationServerMetadata: metadata,
+  };
+}
+
+class BridgeOAuthProvider implements OAuthClientProvider {
+  constructor(private readonly session: OAuthSession) {}
+
+  get redirectUrl(): string {
+    return this.session.redirectUri;
+  }
+
+  get clientMetadata(): OAuthClientMetadata {
+    const hasSecret = Boolean(
+      this.session.clientInformation?.client_secret ||
+      this.session.preexistingClient?.client_secret,
+    );
+    return clientMetadataFor(this.session.redirectUri, hasSecret);
+  }
+
+  state(): string {
+    return this.session.state;
+  }
+
+  clientInformation(
+    ctx?: OAuthClientInformationContext,
+  ): StoredOAuthClientInformation | undefined {
+    const existing =
+      this.session.clientInformation ?? this.session.preexistingClient;
+    if (!existing) return undefined;
+    if (
+      !this.session.explicitClientId &&
+      ctx?.issuer &&
+      existing.issuer &&
+      !sameIssuer(existing.issuer, ctx.issuer)
+    ) {
+      throw new AuthorizationServerMismatchError(existing.issuer, ctx.issuer);
+    }
+    const bound = {
+      ...existing,
+      ...(ctx?.issuer && (!existing.issuer || this.session.explicitClientId)
+        ? { issuer: ctx.issuer }
+        : {}),
+    };
+    this.session.clientInformation = bound;
+    return bound;
+  }
+
+  saveClientInformation(
+    information: StoredOAuthClientInformation,
+    ctx?: OAuthClientInformationContext,
+  ): void {
+    this.session.clientInformation = {
+      ...information,
+      ...(information.issuer || !ctx?.issuer ? {} : { issuer: ctx.issuer }),
+    };
+  }
+
+  tokens(): undefined {
+    return undefined;
+  }
+
+  saveTokens(
+    tokens: StoredOAuthTokens,
+    ctx?: OAuthClientInformationContext,
+  ): void {
+    this.session.tokens = {
+      ...tokens,
+      ...(ctx?.issuer ? { issuer: ctx.issuer } : {}),
+    };
+  }
+
+  redirectToAuthorization(url: URL): void {
+    this.session.authorizationUrl = url.toString();
+  }
+
+  saveCodeVerifier(codeVerifier: string): void {
+    this.session.codeVerifier = codeVerifier;
+  }
+
+  codeVerifier(): string {
+    if (!this.session.codeVerifier) {
+      throw new Error("OAuth authorization session has no code verifier");
+    }
+    return this.session.codeVerifier;
+  }
+
+  discoveryState(): OAuthDiscoveryState | undefined {
+    return this.session.discoveryState;
+  }
+
+  saveDiscoveryState(state: OAuthDiscoveryState): void {
+    this.session.discoveryState = state;
+  }
 }
 
 export class McpOAuthBridge {
@@ -310,58 +367,58 @@ export class McpOAuthBridge {
         `Deferred MCP OAuth candidate cleanup for source ${clientKey}: ${exc instanceof Error ? exc.message : String(exc)}`,
       );
     }
-    const saved = service.savedOauthRecords(card);
-    const existingPublic: Record<string, unknown> = saved.record?.public ?? {};
-    let authorization = body.auth_endpoint || "";
-    let token = body.token_endpoint || "";
-    let registration: string | null = null;
-    if (!authorization || !token) {
-      const discovered = await discoverOAuthMetadata(this.fetchFn, url);
-      authorization = discovered.authorizationEndpoint;
-      token = discovered.tokenEndpoint;
-      registration = discovered.registrationEndpoint;
-    }
-    let clientId = body.client_id || String(existingPublic.client_id ?? "");
-    if (!clientId && registration) {
-      clientId =
-        (await dynamicRegister(this.fetchFn, registration, redirectUri)) ?? "";
-    }
-    const verifier = base64Url(randomBytes(32));
     const state = randomBytes(16).toString("hex");
-    const scope = body.scope ?? "";
-    const now = this.nowMonotonic();
-    this.purge(now);
-    this.sessions.set(state, {
+    const prior = preexistingClient(
+      service,
+      card,
+      body.client_id?.trim() ?? "",
+    );
+    const session: OAuthSession = {
       clientKey,
       agentId: args.agentId,
       workspaceDir: args.workspaceDir,
-      verifier,
-      clientId,
-      authEndpoint: authorization,
-      tokenEndpoint: token,
+      mcpUrl: url,
       redirectUri,
-      scope,
+      state,
+      requestedScope: body.scope ?? "",
       cardSnapshot: cloneCard(card),
-      createdAt: now,
-    });
+      createdAt: this.nowMonotonic(),
+      ...(prior.information ? { preexistingClient: prior.information } : {}),
+      explicitClientId: prior.explicit,
+    };
+    try {
+      session.discoveryState = await initialDiscoveryState(
+        url,
+        body,
+        this.fetchFn,
+      );
+      const provider = new BridgeOAuthProvider(session);
+      const result = await auth(provider, {
+        serverUrl: url,
+        ...(session.requestedScope ? { scope: session.requestedScope } : {}),
+        fetchFn: this.fetchFn,
+      });
+      if (result !== "REDIRECT" || !session.authorizationUrl) {
+        throw new McpHttpError(
+          400,
+          "OAuth server did not provide an authorization URL.",
+        );
+      }
+    } catch (exc) {
+      if (exc instanceof McpHttpError) throw exc;
+      throw new McpHttpError(400, safeOAuthError(exc));
+    }
+    const now = this.nowMonotonic();
+    this.purge(now);
+    this.sessions.set(state, session);
     this.attempts.set(state, {
       phase: "pending",
       retainUntil: now + TTL_SECONDS,
       clientKey,
       agentId: args.agentId,
     });
-    const params = new URLSearchParams({
-      response_type: "code",
-      redirect_uri: redirectUri,
-      state,
-      code_challenge: codeChallenge(verifier),
-      code_challenge_method: "S256",
-    });
-    if (clientId) params.set("client_id", clientId);
-    if (scope) params.set("scope", scope);
-    const separator = authorization.includes("?") ? "&" : "?";
     return {
-      auth_url: `${authorization}${separator}${params.toString()}`,
+      auth_url: session.authorizationUrl!,
       session_id: state,
     };
   }
@@ -371,6 +428,7 @@ export class McpOAuthBridge {
     code?: string | null;
     error?: string | null;
     errorDescription?: string | null;
+    iss?: string | null;
     serviceFor: (agentId: string, workspaceDir: string) => McpConfigService;
   }): Promise<{ clientKey: string; agentId: string }> {
     const state = args.state ?? "";
@@ -408,17 +466,58 @@ export class McpOAuthBridge {
       }
       const service = args.serviceFor(session.agentId, session.workspaceDir);
       const currentCard = service.loadCard(session.clientKey);
-      const snapshotJson = JSON.stringify(session.cardSnapshot);
-      if (JSON.stringify(currentCard) !== snapshotJson) {
-        // Card equality is by serialized mapping; key order in
-        // the parsed objects can differ after a disk round-trip, so fall
-        // back to the canonical compare via the service commit guard.
-        if (!cardsCanonicallyEqual(currentCard, session.cardSnapshot)) {
-          throw new McpHttpError(409, "OAuth source changed");
-        }
+      if (!cardsCanonicallyEqual(currentCard, session.cardSnapshot)) {
+        throw new McpHttpError(409, "OAuth source changed");
       }
-      const tokens = await this.exchangeCode(session, args.code);
+      const provider = new BridgeOAuthProvider(session);
+      try {
+        const result = await auth(provider, {
+          serverUrl: session.mcpUrl,
+          authorizationCode: args.code,
+          ...(args.iss !== null && args.iss !== undefined
+            ? { iss: args.iss }
+            : {}),
+          fetchFn: this.fetchFn,
+        });
+        if (result !== "AUTHORIZED") {
+          throw new McpHttpError(400, "OAuth token exchange did not complete.");
+        }
+      } catch (exc) {
+        if (exc instanceof McpHttpError) throw exc;
+        throw new McpHttpError(400, safeOAuthError(exc));
+      }
+      const tokens = session.tokens;
+      if (!tokens?.access_token) {
+        throw new McpHttpError(
+          400,
+          "Token response did not contain an access_token.",
+        );
+      }
+      const discovery = session.discoveryState;
+      const metadata = discovery?.authorizationServerMetadata;
+      const clientInfo = session.clientInformation;
       const saved = service.savedOauthRecords(currentCard);
+      const issuer =
+        tokens.issuer ??
+        metadata?.issuer ??
+        discovery?.authorizationServerUrl ??
+        "";
+      const authEndpoint =
+        metadata?.authorization_endpoint ??
+        (typeof saved.record?.public.auth_endpoint === "string"
+          ? saved.record.public.auth_endpoint
+          : "");
+      const tokenEndpoint =
+        metadata?.token_endpoint ??
+        (typeof saved.record?.public.token_endpoint === "string"
+          ? saved.record.public.token_endpoint
+          : "");
+      const expiresIn =
+        typeof tokens.expires_in === "number" &&
+        Number.isFinite(tokens.expires_in) &&
+        tokens.expires_in > 0
+          ? tokens.expires_in
+          : 3600;
       const record = versionedOAuthCredential(
         {
           ref: "",
@@ -426,16 +525,28 @@ export class McpOAuthBridge {
           public: {
             ...(saved.record?.public ?? {}),
             client_id:
-              session.clientId || String(saved.record?.public.client_id ?? ""),
-            scope: tokens.scope ?? session.scope,
-            expires_at: Date.now() / 1000 + Number(tokens.expires_in ?? 3600),
-            token_endpoint: session.tokenEndpoint,
-            auth_endpoint: session.authEndpoint,
+              clientInfo?.client_id ?? saved.record?.public.client_id ?? "",
+            scope: tokens.scope ?? session.requestedScope,
+            expires_at: Date.now() / 1000 + expiresIn,
+            token_type: tokens.token_type ?? "Bearer",
+            token_endpoint: tokenEndpoint,
+            auth_endpoint: authEndpoint,
+            issuer,
+            redirect_uri: session.redirectUri,
+            token_endpoint_auth_method: clientInfo?.client_secret
+              ? "client_secret_basic"
+              : "none",
+            ...(discovery
+              ? { discovery_state: structuredClone(discovery) }
+              : {}),
           },
           secrets: {
-            access_token: String(tokens.access_token),
-            ...(tokens.refresh_token
-              ? { refresh_token: String(tokens.refresh_token) }
+            access_token: tokens.access_token,
+            ...(tokens.refresh_token !== undefined
+              ? { refresh_token: tokens.refresh_token }
+              : {}),
+            ...(clientInfo?.client_secret
+              ? { client_secret: clientInfo.client_secret }
               : {}),
           },
           meta: {},
@@ -468,48 +579,6 @@ export class McpOAuthBridge {
       }
       throw exc;
     }
-  }
-
-  private async exchangeCode(
-    session: OAuthSession,
-    code: string,
-  ): Promise<Record<string, unknown>> {
-    const form = new URLSearchParams({
-      grant_type: "authorization_code",
-      code,
-      redirect_uri: session.redirectUri,
-      code_verifier: session.verifier,
-    });
-    if (session.clientId) form.set("client_id", session.clientId);
-    let response: Response;
-    try {
-      response = await this.fetchFn(session.tokenEndpoint, {
-        method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: form.toString(),
-        signal: AbortSignal.timeout(15_000),
-      });
-    } catch (exc) {
-      throw new McpHttpError(
-        400,
-        exc instanceof Error ? exc.message : String(exc),
-      );
-    }
-    if (response.status !== 200 && response.status !== 201) {
-      const text = await response.text().catch(() => "");
-      throw new McpHttpError(
-        400,
-        `Token exchange failed (HTTP ${response.status}): ${text.slice(0, 300)}`,
-      );
-    }
-    const tokens: unknown = await response.json().catch(() => null);
-    if (!isRecord(tokens) || !tokens.access_token) {
-      throw new McpHttpError(
-        400,
-        "Token response did not contain an access_token.",
-      );
-    }
-    return tokens;
   }
 
   status(args: {
@@ -651,23 +720,18 @@ export class McpOAuthBridge {
       throw exc;
     }
     const now = this.nowMonotonic();
-    for (const [state, attempt] of this.attempts) {
-      if (
-        attempt.phase === "pending" &&
-        attempt.agentId === (args as { agentId?: string }).agentId &&
-        attempt.clientKey === clientKey
-      ) {
+    for (const attempt of this.attempts.values()) {
+      if (attempt.phase === "pending" && attempt.clientKey === clientKey) {
         attempt.phase = "failed";
         attempt.retainUntil = now + TTL_SECONDS;
-        void state;
       }
     }
     return { message: "OAuth tokens cleared" };
   }
 }
 
-function cardsCanonicallyEqual(a: DriverCard, b: DriverCard): boolean {
-  return canonical(a) === canonical(b);
+function cardsCanonicallyEqual(left: DriverCard, right: DriverCard): boolean {
+  return canonical(left) === canonical(right);
 }
 
 function canonical(value: unknown): string {
@@ -676,7 +740,9 @@ function canonical(value: unknown): string {
   }
   if (isRecord(value)) {
     const keys = Object.keys(value).sort();
-    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(",")}}`;
+    return `{${keys
+      .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
+      .join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
 }
