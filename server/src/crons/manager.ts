@@ -1,4 +1,4 @@
-import { existsSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { join } from "node:path";
 import { expandHome } from "../config/agent-config.ts";
 import {
@@ -18,7 +18,6 @@ import { JobsStore } from "./store.ts";
 // with the runtime port; until then the route layer reports 501.
 // History and state handling mirror _execute_once: semaphore of 1,
 // running/success/error/cancelled states, history capped at 50.
-export const HEARTBEAT_JOB_ID = "_heartbeat";
 export const CRON_HISTORY_LIMIT = 50;
 export class PermissionError extends Error {
   constructor(message: string) {
@@ -727,7 +726,4 @@ export class CronManager {
 }
 export function cronJobsPath(workspaceDir: string): string {
   return join(workspaceDir, "jobs.json");
-}
-export function hasCronJobsFile(workspaceDir: string): boolean {
-  return existsSync(cronJobsPath(workspaceDir));
 }

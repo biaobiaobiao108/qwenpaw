@@ -85,11 +85,3 @@ export function runWithReplayReceipt<T>(
 ): T {
   return storage.run({ current: receipt }, fn);
 }
-
-export class ReplayEvent extends String {
-  readonly replay: string;
-  constructor(wire: string, replay: string) {
-    super(wire);
-    this.replay = replay;
-  }
-}

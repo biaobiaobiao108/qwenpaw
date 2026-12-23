@@ -21,7 +21,7 @@ import {
 } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { basename, dirname, join, resolve } from "node:path";
-import { writeTextAtomicSync, withPathLock } from "../agents/tools/file-io.ts";
+import { writeTextAtomicSync } from "../agents/tools/file-io.ts";
 import { localMediaPath } from "./media-paths.ts";
 
 export const OUTBOUND_MEDIA_TTL_SECONDS = 7 * 86400;
@@ -286,15 +286,6 @@ export function stageOutboundFileSync(
 
 function readChunk(fd: number, buffer: Buffer): number {
   return readSync(fd, buffer, 0, buffer.length, null);
-}
-
-export async function stageOutboundFile(
-  path: string,
-  workspaceDir: string,
-): Promise<string> {
-  return withPathLock(join(resolve(workspaceDir), "media", "outbound"), () =>
-    stageOutboundFileSync(path, workspaceDir),
-  );
 }
 
 export type ContentPart = Record<string, unknown>;

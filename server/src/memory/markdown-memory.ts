@@ -18,38 +18,6 @@ export interface EmbeddingProvider {
   embed(texts: string[]): Promise<number[][]>;
 }
 
-export function openAIEmbeddingProvider(opts: {
-  baseUrl: string;
-  apiKey: string;
-  model?: string;
-  fetchFn?: typeof fetch;
-}): EmbeddingProvider {
-  const doFetch = opts.fetchFn ?? fetch;
-  return {
-    async embed(texts: string[]): Promise<number[][]> {
-      const res = await doFetch(
-        `${opts.baseUrl.replace(/\/$/, "")}/embeddings`,
-        {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${opts.apiKey}`,
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            model: opts.model ?? "text-embedding-3-small",
-            input: texts,
-          }),
-        },
-      );
-      if (!res.ok) throw new Error(`embeddings failed: ${res.status}`);
-      const json = (await res.json()) as {
-        data: Array<{ embedding: number[] }>;
-      };
-      return json.data.map((d) => d.embedding);
-    },
-  };
-}
-
 function parseEntries(markdown: string, source: string): MemoryEntry[] {
   const entries: MemoryEntry[] = [];
   let current: { textLines: string[]; createdAt: string } | null = null;

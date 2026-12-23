@@ -155,10 +155,6 @@ export interface ChatRegistry {
   hasRegisteredChats: boolean;
 }
 
-export function chatRegistryAvailable(registry: ChatRegistry): boolean {
-  return registry.error === null;
-}
-
 export interface SyncPreflight {
   sessionFiles: Array<[string, string]>;
   registry: ChatRegistry;

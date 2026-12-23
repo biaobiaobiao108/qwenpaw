@@ -157,13 +157,3 @@ export function findMenuItem(
   }
   return undefined;
 }
-
-/** Derive openKeys: all top-level items marked isGroup or that have children. */
-export function deriveOpenKeys(items: MenuItem[]): string[] {
-  return items
-    .filter((i) => {
-      const item = i as ItemWithChildren;
-      return item.isGroup || (item.__children && item.__children.length > 0);
-    })
-    .map((i) => i.id);
-}

@@ -16,9 +16,3 @@ export class CodingMode extends AgentMode {
     return Boolean(cm && cm.enabled === true);
   }
 }
-
-export function isCodingModeEnabled(profile: unknown): boolean {
-  if (typeof profile !== "object" || profile === null) return false;
-  const cm = (profile as { coding_mode?: { enabled?: unknown } }).coding_mode;
-  return Boolean(cm && cm.enabled === true);
-}

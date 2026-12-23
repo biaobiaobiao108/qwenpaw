@@ -8,8 +8,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { totalmem, freemem } from "node:os";
 
-export const SHELL_OUTPUT_CAPTURE_BYTES = 1024 * 1024;
-
 export function parseShellMemoryLimit(value: string): number | null {
   if (value === "auto") return null;
   if (/^\d+$/.test(value)) return Number.parseInt(value, 10);

@@ -1,7 +1,7 @@
 // Port of security/skill_scanner/analyzers/pattern_analyzer.py:
 // YAML-signature pattern matching with line-based matching and a
 // multiline fallback for patterns that intentionally span newlines.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { parseYaml, type YamlValue } from "../../agents/skill-system/yaml.ts";
 import {
@@ -362,8 +362,4 @@ export class PatternAnalyzer {
     }
     return cached;
   }
-}
-
-export function defaultRulesPathExists(): boolean {
-  return existsSync(DEFAULT_SIGNATURES_DIR);
 }

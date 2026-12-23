@@ -258,26 +258,6 @@ function visualLines(
   return lines.length > 0 ? lines : [""];
 }
 
-export function measureContentColumns(
-  text: string,
-  preset: EffortPreset = LOW_EFFORT_PRESET,
-): number {
-  const profile = profileForPreset(preset);
-  const cap = Math.max(
-    1,
-    Math.floor((profile.width - 2 * profile.padding) / profile.cellWidth),
-  );
-  let widest = 1;
-  for (const raw of text.split("\n")) {
-    const prepared = escapeMissingGlyphs(expandTabsVisible(raw));
-    let width = 0;
-    for (const char of prepared) width += charCells(char);
-    widest = Math.max(widest, width);
-    if (widest >= cap) return cap;
-  }
-  return Math.min(cap, widest);
-}
-
 function profileWithColumns(
   profile: RenderProfile,
   columns: number | null | undefined,
@@ -436,14 +416,6 @@ export function countRenderCells(text: string): number {
   let total = 0;
   for (const char of escapeMissingGlyphs(text)) total += charCells(char);
   return total;
-}
-
-export function pageCountForText(
-  text: string,
-  preset: EffortPreset = LOW_EFFORT_PRESET,
-  opts: { columns?: number | null; minPageRows?: number } = {},
-): number {
-  return estimateTextPages(text, preset, opts).length;
 }
 
 export function estimateTextPages(

@@ -41,10 +41,6 @@ export function getExecutionContext(): BrowserExecutionContext | null {
   return currentContext;
 }
 
-export function recordPerception(): void {
-  if (currentContext !== null) currentContext.perceived = true;
-}
-
 export class Browser {
   private readonly engine: BrowserEngine;
   private readonly ctx: BrowserExecutionContext | null;

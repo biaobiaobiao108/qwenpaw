@@ -11,10 +11,9 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import {
   extractEntryToFile,
-  readCentralDirectory,
   MAX_TOTAL_UNCOMPRESSED_BYTES,
   type ZipEntryInfo,
 } from "./zip.ts";
@@ -279,27 +278,4 @@ function isLinuxMount(dst: string): boolean {
             String.fromCharCode(parseInt(n, 8)),
           ) === absolute,
     );
-}
-export function dedupeRestoreTargets(targets: string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const target of targets) {
-    const key = resolve(target);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(target);
-  }
-  return out;
-}
-export function assertDirectoryRenamable(_dst: string): void {
-  return;
-}
-export function findBusyRestorePaths(_dst: string): string[] {
-  return [];
-}
-export function readZipEntries(zipPath: string): Promise<ZipEntryInfo[]> {
-  return readCentralDirectory(zipPath);
-}
-export function baseNameOf(path: string): string {
-  return basename(path);
 }

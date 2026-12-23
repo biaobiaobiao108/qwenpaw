@@ -17,7 +17,6 @@ export const BODY_FETCH_MAX_BYTES = 64 * 1024;
 export const WAKE_BODY_MAX_CHARS = 500;
 export const TRACE_SUMMARY_MAX_CHARS = 200;
 export const TRACE_MAX_ENTRIES = 50;
-export const MAIL_SOURCE_ID = "_mail_monitor";
 
 export interface PushRule {
   field: string;

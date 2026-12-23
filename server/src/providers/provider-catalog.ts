@@ -144,7 +144,3 @@ export const BUILTIN_PROVIDERS: ProviderPreset[] = [
     startWithEmptyModels: true,
   }),
 ];
-
-export const BUILTIN_PROVIDER_IDS: string[] = BUILTIN_PROVIDERS.map(
-  (p) => p.id,
-);

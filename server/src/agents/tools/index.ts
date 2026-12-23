@@ -220,7 +220,3 @@ export function buildToolkit(opts: BuildToolkitOptions): Toolkit {
   for (const tool of tools) toolkit.register(tool);
   return toolkit;
 }
-
-export function defaultToolkit(): Toolkit {
-  return buildToolkit({ registry: buildBuiltinToolRegistry() });
-}

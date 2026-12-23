@@ -193,12 +193,6 @@ export function builtinCatalogRow(key: BuiltinChannelKey): BuiltinCatalogRow {
   };
 }
 
-export function builtinChannelCatalog(): Record<string, BuiltinCatalogRow> {
-  const rows: Record<string, BuiltinCatalogRow> = {};
-  for (const key of BUILTIN_CHANNEL_KEYS) rows[key] = builtinCatalogRow(key);
-  return rows;
-}
-
 export interface CreateDriverDeps {
   fetchFn?: typeof fetch;
   discordSocketFactory?: (

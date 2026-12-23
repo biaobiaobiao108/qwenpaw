@@ -10,7 +10,6 @@
 // are not reproduced (documented divergence); the scheduled
 // dream/daily_paper/auto_fin actions report unavailable instead
 // of fabricating results.
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, type Dirent } from "node:fs";
 import { join, relative } from "node:path";
 import type { Msg } from "../../agentscope/message.ts";
@@ -259,11 +258,6 @@ function validateTagQuery(rawTag: string): string {
     throw new Error("Tag must contain a valid memory tag");
   }
   return raw;
-}
-
-export function toRemeSessionId(sessionId: string): string {
-  const digest = createHash("sha256").update(sessionId, "utf8").digest("hex");
-  return `qpsid_sha256_${digest}`;
 }
 
 export interface MemoryFileNode {

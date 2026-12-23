@@ -68,12 +68,6 @@ export interface ToolUISpec {
   display_to_user: boolean;
 }
 
-export const DEFAULT_TOOL_UI: ToolUISpec = {
-  description: "",
-  icon: "",
-  display_to_user: true,
-};
-
 export type ToolFunc = (...args: never[]) => unknown;
 
 export interface ToolDescriptor<F extends ToolFunc = ToolFunc> {

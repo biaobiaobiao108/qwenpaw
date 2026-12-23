@@ -584,22 +584,3 @@ export async function assessToolCall(
 }
 
 // Adapter for GuardedFunctionTool's DecisionAssessor shape.
-export function makeDecisionAssessor(
-  deps: DecisionModelDeps,
-): (args: {
-  toolName: string;
-  target: string;
-  params: Record<string, unknown>;
-  agentId: string;
-}) => Promise<{ needsApproval: boolean; reason: string }> {
-  return async (args) =>
-    assessToolCall(
-      {
-        toolName: args.toolName,
-        target: args.target,
-        params: args.params,
-        agentId: args.agentId,
-      },
-      deps,
-    );
-}

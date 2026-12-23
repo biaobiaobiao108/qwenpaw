@@ -123,11 +123,6 @@ const SYSTEM_POWER_COMPILED = SYSTEM_POWER_PATTERNS.map(
 const RE_RECURSIVE_RM =
   /\brm\b(?=[^\n]*(?:-[a-z]*r[a-z]*|--recursive|-Recurse))/i;
 
-export const BLOCKED_COMMAND_PATTERNS: string[] = [
-  ...CATASTROPHIC_PATTERNS,
-  ...SYSTEM_POWER_PATTERNS,
-];
-
 const CATASTROPHIC_TOP_LEVEL = new Set([
   "boot",
   "dev",

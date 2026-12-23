@@ -38,10 +38,6 @@ export function pythonFloat(value: number): string {
   return Number.isInteger(value) ? `${value}.0` : String(value);
 }
 
-export function shellBasename(executable: string): string {
-  return (executable.replace(/\\/g, "/").split("/").pop() ?? "").toLowerCase();
-}
-
 export function collapseEmbeddedNewlines(
   cmd: string,
   _shellExecutable?: string | null,

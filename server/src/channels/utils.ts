@@ -2,7 +2,6 @@
 // split_text (fence/table aware), file_url_to_local_path, and
 // materialize_data_url for outbound media parts.
 import { mkdtempSync, writeFileSync, unlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const FENCE_RE = /^(`{3,}|~{3,})/;
@@ -252,8 +251,4 @@ export function materializeDataUrl(
       }
     },
   };
-}
-
-export function tmpMediaDir(prefix = "qp-media-"): string {
-  return mkdtempSync(join(tmpdir(), prefix));
 }

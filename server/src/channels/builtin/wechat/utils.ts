@@ -1,11 +1,6 @@
 // Port of wechat/utils.py: iLink headers and AES-128-ECB media crypto.
 // Node crypto provides the ECB cipher; PKCS7 padding is manual.
-import {
-  createCipheriv,
-  createDecipheriv,
-  randomBytes,
-  randomInt,
-} from "node:crypto";
+import { createCipheriv, createDecipheriv, randomInt } from "node:crypto";
 
 export function makeHeaders(botToken = ""): Record<string, string> {
   const uinB64 = Buffer.from(String(randomInt(0xffffffff)), "utf8").toString(
@@ -85,8 +80,4 @@ export function aesEcbEncrypt(data: Buffer, keyB64: string): Buffer {
   const cipher = createCipheriv(algorithmForKey(key), key, null);
   cipher.setAutoPadding(false);
   return Buffer.concat([cipher.update(pkcs7Pad(data)), cipher.final()]);
-}
-
-export function generateAesKeyB64(): string {
-  return randomBytes(16).toString("base64");
 }

@@ -101,7 +101,3 @@ export function msgText(msg: Msg): string {
     .map((b) => b.text)
     .join("");
 }
-
-export function dropEmptyTextBlocks(blocks: ContentBlock[]): ContentBlock[] {
-  return blocks.filter((b) => !(b.type === "text" && b.text.trim() === ""));
-}

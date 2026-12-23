@@ -341,10 +341,3 @@ export function loopConfigFromProfile(profile: JsonRecord): LoopConfigValues {
   }
   return out;
 }
-
-export function maxIterationsFromProfile(profile: JsonRecord): number {
-  const running = isRecord(profile["running"]) ? profile["running"] : {};
-  const fallback = numOr(running["max_iters"], 100);
-  const loop = loopConfigFromProfile(profile);
-  return loop.iteration.maxIterations ?? fallback;
-}

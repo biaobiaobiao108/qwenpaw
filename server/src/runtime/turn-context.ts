@@ -32,11 +32,3 @@ export function detachedTurnContext(): DetachedTurnContext {
     acpTurnTokenCounts: null,
   };
 }
-
-export function runDetached<T>(ctx: DetachedTurnContext, fn: () => T): T {
-  return currentProviderTurn.run(ctx.providerTurn, () =>
-    currentRunStreams.run(ctx.runStreams, () =>
-      currentAcpTurnTokenCounts.run(ctx.acpTurnTokenCounts, fn),
-    ),
-  );
-}

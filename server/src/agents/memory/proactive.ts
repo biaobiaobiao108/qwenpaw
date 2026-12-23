@@ -4,7 +4,7 @@
 // docs/bun-migration.*.md): the screen-capture step is dropped
 // (desktop_screenshot is deleted in the Docker-only cleanup).
 import type { Msg } from "../../agentscope/message.ts";
-import { msgText, textMsg } from "../../agentscope/message.ts";
+import { msgText } from "../../agentscope/message.ts";
 import { Toolkit, type Tool } from "../../agentscope/toolkit.ts";
 import {
   resolveAgentApiEndpoint,
@@ -506,8 +506,4 @@ export async function deliverProactiveViaHttp(args: {
   } finally {
     clearTimeout(timer);
   }
-}
-
-export function userMsg(text: string): Msg {
-  return textMsg("user", text, "User");
 }

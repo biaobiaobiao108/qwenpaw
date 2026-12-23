@@ -9,12 +9,6 @@ export interface BackupScope {
   include_secrets: boolean;
   include_skill_pool: boolean;
 }
-export const DEFAULT_BACKUP_SCOPE: BackupScope = {
-  include_agents: true,
-  include_global_config: true,
-  include_secrets: false,
-  include_skill_pool: true,
-};
 export interface BackupMeta {
   id: string;
   name: string;
@@ -171,10 +165,6 @@ export function serializeMeta(meta: BackupMeta): Record<string, unknown> {
 }
 export function metaToJson(meta: BackupMeta): string {
   return JSON.stringify(serializeMeta(meta), null, 2);
-}
-export function nowUtcStamp(): string {
-  const iso = new Date().toISOString();
-  return iso.replace(/(\.\d{3})Z$/, "$1000Z");
 }
 export function formatUtcStamp(date: Date): string {
   const iso = date.toISOString();

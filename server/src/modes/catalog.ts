@@ -74,16 +74,3 @@ export function buildLoopCatalog(
   }
   return [result, runtimeModes];
 }
-
-export function resolveLoopMode(
-  workspace: ModeWorkspace,
-  modeId: string,
-): LoopModeInfo {
-  const [catalog] = buildLoopCatalog(workspace);
-  const mode = catalog.find((item) => item.id === modeId);
-  if (!mode) {
-    const available = catalog.map((item) => item.id).join(", ");
-    throw new Error(`Unknown loop mode '${modeId}'. Available: ${available}`);
-  }
-  return mode;
-}

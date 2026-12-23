@@ -855,45 +855,6 @@ export function markForkFailedForTask(
   }
 }
 
-export function updateForkHead(
-  worktreePath: string,
-  branch: string,
-  opts: { expectedScope?: string | null } = {},
-): string | null {
-  const expectedScope = opts.expectedScope ?? null;
-  const wt = resolvePath(worktreePath);
-  let wtIsDir: boolean;
-  try {
-    wtIsDir = statSync(wt).isDirectory();
-  } catch {
-    wtIsDir = false;
-  }
-  if (!wtIsDir || !branch) return null;
-  const head = gitStdout(["rev-parse", "HEAD"], wt);
-  if (!head) return null;
-  const projectDir = projectDirFromWorktree(wt);
-  withRegistryLock(projectDir, () => {
-    const data = readRegistryUnlocked(projectDir);
-    const forks = forksOf(data);
-    const meta = forks[branch];
-    if (!isRecord(meta)) return;
-    const status = String(meta["status"] ?? STATUS_PENDING);
-    if (!ACTIVE_STATUSES.has(status)) return;
-    const rowScope = String(meta["scope_id"] ?? "");
-    if (expectedScope !== null) {
-      if (rowScope !== expectedScope) return;
-    } else if (rowScope) {
-      return;
-    }
-    if (!worktreeMatchesMeta(meta, wt)) return;
-    meta["head"] = head;
-    meta["worktree"] = wt;
-    forks[branch] = meta;
-    writeRegistryUnlocked(projectDir, data);
-  });
-  return head;
-}
-
 export function commitDirtyWorktree(
   worktreePath: string,
   message = "fork worker changes",

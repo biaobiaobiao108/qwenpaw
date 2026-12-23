@@ -93,20 +93,6 @@ export function expandHome(path: string): string {
   return path.replace(/^~(?=$|\/)/, process.env.HOME ?? "");
 }
 
-export function displayAgentOrder(root: RootConfig): string[] {
-  const profiles = root.agents.profiles as Record<string, AgentProfileRef>;
-  const order = (root.agents.agent_order as string[] | undefined) ?? [];
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const id of [...order, ...Object.keys(profiles)]) {
-    if (id in profiles && !seen.has(id)) {
-      seen.add(id);
-      out.push(id);
-    }
-  }
-  return out;
-}
-
 export async function saveRootConfigFile(
   workingDir: string,
   root: RootConfig,

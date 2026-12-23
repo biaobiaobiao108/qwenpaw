@@ -1,5 +1,4 @@
 // Port of security/tool_guard/models.py.
-export const TOOL_GUARD_DENIED_MARK = "tool_guard_denied";
 
 export type GuardSeverity =
   "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO" | "SAFE";

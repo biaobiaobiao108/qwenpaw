@@ -207,26 +207,3 @@ export function readAgent(db: Database, contentHash: string): JsonObj {
   }
   return shared;
 }
-
-export function agentDependencies(
-  db: Database,
-  roots: Iterable<string>,
-): Set<string> {
-  const pending = [...roots];
-  const found = new Set<string>();
-  while (pending.length > 0) {
-    const contentHash = pending.pop() as string;
-    if (found.has(contentHash)) continue;
-    found.add(contentHash);
-    const [codec] = readObject(db, contentHash);
-    if (codec !== AGENT_CODEC) continue;
-    const descriptor = readChecked(db, contentHash, [
-      AGENT_CODEC,
-    ])[1] as JsonObj;
-    for (const key of ["shared", "scroll", "seen"])
-      pending.push(descriptor[key] as string);
-    if (descriptor["parent"] !== null && descriptor["parent"] !== undefined)
-      pending.push(descriptor["parent"] as string);
-  }
-  return found;
-}

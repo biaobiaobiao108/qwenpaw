@@ -1381,13 +1381,6 @@ function runPoolAutoUpdateUnlocked(
   return autoUpdateBuiltinSkills(skillName, workingDir);
 }
 
-export function runPoolAutoUpdate(
-  skillName: string | null = null,
-  workingDir: string = resolveWorkingDir(),
-): JsonRecord {
-  return runPoolAutoUpdateUnlocked(skillName, workingDir);
-}
-
 function emptyPoolAutomationResult(): JsonRecord {
   return {
     pool_updated: [],
@@ -1417,13 +1410,6 @@ function runPoolAutomationPipelineUnlocked(
       auto_sync: typeof checkedSync === "number" ? checkedSync : 0,
     },
   };
-}
-
-export function runPoolAutomationPipeline(
-  skillName: string | null = null,
-  workingDir: string = resolveWorkingDir(),
-): JsonRecord {
-  return runPoolAutomationPipelineUnlocked(skillName, workingDir);
 }
 
 export function refreshPoolAutomation(

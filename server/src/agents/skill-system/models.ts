@@ -1,14 +1,5 @@
 // Port of agents/skill_system/models.py: shared models and constants.
 
-export const ALL_SKILL_ROUTING_CHANNELS = [
-  "console",
-  "discord",
-  "telegram",
-  "feishu",
-  "qq",
-  "wechat",
-] as const;
-
 export interface BuiltinSkillVariant {
   name: string;
   language: string;
@@ -35,20 +26,6 @@ export interface SkillInfo {
   references: Record<string, unknown>;
   scripts: Record<string, unknown>;
   emoji: string;
-}
-
-export function skillInfoToDict(info: SkillInfo): Record<string, unknown> {
-  return {
-    name: info.name,
-    description: info.description,
-    version_text: info.versionText,
-    installation_origin: info.installationOrigin,
-    content: info.content,
-    source: info.source,
-    references: info.references,
-    scripts: info.scripts,
-    emoji: info.emoji,
-  };
 }
 
 export interface SkillRequirements {

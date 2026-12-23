@@ -89,49 +89,6 @@ export function buildToolGuardApprovalCard(opts: {
   return JSON.stringify(card);
 }
 
-export function buildToolGuardResolvedCard(opts: {
-  tool_name: string;
-  action: string;
-  operator_display?: string;
-  body_text?: string;
-}): string {
-  const by = opts.operator_display ? ` by \`${opts.operator_display}\`` : "";
-  let title: string;
-  let template: string;
-  let statusLine: string;
-  if (opts.action === "approve") {
-    title = "✅ Approved";
-    template = "green";
-    statusLine = `Tool \`${opts.tool_name}\` approved${by}.`;
-  } else if (opts.action === "deny") {
-    title = "🚫 Denied";
-    template = "red";
-    statusLine = `Tool \`${opts.tool_name}\` denied${by}.`;
-  } else {
-    title = "⌛ Expired";
-    template = "grey";
-    statusLine = `Approval for \`${opts.tool_name}\` has expired.`;
-  }
-  const elements: JsonObj[] = [];
-  if (opts.body_text) {
-    elements.push({
-      tag: "markdown",
-      content: truncate(opts.body_text, 1800),
-    });
-    elements.push({ tag: "hr" });
-  }
-  elements.push({ tag: "markdown", content: statusLine });
-  const card: JsonObj = {
-    config: { wide_screen_mode: true },
-    header: {
-      template,
-      title: { tag: "plain_text", content: title },
-    },
-    elements,
-  };
-  return JSON.stringify(card);
-}
-
 export interface ToolGuardAction {
   action: string;
   request_id: string;
@@ -171,16 +128,6 @@ export function parseToolGuardActionValue(
     body: String(value.body ?? ""),
     session_ctx: sessionCtx,
   };
-}
-
-export function buildToolGuardToast(action: string, toolName: string): JsonObj {
-  if (action === "approve") {
-    return { type: "success", content: `Approved tool ${toolName}` };
-  }
-  if (action === "deny") {
-    return { type: "info", content: `Denied tool ${toolName}` };
-  }
-  return { type: "warning", content: "Approval request has expired" };
 }
 
 export function buildStreamingCardJson(

@@ -59,11 +59,6 @@ function chatsFileKey(path: string): string | null {
   }
 }
 
-export function invalidateChatsCache(path?: string): void {
-  if (path === undefined) chatsLoadCache.clear();
-  else chatsLoadCache.delete(path);
-}
-
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)

@@ -18,10 +18,6 @@ export function filesWorkspaceScopeKey(scope: FilesWorkspaceScope): string {
   return `session:${scope.agentId}:${scope.sessionId}`;
 }
 
-export function agentFilesScopeKey(agentId: string): string {
-  return filesWorkspaceScopeKey({ kind: "agent", agentId });
-}
-
 export function sessionFilesScopeKey(
   agentId: string,
   sessionId: string,

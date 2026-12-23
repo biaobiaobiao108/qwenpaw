@@ -295,20 +295,6 @@ export function removeToolRule(
   };
 }
 
-export function applyPrincipalOptionToRule(
-  principal: MCPAccessPrincipalOption,
-): Pick<
-  MCPAccessRule,
-  "source_type" | "source_value" | "subject_type" | "subject_value"
-> {
-  return {
-    source_type: principal.source_type,
-    source_value: principal.source_value,
-    subject_type: principal.subject_type,
-    subject_value: principal.subject_value,
-  };
-}
-
 export function filterPrincipalOptionsForRule(
   principals: MCPAccessPrincipalOption[],
   rule: MCPAccessRule,
@@ -370,17 +356,6 @@ export function ruleHasUnknownUserValue(
       (principal) => principal.subject_value === normalized.subject_value,
     )
   );
-}
-
-export function sourceScopedSubjectPlaceholder(rule: MCPAccessRule): string {
-  const sourceValue = normalizeSourceValue(rule.source_value);
-  if (
-    normalizeSourceType(rule.source_type) !== "channel" ||
-    isWildcardSourceValue(sourceValue)
-  ) {
-    return "user ID in selected source";
-  }
-  return `${sourceValue} user ID`;
 }
 
 export function validateMCPAccessPolicy(

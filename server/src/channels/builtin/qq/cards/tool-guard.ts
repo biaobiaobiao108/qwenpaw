@@ -2,7 +2,6 @@
 // text, interaction parsing, and the in-memory card binding cache.
 type JsonObj = Record<string, unknown>;
 
-export const TOOL_GUARD_NAME = "tool_guard_approval";
 const ACTION_DATA_PREFIX = "tg_";
 const APPROVE_KEY = "approve";
 const DENY_KEY = "deny";

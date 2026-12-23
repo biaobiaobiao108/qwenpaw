@@ -38,11 +38,6 @@ export interface ActionResult {
   evidence: string;
 }
 
-/** Wrap one locator action outcome as the SDK evidence line. */
-export function actionEvidence(evidence: string): ActionResult {
-  return { evidence };
-}
-
 export const SNAPSHOT_CAVEAT =
   "Caveat: this snapshot captures the accessibility tree plus visible DOM " +
   "text; visual-only, off-screen, closed-shadow-root, and cross-iframe " +

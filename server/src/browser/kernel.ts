@@ -11,15 +11,12 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
-  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { resourceRoot } from "../config/resource-root.ts";
 import type { ExecRequestPayload, ExecResultPayload } from "./worker.ts";
 
 export interface BrowserKernelConfig {
@@ -59,36 +56,6 @@ interface WorkerEntry {
 }
 
 const PKG_DIR = dirname(fileURLToPath(import.meta.url));
-
-function spillDir(): string {
-  const directory = join(dirname(resourceRoot()), ".browser-wire");
-  mkdirSync(directory, { recursive: true });
-  return directory;
-}
-
-export function sweepSpill(maxAgeSeconds = 3600): number {
-  const directory = spillDir();
-  let deleted = 0;
-  const cutoff = Date.now() - maxAgeSeconds * 1000;
-  let entries: string[];
-  try {
-    entries = readdirSync(directory);
-  } catch {
-    return 0;
-  }
-  for (const name of entries) {
-    const path = join(directory, name);
-    try {
-      if (statSync(path).isFile() && statSync(path).mtimeMs < cutoff) {
-        unlinkSync(path);
-        deleted += 1;
-      }
-    } catch {
-      continue;
-    }
-  }
-  return deleted;
-}
 
 export interface BrowserExecRequest {
   requestId: string;
@@ -410,11 +377,6 @@ export function getDefaultKernel(
 ): BrowserKernel {
   if (defaultKernel === null) defaultKernel = new BrowserKernel(config);
   return defaultKernel;
-}
-
-export function resetDefaultKernelForTests(): void {
-  defaultKernel?.discardAllWorkersSync();
-  defaultKernel = null;
 }
 
 /** Move worker-staged overflow stdout into the workspace (Python parity). */

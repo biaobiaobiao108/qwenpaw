@@ -21,10 +21,6 @@ const FILES: Record<string, CatalogProviderFile> = {
 
 export const BUILTIN_CATALOG_KEYS = Object.keys(FILES);
 
-export function catalogProvider(key: string): CatalogProviderFile | undefined {
-  return FILES[key];
-}
-
 // Mirrors load_model_catalog(defaults_only=True) as used by
 // models_for_catalog_key: when default_model_ids is present, only models
 // whose id is listed are returned, in default_model_ids order. Providers

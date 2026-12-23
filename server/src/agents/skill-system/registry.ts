@@ -383,19 +383,6 @@ export function acquireSkillConfigEnvOverrides(
   };
 }
 
-export function applySkillConfigEnvOverrides<T>(
-  workspaceDir: string,
-  channelName: string,
-  fn: () => T,
-): T {
-  const session = acquireSkillConfigEnvOverrides(workspaceDir, channelName);
-  try {
-    return fn();
-  } finally {
-    session.release();
-  }
-}
-
 function isRecord(v: unknown): v is JsonRecord {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }

@@ -10,7 +10,7 @@
 // - ToolChunk metadata {code_mode:{calls}} is attached to the first
 //   returned block's metadata (TS ToolOutput has no metadata field).
 import { spawn } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdtempSync,
@@ -703,8 +703,4 @@ function attachCallsMetadata(
   if (first) {
     first.metadata = { code_mode: { calls } };
   }
-}
-
-export function runCodeToolId(): string {
-  return `code_${randomUUID().replace(/-/g, "")}`;
 }

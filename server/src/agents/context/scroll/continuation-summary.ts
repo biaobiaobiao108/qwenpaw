@@ -2,7 +2,6 @@
 // continuation summaries with code-managed durable provenance. The
 // model returns ordinary Markdown; parsing into this representation
 // happens locally and fails closed (null) on malformed output.
-import { pythonJsonDumps } from "../../../runtime/schemas.ts";
 
 export const SUMMARY_PREFIX = `[archived task state]
 This summarizes older turns that were removed from the live context. Use it
@@ -771,8 +770,4 @@ Newly archived context (bounded previews; durable pointers are authoritative):
 ${archivedContext}
 ---
 `;
-}
-
-export function summaryToJson(summary: ContinuationSummary): string {
-  return pythonJsonDumps(summary.toDict());
 }

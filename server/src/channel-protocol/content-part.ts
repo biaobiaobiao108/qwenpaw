@@ -73,7 +73,3 @@ export function validateContentPart(value: unknown): ContentPart {
   for (const [k, v] of Object.entries(base)) if (v !== undefined) out[k] = v;
   return out as unknown as ContentPart;
 }
-
-export function validateContentParts(values: unknown[]): ContentPart[] {
-  return values.map((v) => validateContentPart(v));
-}

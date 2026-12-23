@@ -101,10 +101,6 @@ export interface ExecutionResult {
   sandboxViolation: string | null;
 }
 
-export const NETWORK_DOMAIN_HINT =
-  "Domain-level filtering is unavailable on every backend; all network " +
-  "access is ALLOWED.";
-
 const SECURITY_BOUNDARY_FIELDS = new Set([
   "mounts",
   "deny_paths",
@@ -115,10 +111,6 @@ const SECURITY_BOUNDARY_FIELDS = new Set([
   "env_mode",
   "platform_hints",
 ]);
-
-export function networkAllowIsAbsolute(config: SandboxConfig): boolean {
-  return config.networkAllow.length === 0 || config.networkAllow.includes("*");
-}
 
 function requestedConstraints(config: SandboxConfig): Map<string, string> {
   const requested = new Map<string, string>();
@@ -263,9 +255,4 @@ export function detectPlatformMode(): SandboxMode {
 /** Test seam: clear the probe cache. */
 export function resetSandboxProbeForTests(): void {
   cachedCapability = null;
-}
-
-export function sandboxBasename(p: string): string {
-  const parts = p.replace(/\\/g, "/").split("/");
-  return (parts[parts.length - 1] ?? "").toLowerCase();
 }

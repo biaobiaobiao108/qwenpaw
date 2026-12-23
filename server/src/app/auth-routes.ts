@@ -2,7 +2,6 @@ import { statSync } from "node:fs";
 import { configPath, loadRootConfig } from "../config/root-config.ts";
 import {
   isAuthEnabled,
-  isLoopbackIp,
   LoginRateLimiter,
   normalizeIp,
   PUBLIC_PATHS,
@@ -329,14 +328,3 @@ export async function handleAuthRoute(
 }
 
 const defaultLimiter = new LoginRateLimiter();
-
-export function checkProxyConfigSanity(settings: SecuritySettings): void {
-  const hasNonLoopback = settings.allowNoAuthHosts.some(
-    (h) => !isLoopbackIp(h),
-  );
-  if (hasNonLoopback && settings.trustedProxies.length === 0) {
-    console.warn(
-      "allow_no_auth_hosts contains non-loopback entries but trusted_proxies is empty. If behind a reverse proxy, add proxy IPs to security.trusted_proxies.",
-    );
-  }
-}

@@ -73,7 +73,3 @@ export class ProviderTurn {
     if (firstError !== null) throw firstError;
   }
 }
-
-export function currentProviderTurnValue(): ProviderTurn | null {
-  return currentProviderTurn.getStore() ?? null;
-}

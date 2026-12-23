@@ -2,9 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isCronExpression, parseHeartbeatEvery } from "./schedule.ts";
 export { isCronExpression, parseHeartbeatEvery };
-export function parseHeartbeatIntervalSeconds(every: string): number {
-  return parseHeartbeatEvery(every);
-}
 export interface HeartbeatConfigValues {
   enabled: boolean;
   every: string;

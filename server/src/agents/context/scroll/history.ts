@@ -79,15 +79,6 @@ export function toJson(value: unknown): string | null {
   return pythonJsonDumps(value);
 }
 
-export function fromJson(value: string | null): unknown {
-  if (value === null) return null;
-  try {
-    return JSON.parse(value) as unknown;
-  } catch {
-    return value;
-  }
-}
-
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== "object") {
     return JSON.stringify(value) ?? "null";

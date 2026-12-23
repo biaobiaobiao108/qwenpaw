@@ -103,7 +103,6 @@ export const RETRYABLE_HTTP_STATUS = new Set([
 
 export const SKILL_PACKAGE_MAX_ENTRIES = 4096;
 export const SKILL_PACKAGE_MAX_BYTES = 200 * 1024 * 1024;
-export const HTTP_READ_CHUNK_BYTES = 256 * 1024;
 
 // --- Env-driven config ---
 
@@ -273,20 +272,6 @@ async function trackRequest<T>(fn: () => Promise<T>): Promise<T> {
       const waiters = drainWaiters;
       drainWaiters = [];
       for (const resolve of waiters) resolve();
-    }
-  }
-}
-
-export async function acloseHubClient(): Promise<void> {
-  if (inFlightCount > 0) {
-    await Promise.race([
-      new Promise<void>((resolve) => drainWaiters.push(resolve)),
-      new Promise<void>((resolve) => setTimeout(resolve, 10_000).unref?.()),
-    ]);
-    if (inFlightCount > 0) {
-      console.warn(
-        `aclose_hub_client: ${inFlightCount} request(s) still in flight after 10s; closing anyway`,
-      );
     }
   }
 }
@@ -589,8 +574,6 @@ export async function httpJsonGet(opts: {
   });
   return JSON.parse(body) as unknown;
 }
-
-export const httpJsonGetShared = httpJsonGet;
 
 export async function httpTextGet(opts: {
   url: string;
@@ -1217,20 +1200,6 @@ export function modelscopeArchiveToBundle(
     stripFirstPart: true,
     label: "ModelScope",
   });
-}
-
-export function aliyunResponseToBundle(
-  skillName: string,
-  body: unknown,
-): JsonRecord {
-  if (!isRecord(body)) {
-    throw new SkillsError("Aliyun GetSkillContent returned a non-dict body");
-  }
-  const content = body["content"];
-  if (typeof content !== "string" || !content.trim()) {
-    throw new SkillsError("Aliyun GetSkillContent response missing `content`");
-  }
-  return { name: skillName, files: { "SKILL.md": content } };
 }
 
 // --- GitHub Contents API client ---

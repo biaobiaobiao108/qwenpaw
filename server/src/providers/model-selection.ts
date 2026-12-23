@@ -9,10 +9,6 @@ export function runWithRuntimeModel<T>(model: unknown, fn: () => T): T {
   return runtimeModel.run(model, fn);
 }
 
-export function currentRuntimeModel(): unknown {
-  return runtimeModel.getStore() ?? null;
-}
-
 export function resolveModelSlotOverride(override: unknown): ModelSlot | null {
   if (override === null || override === undefined) return null;
   if (typeof override === "string") {

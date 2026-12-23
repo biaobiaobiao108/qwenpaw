@@ -200,7 +200,3 @@ export function getGuardEngine(ctx?: GuardianContext | null): ToolGuardEngine {
     engineInstance = new ToolGuardEngine({ guardianContext: ctx ?? null });
   return engineInstance;
 }
-
-export function setGuardEngineForTest(engine: ToolGuardEngine | null): void {
-  engineInstance = engine;
-}

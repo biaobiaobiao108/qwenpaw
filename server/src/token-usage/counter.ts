@@ -17,7 +17,3 @@ export function recordSessionTokens(sessionId: string, tokens: number): void {
   const counter = counters.get(sessionId);
   if (counter !== undefined) counter.tokens += tokens;
 }
-
-export function peekSessionTokens(sessionId: string): number {
-  return counters.get(sessionId)?.tokens ?? 0;
-}

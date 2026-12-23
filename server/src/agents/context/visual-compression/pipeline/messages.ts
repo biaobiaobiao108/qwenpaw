@@ -161,13 +161,6 @@ export function blockText(block: ContentBlock): string {
   return "";
 }
 
-export function messageBody(msg: Msg): string {
-  return msg.content
-    .map(blockText)
-    .filter((t) => t !== "")
-    .join("\n\n");
-}
-
 export function messageSegments(msg: Msg): [string, string] {
   const groups: Array<[string, string[]]> = [];
   for (const block of msg.content) {

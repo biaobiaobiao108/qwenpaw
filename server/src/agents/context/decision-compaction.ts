@@ -30,17 +30,6 @@ export interface DecisionCompactConfigValues {
   maxConcurrency: number;
 }
 
-export const DEFAULT_DECISION_COMPACT_CONFIG: DecisionCompactConfigValues = {
-  dropThreshold: 0.1,
-  preserveRecentMessages: 6,
-  previewChars: 300,
-  totalTimeoutSeconds: 30,
-  maxStateTokens: 25000,
-  maxRequestTokens: 30000,
-  evidenceChars: 2000,
-  maxConcurrency: 4,
-};
-
 export interface CompactionRequestData {
   messages: JsonRecord[];
   goal: string;

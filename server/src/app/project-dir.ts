@@ -162,10 +162,6 @@ export function dirKey(raw: string): string {
   return "name:" + raw;
 }
 
-export function entryKey(entry: DirEntry): string {
-  return dirKey(entry.path);
-}
-
 export async function resolveProjectDirsForRequest(opts: {
   workspaceDir: string;
   agentProjectDirs: unknown;

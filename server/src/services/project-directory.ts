@@ -137,14 +137,6 @@ export function dirKey(
   return NAME_KEY_PREFIX + nameRulesKey(rules, path);
 }
 
-export function sameDirNormalized(
-  a: string,
-  b: string,
-  rules: NameRules = PLATFORM_NAME_RULES,
-): boolean {
-  return nameRulesKey(rules, a) === nameRulesKey(rules, b);
-}
-
 function isWithinLexical(target: string, base: string): boolean {
   if (target === base) return true;
   const rel = relative(base, target);
@@ -376,32 +368,6 @@ export function resolveEffectiveProjectDirs(
   };
 }
 
-export function resolveEffectiveProjectDir(args: {
-  workspaceDir: string;
-  agentProjectDir?: string | null | undefined;
-  sessionOverride?: string | null | undefined;
-  trustedOverride?: string | null | undefined;
-  activeModeOverride?: string | null | undefined;
-  forkProjectDir?: string | null | undefined;
-}): { primaryPath: string; source: string } {
-  const resolved = resolveEffectiveProjectDirs({
-    workspaceDir: args.workspaceDir,
-    agentProjectDir: args.agentProjectDir,
-    sessionProjectDirs:
-      typeof args.sessionOverride === "string" && args.sessionOverride.trim()
-        ? [args.sessionOverride]
-        : undefined,
-    requestOverride: args.trustedOverride,
-    modeOverride:
-      typeof args.activeModeOverride === "string" &&
-      args.activeModeOverride.trim()
-        ? [args.activeModeOverride]
-        : undefined,
-    forkProjectDir: args.forkProjectDir,
-  });
-  return { primaryPath: primaryOf(resolved).path, source: resolved.source };
-}
-
 export function sessionProjectDirsRawFromMeta(meta: unknown): unknown[] | null {
   if (typeof meta !== "object" || meta === null || Array.isArray(meta)) {
     return null;
@@ -430,12 +396,6 @@ export function sessionProjectDirsFromMeta(
   const stored = sessionProjectDirsRawFromMeta(meta);
   if (stored === null) return null;
   return normalizeProjectDirList(stored);
-}
-
-export function sessionProjectDir(meta: unknown): string | null {
-  const dirs = sessionProjectDirsFromMeta(meta);
-  if (!dirs || dirs.length === 0) return null;
-  return (dirs[0] as { path: string }).path;
 }
 
 // fs_name_rules.probe_name_rules: ask the filesystem by writing and

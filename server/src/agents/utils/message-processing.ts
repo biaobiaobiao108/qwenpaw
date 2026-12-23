@@ -582,11 +582,3 @@ export async function processFileAndMediaBlocksInMessage(
     );
   });
 }
-
-export function isFirstUserInteraction(messages: Msg[]): boolean {
-  const systemCount = messages.filter((m) => m.role === "system").length;
-  const rest = messages.slice(systemCount);
-  const userCount = rest.filter((m) => m.role === "user").length;
-  const assistantCount = rest.filter((m) => m.role === "assistant").length;
-  return userCount === 1 && assistantCount === 0;
-}

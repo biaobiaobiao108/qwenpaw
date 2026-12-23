@@ -103,7 +103,3 @@ function subscribe(onChange: () => void) {
     window.removeEventListener("storage", onStorage);
   };
 }
-
-export function useApprovalNotificationsEnabled(): boolean {
-  return useSyncExternalStore(subscribe, notificationsEnabled, () => false);
-}

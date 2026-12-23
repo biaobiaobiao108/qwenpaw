@@ -4,12 +4,7 @@
 // bytes to this installation's key in BACKUP_DIR/.signing_key.
 // Canonical meta reuses the raw created_at string from the archive
 // so Python-signed archives verify unchanged.
-import {
-  createHash,
-  createHmac,
-  randomBytes,
-  timingSafeEqual,
-} from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   chmodSync,
   existsSync,
@@ -296,9 +291,6 @@ export async function signTrustedBackup(opts: {
   const { renameSync } = await import("node:fs");
   renameSync(tmp, dest);
   return finalMeta;
-}
-export function sha256Hex(data: Uint8Array): string {
-  return createHash("sha256").update(data).digest("hex");
 }
 export function resolveBackupDir(workingDir: string): string {
   const explicit = process.env.QWENPAW_BACKUP_DIR;

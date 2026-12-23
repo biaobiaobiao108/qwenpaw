@@ -604,11 +604,6 @@ export function copySkillDir(source: string, target: string): void {
 const RETIRED_MARK = ".retired-";
 export const ROLLBACK_ROOT_PREFIX = ".qwenpaw_skill_rollback_";
 
-export function isInstallerOwnedSkillsEntry(name: string): boolean {
-  if (!name.startsWith(".")) return false;
-  return name.includes(RETIRED_MARK) || name.startsWith(ROLLBACK_ROOT_PREFIX);
-}
-
 function retiredPathFor(targetDir: string): string {
   return join(
     dirname(targetDir),
@@ -1333,27 +1328,6 @@ function formatUtcTimestamp14(d: Date): string {
   );
 }
 
-export function workspaceSkillNameConflict(
-  workspaceDir: string,
-  normalizedName: string,
-): [string, string] | null {
-  const skillRoot = getWorkspaceSkillsDir(workspaceDir);
-  if (!existsSync(join(skillRoot, normalizedName))) return null;
-  const existing = new Set<string>();
-  if (existsSync(skillRoot)) {
-    for (const name of readdirSync(skillRoot)) {
-      let st;
-      try {
-        st = statSync(join(skillRoot, name));
-      } catch {
-        continue;
-      }
-      if (st.isDirectory() && !isIgnoredSkillEntry(name)) existing.add(name);
-    }
-  }
-  return [normalizedName, suggestConflictName(normalizedName, existing)];
-}
-
 export function renderSkillMd(opts: {
   proposedName: string;
   description: string;
@@ -1706,75 +1680,6 @@ export function stagedSkillDir<T>(
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }
-}
-
-// A staged write touches its files continuously while it runs, so a stage
-// dir whose newest entry is older than this has no writer left.
-const SKILL_STAGE_ORPHAN_GRACE_SECONDS = 24 * 60 * 60;
-
-function newestEntryMtime(path: string): number | null {
-  let newest: number;
-  try {
-    newest = statSync(path).mtimeMs / 1000;
-  } catch {
-    return null;
-  }
-  const walk = (dir: string): void => {
-    let entries;
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      const p = join(dir, entry.name);
-      try {
-        const m = statSync(p).mtimeMs / 1000;
-        if (m > newest) newest = m;
-      } catch {
-        continue;
-      }
-      if (entry.isDirectory() && !entry.isSymbolicLink()) walk(p);
-    }
-  };
-  walk(path);
-  return newest;
-}
-
-export function cleanupOrphanSkillStages(
-  maxAgeSeconds: number = SKILL_STAGE_ORPHAN_GRACE_SECONDS,
-): number {
-  const cutoff = Date.now() / 1000 - maxAgeSeconds;
-  let removed = 0;
-  let names: string[];
-  try {
-    names = readdirSync(tmpdir());
-  } catch {
-    return 0;
-  }
-  for (const name of names) {
-    if (!name.startsWith("qwenpaw_skill_stage_")) continue;
-    const path = join(tmpdir(), name);
-    let st;
-    try {
-      st = statSync(path);
-    } catch {
-      continue;
-    }
-    if (!st.isDirectory()) continue;
-    const newest = newestEntryMtime(path);
-    if (newest === null || newest > cutoff) continue;
-    rmSync(path, { recursive: true, force: true });
-    if (existsSync(path)) {
-      console.warn(`Failed to remove orphan skill staging dir ${path}`);
-      continue;
-    }
-    removed += 1;
-  }
-  if (removed > 0) {
-    console.info(`Removed ${removed} orphan skill staging dir(s)`);
-  }
-  return removed;
 }
 
 export type { YamlValue };

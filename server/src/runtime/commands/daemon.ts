@@ -7,7 +7,6 @@ import { packageJsonVersion } from "../../config/resource-root.ts";
 import { textMsg, type Msg } from "../../agentscope/message.ts";
 import { resolveWorkingDir } from "../../config/root-config.ts";
 
-export const DAEMON_PREFIX = "/daemon";
 export const DAEMON_SUBCOMMANDS = new Set([
   "status",
   "restart",

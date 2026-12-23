@@ -131,7 +131,3 @@ const runtimeSkillCache = new RuntimeSkillCache();
 export function loadRuntimeSkills(skillDirs: Iterable<string>): RuntimeSkill[] {
   return runtimeSkillCache.load(skillDirs);
 }
-
-export function clearRuntimeSkillCache(): void {
-  runtimeSkillCache.clear();
-}
