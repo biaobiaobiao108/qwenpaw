@@ -71,6 +71,7 @@ export class WeChatPlatform {
     {
       handles: Set<string>;
       ticket: string;
+      started: boolean;
       task: Promise<void> | null;
       abort: AbortController | null;
     }
@@ -284,7 +285,7 @@ export class WeChatPlatform {
         if (signal.aborted || this.stopping) return;
         const delay = Math.min(5 * 2 ** Math.min(failures, 5), 120) * 1000;
         console.warn(
-          `WeChat polling failed (${exc instanceof Error ? exc.name : typeof exc}); retrying in ${delay / 1000}s`,
+          `WeChat polling failed (${exc instanceof Error ? exc.name : typeof exc}: ${exc instanceof Error ? exc.message : String(exc)}); retrying in ${delay / 1000}s`,
         );
         await this.sleepWithAbort(delay, signal).catch(() => undefined);
         failures++;
@@ -361,6 +362,7 @@ export class WeChatPlatform {
       entry = {
         handles: new Set(),
         ticket: "",
+        started: false,
         task: null,
         abort,
       };
@@ -385,6 +387,18 @@ export class WeChatPlatform {
       } else if (this.client) {
         const data = await this.client.getConfig(user, context);
         ticket = String(data.typing_ticket ?? "").trim();
+        const { ret, errcode } = responseCodes(data);
+        const rejected =
+          (ret !== null && ret !== 0) || (errcode !== null && errcode !== 0);
+        if (rejected || !ticket) {
+          console.warn(
+            `WeChat getconfig response: ret=${ret} errcode=${errcode} has_ticket=${ticket !== ""}`,
+          );
+        } else {
+          console.info(
+            `WeChat getconfig response: ret=${ret} errcode=${errcode} has_ticket=true`,
+          );
+        }
         if (ticket) {
           this.tickets.set(user, {
             ticket,
@@ -392,11 +406,20 @@ export class WeChatPlatform {
           });
         }
       }
+      // The turn may have ended while getconfig was in flight; drop the
+      // ticket instead of sending a stop for a start that never happened.
+      if (signal.aborted) return;
       const entry = this.typingUsers.get(user);
       if (entry) entry.ticket = ticket;
       if (!ticket || !this.client) return;
+      let first = true;
       while (!this.stopping && !signal.aborted) {
         await this.client.sendTyping(user, ticket, 1);
+        if (first) {
+          const current = this.typingUsers.get(user);
+          if (current) current.started = true;
+          first = false;
+        }
         await this.sleepWithAbort(5000, signal).catch(() => undefined);
       }
     } catch (exc) {
@@ -416,7 +439,7 @@ export class WeChatPlatform {
       if (entry.handles.size === 1 && entry.handles.has(handle)) {
         entry.abort?.abort();
         await entry.task?.catch(() => undefined);
-        if (entry.ticket && this.client) {
+        if (entry.ticket && entry.started && this.client) {
           await this.client
             .sendTyping(user, entry.ticket, 2)
             .catch(() => undefined);

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import {
   existsSync,
   mkdirSync,
@@ -283,6 +283,155 @@ describe("WeChatPlatform", () => {
       );
       const sendCall = captured.find((c) => c.url.includes("sendmessage"));
       expect(sendCall).toBeDefined();
+    } finally {
+      await platform.stop();
+    }
+  });
+
+  function makeTypingFetch(
+    opts: {
+      getconfigBody?: JsonObj;
+      getconfigDelayMs?: number;
+    } = {},
+  ) {
+    const captured: Captured[] = [];
+    const fetchFn = (async (
+      url: string | URL | Request,
+      init: RequestInit = {},
+    ) => {
+      const u = String(url);
+      let body: JsonObj | null = null;
+      if (init.body) {
+        try {
+          body = JSON.parse(String(init.body)) as JsonObj;
+        } catch {
+          body = null;
+        }
+      }
+      captured.push({
+        url: u,
+        method: init.method ?? "GET",
+        body,
+        rawBody: null,
+      });
+      if (u.includes("/ilink/bot/getupdates")) {
+        await Bun.sleep(15);
+        return jsonResponse({ ret: 0, get_updates_buf: "c1", msgs: [] });
+      }
+      if (u.includes("/ilink/bot/getconfig")) {
+        if (opts.getconfigDelayMs) await Bun.sleep(opts.getconfigDelayMs);
+        return jsonResponse(
+          opts.getconfigBody ?? {
+            typing_ticket: "ticket-1",
+            ret: 0,
+            errcode: 0,
+          },
+        );
+      }
+      if (u.includes("/ilink/bot/sendtyping")) {
+        return jsonResponse({ ret: 0, errcode: 0 });
+      }
+      return jsonResponse({ ret: 0, errcode: 0 });
+    }) as unknown as typeof fetch;
+    return { fetchFn, captured };
+  }
+
+  function makeTypingPlatform(fetchFn: typeof fetch) {
+    const workspace = mkdtempSync(join(tmpdir(), "qp-wechat-typing-"));
+    return new WeChatPlatform(
+      {
+        workspace_dir: workspace,
+        bot_token: "tok",
+        base_url: "https://ilink.test",
+      },
+      async () => undefined,
+      () => undefined,
+      {
+        clientFactory: (token, baseUrl) =>
+          new ILinkClient(token, baseUrl, { fetchFn }),
+      },
+    );
+  }
+
+  test("typing sends status 1 on start and status 2 on finish", async () => {
+    const { fetchFn, captured } = makeTypingFetch();
+    const platform = makeTypingPlatform(fetchFn);
+    await platform.start();
+    try {
+      platform.startTyping("turn:1", {
+        wechat_from_user_id: "user1@im.wechat",
+        wechat_context_token: "ctx-1",
+      });
+      await waitFor(() =>
+        captured.some(
+          (c) =>
+            c.url.includes("/ilink/bot/sendtyping") &&
+            (c.body as JsonObj)?.status === 1,
+        ),
+      );
+      await platform.finishResponse("turn:1");
+      const statuses = captured
+        .filter((c) => c.url.includes("/ilink/bot/sendtyping"))
+        .map((c) => (c.body as JsonObj)?.status);
+      expect(statuses).toEqual([1, 2]);
+    } finally {
+      await platform.stop();
+    }
+  });
+
+  test("getconfig rejection logs a warning and sends no typing", async () => {
+    const { fetchFn, captured } = makeTypingFetch({
+      getconfigBody: { ret: -14, errcode: 401 },
+    });
+    const platform = makeTypingPlatform(fetchFn);
+    const warns: string[] = [];
+    const spy = spyOn(console, "warn").mockImplementation(
+      (...args: unknown[]) => {
+        warns.push(args.map(String).join(" "));
+      },
+    );
+    await platform.start();
+    try {
+      platform.startTyping("turn:1", {
+        wechat_from_user_id: "user1@im.wechat",
+        wechat_context_token: "ctx-1",
+      });
+      await waitFor(() =>
+        warns.some((line) =>
+          line.includes(
+            "WeChat getconfig response: ret=-14 errcode=401 has_ticket=false",
+          ),
+        ),
+      );
+      await Bun.sleep(60);
+      expect(
+        captured.some((c) => c.url.includes("/ilink/bot/sendtyping")),
+      ).toBe(false);
+      await platform.finishResponse("turn:1");
+      expect(
+        captured.some((c) => c.url.includes("/ilink/bot/sendtyping")),
+      ).toBe(false);
+    } finally {
+      spy.mockRestore();
+      await platform.stop();
+    }
+  });
+
+  test("turn ending before the ticket arrives sends no typing at all", async () => {
+    const { fetchFn, captured } = makeTypingFetch({ getconfigDelayMs: 150 });
+    const platform = makeTypingPlatform(fetchFn);
+    await platform.start();
+    try {
+      platform.startTyping("turn:1", {
+        wechat_from_user_id: "user1@im.wechat",
+        wechat_context_token: "ctx-1",
+      });
+      await Bun.sleep(20);
+      await platform.finishResponse("turn:1");
+      await Bun.sleep(300);
+      expect(
+        captured.some((c) => c.url.includes("/ilink/bot/sendtyping")),
+      ).toBe(false);
     } finally {
       await platform.stop();
     }
