@@ -106,18 +106,3 @@ export function groupChatsByDate<T extends GroupableChat>(
     .filter((key) => buckets[key].length > 0)
     .map((key) => ({ key, sessions: buckets[key] }));
 }
-
-export function findStickyGroupHeaderIndex(
-  rows: Array<{ kind: string }>,
-  visibleStartIndex: number,
-): number | null {
-  for (
-    let index = Math.min(visibleStartIndex, rows.length - 1);
-    index >= 0;
-    index -= 1
-  ) {
-    if (rows[index].kind !== "groupHeader") continue;
-    return index === visibleStartIndex ? null : index;
-  }
-  return null;
-}

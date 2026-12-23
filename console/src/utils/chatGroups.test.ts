@@ -3,7 +3,6 @@ import type { ChatGroup } from "../api/types/chat";
 import {
   groupChats,
   groupChatsByDate,
-  findStickyGroupHeaderIndex,
   CRON_GROUP_ID,
   resolveChatGroupId,
   SUBAGENT_GROUP_ID,
@@ -113,19 +112,6 @@ describe("chatGroups", () => {
 
     expect(result.map((item) => item.key)).toEqual(["pinned", "today"]);
     expect(result[0].sessions[0].id).toBe("pinned-old");
-  });
-
-  it("keeps the current group toggle visible inside a long group", () => {
-    const rows = [
-      { kind: "groupHeader" },
-      { kind: "dateHeader" },
-      { kind: "session" },
-      { kind: "groupHeader" },
-    ];
-
-    expect(findStickyGroupHeaderIndex(rows, 0)).toBeNull();
-    expect(findStickyGroupHeaderIndex(rows, 2)).toBe(0);
-    expect(findStickyGroupHeaderIndex(rows, 3)).toBeNull();
   });
 
   it("keeps date sections inside each business group", () => {
