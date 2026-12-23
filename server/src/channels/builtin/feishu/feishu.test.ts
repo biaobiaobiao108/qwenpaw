@@ -113,7 +113,7 @@ function makeFetch(opts: { messageCode?: number; failImages?: boolean } = {}) {
       return new Response(new Uint8Array([10, 20, 30]), { status: 200 });
     }
     if (u.includes("/reactions")) {
-      return jsonRes({ code: 0, data: {} });
+      return jsonRes({ code: 0, data: { reaction_id: "r-typing-1" } });
     }
     if (u.endsWith("/im/v1/images")) {
       if (opts.failImages) throw new Error("network down");
@@ -697,9 +697,16 @@ describe("LarkOapiPlatform sends", () => {
     const { fetchFn, calls } = makeFetch();
     const h = await makeStartedPlatform(fetchFn);
     try {
-      expect(await h.platform.addReaction("om_1", "Typing")).toBe(true);
+      expect(await h.platform.addReaction("om_1", "Typing")).toBe("r-typing-1");
       const call = calls.find((c) => c.url.includes("/reactions"));
       expect(call?.json).toEqual({ reaction_type: { emoji_type: "Typing" } });
+      expect(await h.platform.removeReaction("om_1", "r-typing-1")).toBe(true);
+      expect(
+        calls.some(
+          (c) =>
+            c.method === "DELETE" && c.url.includes("/reactions/r-typing-1"),
+        ),
+      ).toBe(true);
     } finally {
       await h.platform.stop();
     }
@@ -787,7 +794,19 @@ describe("FeishuDriver binding", () => {
       expect(ev.sender_id).toBe("Alice#lice");
       expect(ev.meta.feishu_receive_id).toBe("ou_alice");
       expect(ev.meta.feishu_receive_id_type).toBe("open_id");
-      await until(() => calls.some((c) => c.url.includes("/reactions")));
+      // Typing reaction is driven by startTyping/finishTyping, not inbound.
+      expect(calls.some((c) => c.url.includes("/reactions"))).toBe(false);
+      h.driver.startTyping("turn-1", ev.meta);
+      await until(() =>
+        calls.some((c) => c.url.includes("/reactions") && c.method === "POST"),
+      );
+      await h.driver.finishTyping("turn-1");
+      await until(() =>
+        calls.some(
+          (c) =>
+            c.url.includes("/reactions/r-typing-1") && c.method === "DELETE",
+        ),
+      );
       const group = messagePayload({
         message: {
           chat_type: "group",

@@ -23,6 +23,7 @@ class FakeDriver implements ChannelDriver {
   stopped = false;
   onMessage: OnMessage | null = null;
   sent: { route: Record<string, string>; parts: ContentPart[] }[] = [];
+  typing: string[] = [];
   failStart = false;
   constructor(key: string) {
     this.key = key;
@@ -42,6 +43,12 @@ class FakeDriver implements ChannelDriver {
     parts: ContentPart[],
   ): Promise<void> {
     this.sent.push({ route, parts });
+  }
+  startTyping(handle: string, route: Record<string, string>): void {
+    this.typing.push(`start:${handle}:${route.session_id ?? ""}`);
+  }
+  async finishTyping(handle: string): Promise<void> {
+    this.typing.push(`finish:${handle}`);
   }
   async emit(event: ChannelInboundEvent): Promise<void> {
     await this.onMessage?.(event);
@@ -264,6 +271,31 @@ describe("ChannelManager", () => {
       expect(driver.sent[0]?.parts).toEqual([
         { type: "text", text: "hi back" },
       ]);
+      await until(() => driver.typing.length === 2);
+      expect(driver.typing[0]).toStartWith("start:turn:");
+      const handle = (driver.typing[0] as string)
+        .slice("start:".length)
+        .replace(/:$/, "");
+      expect(driver.typing[1]).toBe(`finish:${handle}`);
+    } finally {
+      await manager.stopAll();
+    }
+  });
+
+  test("typing finishes even when the dispatch handler throws", async () => {
+    const { manager, drivers } = makeManager({
+      telegram: { enabled: true },
+    });
+    manager.setDispatchHandler(async () => {
+      throw new Error("turn exploded");
+    });
+    try {
+      await manager.startAll();
+      const driver = drivers.get("telegram") as FakeDriver;
+      await driver.emit(makeEvent({ event_id: "e-typing" }));
+      await until(() => driver.typing.length === 2);
+      expect(driver.typing[0]).toStartWith("start:turn:");
+      expect(driver.typing[1]).toStartWith("finish:turn:");
     } finally {
       await manager.stopAll();
     }

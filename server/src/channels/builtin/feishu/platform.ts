@@ -1546,8 +1546,11 @@ export class LarkOapiPlatform {
     }
   }
 
-  async addReaction(messageId: string, emojiType = "DONE"): Promise<boolean> {
-    if (!messageId || this.stopping) return false;
+  async addReaction(
+    messageId: string,
+    emojiType = "DONE",
+  ): Promise<string | null> {
+    if (!messageId || this.stopping) return null;
     try {
       const result = await this.api(
         "POST",
@@ -1556,6 +1559,27 @@ export class LarkOapiPlatform {
       );
       if (result.code !== 0) {
         console.warn(`Feishu reaction rejected: code=${result.code}`);
+        return null;
+      }
+      const reactionId = result.data.reaction_id;
+      return typeof reactionId === "string" && reactionId ? reactionId : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async removeReaction(
+    messageId: string,
+    reactionId: string,
+  ): Promise<boolean> {
+    if (!messageId || !reactionId || this.stopping) return false;
+    try {
+      const result = await this.api(
+        "DELETE",
+        `/open-apis/im/v1/messages/${encodeURIComponent(messageId)}/reactions/${encodeURIComponent(reactionId)}`,
+      );
+      if (result.code !== 0) {
+        console.warn(`Feishu reaction removal rejected: code=${result.code}`);
         return false;
       }
       return true;

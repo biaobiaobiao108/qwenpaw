@@ -52,6 +52,14 @@ export class TelegramDriver implements ChannelDriver {
     await this.channel.sendParts(route, parts);
   }
 
+  startTyping(handle: string, route: Record<string, string>): void {
+    this.channel?.startTyping(handle, route);
+  }
+
+  async finishTyping(handle: string): Promise<void> {
+    await this.channel?.finishTyping(handle);
+  }
+
   static eventRoute(event: ChannelInboundEvent): Record<string, string> {
     return { ...event.meta };
   }

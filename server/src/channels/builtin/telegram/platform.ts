@@ -197,6 +197,10 @@ export class TelegramChannel {
   private offset = 0;
   private abort: AbortController | null = null;
   private pollPromise: Promise<void> | null = null;
+  private readonly typingTasks = new Map<
+    string,
+    { timer: ReturnType<typeof setInterval>; chatId: string }
+  >();
 
   constructor(
     token: string,
@@ -484,6 +488,8 @@ export class TelegramChannel {
   }
 
   async stop(): Promise<void> {
+    for (const state of this.typingTasks.values()) clearInterval(state.timer);
+    this.typingTasks.clear();
     this.abort?.abort();
     try {
       await this.pollPromise;
@@ -495,6 +501,33 @@ export class TelegramChannel {
 
   async sendText(chatId: string | number, text: string): Promise<void> {
     await this.call("sendMessage", { chat_id: chatId, text });
+  }
+
+  // Telegram typing status expires after ~5s, so refresh on a 4s beat.
+  startTyping(handle: string, route: Record<string, string>): void {
+    if (this.typingTasks.has(handle)) return;
+    const chatId =
+      route.telegram_chat_id ??
+      route.chat_id ??
+      route.session_id?.replace(/^telegram:/, "");
+    if (!chatId) return;
+    const beat = () => {
+      void this.call("sendChatAction", {
+        chat_id: chatId,
+        action: "typing",
+      }).catch(() => undefined);
+    };
+    beat();
+    const timer = setInterval(beat, 4000);
+    timer.unref?.();
+    this.typingTasks.set(handle, { timer, chatId });
+  }
+
+  async finishTyping(handle: string): Promise<void> {
+    const state = this.typingTasks.get(handle);
+    if (!state) return;
+    clearInterval(state.timer);
+    this.typingTasks.delete(handle);
   }
 
   private async sendTextHtml(chatId: string, text: string): Promise<void> {

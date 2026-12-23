@@ -4,6 +4,7 @@
 // order), merges drained batches per ACL identity, and dispatches
 // to the registered agent handler. Dispatch registration is the
 // seam.
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { ContentPart } from "../channel-protocol/content-part.ts";
@@ -622,15 +623,28 @@ export class ChannelManager {
       }
       if (!this.dispatchHandler) continue;
       const route = { ...event.meta };
-      await this.dispatchHandler({
-        channel: channelKey,
-        event,
-        sessionId: event.session_id,
-        route,
-        reply: async (parts) => {
-          await entry.driver?.sendParts(route, parts);
-        },
-      });
+      // Native typing indicators where the platform has one (WeChat,
+      // Discord, Telegram, Feishu reaction); drivers without the
+      // optional pair are skipped.
+      const typingHandle = `turn:${randomUUID()}`;
+      try {
+        entry.driver?.startTyping?.(typingHandle, route);
+      } catch {
+        // Typing is cosmetic; never block the turn on it.
+      }
+      try {
+        await this.dispatchHandler({
+          channel: channelKey,
+          event,
+          sessionId: event.session_id,
+          route,
+          reply: async (parts) => {
+            await entry.driver?.sendParts(route, parts);
+          },
+        });
+      } finally {
+        await entry.driver?.finishTyping?.(typingHandle).catch(() => undefined);
+      }
     }
   }
 

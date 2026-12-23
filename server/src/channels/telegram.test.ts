@@ -46,6 +46,35 @@ describe("telegram channel", () => {
     expect(calls[2]![1].offset).toBe(8);
   });
 
+  test("typing beats sendChatAction and stops on finish", async () => {
+    const calls: Array<[string, Record<string, unknown>]> = [];
+    const fetchFn = (async (
+      url: string | URL | Request,
+      init: RequestInit = {},
+    ) => {
+      calls.push([
+        String(url),
+        JSON.parse(String(init.body ?? "{}")) as Record<string, unknown>,
+      ]);
+      return new Response(JSON.stringify({ ok: true, result: true }), {
+        headers: { "content-type": "application/json" },
+      });
+    }) as unknown as typeof fetch;
+    const channel = new TelegramChannel("123:abc", fetchFn);
+    try {
+      channel.startTyping("h1", { telegram_chat_id: "42" });
+      channel.startTyping("h1", { telegram_chat_id: "42" });
+      await Bun.sleep(10);
+      const beats = calls.filter(([u]) => u.includes("sendChatAction"));
+      expect(beats.length).toBe(1);
+      expect(beats[0]![1]).toEqual({ chat_id: "42", action: "typing" });
+      await channel.finishTyping("h1");
+      await channel.finishTyping("h1");
+    } finally {
+      await channel.stop();
+    }
+  });
+
   test("http proxy (with folded auth) reaches fetch init", async () => {
     const inits: Array<RequestInit | undefined> = [];
     const fetchFn = (async (

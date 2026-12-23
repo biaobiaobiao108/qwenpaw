@@ -41,6 +41,10 @@ export class FeishuDriver implements ChannelDriver {
   private connected = false;
   private readonly receiveIds = new Map<string, [string, string]>();
   private receiveFile: string | null = null;
+  private readonly typingByHandle = new Map<
+    string,
+    { messageId: string; reaction: Promise<string | null> | null }
+  >();
 
   private readonly config: FeishuDriverConfig;
   private readonly deps: FeishuDriverDeps;
@@ -87,6 +91,18 @@ export class FeishuDriver implements ChannelDriver {
   }
 
   async stop(): Promise<void> {
+    const pending = [...this.typingByHandle.values()];
+    this.typingByHandle.clear();
+    for (const entry of pending) {
+      const reactionId = entry.reaction
+        ? await entry.reaction.catch(() => null)
+        : null;
+      if (reactionId) {
+        await this.platform
+          ?.removeReaction(entry.messageId, reactionId)
+          .catch(() => false);
+      }
+    }
     await this.platform?.stop();
     this.platform = null;
     this.connected = false;
@@ -246,10 +262,32 @@ export class FeishuDriver implements ChannelDriver {
       content_parts: parts,
       meta,
     });
-    if (this.platform) {
-      void this.platform
-        .addReaction(messageId, "Typing")
-        .catch(() => undefined);
+  }
+
+  // Feishu has no typing status; the Typing reaction on the user's
+  // message is the equivalent. Added when the turn starts, removed
+  // when it finishes.
+  startTyping(handle: string, route: Record<string, string>): void {
+    const messageId = route.feishu_message_id ?? "";
+    if (!messageId || !this.platform) return;
+    if (this.typingByHandle.has(handle)) return;
+    this.typingByHandle.set(handle, {
+      messageId,
+      reaction: this.platform.addReaction(messageId, "Typing"),
+    });
+  }
+
+  async finishTyping(handle: string): Promise<void> {
+    const entry = this.typingByHandle.get(handle);
+    if (!entry) return;
+    this.typingByHandle.delete(handle);
+    const reactionId = entry.reaction
+      ? await entry.reaction.catch(() => null)
+      : null;
+    if (reactionId) {
+      await this.platform
+        ?.removeReaction(entry.messageId, reactionId)
+        .catch(() => false);
     }
   }
 
