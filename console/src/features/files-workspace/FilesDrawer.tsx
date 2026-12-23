@@ -330,51 +330,42 @@ export default function FilesDrawer({
       drawerRef.current?.parentElement?.getBoundingClientRect().width ??
       window.innerWidth;
     const maximum = Math.max(MIN_DRAWER_WIDTH, containerWidth - MIN_CHAT_WIDTH);
+    let nextWidth = initial;
     const move = (nextEvent: PointerEvent) => {
-      const next = Math.min(
+      nextWidth = Math.min(
         Math.max(MIN_DRAWER_WIDTH, initial + startX - nextEvent.clientX),
         maximum,
       );
-      setWidth(next);
+      // Direct style write during drag: avoids a React render per
+      // pointermove. State catches up once on release.
+      if (drawerRef.current) {
+        drawerRef.current.style.width = `${nextWidth}px`;
+      }
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       setIsResizing(false);
-      const current = drawerRef.current?.getBoundingClientRect().width;
-      if (current) localStorage.setItem(widthStorageKey, String(current));
+      setWidth(nextWidth);
+      if (nextWidth > 0)
+        localStorage.setItem(widthStorageKey, String(nextWidth));
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
   };
 
-  // Width is motion-controlled so open/close animates the panel itself
-  // growing/shrinking from the right edge. Without a stored width, fall
-  // back to the same fractions as the stylesheet classes (preview 30%
-  // with a 420px floor, workspace 75%).
-  const isOverlayLayout =
-    typeof window !== "undefined" &&
-    window.matchMedia("(max-width: 1024px)").matches;
-  useLayoutEffect(() => {
-    if (width > 0 || isFullscreen) return;
-    const parentWidth =
-      drawerRef.current?.parentElement?.getBoundingClientRect().width ?? 0;
-    if (parentWidth > 0) {
-      setWidth(
-        Math.round(
-          isWorkspace ? parentWidth * 0.75 : Math.max(420, parentWidth * 0.3),
-        ),
-      );
-    }
-    // Mount-only fallback; width changes afterwards come from resize.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const animatedWidth =
-    isFullscreen || isOverlayLayout || width <= 0
-      ? undefined
-      : Math.max(width, 420);
+  // Static width, transform-only open/close: animating width forces the
+  // chat list and preview to reflow every frame and janks. Sliding by
+  // the panel's own width is compositor-driven; the chat area reflows
+  // once when the mount/unmount changes the flex layout.
+  const drawerWidth =
+    isFullscreen || width <= 0 ? undefined : Math.max(width, 420);
+  const slideDistance =
+    drawerWidth === undefined
+      ? drawerRef.current?.getBoundingClientRect().width || 0
+      : drawerWidth;
   const filename = target?.path.split("/").pop() ?? t("files.title");
   const canCopy =
     metadata?.preview_kind === "text" || metadata?.preview_kind === "csv";
@@ -397,44 +388,33 @@ export default function FilesDrawer({
         isFullscreen ? styles.drawerFullscreen : ""
       }`}
       style={
-        animatedWidth === undefined
-          ? undefined
-          : { width: `${animatedWidth}px` }
+        drawerWidth === undefined ? undefined : { width: `${drawerWidth}px` }
       }
       initial={
-        prefersReducedMotion || isResizing ? false : { width: 0, opacity: 0 }
+        prefersReducedMotion || isResizing
+          ? false
+          : { x: slideDistance, opacity: 0 }
       }
-      animate={
-        isResizing
-          ? {
-              width: isFullscreen ? "100%" : animatedWidth,
-              opacity: 1,
-              transition: { duration: 0 },
-            }
-          : {
-              width: isFullscreen ? "100%" : animatedWidth,
-              opacity: 1,
-              transition: prefersReducedMotion
-                ? { duration: 0 }
-                : {
-                    width: { duration: 0.3, ease: [0.22, 0.78, 0.24, 1] },
-                    opacity: { duration: 0.18, ease: "easeOut" },
-                  },
-            }
-      }
+      animate={{ x: 0, opacity: 1 }}
       exit={
         prefersReducedMotion || isResizing
           ? { opacity: 0 }
-          : animatedWidth === undefined
-            ? { opacity: 0, transition: { duration: 0.18 } }
-            : {
-                width: 0,
-                opacity: 0,
-                transition: {
-                  width: { duration: 0.26, ease: [0.32, 0.72, 0.24, 1] },
-                  opacity: { duration: 0.26, ease: "easeIn" },
-                },
-              }
+          : {
+              x: slideDistance,
+              opacity: 0,
+              transition: {
+                x: { duration: 0.22, ease: [0.32, 0.72, 0.24, 1] },
+                opacity: { duration: 0.22, ease: "easeIn" },
+              },
+            }
+      }
+      transition={
+        prefersReducedMotion
+          ? { duration: 0 }
+          : {
+              x: { duration: 0.3, ease: [0.22, 0.78, 0.24, 1] },
+              opacity: { duration: 0.18, ease: "easeOut" },
+            }
       }
       role={isFullscreen ? "dialog" : "region"}
       aria-modal={isFullscreen || undefined}

@@ -225,7 +225,7 @@ describe("FilesDrawer", () => {
       screen.getByRole("button", { name: "files.enterFullscreen" }),
     );
     expect(drawer.className).toContain("drawerFullscreen");
-    await waitFor(() => expect(drawer.style.width).toBe("100%"));
+    expect(drawer.style.width).toBe("");
     expect(screen.queryByRole("separator")).not.toBeInTheDocument();
 
     fireEvent.click(
