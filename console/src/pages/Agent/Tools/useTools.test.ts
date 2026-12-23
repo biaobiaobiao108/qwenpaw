@@ -199,7 +199,7 @@ describe("useTools", () => {
       apiMocks.listTools
         .mockResolvedValueOnce([target, untouched])
         .mockReturnValueOnce(refresh.promise);
-      apiMocks.toggleTool.mockReturnValueOnce(toggle.promise);
+      apiMocks.updateToolConfig.mockReturnValueOnce(toggle.promise);
 
       const { result } = renderToolsHook();
       await waitFor(() => expect(result.current.ready).toBe(true));
@@ -208,7 +208,11 @@ describe("useTools", () => {
         void result.current.loadTools({ background: true });
       });
       await act(async () => refresh.resolve(refreshed));
-      expect(apiMocks.toggleTool).toHaveBeenCalledExactlyOnceWith("target");
+      expect(apiMocks.updateToolConfig).toHaveBeenCalledExactlyOnceWith(
+        "capabilities",
+        { enabled_tools: { target: enabled } },
+        "agent-1",
+      );
       const expected = [{ ...refreshed[0], enabled }, refreshed[1]];
       expect(result.current.tools).toEqual(expected);
 
@@ -399,7 +403,7 @@ describe("useTools", () => {
     apiMocks.listTools
       .mockResolvedValueOnce([agentATool])
       .mockResolvedValueOnce([agentBTool]);
-    apiMocks.toggleTool.mockReturnValue(oldToggle.promise);
+    apiMocks.updateToolConfig.mockReturnValue(oldToggle.promise);
 
     const { result, rerender } = renderToolsHook();
     await waitFor(() => expect(result.current.ready).toBe(true));
@@ -519,23 +523,24 @@ describe("useTools", () => {
       await result.current.enableAll();
     });
 
-    expect(apiMocks.toggleTool).toHaveBeenCalledTimes(2);
-    expect(apiMocks.toggleTool).toHaveBeenCalledWith("a");
-    expect(apiMocks.toggleTool).toHaveBeenCalledWith("b");
+    expect(apiMocks.updateToolConfig).toHaveBeenCalledExactlyOnceWith(
+      "capabilities",
+      { enabled_tools: { a: true, b: true } },
+      "agent-1",
+    );
+    expect(apiMocks.toggleTool).not.toHaveBeenCalled();
     expect(messageMock.success).toHaveBeenCalledWith("tools.enableAllSuccess");
     expect(result.current.tools.every((t) => t.enabled)).toBe(true);
   });
 
-  it("reloads after all requests settle when a batch only partially succeeds", async () => {
+  it("reloads authoritative state after an atomic batch fails", async () => {
     const failed = makeTool({ name: "failed" });
     const succeeded = makeTool({ name: "succeeded", enabled: true });
     const pending = deferred<ToolInfo>();
     apiMocks.listTools
       .mockResolvedValueOnce([failed, { ...succeeded, enabled: false }])
       .mockResolvedValueOnce([failed, succeeded]);
-    apiMocks.toggleTool
-      .mockRejectedValueOnce(new Error("fail"))
-      .mockReturnValueOnce(pending.promise);
+    apiMocks.updateToolConfig.mockReturnValueOnce(pending.promise);
 
     const { result } = renderToolsHook();
     await waitFor(() => expect(result.current.ready).toBe(true));
@@ -547,7 +552,7 @@ describe("useTools", () => {
     expect(result.current.batchLoading).toBe(true);
 
     await act(async () => {
-      pending.resolve(succeeded);
+      pending.reject(new Error("fail"));
       await batch;
     });
     expect(apiMocks.listTools).toHaveBeenCalledTimes(2);

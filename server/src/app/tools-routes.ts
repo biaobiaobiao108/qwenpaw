@@ -1,3 +1,4 @@
+import { withJsonFile, type JsonWriter } from "./json-file.ts";
 // Port of app/routers/tools.py (mounted at /api/tools and agent-scoped
 // /api/agents/{agentId}/tools). Python's load_agent_config merges
 // saved builtin_tools entries with descriptor defaults
@@ -26,7 +27,6 @@ import {
   jsonResponse as json,
   readJsonBody,
   resolveAgent,
-  writeJsonAtomic,
 } from "./feature-routes.ts";
 import type { ServerDeps } from "./server.ts";
 
@@ -245,18 +245,26 @@ async function loadToolsState(
   return { agentId, workspaceDir, rawDoc, agentJsonPath, entries };
 }
 
-async function saveToolsState(state: ToolsState): Promise<void> {
+async function saveToolsState(
+  state: ToolsState,
+  write: JsonWriter,
+): Promise<void> {
   const existingTools =
     typeof state.rawDoc.tools === "object" &&
     state.rawDoc.tools !== null &&
     !Array.isArray(state.rawDoc.tools)
       ? (state.rawDoc.tools as Record<string, unknown>)
       : {};
+  const entries = serializeEntries(state.entries);
+  const saved = existingTools.builtin_tools as
+    Record<string, object> | undefined;
+  for (const name of Object.keys(entries))
+    entries[name] = { ...saved?.[name], ...(entries[name] as object) };
   state.rawDoc.tools = {
     ...existingTools,
-    builtin_tools: serializeEntries(state.entries),
+    builtin_tools: entries,
   };
-  await writeJsonAtomic(state.agentJsonPath, state.rawDoc);
+  await write(state.rawDoc);
 }
 
 async function browserExperimentalOf(deps: ToolsDeps): Promise<boolean> {
@@ -362,153 +370,175 @@ export async function handleToolsRoute(
     ...(deps.onAgentReload ? { onAgentReload: deps.onAgentReload } : {}),
     ...(deps.tools ? { tools: deps.tools } : {}),
   };
-  const state = await loadToolsState(
-    toolsDeps,
-    resolved.agentId,
-    resolved.profile,
-  );
+  const file = join(resolved.profile.workspace_dir, "agent.json");
+  // Read the body before taking the file lock.
+  const payload =
+    method === "POST" || action === "async-execution"
+      ? await readJsonBody(req)
+      : {};
+  return withJsonFile(file, async (write) => {
+    const state = await loadToolsState(
+      toolsDeps,
+      resolved.agentId,
+      resolved.profile,
+    );
 
-  if (action === "list") {
-    const out: ToolInfoOut[] = [];
-    for (const entry of state.entries.values()) {
-      if (entry.name === "web_search") continue;
-      out.push(await infoFor(toolsDeps, entry));
+    const version = () =>
+      '"' + Bun.hash(JSON.stringify(state.rawDoc)).toString(16) + '"';
+    const expected = req.headers.get("if-match");
+    if (
+      method !== "GET" &&
+      expected &&
+      expected !== "*" &&
+      expected !== version()
+    )
+      return detail("Configuration changed. Reload before saving.", 412);
+    if (action === "list") {
+      const out: ToolInfoOut[] = [];
+      for (const entry of state.entries.values()) {
+        if (entry.name === "web_search") continue;
+        out.push(await infoFor(toolsDeps, entry));
+      }
+      const response = json(out);
+      response.headers.set("ETag", version());
+      return response;
     }
-    return json(out);
-  }
 
-  const toolName = match.toolName as string;
-  if (
-    toolName === "capabilities" &&
-    (action === "get-config" || action === "post-config")
-  ) {
-    const raw = state.rawDoc.tools;
-    const settings =
-      raw && typeof raw === "object" && !Array.isArray(raw)
-        ? (raw as Record<string, unknown>)
-        : {};
-    if (action === "post-config") {
-      const { config } = await readJsonBody(req);
-      if (!config || typeof config !== "object" || Array.isArray(config))
-        return detail("Invalid settings", 422);
-      const changes = config as Record<string, unknown>;
-      if (
-        !Object.keys(changes).length ||
-        Object.keys(changes).some(
-          (k) =>
-            !["native_search", "dynamic_loading", "enabled_tools"].includes(k),
-        )
-      )
-        return detail("Unknown capability", 422);
-      if ("native_search" in changes) {
-        if (searchMode(changes.native_search) !== changes.native_search)
-          return detail("Invalid search mode", 422);
-        settings.native_search = changes.native_search;
-      }
-      if ("dynamic_loading" in changes) {
-        if (typeof changes.dynamic_loading !== "boolean")
-          return detail("Invalid loading setting", 422);
-        settings.dynamic_loading = changes.dynamic_loading;
-      }
-      if ("enabled_tools" in changes) {
-        const flags = changes.enabled_tools;
-        if (!flags || typeof flags !== "object" || Array.isArray(flags))
-          return detail("Invalid tools", 422);
-        const saved = {
-          ...((settings.builtin_tools as Record<string, unknown>) ?? {}),
-        };
-        if (!Object.keys(saved).length)
-          Object.assign(saved, serializeEntries(state.entries));
-        const registry = registryOf(toolsDeps);
-        for (const [name, enabled] of Object.entries(flags)) {
-          if (
-            !state.entries.has(name) ||
-            !registry.get(name) ||
-            typeof enabled !== "boolean"
+    const toolName = match.toolName as string;
+    if (
+      toolName === "capabilities" &&
+      (action === "get-config" || action === "post-config")
+    ) {
+      const raw = state.rawDoc.tools;
+      const settings =
+        raw && typeof raw === "object" && !Array.isArray(raw)
+          ? (raw as Record<string, unknown>)
+          : {};
+      if (action === "post-config") {
+        const { config } = payload;
+        if (!config || typeof config !== "object" || Array.isArray(config))
+          return detail("Invalid settings", 422);
+        const changes = config as Record<string, unknown>;
+        if (
+          !Object.keys(changes).length ||
+          Object.keys(changes).some(
+            (k) =>
+              !["native_search", "dynamic_loading", "enabled_tools"].includes(
+                k,
+              ),
           )
-            return detail("Unknown tool or invalid state", 422);
-          saved[name] = {
-            ...((saved[name] as object) ?? state.entries.get(name)),
-            enabled,
-          };
+        )
+          return detail("Unknown capability", 422);
+        if ("native_search" in changes) {
+          if (searchMode(changes.native_search) !== changes.native_search)
+            return detail("Invalid search mode", 422);
+          settings.native_search = changes.native_search;
         }
-        settings.builtin_tools = saved;
+        if ("dynamic_loading" in changes) {
+          if (typeof changes.dynamic_loading !== "boolean")
+            return detail("Invalid loading setting", 422);
+          settings.dynamic_loading = changes.dynamic_loading;
+        }
+        if ("enabled_tools" in changes) {
+          const flags = changes.enabled_tools;
+          if (!flags || typeof flags !== "object" || Array.isArray(flags))
+            return detail("Invalid tools", 422);
+          const saved = {
+            ...((settings.builtin_tools as Record<string, unknown>) ?? {}),
+          };
+          if (!Object.keys(saved).length)
+            Object.assign(saved, serializeEntries(state.entries));
+          const registry = registryOf(toolsDeps);
+          for (const [name, enabled] of Object.entries(flags)) {
+            if (
+              !state.entries.has(name) ||
+              !registry.get(name) ||
+              typeof enabled !== "boolean"
+            )
+              return detail("Unknown tool or invalid state", 422);
+            saved[name] = {
+              ...((saved[name] as object) ?? state.entries.get(name)),
+              enabled,
+            };
+          }
+          settings.builtin_tools = saved;
+        }
+        state.rawDoc.tools = settings;
+        await write(state.rawDoc);
+        await toolsDeps.onAgentReload?.(resolved.agentId);
+        return json({ status: "ok", message: "Saved" });
       }
-      state.rawDoc.tools = settings;
-      await writeJsonAtomic(state.agentJsonPath, state.rawDoc);
-      await toolsDeps.onAgentReload?.(resolved.agentId);
-      return json({ status: "ok", message: "Saved" });
+      const slot = selectPrimaryModel(state.rawDoc.active_model, {
+        defaultModel: deps.providerStore?.loadActiveModel() ?? null,
+      });
+      const provider = slot?.provider_id
+        ? deps.providerStore?.getById(slot.provider_id)
+        : null;
+      const preset = provider ? effectivePreset(provider) : null;
+      return json({
+        native_search: searchMode(settings.native_search),
+        dynamic_loading: settings.dynamic_loading === true,
+        model: slot?.model ?? "",
+        auto: preset && slot ? nativeSearch(preset, slot.model, "auto") : null,
+        native:
+          preset && slot ? nativeSearch(preset, slot.model, "native") : null,
+      });
     }
-    const slot = selectPrimaryModel(state.rawDoc.active_model, {
-      defaultModel: deps.providerStore?.loadActiveModel() ?? null,
-    });
-    const provider = slot?.provider_id
-      ? deps.providerStore?.getById(slot.provider_id)
-      : null;
-    const preset = provider ? effectivePreset(provider) : null;
-    return json({
-      native_search: searchMode(settings.native_search),
-      dynamic_loading: settings.dynamic_loading === true,
-      model: slot?.model ?? "",
-      auto: preset && slot ? nativeSearch(preset, slot.model, "auto") : null,
-      native:
-        preset && slot ? nativeSearch(preset, slot.model, "native") : null,
-    });
-  }
 
-  if (action === "toggle" || action === "async-execution") {
+    if (action === "toggle" || action === "async-execution") {
+      const entry = state.entries.get(toolName);
+      if (!entry) return detail(`Tool '${toolName}' not found`, 404);
+      if (action === "toggle") {
+        entry.enabled = !entry.enabled;
+      } else {
+        const body = payload;
+        if (typeof body.async_execution !== "boolean") {
+          return json({ detail: "async_execution must be a boolean" }, 422);
+        }
+        entry.async_execution = body.async_execution;
+      }
+      await saveToolsState(state, write);
+      await toolsDeps.onAgentReload?.(resolved.agentId);
+      return json(await infoFor(toolsDeps, entry));
+    }
+
+    if (action === "get-config") {
+      const entry = state.entries.get(toolName);
+      return json(entry ? { ...entry.config } : {});
+    }
+
+    // post-config
+    const body = payload;
+    const requestedConfig: Record<string, unknown> = {
+      ...((body.config as Record<string, unknown>) ?? {}),
+    };
     const entry = state.entries.get(toolName);
     if (!entry) return detail(`Tool '${toolName}' not found`, 404);
-    if (action === "toggle") {
-      entry.enabled = !entry.enabled;
-    } else {
-      const body = await readJsonBody(req);
-      if (typeof body.async_execution !== "boolean") {
-        return json({ detail: "async_execution must be a boolean" }, 422);
-      }
-      entry.async_execution = body.async_execution;
+    entry.config = { ...requestedConfig };
+    try {
+      await saveToolsState(state, write);
+    } catch (err) {
+      return detail(
+        `Failed to update config: ${err instanceof Error ? err.message : String(err)}`,
+        500,
+      );
     }
-    await saveToolsState(state);
+    const persistedConfig = { ...entry.config };
+
+    if (toolName === "browser") {
+      const experimental = persistedConfig.experimental;
+      if (typeof experimental === "boolean") {
+        const root = await loadRootConfig(configPath(workingDir));
+        const existing = (root.browser as Record<string, unknown>) ?? {};
+        root.browser = { ...existing, experimental };
+        await saveRootConfig(configPath(workingDir), root);
+        if (experimental === true) {
+          await toolsDeps.tools?.onBrowserExperimental?.();
+        }
+      }
+    }
+
     await toolsDeps.onAgentReload?.(resolved.agentId);
-    return json(await infoFor(toolsDeps, entry));
-  }
-
-  if (action === "get-config") {
-    const entry = state.entries.get(toolName);
-    return json(entry ? { ...entry.config } : {});
-  }
-
-  // post-config
-  const body = await readJsonBody(req);
-  const requestedConfig: Record<string, unknown> = {
-    ...((body.config as Record<string, unknown>) ?? {}),
-  };
-  const entry = state.entries.get(toolName);
-  if (!entry) return detail(`Tool '${toolName}' not found`, 404);
-  entry.config = { ...requestedConfig };
-  try {
-    await saveToolsState(state);
-  } catch (err) {
-    return detail(
-      `Failed to update config: ${err instanceof Error ? err.message : String(err)}`,
-      500,
-    );
-  }
-  const persistedConfig = { ...entry.config };
-
-  if (toolName === "browser") {
-    const experimental = persistedConfig.experimental;
-    if (typeof experimental === "boolean") {
-      const root = await loadRootConfig(configPath(workingDir));
-      const existing = (root.browser as Record<string, unknown>) ?? {};
-      root.browser = { ...existing, experimental };
-      await saveRootConfig(configPath(workingDir), root);
-      if (experimental === true) {
-        await toolsDeps.tools?.onBrowserExperimental?.();
-      }
-    }
-  }
-
-  await toolsDeps.onAgentReload?.(resolved.agentId);
-  return json({ status: "success", message: "Configuration updated" });
+    return json({ status: "success", message: "Configuration updated" });
+  });
 }

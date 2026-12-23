@@ -1,3 +1,4 @@
+import { patchJson } from "./json-file.ts";
 import { isIP } from "node:net";
 import { homedir } from "node:os";
 import { join, sep } from "node:path";
@@ -10,7 +11,6 @@ import {
   readJsonBody,
   resolveAgent,
   rootConfig,
-  writeJsonAtomic,
 } from "./feature-routes.ts";
 import { probeSandboxSupport } from "../sandbox/config.ts";
 import { getGuardEngine } from "../security/tool-guard/engine.ts";
@@ -527,7 +527,11 @@ export async function handleConfigRoute(
       active_hours: values.activeHours,
     };
     loaded.doc.id = resolved.profile.id;
-    await writeJsonAtomic(loaded.path, loaded.doc);
+    await patchJson(loaded.path, loaded.doc, (current) => ({
+      ...current,
+      id: loaded.doc.id,
+      heartbeat: loaded.doc.heartbeat,
+    }));
     deps.onAgentReload?.(resolved.agentId);
     return json(values);
   }

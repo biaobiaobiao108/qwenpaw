@@ -1,3 +1,4 @@
+import { patchJson } from "./json-file.ts";
 import { join } from "node:path";
 import { expandHome, loadAgentProfile } from "../config/agent-config.ts";
 import {
@@ -6,7 +7,6 @@ import {
   readJsonBody,
   resolveAgent,
   rootConfig,
-  writeJsonAtomic,
 } from "./feature-routes.ts";
 import { listModelTemplates } from "../providers/catalog.ts";
 import { allModelsForCatalogKey } from "../providers/catalog.ts";
@@ -166,12 +166,7 @@ async function saveAgentSlot(
   const ref = profilesOf(root)[agentId];
   if (!ref || typeof ref.workspace_dir !== "string") return false;
   const path = join(expandHome(ref.workspace_dir), "agent.json");
-  let doc: Record<string, unknown> = {};
-  const file = Bun.file(path);
-  if (await file.exists())
-    doc = (await file.json().catch(() => ({}))) as Record<string, unknown>;
-  doc.active_model = slot;
-  await writeJsonAtomic(path, doc);
+  await patchJson(path, {}, (doc) => ({ ...doc, active_model: slot }));
   return true;
 }
 export async function handleProvidersRoute(

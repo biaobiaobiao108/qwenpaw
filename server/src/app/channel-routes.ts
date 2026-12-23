@@ -1,3 +1,4 @@
+import { patchJson } from "./json-file.ts";
 // Port of the channel sections of routers/config.py: list/get/put
 // channel configs, schemas catalog, health, restart, single-channel
 // update and bot-conflict checks. Python mounts the router at
@@ -19,7 +20,6 @@ import {
   jsonResponse as json,
   readJsonBody,
   resolveAgent,
-  writeJsonAtomic,
 } from "./feature-routes.ts";
 import {
   ChannelQRCodeSessions,
@@ -417,7 +417,10 @@ export async function handleChannelRoute(
       )
       .map(([key]) => key);
     const persistAll = async (): Promise<void> => {
-      await writeJsonAtomic(agentPath, { ...raw, channels: nextChannels });
+      await patchJson(agentPath, raw, (doc) => ({
+        ...doc,
+        channels: { ...((doc.channels as object) ?? current), ...updates },
+      }));
       if (manager) {
         for (const [key, value] of Object.entries(updates)) {
           if (
@@ -651,12 +654,17 @@ export async function handleChannelRoute(
             ) {
               throw new QrcodeHttpError(409, "Channel configuration changed");
             }
-            await writeJsonAtomic(fresh.path, {
-              ...fresh.raw,
-              channels: {
-                ...freshChannels,
-                [channelName]: qrValidated,
-              },
+            await patchJson(fresh.path, fresh.raw, (doc) => {
+              const latest = savedChannels(doc) ?? {};
+              if (
+                JSON.stringify(latest[channelName]) !==
+                JSON.stringify(freshChannels[channelName])
+              )
+                throw new QrcodeHttpError(409, "Channel configuration changed");
+              return {
+                ...doc,
+                channels: { ...latest, [channelName]: qrValidated },
+              };
             });
             return qrValidated;
           },
@@ -688,10 +696,13 @@ export async function handleChannelRoute(
     const unchanged =
       JSON.stringify(current[channelName]) === JSON.stringify(validated);
     const persistSingle = async (): Promise<void> => {
-      await writeJsonAtomic(agentPath, {
-        ...raw,
-        channels: { ...current, [channelName]: validated },
-      });
+      await patchJson(agentPath, raw, (doc) => ({
+        ...doc,
+        channels: {
+          ...((doc.channels as object) ?? current),
+          [channelName]: validated,
+        },
+      }));
       if (manager && !unchanged) {
         await manager
           .applyChannelConfig(channelName, validated)

@@ -153,7 +153,7 @@ export function useTools() {
   const toggleEnabled = useCallback(
     async (tool: ToolInfo) => {
       const owner = loadedAgentRef.current;
-      if (!ownsCurrentAgent(owner)) return;
+      if (!owner || !ownsCurrentAgent(owner)) return;
       const finish = trackSwitchEdit(tool.name, "enabled");
       // Optimistic update
       setTools((prev) =>
@@ -164,7 +164,7 @@ export function useTools() {
 
       try {
         const result = await api.toggleTool(tool.name);
-        if (!ownsCurrentAgent(owner)) return;
+        if (!owner || !ownsCurrentAgent(owner)) return;
         message.success(
           tool.enabled ? t("tools.disableSuccess") : t("tools.enableSuccess"),
         );
@@ -174,7 +174,7 @@ export function useTools() {
           ),
         );
       } catch {
-        if (!ownsCurrentAgent(owner)) return;
+        if (!owner || !ownsCurrentAgent(owner)) return;
         // Revert optimistic update on error
         setTools((prev) =>
           prev.map((t) =>
@@ -192,7 +192,7 @@ export function useTools() {
   const toggleAsyncExecution = useCallback(
     async (tool: ToolInfo) => {
       const owner = loadedAgentRef.current;
-      if (!ownsCurrentAgent(owner)) return;
+      if (!owner || !ownsCurrentAgent(owner)) return;
       const finish = trackSwitchEdit(tool.name, "async_execution");
       // Optimistic update
       setTools((prev) =>
@@ -208,7 +208,7 @@ export function useTools() {
           tool.name,
           !tool.async_execution,
         );
-        if (!ownsCurrentAgent(owner)) return;
+        if (!owner || !ownsCurrentAgent(owner)) return;
         message.success(
           result.async_execution
             ? t("tools.asyncExecutionEnabled")
@@ -222,7 +222,7 @@ export function useTools() {
           ),
         );
       } catch {
-        if (!ownsCurrentAgent(owner)) return;
+        if (!owner || !ownsCurrentAgent(owner)) return;
         // Revert optimistic update on error
         setTools((prev) =>
           prev.map((t) =>
@@ -242,7 +242,7 @@ export function useTools() {
   const setAllEnabled = useCallback(
     async (enabled: boolean) => {
       const owner = loadedAgentRef.current;
-      if (!ownsCurrentAgent(owner)) return;
+      if (!owner || !ownsCurrentAgent(owner)) return;
       const targets = new Set(
         tools
           .filter((tool) => tool.enabled !== enabled)
@@ -259,36 +259,34 @@ export function useTools() {
         ),
       );
       setBatchLoading(true);
+      const finish = Array.from(targets, (name) =>
+        trackSwitchEdit(name, "enabled"),
+      );
       try {
-        // Track each request separately and reload only after they all settle.
-        const results = await Promise.allSettled(
-          Array.from(targets, async (name) => {
-            const finish = trackSwitchEdit(name, "enabled");
-            try {
-              const result = await api.toggleTool(name);
-              if (!ownsCurrentAgent(owner)) return;
-              setTools((prev) =>
-                prev.map((tool) =>
-                  tool.name === result.name
-                    ? { ...tool, enabled: result.enabled }
-                    : tool,
-                ),
-              );
-            } finally {
-              finish();
-            }
-          }),
+        await api.updateToolConfig(
+          "capabilities",
+          {
+            enabled_tools: Object.fromEntries(
+              Array.from(targets, (name) => [name, enabled]),
+            ),
+          },
+          owner,
         );
+        if (ownsCurrentAgent(owner))
+          message.success(
+            t(enabled ? "tools.enableAllSuccess" : "tools.disableAllSuccess"),
+          );
+      } catch {
         if (!ownsCurrentAgent(owner)) return;
-        if (results.some((result) => result.status === "rejected")) {
-          message.error(t("tools.toggleError"));
-          await loadTools();
-          return;
-        }
-        message.success(
-          t(enabled ? "tools.enableAllSuccess" : "tools.disableAllSuccess"),
+        setTools((prev) =>
+          prev.map((tool) =>
+            targets.has(tool.name) ? { ...tool, enabled: !enabled } : tool,
+          ),
         );
+        message.error(t("tools.toggleError"));
+        await loadTools();
       } finally {
+        finish.forEach((done) => done());
         if (ownsCurrentAgent(owner)) setBatchLoading(false);
       }
     },

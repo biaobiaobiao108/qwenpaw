@@ -1,3 +1,4 @@
+import { patchJson } from "./json-file.ts";
 // Port of routers/agents.py (management surface): list/backends,
 // get/create/copy/update/delete agent, order, pin, toggle,
 // model-settings and backend-settings patches. Memory status,
@@ -919,7 +920,11 @@ export async function handleAgentsRoute(
     // build (Python _backend_metadata), so no field is writable;
     // persisted settings survive untouched.
     loaded.doc["backend_settings"] = settings;
-    await saveAgentDoc(loaded.workspaceDir, loaded.doc);
+    await patchJson(
+      join(loaded.workspaceDir, "agent.json"),
+      loaded.doc,
+      (current) => ({ ...current, backend_settings: settings }),
+    );
     return json(stripMailSecrets(loaded.doc));
   }
 
@@ -967,7 +972,19 @@ export async function handleAgentsRoute(
     for (const field of MODEL_SETTING_FIELDS) {
       if (field in body) loaded.doc[field] = body[field];
     }
-    await saveAgentDoc(loaded.workspaceDir, loaded.doc);
+    await patchJson(
+      join(loaded.workspaceDir, "agent.json"),
+      loaded.doc,
+      (current) => ({
+        ...current,
+        ...Object.fromEntries(
+          MODEL_SETTING_FIELDS.filter((field) => field in body).map((field) => [
+            field,
+            loaded.doc[field],
+          ]),
+        ),
+      }),
+    );
     deps.onAgentReload?.(agentId);
     return json(stripMailSecrets(loaded.doc));
   }
@@ -1038,7 +1055,19 @@ export async function handleAgentsRoute(
     updated["id"] = agentId;
     updated["workspace_dir"] = loaded.workspaceDir;
     if (mailWasSet) updated["mail"] = effectiveMail;
-    await saveAgentDoc(loaded.workspaceDir, updated);
+    await patchJson(
+      join(loaded.workspaceDir, "agent.json"),
+      updated,
+      (current) => ({
+        ...current,
+        ...Object.fromEntries(
+          [...Object.keys(body), "id", "workspace_dir"].map((key) => [
+            key,
+            updated[key],
+          ]),
+        ),
+      }),
+    );
     if (isRecord(updated["mail"])) {
       const language = normalizeLanguage(
         typeof updated["language"] === "string" ? updated["language"] : "en",

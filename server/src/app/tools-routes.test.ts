@@ -38,6 +38,7 @@ beforeEach(async () => {
             name: "read_file",
             enabled: false,
             description: "Read file contents",
+            timeout_seconds: 42,
             display_to_user: true,
             async_execution: false,
             icon: "📄",
@@ -195,4 +196,47 @@ test("capabilities are scoped, validated and saved as one edit", async () => {
   });
   expect(readAgentJson().tools.builtin_tools.read_file?.enabled).toBe(true);
   expect(reloads).toEqual(["default"]);
+});
+
+test("concurrent changes preserve separate fields and reject stale versions", async () => {
+  const h = handler();
+  const list = await call(h, "/api/tools");
+  const etag = list.headers.get("etag")!;
+  expect(etag).toBeTruthy();
+  const requests = [
+    "read_file",
+    "write_file",
+    "edit_file",
+    "append_file",
+    "glob_search",
+    "grep_search",
+  ].map((name) =>
+    call(h, "/api/tools/" + name + "/toggle", { method: "PATCH" }),
+  );
+  requests.push(
+    call(h, "/api/coding-mode", {
+      method: "POST",
+      body: JSON.stringify({ enabled: true }),
+    }),
+  );
+  const responses = await Promise.all(requests);
+  expect(responses.every((response) => response.ok)).toBe(true);
+  const doc = await Bun.file(join(workspace, "agent.json")).json();
+  expect(doc.coding_mode.enabled).toBe(true);
+  expect(doc.tools.builtin_tools.read_file.timeout_seconds).toBe(42);
+  for (const response of responses.slice(0, 6)) {
+    const { name, enabled } = (await response.json()) as {
+      name: string;
+      enabled: boolean;
+    };
+    expect(doc.tools.builtin_tools[name].enabled).toBe(enabled);
+  }
+  expect(
+    (
+      await call(h, "/api/tools/read_file/toggle", {
+        method: "PATCH",
+        headers: { "If-Match": etag },
+      })
+    ).status,
+  ).toBe(412);
 });

@@ -1,3 +1,4 @@
+import { patchJson } from "./json-file.ts";
 // Port of routers/project_directory.py: agent-default project
 // directory management under /api/workspace/project-directory*.
 // Defaults persist on the agent profile (project_dirs list plus
@@ -31,7 +32,6 @@ import {
   jsonResponse as json,
   readJsonBody,
   resolveAgent,
-  writeJsonAtomic,
 } from "./feature-routes.ts";
 import { autoInitRepo, resolveBranch } from "./git-routes.ts";
 
@@ -88,8 +88,10 @@ async function saveProfileDoc(
 ): Promise<void> {
   const loaded = await readProfileDoc(workingDir, agentId);
   if (!loaded) return;
-  mutate(loaded.doc);
-  await writeJsonAtomic(loaded.path, loaded.doc);
+  await patchJson(loaded.path, loaded.doc, (doc) => {
+    mutate(doc);
+    return doc;
+  });
 }
 
 // _save_project_dir: promote one directory to primary without

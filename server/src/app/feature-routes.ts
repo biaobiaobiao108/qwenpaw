@@ -1,3 +1,5 @@
+import { patchJson } from "./json-file.ts";
+export { writeJsonAtomic } from "./json-file.ts";
 import { existsSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import {
@@ -124,18 +126,6 @@ export async function readJsonBody(
     // Fall through to empty body.
   }
   return {};
-}
-
-export async function writeJsonAtomic(
-  path: string,
-  payload: unknown,
-): Promise<void> {
-  const { mkdir, rename, writeFile } = await import("node:fs/promises");
-  const { dirname } = await import("node:path");
-  await mkdir(dirname(path), { recursive: true });
-  const tmp = `${path}.tmp-${process.pid}`;
-  await writeFile(tmp, JSON.stringify(payload, null, 2), "utf8");
-  await rename(tmp, path);
 }
 
 export async function handleFeatureRoute(
@@ -323,19 +313,11 @@ export async function handleFeatureRoute(
     if (resolved instanceof Response) return resolved;
     const path = await agentJsonPath(workingDir, resolved.agentId);
     if (!path) return detail(`Agent '${resolved.agentId}' not found`, 404);
-    let doc: Record<string, unknown>;
-    const file = Bun.file(path);
-    if (await file.exists()) {
-      doc = (await file
-        .json()
-        .catch(() => ({ ...resolved.profile }))) as Record<string, unknown>;
-    } else {
-      doc = { ...resolved.profile };
-    }
-    const cm = (doc.coding_mode ?? {}) as Record<string, unknown>;
-    doc.coding_mode = { ...cm, enabled: body.enabled };
-    doc.id = resolved.profile.id;
-    await writeJsonAtomic(path, doc);
+    await patchJson(path, { ...resolved.profile }, (doc) => ({
+      ...doc,
+      id: resolved.profile.id,
+      coding_mode: { ...(doc.coding_mode as object), enabled: body.enabled },
+    }));
     deps.onAgentReload?.(resolved.agentId);
     return json({ enabled: body.enabled, agent_id: resolved.profile.id });
   }

@@ -1,3 +1,4 @@
+import { patchJson } from "./json-file.ts";
 import { join } from "node:path";
 import {
   BUILTIN_QA_AGENT_ID,
@@ -15,7 +16,6 @@ import {
   readJsonBody,
   resolveAgent,
   rootConfig,
-  writeJsonAtomic,
 } from "./feature-routes.ts";
 export interface WorkspaceSettingsDeps {
   workingDir?: string;
@@ -148,7 +148,11 @@ export async function handleWorkspaceSettingsRoute(
       typeof loaded.doc.language === "string" ? loaded.doc.language : "";
     loaded.doc.language = language;
     loaded.doc.id = resolved.agentId;
-    await writeJsonAtomic(loaded.path, loaded.doc);
+    await patchJson(loaded.path, loaded.doc, (current) => ({
+      ...current,
+      language,
+      id: resolved.agentId,
+    }));
     let copiedFiles: string[] = [];
     if (oldLanguage !== language) {
       const templateIdRaw =
@@ -499,12 +503,18 @@ export async function handleWorkspaceSettingsRoute(
       mergedBackends[submittedId] = values;
     }
     submitted.memory_backend_configs = mergedBackends;
+    const level = submitted.approval_level;
     if (typeof submitted.approval_level === "string")
       loaded.doc.approval_level = submitted.approval_level;
     delete submitted.approval_level;
     loaded.doc.running = submitted;
     loaded.doc.id = resolved.agentId;
-    await writeJsonAtomic(loaded.path, loaded.doc);
+    await patchJson(loaded.path, loaded.doc, (current) => ({
+      ...current,
+      running: submitted,
+      id: resolved.agentId,
+      ...(typeof level === "string" ? { approval_level: level } : {}),
+    }));
     deps.onAgentReload?.(resolved.agentId);
     const approvalLevel =
       typeof loaded.doc.approval_level === "string"
