@@ -17,13 +17,20 @@
   overflow: hidden;
   border-radius: inherit;
   padding: 1px;
+  container-type: size;
   mask:
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
   > span {
     position: absolute;
-    inset: -100%;
+    // w+h bounds the diagonal; a -100% inset made a 420x748 rotating
+    // layer on a 250x48 box.
+    width: calc(100cqw + 100cqh);
+    aspect-ratio: 1;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
     background: conic-gradient(
       from 0deg,
       transparent 45%,
@@ -39,8 +46,13 @@
   inset: auto 20% -3px;
   height: 8px;
   border-radius: 50%;
-  background: var(--app-accent);
-  filter: blur(12px);
+  // Static radial gradient: animating a blurred layer repaints its
+  // blur kernel every frame; the gradient needs no filter at all.
+  background: radial-gradient(
+    ellipse at center,
+    var(--app-accent) 0%,
+    transparent 70%
+  );
   opacity: 0.12;
   animation: breathe 2s ease-in-out infinite alternate paused;
 }

@@ -134,8 +134,10 @@
 
   .sidebar:hover &,
   .primary:focus-visible & {
-    animation: sessionNameMarquee var(--name-marquee-duration) ease-in-out
-      infinite alternate;
+    // One pass to the end, then hold; looping forever keeps the
+    // sidebar repainting while the pointer rests on a row.
+    animation: sessionNameMarquee var(--name-marquee-duration) ease-in-out 1
+      forwards;
   }
 }
 

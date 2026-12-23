@@ -325,22 +325,33 @@
 }
 
 .bgPulse {
+  position: relative;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--app-info-text);
-  animation: pulseDot 1.4s infinite;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid var(--app-info-border);
+    animation: pulseDot 1.4s infinite;
+  }
 }
 
 @keyframes pulseDot {
   0% {
-    box-shadow: 0 0 0 0 var(--app-info-border);
+    transform: scale(1);
+    opacity: 1;
   }
   70% {
-    box-shadow: 0 0 0 5px transparent;
+    transform: scale(1.9);
+    opacity: 0;
   }
   100% {
-    box-shadow: 0 0 0 0 transparent;
+    transform: scale(1.9);
+    opacity: 0;
   }
 }
 
@@ -395,7 +406,14 @@
   border-radius: 50%;
   background: var(--app-warning);
   display: none;
-  animation: pulseDotOrange 1.4s infinite;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid var(--app-warning-border);
+    animation: pulseDot 1.4s infinite;
+  }
 
   &.show {
     display: block;
@@ -403,18 +421,8 @@
 
   &.bgDot {
     background: var(--app-info-text);
-    animation: pulseDot 1.4s infinite;
-  }
-}
-
-@keyframes pulseDotOrange {
-  0% {
-    box-shadow: 0 0 0 0 var(--app-warning-border);
-  }
-  70% {
-    box-shadow: 0 0 0 5px transparent;
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
+    &::after {
+      border-color: var(--app-info-border);
+    }
   }
 }

@@ -44,7 +44,9 @@
   > div {
     position: absolute;
     inset: 0 auto 0 0;
+    width: 100%;
     border-radius: inherit;
+    transform-origin: left center;
   }
   .used {
     background: var(--app-accent-soft);
@@ -110,9 +112,11 @@
     font-variant-numeric: tabular-nums;
   }
   > div {
+    height: 62px;
     border-radius: 6px 6px 2px 2px;
     background: var(--app-accent-soft);
     border-top: 2px solid var(--app-accent);
+    transform-origin: bottom center;
   }
   small {
     font-size: 11px;

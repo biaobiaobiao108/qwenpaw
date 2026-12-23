@@ -30,12 +30,12 @@ export function ContextBudgetOverview({
       <div className={styles.budgetRail} aria-hidden="true">
         <motion.div
           className={styles.used}
-          animate={{ width: `${triggerRatio * 100}%` }}
+          animate={{ scaleX: triggerRatio }}
           transition={{ duration: reduced ? 0 : 0.2 }}
         />
         <motion.div
           className={styles.retained}
-          animate={{ width: `${retainedRatio * 100}%` }}
+          animate={{ scaleX: retainedRatio }}
           transition={{ duration: reduced ? 0 : 0.2 }}
         />
         <motion.i
@@ -89,7 +89,7 @@ export function RetryTimeline({ enabled }: { enabled: boolean }) {
               />
             </span>
             <motion.div
-              animate={{ height: 12 + (delay / max) * 50 }}
+              animate={{ scaleY: (12 + (delay / max) * 50) / 62 }}
               initial={false}
               transition={
                 reduced
