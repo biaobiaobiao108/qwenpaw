@@ -19,7 +19,32 @@ function limit(value: unknown, fallback: number, min = 1): number {
 }
 
 const states = ["pending", "in_progress", "completed", "blocked"] as const;
-type Step = { title: string; status: (typeof states)[number] };
+type Step = {
+  title: string;
+  status: (typeof states)[number];
+  verified?: boolean;
+};
+const VERIFICATION_TITLE = /verif|test|check|validate|校验|验证|测试|检查/i;
+// The shell tool reports non-zero exits as result text with a success
+// state (process ran, command failed). Treat those as failures so a
+// failed verification run cannot pass as evidence.
+export function resultFailedText(output: unknown): boolean {
+  let text: string;
+  if (typeof output === "string") text = output;
+  else if (Array.isArray(output))
+    text = output
+      .map((b) =>
+        b && typeof b === "object" && "text" in b
+          ? String((b as { text: unknown }).text ?? "")
+          : "",
+      )
+      .join("");
+  else text = JSON.stringify(output ?? "");
+  return (
+    /^Command failed with exit code -?\d+\./.test(text) ||
+    text.startsWith("Error: Shell command execution failed")
+  );
+}
 export const planTool: Tool = {
   name: "update_plan",
   description:
@@ -53,7 +78,8 @@ export type StopReason =
   | "tool_budget"
   | "token_budget"
   | "time_budget"
-  | "no_progress";
+  | "no_progress"
+  | "verification_failed";
 export const stopMessages: Record<StopReason, string> = {
   max_iterations: "The maximum number of iterations was reached.",
   tool_budget: "Tool call budget reached. Remaining actions were not started.",
@@ -62,11 +88,19 @@ export const stopMessages: Record<StopReason, string> = {
     "Time budget reached. Check any actions already in flight before continuing.",
   no_progress:
     "The same tool requests returned unchanged results repeatedly. Stopped before repeating them again.",
+  verification_failed:
+    "Work ended without successful verification evidence. Completed items are not confirmed; check the failed or unverified steps before relying on this result.",
 };
 
 // Owned by a single reply, even when an AgentLoop instance is reused.
 export class TurnControl {
   private steps: Step[] = [];
+  private evidence: { tool: string; toolCallId: string; ok: boolean }[] = [];
+  private evidenceStartByTitle = new Map<string, number>();
+  private unresolvedFailures = new Map<string, string>();
+  private planTouched = false;
+  private completionClaims = 0;
+  private binding = false;
   private metrics = new Map<
     string,
     {
@@ -121,11 +155,17 @@ export class TurnControl {
   bindPlan(previous: unknown, save: (steps: Step[]) => void) {
     if (Array.isArray(previous)) {
       try {
+        this.binding = true;
         this.updatePlan(previous);
         this.inherited = true;
+        // An inherited plan is not this turn's commitment; only a plan
+        // the model sets or revises in this turn gates completion.
+        this.planTouched = false;
       } catch {
         // Discard malformed snapshots without blocking the conversation.
         save([]);
+      } finally {
+        this.binding = false;
       }
     }
     this.savedPlan = save;
@@ -135,6 +175,7 @@ export class TurnControl {
     if (raw !== undefined) {
       if (!Array.isArray(raw) || !raw.length || raw.length > 12)
         throw new ToolResultError("Expected 1–12 plan steps");
+      const previous = new Map(this.steps.map((s) => [s.title, s]));
       const steps = raw.map((item): Step => {
         if (
           !item ||
@@ -146,17 +187,75 @@ export class TurnControl {
           throw new ToolResultError(
             "Each step needs a title (1–160 characters) and a valid status",
           );
-        return { title: item.title.trim(), status: item.status };
+        const title = item.title.trim();
+        const status = item.status as Step["status"];
+        const prior = previous.get(title);
+        if (status !== "completed" && !this.evidenceStartByTitle.has(title)) {
+          this.evidenceStartByTitle.set(title, this.evidence.length);
+        }
+        let verified = prior?.verified;
+        if (this.binding && typeof item.verified === "boolean")
+          verified = item.verified;
+        if (status === "completed" && prior?.status !== "completed") {
+          const start = this.evidenceStartByTitle.get(title) ?? 0;
+          verified =
+            verified ??
+            this.evidence
+              .slice(start)
+              .some((e) => e.ok && e.tool !== "update_plan");
+        }
+        return {
+          title,
+          status,
+          ...(verified !== undefined ? { verified } : {}),
+        };
       });
       if (steps.filter((s) => s.status === "in_progress").length > 1)
         throw new ToolResultError("Only one plan step can be in progress");
       this.steps = steps;
       this.inherited = false;
+      this.planTouched = true;
       this.savedPlan?.(
         steps.every((s) => s.status === "completed") ? [] : steps,
       );
     }
     return JSON.stringify({ steps: this.steps });
+  }
+
+  completionBlocker(): string | null {
+    const parts: string[] = [];
+    if (this.unresolvedFailures.size) {
+      parts.push(
+        `Tool(s) failed without a later successful run: ${[...this.unresolvedFailures.values()].join(", ")}.`,
+      );
+    }
+    if (this.planTouched) {
+      const incomplete = this.steps
+        .filter((s) => s.status === "pending" || s.status === "in_progress")
+        .map((s) => s.title);
+      if (incomplete.length)
+        parts.push(`Plan steps not finished: ${incomplete.join(", ")}.`);
+      const unverified = this.steps
+        .filter(
+          (s) =>
+            s.status === "completed" &&
+            VERIFICATION_TITLE.test(s.title) &&
+            !s.verified,
+        )
+        .map((s) => s.title);
+      if (unverified.length)
+        parts.push(
+          `Verification step(s) completed without successful tool evidence: ${unverified.join(", ")}.`,
+        );
+    }
+    return parts.length
+      ? `Completion is not verified. ${parts.join(" ")} Run the verification, fix the failure, or report the blocked work honestly. Do not claim success.`
+      : null;
+  }
+
+  claimCompletion(): boolean {
+    this.completionClaims += 1;
+    return this.completionClaims <= 2;
   }
 
   get remainingMs() {
@@ -189,7 +288,15 @@ export class TurnControl {
   // Compare both arguments and outcomes. A status poll returning new data
   // is progress. Never put tool arguments or outputs in diagnostic metadata.
   observe(calls: ToolUseBlock[], results: ToolResultBlock[]) {
-    this.failed = results.some((r) => r.state !== "success");
+    results.forEach((r, i) => {
+      const ok = r.state === "success" && !resultFailedText(r.output);
+      const name = calls[i]?.name ?? r.name ?? "tool";
+      if (name !== "update_plan")
+        this.evidence.push({ tool: name, toolCallId: r.id, ok });
+      if (ok) this.unresolvedFailures.delete(name);
+      else if (name !== "update_plan") this.unresolvedFailures.set(name, name);
+    });
+    this.failed = this.unresolvedFailures.size > 0;
     const actions = this.actions(calls);
     const fingerprint = Bun.hash(
       stableStringify(
@@ -262,6 +369,7 @@ export class TurnControl {
       retries: this.retries,
       unchanged_rounds: Math.max(0, this.repetitions - 1),
       plan: this.steps,
+      completion_blocker: this.completionBlocker(),
     };
   }
 

@@ -4,6 +4,7 @@ const stopKeys = new Map<string, string>([
   ["token_budget", "tokenLimitReached"],
   ["time_budget", "timeLimitReached"],
   ["no_progress", "noProgressStop"],
+  ["verification_failed", "verificationFailed"],
 ]);
 
 // Keep arbitrary proxy/server bodies out of the SDK's message renderer.

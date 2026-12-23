@@ -119,13 +119,70 @@ test("new evidence permits continued polling", async () => {
 });
 test("failed tools guide recovery without implicit re-execution", async () => {
   let attempts = 0;
-  const { requests, run } = scenario([() => call("work"), answer], {}, () => {
-    attempts++;
-    throw Error("blocked");
-  });
-  await run();
+  const { requests, run } = scenario(
+    [() => call("work"), answer, answer, answer],
+    {},
+    () => {
+      attempts++;
+      throw Error("blocked");
+    },
+  );
+  const { metadata } = await run();
   expect(JSON.stringify(requests[1])).toContain("verify possible side effects");
+  expect(JSON.stringify(requests[2])).toContain("Completion is not verified");
   expect(attempts).toBe(1);
+  expect(metadata?.stop_reason).toBe("verification_failed");
+});
+test("a failed shell exit code cannot satisfy verification", async () => {
+  let attempts = 0;
+  const { run } = scenario(
+    [() => call("work"), answer, answer, answer],
+    {},
+    () => {
+      attempts++;
+      return "Command failed with exit code 1.\n[stderr]\nboom";
+    },
+  );
+  const { metadata } = await run();
+  expect(attempts).toBe(1);
+  expect(metadata?.stop_reason).toBe("verification_failed");
+  expect(
+    (metadata?.turn_progress as { completion_blocker?: string })
+      .completion_blocker,
+  ).toContain("work");
+});
+test("verification step needs successful tool evidence before completion", async () => {
+  const unverified = scenario([
+    () =>
+      call("update_plan", {
+        steps: [{ title: "verify tests", status: "completed" }],
+      }),
+    answer,
+    answer,
+    answer,
+  ]);
+  expect((await unverified.run()).metadata?.stop_reason).toBe(
+    "verification_failed",
+  );
+  const verified = scenario([
+    () =>
+      call("update_plan", {
+        steps: [
+          { title: "inspect", status: "in_progress" },
+          { title: "verify tests", status: "pending" },
+        ],
+      }),
+    () => call("work"),
+    () =>
+      call("update_plan", {
+        steps: [
+          { title: "inspect", status: "completed" },
+          { title: "verify tests", status: "completed" },
+        ],
+      }),
+    answer,
+  ]);
+  expect((await verified.run()).metadata?.stop_reason).toBeUndefined();
 });
 test("batch steps share the tool budget", async () => {
   let actions = 0;
@@ -276,7 +333,7 @@ test("the model cannot start a group that would exceed the remaining call budget
 });
 
 test("unfinished plan survives a serialized session without carrying the budget", async () => {
-  const steps = [{ title: "verify", status: "blocked" }];
+  const steps = [{ title: "ship", status: "blocked" }];
   const first = scenario([() => call("update_plan", { steps }), answer]);
   await first.run();
   const snapshot = JSON.parse(JSON.stringify(first.loop.stateDict()));
@@ -284,7 +341,7 @@ test("unfinished plan survives a serialized session without carrying the budget"
     () => call("update_plan", {}),
     () =>
       call("update_plan", {
-        steps: [{ title: "verify", status: "completed" }],
+        steps: [{ title: "ship", status: "completed" }],
       }),
     answer,
   ]);

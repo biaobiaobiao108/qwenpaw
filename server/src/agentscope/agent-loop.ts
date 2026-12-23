@@ -1154,9 +1154,23 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
             continue;
           }
         }
+        const blocker = turn.completionBlocker();
+        if (blocker && turn.claimCompletion()) {
+          const contMsg = textMsg("user", blocker);
+          contMsg.metadata = {
+            [QWENPAW_MESSAGE_TAG_KEY]: "completion_verification",
+          };
+          this.state.context.push(contMsg);
+          this.saveThroughScroll();
+          continue;
+        }
         await this.memoryMiddleware?.afterReply({
           state: this.memoryLoopState(),
         });
+        if (blocker) {
+          yield* this.endLimited(replyId, turn, "verification_failed");
+          return;
+        }
         yield {
           type: "REPLY_END",
           reply_id: replyId,

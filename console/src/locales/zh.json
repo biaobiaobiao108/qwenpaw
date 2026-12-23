@@ -4029,6 +4029,7 @@
     "tokenLimitReached": "本轮 Token 预算不足，剩余操作未启动。",
     "timeLimitReached": "本轮已超时，请先核对正在执行的操作，再决定是否继续。",
     "noProgressStop": "相同的工具操作连续返回相同结果，已停止重复执行。",
+    "verificationFailed": "本轮结束时没有成功的验证证据，请核对失败或未验证的步骤后再采信结果。",
     "stepLimitReached": "本轮已达到执行步数上限，最后提出的工具操作未执行。请核对进度后再继续。",
     "emptyOutputError": "助手返回了空响应。",
     "commands": {
