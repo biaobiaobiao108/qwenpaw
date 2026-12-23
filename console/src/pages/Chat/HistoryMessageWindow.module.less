@@ -168,13 +168,13 @@
 .navigationDirectory {
   width: min(420px, calc(100vw - 96px));
   overflow: hidden;
-  border-radius: var(--app-radius-card);
+  border-radius: var(--app-radius);
 }
 
 .navigationDirectoryPopover :global(.ant-popover-container) {
   padding: 0;
   overflow: hidden;
-  border-radius: var(--app-radius-card);
+  border-radius: var(--app-radius);
 }
 
 .navigationDirectoryTitle {
@@ -182,10 +182,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 6px 6px 0;
+  margin: 4px 4px 0;
   padding: 7px 10px;
-  border-radius: var(--app-radius);
-  border-bottom: 1px solid var(--ant-color-border-secondary);
   color: var(--ant-color-text-secondary);
   font-size: var(--app-font-caption);
   font-weight: 600;
@@ -230,9 +228,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
-  width: calc(100% - 12px);
+  width: calc(100% - 8px);
   height: calc(100% - 4px);
-  margin: 2px 6px;
+  margin: 2px 4px;
   padding: 7px 10px;
   border: 0;
   border-radius: var(--app-radius);
@@ -265,7 +263,6 @@
 
 .navigationItemActive {
   background: var(--ant-color-fill-secondary);
-  box-shadow: inset 3px 0 0 var(--ant-color-primary);
 }
 
 @media (max-width: 768px) {
