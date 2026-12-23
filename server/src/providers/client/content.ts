@@ -72,23 +72,15 @@ export function toolResults(msg: Msg): ToolResultParts[] {
   return out;
 }
 
-// OpenAI promotion of tool-result media, mirroring AgentScope's
-// formatter: image blocks become a following user message. Local
-// file:// images are inlined as base64 data URLs. Audio/video/file
-// blocks are skipped here (audio/pdf are formatted per model
-// support, which TS provider presets do not declare yet).
-export function promoteToolMedia(media: DataBlock[]): unknown[] {
-  const parts: unknown[] = [];
+function toolImageUrls(media: DataBlock[]): string[] {
+  const urls: string[] = [];
   for (const block of media) {
     if (block.type !== "image") continue;
     const source = block.source;
     if (source.type === "base64") {
-      parts.push({
-        type: "image_url",
-        image_url: {
-          url: `data:${source.media_type ?? "image/png"};base64,${source.data}`,
-        },
-      });
+      urls.push(
+        `data:${source.media_type ?? "image/png"};base64,${source.data}`,
+      );
       continue;
     }
     let url = source.url;
@@ -102,9 +94,30 @@ export function promoteToolMedia(media: DataBlock[]): unknown[] {
         // Keep the file URL; the API call will surface any failure.
       }
     }
-    parts.push({ type: "image_url", image_url: { url } });
+    urls.push(url);
   }
-  return parts;
+  return urls;
+}
+
+// Promotion of tool-result media, mirroring AgentScope's formatter:
+// image blocks become a following user message. Local file://
+// images are inlined as base64 data URLs. Audio/video/file blocks
+// are skipped here (audio/pdf are formatted per model support,
+// which TS provider presets do not declare yet).
+export function promoteToolMedia(media: DataBlock[]): unknown[] {
+  return toolImageUrls(media).map((url) => ({
+    type: "image_url",
+    image_url: { url },
+  }));
+}
+
+/** Responses-native variant of promoteToolMedia: input_image items
+ * with a plain string image_url. */
+export function promoteToolMediaResponses(media: DataBlock[]): unknown[] {
+  return toolImageUrls(media).map((url) => ({
+    type: "input_image",
+    image_url: url,
+  }));
 }
 
 export function openAITools(tools?: ToolDef[]) {

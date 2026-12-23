@@ -2,6 +2,7 @@ import { sourceLink } from "../native-search.ts";
 import { toolResultText } from "../../agentscope/message.ts";
 import type { Msg } from "../../agentscope/message.ts";
 import type { ProviderPreset } from "../provider-catalog.ts";
+import { promoteToolMediaResponses, toolResults } from "./content.ts";
 import { checkEnd, completedCalls, parseFrame, parseSse } from "./sse.ts";
 import { defaultThinkingControl, thinkingBodyParams } from "../thinking.ts";
 import {
@@ -72,6 +73,14 @@ export function toResponsesInput(req: ChatRequest): unknown[] {
           call_id: b.id,
           output: toolResultText(b.output),
         });
+        // Tool-result images cannot ride in function_call_output on
+        // strict gateways, so promote them to a following user
+        // message (mirrors the Chat client's promoteToolMedia).
+        const part = toolResults({ ...m, content: [b] })[0];
+        const promo = part ? promoteToolMediaResponses(part.media) : [];
+        if (promo.length > 0) {
+          out.push({ role: "user", content: promo });
+        }
       }
     }
   }
@@ -98,6 +107,9 @@ export async function* streamResponses(
       input,
       ...(req.maxTokens !== undefined
         ? { max_output_tokens: req.maxTokens }
+        : {}),
+      ...(req.temperature !== undefined
+        ? { temperature: req.temperature }
         : {}),
       ...(req.thinking
         ? thinkingBodyParams(
@@ -161,6 +173,18 @@ export async function* streamResponses(
     return key;
   };
   let finished = false;
+  const searchSources = new Set<string>();
+  let annotationEmitted = false;
+  const collectSources = (item: Record<string, unknown>): void => {
+    const action = item.action as Record<string, unknown> | undefined;
+    const sources = action?.sources;
+    if (!Array.isArray(sources)) return;
+    for (const s of sources) {
+      const url = (s as Record<string, unknown>)?.url;
+      const link = sourceLink(url);
+      if (link) searchSources.add(link);
+    }
+  };
   const done = yield* parseSse(res.body, (data) => {
     const json = parseFrame(data);
     const type = String(json.type ?? "");
@@ -169,6 +193,13 @@ export async function* streamResponses(
       typeof json.delta === "string"
     ) {
       return { type: "text_delta", text: json.delta };
+    }
+    if (
+      type === "response.reasoning_summary_text.delta" &&
+      typeof json.delta === "string" &&
+      json.delta
+    ) {
+      return { type: "thinking_delta", text: json.delta };
     }
     if (type === "response.completed") {
       const status = (json.response as Record<string, unknown>)?.status;
@@ -186,7 +217,10 @@ export async function* streamResponses(
     if (type === "response.output_text.annotation.added") {
       const citation = json.annotation as Record<string, unknown> | undefined;
       const link = sourceLink(citation?.url);
-      if (link) return { type: "text_delta", text: link };
+      if (link) {
+        annotationEmitted = true;
+        return { type: "text_delta", text: link };
+      }
     }
     if (type === "response.function_call_arguments.delta") {
       const key = callFor(
@@ -229,6 +263,7 @@ export async function* streamResponses(
     }
     if (type === "response.output_item.done") {
       const item = json.item as Record<string, unknown>;
+      if (item?.type === "web_search_call") collectSources(item);
       if (item?.type === "function_call") {
         if (item.status && item.status !== "completed")
           throw new ModelStreamError("incomplete", "unfinished function call");
@@ -243,6 +278,7 @@ export async function* streamResponses(
     }
     if (type === "response.output_item.added") {
       const item = (json.item ?? {}) as Record<string, unknown>;
+      if (item.type === "web_search_call") collectSources(item);
       if (item.type === "function_call") {
         const key = callFor(
           String(item.id ?? ""),
@@ -275,6 +311,12 @@ export async function* streamResponses(
     return undefined;
   });
   checkEnd(done || finished, signal);
+  if (searchSources.size > 0 && !annotationEmitted) {
+    yield {
+      type: "text_delta",
+      text: "\n\n" + [...searchSources].join(" "),
+    };
+  }
   yield* completedCalls(
     Array.from(calls.values(), (c) => ({
       id: c.callId,

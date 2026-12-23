@@ -166,4 +166,66 @@ describe("probeCapabilities", () => {
     expect(result.supports_native_search).toBe(true);
     expect(bodies[1]?.tools).toEqual([{ type: "web_search" }]);
   });
+
+  test("Responses settings probe tool calling via /responses", async () => {
+    const urls: string[] = [];
+    const bodies: Array<Record<string, unknown>> = [];
+    const fetchFn = (async (url: unknown, init?: RequestInit) => {
+      urls.push(String(url));
+      bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return jsonResponse({
+        status: "completed",
+        output: [
+          {
+            type: "function_call",
+            name: "probe_ping",
+            call_id: "call_1",
+            arguments: '{"value":"ping"}',
+          },
+        ],
+      });
+    }) as typeof fetch;
+    const result = await probeCapabilities(
+      { ...settings, chatModel: "OpenAIResponseModel" },
+      "gpt-4.1",
+      fetchFn,
+    );
+    expect(result.supports_tool_calling).toBe(true);
+    expect(urls[0]).toContain("/responses");
+    expect(urls[0]).not.toContain("/chat/completions");
+    expect(bodies[0]?.max_output_tokens).toBe(1024);
+    const tools = bodies[0]?.tools as Array<Record<string, unknown>>;
+    expect(tools[0]).toMatchObject({ type: "function", name: "probe_ping" });
+  });
+
+  test("Responses probe without a function call is unsupported; truncation is inconclusive", async () => {
+    const textOnly = (async () =>
+      jsonResponse({
+        status: "completed",
+        output: [
+          { type: "message", content: [{ type: "output_text", text: "pong" }] },
+        ],
+      })) as unknown as typeof fetch;
+    const responsesSettings = {
+      ...settings,
+      chatModel: "OpenAIResponseModel",
+    };
+    expect(
+      (await probeCapabilities(responsesSettings, "gpt-4.1", textOnly))
+        .supports_tool_calling,
+    ).toBe(false);
+    const truncated = (async () =>
+      jsonResponse({
+        status: "incomplete",
+        incomplete_details: { reason: "max_output_tokens" },
+        output: [],
+      })) as unknown as typeof fetch;
+    const result = await probeCapabilities(
+      responsesSettings,
+      "gpt-4.1",
+      truncated,
+    );
+    expect(result.supports_tool_calling).toBeNull();
+    expect(result.tool_message).toContain("truncated");
+  });
 });

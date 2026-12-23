@@ -279,6 +279,95 @@ describe("responses client", () => {
     expect(seenBody).not.toContain('"type":"text"');
   });
 
+  test("tool-result images are promoted to a following user message", async () => {
+    let seenBody = "";
+    await collectChat(
+      preset("openai-response"),
+      "sk",
+      {
+        model: "gpt-5",
+        messages: [
+          { id: "1", role: "user", content: [{ type: "text", text: "look" }] },
+          {
+            id: "2",
+            role: "assistant",
+            content: [
+              { type: "tool_use", id: "call_1", name: "shot", input: {} },
+            ],
+          },
+          {
+            id: "3",
+            role: "user",
+            content: [
+              {
+                type: "tool_result",
+                id: "call_1",
+                output: [
+                  { type: "text", text: "captured" },
+                  {
+                    type: "image",
+                    source: {
+                      type: "base64",
+                      data: "QUJD",
+                      media_type: "image/png",
+                    },
+                  },
+                ],
+              } as never,
+            ],
+          },
+        ],
+        tools: [{ name: "shot", parameters: { type: "object" } }],
+      },
+      sseFetch('data: {"type":"response.completed"}\n\n', (_u, init) => {
+        seenBody = String(init.body);
+      }),
+    );
+    const body = JSON.parse(seenBody) as { input: unknown[] };
+    const idx = body.input.findIndex(
+      (item) => (item as { type?: string }).type === "function_call_output",
+    );
+    expect(idx).toBeGreaterThanOrEqual(0);
+    expect(body.input[idx]).toMatchObject({ output: "captured" });
+    expect(body.input[idx + 1]).toEqual({
+      role: "user",
+      content: [
+        { type: "input_image", image_url: "data:image/png;base64,QUJD" },
+      ],
+    });
+  });
+
+  test("reasoning summary deltas become thinking deltas and temperature is sent", async () => {
+    let seenBody = "";
+    const body = [
+      'data: {"type":"response.reasoning_summary_text.delta","delta":"thinking..."}',
+      'data: {"type":"response.output_text.delta","delta":"answer"}',
+      'data: {"type":"response.completed"}',
+      "",
+    ].join("\n\n");
+    const events = [];
+    for await (const ev of streamChat(
+      preset("openai-response"),
+      "sk",
+      {
+        model: "gpt-5",
+        temperature: 0.3,
+        messages: [
+          { id: "1", role: "user", content: [{ type: "text", text: "hi" }] },
+        ],
+      },
+      sseFetch(body, (_u, init) => {
+        seenBody = String(init.body);
+      }),
+    )) {
+      events.push(ev);
+    }
+    expect(events.filter((e) => e.type === "thinking_delta")).toEqual([
+      { type: "thinking_delta", text: "thinking..." },
+    ]);
+    expect(JSON.parse(seenBody).temperature).toBe(0.3);
+  });
+
   test("streams function_call output items and argument deltas as tool calls", async () => {
     const body = [
       'data: {"type":"response.output_item.added","item":{"type":"function_call","call_id":"call_9","name":"shell","arguments":""}}',
@@ -353,6 +442,70 @@ describe("provider-hosted search", () => {
       "Source [example.org](https://example.org/a%28b%29)",
     );
   });
+
+  test("Responses appends web_search_call sources when no annotation was emitted", async () => {
+    const data = [
+      { type: "response.output_text.delta", delta: "Answer" },
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "web_search_call",
+          id: "ws_1",
+          action: {
+            type: "search",
+            query: "bun news",
+            sources: [
+              { type: "url", url: "https://bun.com/blog" },
+              { type: "url", url: "https://bun.com/blog" },
+              { type: "url", url: "javascript:alert(1)" },
+            ],
+          },
+        },
+      },
+      { type: "response.completed" },
+    ]
+      .map((e) => "data: " + JSON.stringify(e) + "\n\n")
+      .join("");
+    const result = await collectChat(
+      preset("openai-response"),
+      "test",
+      { model: "gpt-5", messages: [], nativeSearch: "responses" },
+      sseFetch(data),
+    );
+    expect(result.text).toBe("Answer\n\n [bun.com](https://bun.com/blog)");
+  });
+
+  test("Responses does not duplicate sources when an annotation was emitted", async () => {
+    const data = [
+      { type: "response.output_text.delta", delta: "Answer" },
+      {
+        type: "response.output_text.annotation.added",
+        annotation: { url: "https://bun.com/blog" },
+      },
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "web_search_call",
+          id: "ws_1",
+          action: {
+            type: "search",
+            sources: [{ type: "url", url: "https://bun.com/blog" }],
+          },
+        },
+      },
+      { type: "response.completed" },
+    ]
+      .map((e) => "data: " + JSON.stringify(e) + "\n\n")
+      .join("");
+    const result = await collectChat(
+      preset("openai-response"),
+      "test",
+      { model: "gpt-5", messages: [], nativeSearch: "responses" },
+      sseFetch(data),
+    );
+    expect(result.text).toBe("Answer [bun.com](https://bun.com/blog)");
+  });
+
   test("Anthropic server tool input does not become a local call", async () => {
     let body = "";
     const events = [

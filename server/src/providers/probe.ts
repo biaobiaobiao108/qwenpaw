@@ -1071,6 +1071,59 @@ async function probeToolCalling(
         ? [true, "Tool calling supported"]
         : [false, "Model replied without the requested tool call"];
     }
+    if (settings.chatModel === "OpenAIResponseModel") {
+      const res = await withTimeout(20000, (signal) =>
+        fetchFn(base + "/responses", {
+          method: "POST",
+          headers: {
+            ...openAIHeaders(settings),
+            "content-type": "application/json",
+          },
+          signal,
+          body: JSON.stringify({
+            model: modelId,
+            input: 'Call probe_ping with value "ping".',
+            tools: [
+              {
+                type: "function",
+                name: PROBE_TOOL.name,
+                description: PROBE_TOOL.description,
+                parameters: PROBE_TOOL.parameters,
+              },
+            ],
+            // No forced tool_choice: some gateways reject anything but
+            // "auto" (verified live). The instruction alone passes on
+            // compliant models.
+            max_output_tokens: 1024,
+          }),
+        }),
+      );
+      const bodyText = await res.text().catch(() => "");
+      if (!res.ok)
+        return classifyProbeError(res.status, bodyText, [
+          "tool",
+          "function",
+          "unsupported",
+          "not support",
+        ]);
+      const json = JSON.parse(bodyText) as {
+        status?: string;
+        incomplete_details?: { reason?: string } | null;
+        output?: Array<{ type?: string; name?: string }>;
+      };
+      if (
+        json.status === "incomplete" ||
+        json.incomplete_details?.reason === "max_output_tokens"
+      )
+        return [null, "Probe inconclusive: output truncated at max_tokens"];
+      const called = (json.output ?? []).some(
+        (item) =>
+          item.type === "function_call" && item.name === PROBE_TOOL.name,
+      );
+      return called
+        ? [true, "Tool calling supported"]
+        : [false, "Model replied without the requested tool call"];
+    }
     const tokenKey = usesMaxCompletionTokens(modelId)
       ? "max_completion_tokens"
       : "max_tokens";
