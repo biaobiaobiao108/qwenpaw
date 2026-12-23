@@ -1217,6 +1217,11 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       const results: ToolResultBlock[] = [];
       const freshMetadataByToolId = new Map<string, Record<string, unknown>>();
       this.awaitingTools = true;
+      turn.notePhase("tools_running", calls.map((c) => c.name).join(", "));
+      yield {
+        type: "TURN_PROGRESS",
+        metadata: { turn_progress: turn.progressSnapshot() },
+      };
       try {
         for (const call of calls) {
           signal?.throwIfAborted();
@@ -1441,6 +1446,16 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       }
       turn.observe(calls, results);
       this.previousToolResultChanged = turn.resultChanged;
+      turn.notePhase(
+        calls.some((c) => c.name === "update_plan")
+          ? "plan_updated"
+          : "tools_done",
+        calls.map((c) => c.name).join(", "),
+      );
+      yield {
+        type: "TURN_PROGRESS",
+        metadata: { turn_progress: turn.progressSnapshot() },
+      };
       this.state.context.push(resultMsg);
       this.saveThroughScroll();
       if (this.pruning) {

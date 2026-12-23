@@ -101,6 +101,9 @@ export class TurnControl {
   private planTouched = false;
   private completionClaims = 0;
   private binding = false;
+  private progressSeq = 0;
+  private phase: string | null = null;
+  private phaseDetail: string | null = null;
   private metrics = new Map<
     string,
     {
@@ -110,6 +113,19 @@ export class TurnControl {
       estimated_result_tokens: number;
     }
   >();
+  notePhase(phase: string, detail?: string) {
+    this.phase = phase;
+    this.phaseDetail = detail ?? null;
+  }
+  progressSnapshot() {
+    this.progressSeq += 1;
+    return {
+      ...this.snapshot(),
+      seq: this.progressSeq,
+      phase: this.phase,
+      phase_detail: this.phaseDetail,
+    };
+  }
   recordTool(
     name: string,
     state: string | undefined,

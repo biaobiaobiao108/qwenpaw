@@ -4101,6 +4101,14 @@
       "new": "新对话"
     },
     "rateLimitMessage": "已触发限流，切换其他免费模型：",
+    "turnProgress": {
+      "title": "执行进度",
+      "verified": "已验证",
+      "plan": "计划 {{done}}/{{total}}",
+      "tools": "工具 {{count}} 次",
+      "tokens": "{{count}} tokens{{estimated}}",
+      "estimated": "（估算）"
+    },
     "rateLimitSwitched": "已切换至 {{model}}",
     "speech": {
       "startRecording": "开始语音录制 (Ctrl+Shift+M)",

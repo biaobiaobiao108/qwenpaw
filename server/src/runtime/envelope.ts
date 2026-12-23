@@ -761,6 +761,19 @@ export class Envelope {
       return;
     }
 
+    if (evtType === "TURN_PROGRESS") {
+      const eventMetadata = event.metadata ?? {};
+      const progress = eventMetadata.turn_progress;
+      if (progress && typeof progress === "object") {
+        this.responseObj.metadata = {
+          ...this.responseObj.metadata,
+          turn_progress: progress,
+        };
+        yield this.tagSeq(this.responseObj);
+      }
+      return;
+    }
+
     if (evtType === "EXCEED_MAX_ITERS" || evtType === "TURN_LIMIT") {
       const reason =
         evtType === "EXCEED_MAX_ITERS"
