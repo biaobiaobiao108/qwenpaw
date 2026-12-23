@@ -5,6 +5,10 @@
 // in scope. Wire arguments are keyword-style objects, mirroring the
 // Keyword arguments.
 import { createInterface } from "node:readline";
+import { codingCell } from "../../agentscope/cell-compile.ts";
+// The host copies this file plus agentscope/cell-compile.ts into a
+// temp dir with the same relative layout (see code-mode.ts), so
+// the relative import above resolves there as well as in-repo.
 
 const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 
@@ -115,15 +119,8 @@ async function main(): Promise<void> {
   };
 
   try {
-    const AsyncFunction = Object.getPrototypeOf(async () => {})
-      .constructor as new (
-      ...args: string[]
-    ) => (...f: unknown[]) => Promise<unknown>;
     const names = Object.keys(scope);
-    const fn = new AsyncFunction(
-      ...names,
-      `"use strict";\n${transformLastExpression(initial.code)}`,
-    );
+    const fn = codingCell(initial.code, names);
     const result = await fn(...names.map((n) => scope[n]));
     if (result !== undefined) {
       emit({ kind: "text", value: result });
@@ -143,30 +140,6 @@ async function main(): Promise<void> {
     } catch {
       // stdout closed; host handles via process exit.
     }
-  }
-}
-
-// A trailing top-level expression is assigned to
-// _code_result and echoes it; AsyncFunction already returns the
-// value of a trailing expression statement only when the whole body
-// is one expression. For statement bodies we wrap: if the code does
-// not end with an expression we cannot detect it reliably without a
-// parser, so append `return undefined` guard via a marker: host
-// scripts that need the value use `text(...)` (documented in the JS
-// CODE_DESCRIPTION delta). Multi-line bodies keep native return
-// semantics: a final expression statement evaluates but is dropped,
-// matching "final expression output" only for single-expression
-// scripts. To cover the common case, single-expression bodies are
-// detected by attempting expression compile first.
-function transformLastExpression(code: string): string {
-  const trimmed = code.trim();
-  if (!trimmed) return code;
-  try {
-    // Valid as a pure expression? Then return its value.
-    new Function(`return (${trimmed}\n);`);
-    return `return (${trimmed}\n);`;
-  } catch {
-    return code;
   }
 }
 

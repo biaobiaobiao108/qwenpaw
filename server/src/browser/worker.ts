@@ -17,6 +17,7 @@ import {
   setExecutionContext,
   type BrowserExecutionContext,
 } from "./facade.ts";
+import { browserCell as compileCell } from "../agentscope/cell-compile.ts";
 import { BrowserError } from "./errors.ts";
 import { resourceRoot } from "../config/resource-root.ts";
 
@@ -155,28 +156,6 @@ function isHandoffValue(value: unknown): Record<string, unknown> | null {
     if (record["status"] === "handoff") return record;
   }
   return null;
-}
-
-type AsyncFunctionConstructor = new (
-  ...args: string[]
-) => (...f: unknown[]) => Promise<unknown>;
-
-function compileCell(code: string): (...f: unknown[]) => Promise<unknown> {
-  const AsyncFunction = Object.getPrototypeOf(async () => {})
-    .constructor as AsyncFunctionConstructor;
-  const trimmed = code.trim();
-  if (trimmed) {
-    try {
-      new Function(`return (${trimmed}\n);`);
-      return new AsyncFunction(
-        "scope",
-        `with (scope) { return (${trimmed}\n); }`,
-      );
-    } catch {
-      // statement body: fall through
-    }
-  }
-  return new AsyncFunction("scope", `with (scope) { ${code}\n }`);
 }
 
 async function executeRequest(

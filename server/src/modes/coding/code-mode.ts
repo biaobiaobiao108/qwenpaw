@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -530,7 +531,25 @@ async function runCode(
       existsSync(bundled) ? bundled : join(workerDir, "worker.ts"),
       "utf8",
     );
-    writeFileSync(join(dir, "worker.ts"), workerSource, "utf8");
+    if (!existsSync(bundled)) {
+      const sharedDir = join(dir, "agentscope");
+      const sharedSource = readFileSync(
+        join(workerDir, "..", "..", "agentscope", "cell-compile.ts"),
+        "utf8",
+      );
+      mkdirSync(sharedDir, { recursive: true });
+      writeFileSync(join(sharedDir, "cell-compile.ts"), sharedSource, "utf8");
+    }
+    writeFileSync(
+      join(dir, "worker.ts"),
+      existsSync(bundled)
+        ? workerSource
+        : workerSource.replaceAll(
+            "../../agentscope/cell-compile.ts",
+            "./agentscope/cell-compile.ts",
+          ),
+      "utf8",
+    );
     let sandboxConfig = deps.sandboxConfig ?? null;
     if (sandboxConfig !== null) {
       const bunDir = dirname(dirname(process.execPath));
