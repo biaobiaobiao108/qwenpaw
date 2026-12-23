@@ -523,6 +523,13 @@ export async function compactContextStep(
     tokens_after: after,
     candidates: pairs.filter((p) => !p.protected).length,
     protected: pairs.filter((p) => p.protected).length,
+    protected_refs: pairs
+      .filter((p) => p.protected && p.sourceRef)
+      .map((p) => p.sourceRef),
+    kept_refs: decisions
+      .filter((d) => d.action === "keep" && d.sourceRef)
+      .map((d) => d.sourceRef),
+    protected_message_ids: request.protectedMessageIds,
     state_tokens: batches.reduce(
       (max, [state]) => Math.max(max, estimateDecisionTokens(state)),
       0,

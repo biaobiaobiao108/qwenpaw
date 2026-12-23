@@ -98,6 +98,8 @@ export function parseChatFrame(
   if (frame.object !== "response") return frame;
   if (record(frame.error) && frame.error.code === "submission_recorded")
     frame.error.message = translate("chat.submissionRecorded");
+  if (record(frame.error) && frame.error.code === "submission_conflict")
+    frame.error.message = translate("chat.submissionConflict");
   if (frame.status === "cancelled") {
     frame.status = "canceled";
     if (Array.isArray(frame.output))

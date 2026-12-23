@@ -788,6 +788,17 @@ export class TranscriptCatalog {
     );
   }
 
+  turnUserContentHash(
+    identity: SessionIdentity,
+    turnId: string,
+  ): string | null {
+    return this.withLease({ identity, create: false }, (handle) =>
+      handle === null
+        ? null
+        : handle.store.turnUserContentHash(identity.session_id, turnId),
+    );
+  }
+
   isEmptySession(identity: SessionIdentity): boolean {
     return this.withLease({ identity, create: false }, (handle) =>
       handle === null ? false : handle.store.isEmptySession(identity),

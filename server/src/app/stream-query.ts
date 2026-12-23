@@ -29,6 +29,8 @@ import {
 } from "../runtime/runtime.ts";
 import { SteerControl, type SteerRecorderLike } from "../runtime/steer.ts";
 import { currentSessionId } from "../runtime/turn-context.ts";
+import { createHash } from "node:crypto";
+import { stableStringify } from "../backup/models.ts";
 
 export interface SteerHolder {
   current: SteerControl | null;
@@ -404,15 +406,37 @@ export class WorkspaceStreamQuery {
       ) {
         const recorded = store.recordedTurnStatus(identity, recorder.turnId);
         if (recorded) {
+          const recordedHash = store.turnUserContentHash(
+            identity,
+            recorder.turnId,
+          );
+          const firstInput = (request.input ?? []).find(
+            (m) =>
+              m !== null &&
+              typeof m === "object" &&
+              "content" in m &&
+              !("output" in m),
+          ) as { content?: unknown } | undefined;
+          const requestHash =
+            recordedHash !== null && firstInput
+              ? createHash("sha256")
+                  .update(stableStringify(firstInput.content))
+                  .digest("hex")
+              : null;
+          const conflict =
+            recordedHash !== null &&
+            requestHash !== null &&
+            recordedHash !== requestHash;
           pump.push({
             object: "response",
             session_id: identity.session_id,
             status: "failed",
             metadata: { turn_id: recorder.turnId, recorded_status: recorded },
             error: {
-              code: "submission_recorded",
-              message:
-                "This submission was already recorded. Check the conversation before starting a new turn.",
+              code: conflict ? "submission_conflict" : "submission_recorded",
+              message: conflict
+                ? "This client message id was already used with different content. Send a new turn."
+                : "This submission was already recorded. Check the conversation before starting a new turn.",
             },
           });
           return;

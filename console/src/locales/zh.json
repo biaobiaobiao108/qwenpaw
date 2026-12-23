@@ -4030,6 +4030,7 @@
       "stopFailed": "未能停止当前运行，请重试。"
     },
     "submissionRecorded": "此消息已被记录，未重复执行。请查看会话历史，确认结果后再发起新任务。",
+    "submissionConflict": "此客户端消息标识已用于不同内容，未执行。请换一个标识重新发送。",
     "toolLimitReached": "本轮工具调用次数已达上限，剩余操作未启动。",
     "tokenLimitReached": "本轮 Token 预算不足，剩余操作未启动。",
     "timeLimitReached": "本轮已超时，请先核对正在执行的操作，再决定是否继续。",

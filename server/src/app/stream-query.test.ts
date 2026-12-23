@@ -274,13 +274,16 @@ test("a recorded client turn survives a new query instance without repeating the
   expect(await submit("first")).toMatchObject({ status: "completed" });
   const count = captured.length;
   expect(count).toBeGreaterThan(0);
-  for (const text of ["first", "changed"]) {
-    expect(await submit(text)).toMatchObject({
-      status: "failed",
-      error: { code: "submission_recorded" },
-      metadata: { recorded_status: "completed" },
-    });
-  }
+  expect(await submit("first")).toMatchObject({
+    status: "failed",
+    error: { code: "submission_recorded" },
+    metadata: { recorded_status: "completed" },
+  });
+  expect(await submit("changed")).toMatchObject({
+    status: "failed",
+    error: { code: "submission_conflict" },
+    metadata: { recorded_status: "completed" },
+  });
   expect(captured).toHaveLength(count);
 });
 

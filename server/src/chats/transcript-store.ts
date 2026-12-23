@@ -404,6 +404,33 @@ export class TranscriptStore {
     return row?.status ?? null;
   }
 
+  turnUserContentHash(sessionId: string, turnId: string): string | null {
+    const row = this.conn
+      .query(
+        "SELECT message_id FROM transcript_messages " +
+          "WHERE session_id = ? AND turn_id = ? AND role = 'user' " +
+          "ORDER BY ordinal LIMIT 1",
+      )
+      .get(sessionId, turnId) as { message_id: string } | null;
+    if (row === null) return null;
+    const blocks = this.conn
+      .query(
+        "SELECT payload_json FROM transcript_blocks " +
+          "WHERE session_id = ? AND message_id = ? ORDER BY ordinal",
+      )
+      .all(sessionId, row.message_id) as Array<{ payload_json: string }>;
+    if (blocks.length === 0) return null;
+    let content: unknown[];
+    try {
+      content = blocks.map((b) => JSON.parse(b.payload_json) as unknown);
+    } catch {
+      return null;
+    }
+    return createHash("sha256")
+      .update(canonicalJson(content) ?? "null")
+      .digest("hex");
+  }
+
   startTurn(args: {
     session_id: string;
     user_id: string;
