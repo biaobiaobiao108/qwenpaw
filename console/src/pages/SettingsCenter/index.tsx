@@ -817,14 +817,14 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
               setSearchTarget(null);
             }}
           />
+          {availableGroups.some((group) =>
+            AGENT_SCOPED_ZONE_KEYS.has(group.key),
+          ) && <SettingsAgentSelector />}
           <nav className={styles.navigation} aria-label={t("nav.settings")}>
             <LayoutGroup id="settings-navigation">
               {visibleGroups.map((group) => (
                 <section key={group.key} className={styles.navGroup}>
                   <h2>{t(group.labelKey, group.fallback)}</h2>
-                  {AGENT_SCOPED_ZONE_KEYS.has(group.key) && (
-                    <SettingsAgentSelector />
-                  )}
                   {group.pages.map((page) => {
                     const Icon = page.Icon;
                     return (
