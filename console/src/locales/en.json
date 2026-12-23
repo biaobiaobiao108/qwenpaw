@@ -460,6 +460,14 @@
       "application": "Application",
       "agentConfiguration": "Agent configuration",
       "global": "Global settings",
+      "generalZone": "General settings",
+      "modelsZone": "Models & services",
+      "agentZone": "Agents",
+      "skillsMcpZone": "Skills & MCP",
+      "channelsZone": "Message channels",
+      "securityZone": "Security & permissions",
+      "dataZone": "Data & backups",
+      "advancedZone": "Advanced & diagnostics",
       "extensions": "Extensions"
     },
     "pages": {

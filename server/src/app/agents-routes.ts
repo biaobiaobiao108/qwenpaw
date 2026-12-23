@@ -45,6 +45,23 @@ function detail(message: string, status: number): Response {
   return json({ detail: message }, status);
 }
 
+function agentVersion(doc: JsonObj): string {
+  return '"' + Bun.hash(JSON.stringify(doc)).toString(16) + '"';
+}
+
+function ifMatchFailed(req: Request, doc: JsonObj): boolean {
+  const expected = req.headers.get("if-match");
+  return Boolean(
+    expected && expected !== "*" && expected !== agentVersion(doc),
+  );
+}
+
+function withAgentVersion(doc: JsonObj): Response {
+  const response = json(stripMailSecrets(doc));
+  response.headers.set("ETag", agentVersion(doc));
+  return response;
+}
+
 function isRecord(value: unknown): value is JsonObj {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -948,6 +965,8 @@ export async function handleAgentsRoute(
     if (thinkingInvalid) return thinkingInvalid;
     const loaded = await readAgentDoc(workingDir, agentId);
     if (!loaded) return detail(`Agent '${agentId}' not found`, 404);
+    if (ifMatchFailed(req, loaded.doc))
+      return detail("Agent configuration changed. Reload before saving.", 412);
     const merged: JsonObj = { ...loaded.doc };
     for (const field of MODEL_SETTING_FIELDS) {
       if (field in body) merged[field] = body[field];
@@ -986,14 +1005,14 @@ export async function handleAgentsRoute(
       }),
     );
     deps.onAgentReload?.(agentId);
-    return json(stripMailSecrets(loaded.doc));
+    return withAgentVersion(loaded.doc);
   }
 
   // ---- GET /api/agents/{id} ----
   if (segments.length === 1 && method === "GET") {
     const loaded = await readAgentDoc(workingDir, agentId);
     if (!loaded) return detail(`Agent '${agentId}' not found`, 404);
-    return json(stripMailSecrets(loaded.doc));
+    return withAgentVersion(loaded.doc);
   }
 
   // ---- PUT /api/agents/{id} ----
@@ -1001,6 +1020,8 @@ export async function handleAgentsRoute(
     const body = await readJsonBody(req);
     const loaded = await readAgentDoc(workingDir, agentId);
     if (!loaded) return detail(`Agent '${agentId}' not found`, 404);
+    if (ifMatchFailed(req, loaded.doc))
+      return detail("Agent configuration changed. Reload before saving.", 412);
     const existing = loaded.doc;
     const backendChanged =
       "backend" in body &&
@@ -1076,7 +1097,7 @@ export async function handleAgentsRoute(
       ensureWorkspaceMdFile(loaded.workspaceDir, language, "MAIL_TRIAGE.md");
     }
     deps.onAgentReload?.(agentId);
-    return json(stripMailSecrets(updated));
+    return withAgentVersion(updated);
   }
 
   // ---- DELETE /api/agents/{id} ----

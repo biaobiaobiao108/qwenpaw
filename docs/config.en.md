@@ -11,6 +11,8 @@ From **v0.1.0**, QwenPaw supports **multi-agent**. Configuration is split into t
 1. **Global config** (`config.json`) — Model providers, agent list, global settings
 2. **Agent config** (`agent.json`) — Independent config for each agent (channels, heartbeat, tools, etc.)
 
+Runtime constraint: only one QwenPaw process may write to a working directory. Do not share one data volume between instances, and do not edit `agent.json` directly while the service is running. Config endpoints return an `ETag`; sending `If-Match` detects a conflicting save from another tab (412). Writes are serialized per file inside the process. Multi-instance deployment requires a cross-process lock and is not supported in this version.
+
 ---
 
 ## Directory Structure

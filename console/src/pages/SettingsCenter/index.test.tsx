@@ -477,19 +477,24 @@ describe("SettingsCenter", () => {
       initialEntries: ["/settings/general"],
     });
 
-    const globalGroup = screen
-      .getByRole("heading", { name: "Global settings" })
+    const securityGroup = screen
+      .getByRole("heading", { name: "Security & permissions" })
       .closest("section");
     const agentGroup = screen
-      .getByRole("heading", { name: "Agent configuration" })
+      .getByRole("heading", { name: "Agents" })
       .closest("section");
-    expect(globalGroup).not.toBeNull();
+    const channelsGroup = screen
+      .getByRole("heading", { name: "Message channels" })
+      .closest("section");
+    expect(securityGroup).not.toBeNull();
     expect(agentGroup).not.toBeNull();
-    expect(within(globalGroup!).getByText("Security")).toBeVisible();
-    expect(within(globalGroup!).queryByText("Channels")).toBeNull();
-    expect(within(globalGroup!).queryByText("Cron Jobs")).toBeNull();
-    expect(within(globalGroup!).queryByText("Heartbeat")).toBeNull();
-    expect(within(agentGroup!).getByText("Channels")).toBeVisible();
+    expect(channelsGroup).not.toBeNull();
+    expect(within(securityGroup!).getByText("Security")).toBeVisible();
+    expect(within(securityGroup!).queryByText("Channels")).toBeNull();
+    expect(within(securityGroup!).queryByText("Cron Jobs")).toBeNull();
+    expect(within(securityGroup!).queryByText("Heartbeat")).toBeNull();
+    expect(within(channelsGroup!).getByText("Channels")).toBeVisible();
+    expect(within(agentGroup!).queryByText("Channels")).toBeNull();
     expect(within(agentGroup!).getByText("Cron Jobs")).toBeVisible();
     expect(within(agentGroup!).getByText("Heartbeat")).toBeVisible();
   });
@@ -591,35 +596,18 @@ describe("SettingsCenter", () => {
       { initialEntries: ["/settings/general"] },
     );
 
-    const agentGroup = screen
-      .getByRole("heading", { name: "Agent configuration" })
-      .closest("section");
-    expect(agentGroup).not.toBeNull();
+    for (const heading of ["Agents", "Skills & MCP", "Message channels"]) {
+      expect(screen.getByRole("heading", { name: heading })).toBeVisible();
+    }
     for (const [, , label] of agentPages) {
-      expect(
-        within(agentGroup!).getByRole("button", { name: label }),
-      ).toBeVisible();
+      expect(screen.getByRole("button", { name: label })).toBeVisible();
     }
-    expect(
-      within(agentGroup!)
-        .getAllByRole("button", { name: /^(Configuration)$/ })
-        .map((button) => button.textContent),
-    ).toEqual(["Configuration"]);
     expect(screen.getByRole("heading", { name: "Extensions" })).toBeVisible();
-    for (const label of [
-      "Sessions",
-      "Files",
-      "Agent Statistics",
-      "Checkpoints",
-    ]) {
-      expect(
-        within(agentGroup!).queryByRole("button", { name: label }),
-      ).not.toBeInTheDocument();
-    }
+    expect(screen.queryByRole("button", { name: "Sessions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Files" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Checkpoints" })).toBeNull();
 
-    await userEvent.click(
-      within(agentGroup!).getByRole("button", { name: "Tools" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Tools" }));
     expect(screen.getByTestId("location")).toHaveTextContent("/settings/tools");
 
     await userEvent.click(screen.getByRole("button", { name: "General" }));
@@ -641,7 +629,7 @@ describe("SettingsCenter", () => {
     ).toBeVisible();
   });
 
-  it("moves resource management pages into Global settings", () => {
+  it("places resource pages in their settings zones", () => {
     const EmptyPage = () => null;
     registry.routes = [
       { id: "core.agents", path: "/agents", Component: EmptyPage },
@@ -656,13 +644,21 @@ describe("SettingsCenter", () => {
     expect(
       screen.queryByRole("heading", { name: "Resource management" }),
     ).not.toBeInTheDocument();
-    const globalGroup = screen
-      .getByRole("heading", { name: "Global settings" })
+    const agentGroup = screen
+      .getByRole("heading", { name: "Agents" })
       .closest("section");
-    expect(globalGroup).not.toBeNull();
-    expect(within(globalGroup!).getByText("Agent Management")).toBeVisible();
-    expect(within(globalGroup!).getByText("Models")).toBeVisible();
-    expect(within(globalGroup!).getByText("Skill Pool")).toBeVisible();
+    const modelsGroup = screen
+      .getByRole("heading", { name: "Models & services" })
+      .closest("section");
+    const skillsGroup = screen
+      .getByRole("heading", { name: "Skills & MCP" })
+      .closest("section");
+    expect(agentGroup).not.toBeNull();
+    expect(modelsGroup).not.toBeNull();
+    expect(skillsGroup).not.toBeNull();
+    expect(within(agentGroup!).getByText("Agent Management")).toBeVisible();
+    expect(within(modelsGroup!).getByText("Models")).toBeVisible();
+    expect(within(skillsGroup!).getByText("Skill Pool")).toBeVisible();
   });
 
   it("reuses sidebar registry icons for matching settings routes", () => {

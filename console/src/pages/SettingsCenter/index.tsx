@@ -261,6 +261,15 @@ const SETTINGS_GROUPS: SettingsGroupDefinition[] = [
         Icon: Gauge,
       },
       {
+        key: "agent-stats",
+        labelKey: "nav.agentStats",
+        fallback: "Agent Statistics",
+        descriptionKey: "settingsCenter.descriptions.tokenUsage",
+        descriptionFallback: "Usage statistics and trends",
+        routeId: "core.agent-stats",
+        Icon: Gauge,
+      },
+      {
         key: "backups",
         labelKey: "nav.backups",
         fallback: "Backups",
@@ -295,6 +304,74 @@ function pageKeyFromPath(pathname: string) {
   const key = pathname.match(/\/settings\/([^/]+)/)?.[1];
   return key || "general";
 }
+
+// Navigation zones regroup the existing pages; page definitions and
+// their routes stay where they are.
+const SETTINGS_ZONES: Array<{
+  key: string;
+  labelKey: string;
+  fallback: string;
+  pageKeys: string[];
+}> = [
+  {
+    key: "generalZone",
+    labelKey: "settingsCenter.groups.generalZone",
+    fallback: "General settings",
+    pageKeys: ["general", "voice"],
+  },
+  {
+    key: "modelsZone",
+    labelKey: "settingsCenter.groups.modelsZone",
+    fallback: "Models & services",
+    pageKeys: ["models", "environments"],
+  },
+  {
+    key: "agentZone",
+    labelKey: "settingsCenter.groups.agentZone",
+    fallback: "Agents",
+    pageKeys: ["agents", "agent-config", "cron-jobs", "heartbeat"],
+  },
+  {
+    key: "skillsMcpZone",
+    labelKey: "settingsCenter.groups.skillsMcpZone",
+    fallback: "Skills & MCP",
+    pageKeys: ["agent-skills", "skill-pool", "mcp", "tools"],
+  },
+  {
+    key: "channelsZone",
+    labelKey: "settingsCenter.groups.channelsZone",
+    fallback: "Message channels",
+    pageKeys: ["channels"],
+  },
+  {
+    key: "securityZone",
+    labelKey: "settingsCenter.groups.securityZone",
+    fallback: "Security & permissions",
+    pageKeys: ["security", "offload-policy"],
+  },
+  {
+    key: "dataZone",
+    labelKey: "settingsCenter.groups.dataZone",
+    fallback: "Data & backups",
+    pageKeys: ["backups", "token-usage"],
+  },
+  {
+    key: "advancedZone",
+    labelKey: "settingsCenter.groups.advancedZone",
+    fallback: "Advanced & diagnostics",
+    pageKeys: ["debug", "agent-stats"],
+  },
+];
+const AGENT_SCOPED_ZONE_KEYS = new Set([
+  "agentZone",
+  "skillsMcpZone",
+  "channelsZone",
+]);
+const AGENT_SCOPED_PAGE_KEYS = new Set(
+  SETTINGS_ZONES.filter((zone) => AGENT_SCOPED_ZONE_KEYS.has(zone.key)).flatMap(
+    (zone) => zone.pageKeys,
+  ),
+);
 
 export default function SettingsCenter({ routeId }: { routeId?: string }) {
   const reducedMotion = useReducedMotion();
@@ -410,6 +487,19 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
           return menuIcon ? { ...page, icon: renderIcon(menuIcon, 18) } : page;
         }),
     })).filter((group) => group.pages.length > 0);
+    const pageByKey = new Map(
+      coreGroups.flatMap((group) =>
+        group.pages.map((page) => [page.key, page] as const),
+      ),
+    );
+    const zoneGroups = SETTINGS_ZONES.map((zone) => ({
+      key: zone.key,
+      labelKey: zone.labelKey,
+      fallback: zone.fallback,
+      pages: zone.pageKeys
+        .map((key) => pageByKey.get(key))
+        .filter((page): page is SettingsPageDefinition => Boolean(page)),
+    })).filter((group) => group.pages.length > 0);
     const representedRoutes = new Set(
       coreGroups.flatMap((group) =>
         group.pages.flatMap((page) => (page.routeId ? [page.routeId] : [])),
@@ -438,7 +528,7 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
     const groups =
       extensionPages.length > 0
         ? [
-            ...coreGroups,
+            ...zoneGroups,
             {
               key: "extensions",
               labelKey: "settingsCenter.groups.extensions",
@@ -446,7 +536,7 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
               pages: extensionPages,
             },
           ]
-        : coreGroups;
+        : zoneGroups;
     return groups
       .map((group) => ({
         ...group,
@@ -699,9 +789,9 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
             }))}
           />
           {activePage?.routeId &&
-            SETTINGS_GROUPS[1].pages.some(
-              (page) => page.key === activePage.key,
-            ) && <SettingsAgentSelector />}
+            AGENT_SCOPED_PAGE_KEYS.has(activePage.key) && (
+              <SettingsAgentSelector />
+            )}
         </div>
         <aside className={styles.sidebar}>
           <Button
@@ -732,7 +822,7 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
               {visibleGroups.map((group) => (
                 <section key={group.key} className={styles.navGroup}>
                   <h2>{t(group.labelKey, group.fallback)}</h2>
-                  {group.key === "agent-configuration" && (
+                  {AGENT_SCOPED_ZONE_KEYS.has(group.key) && (
                     <SettingsAgentSelector />
                   )}
                   {group.pages.map((page) => {
