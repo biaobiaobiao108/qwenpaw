@@ -319,6 +319,7 @@ export class ScrollContextManager {
   private index: EvictionIndex;
   private continuationSummary: ContinuationSummary | null = null;
   private summaryUpdateFailed = false;
+  private summaryGaps: [number, number][] = [];
   private overflowWarned = false;
   private tokenEstimateMargin = 0;
   private tokenEstimateModelKey: string | null = null;
@@ -660,6 +661,10 @@ export class ScrollContextManager {
       await this.updateContinuationSummary(agent, middle, {
         focusHint: ScrollContextManager.summaryFocusHint(instructions),
       });
+      if (this.summaryUpdateFailed) {
+        const gap = this.evictedSpan(middle);
+        if (gap) this.summaryGaps = [...this.summaryGaps, gap].slice(-4);
+      }
       this.indexEvicted(middle);
       this.rebuildContext(agent, tail);
       this.pruneBookkeepingToLiveContext(agent);
@@ -1257,6 +1262,7 @@ export class ScrollContextManager {
     middle: Msg[],
     opts: { focusHint?: string } = {},
   ): Promise<void> {
+    const controller = new AbortController();
     try {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const timeoutPromise = new Promise<never>((_, reject) => {
@@ -1267,13 +1273,19 @@ export class ScrollContextManager {
       });
       try {
         await Promise.race([
-          this.updateContinuationSummaryInner(agent, middle, opts),
+          this.updateContinuationSummaryInner(
+            agent,
+            middle,
+            controller.signal,
+            opts,
+          ),
           timeoutPromise,
         ]);
       } finally {
         if (timer !== undefined) clearTimeout(timer);
       }
     } catch (err) {
+      controller.abort();
       this.summaryUpdateFailed = true;
       console.warn(
         `scroll: continuation summary update timed out after ${this.summaryTimeoutSeconds} seconds; preserving the previous valid summary`,
@@ -1285,6 +1297,7 @@ export class ScrollContextManager {
   private async updateContinuationSummaryInner(
     agent: ScrollAgentLike,
     middle: Msg[],
+    signal: AbortSignal,
     opts: { focusHint?: string } = {},
   ): Promise<void> {
     const newSpan = this.evictedSpan(middle);
@@ -1327,6 +1340,7 @@ export class ScrollContextManager {
             outputTokens,
           },
         );
+        if (signal.aborted) return;
         const evidenceText = previous
           ? `${previous.render()}\n${newContext}`
           : newContext;
@@ -1339,6 +1353,7 @@ export class ScrollContextManager {
         });
         break;
       } catch (err) {
+        if (signal.aborted) return;
         if (err instanceof SummaryCandidateError) {
           repairIssues = [err.message || err.name];
           if (attempt === 0) this.lastCompress["summary_retries"] = 1;
@@ -1347,6 +1362,7 @@ export class ScrollContextManager {
         break;
       }
     }
+    if (signal.aborted) return;
     if (!updated) {
       this.summaryUpdateFailed = true;
       console.warn(
@@ -1722,6 +1738,15 @@ export class ScrollContextManager {
         renderLiveTurnBanner();
       memory = `<system-info>\n${body}\n</system-info>`;
     }
+    if (this.summaryGaps.length) {
+      const spans = this.summaryGaps
+        .map(([lo, hi]) => JSON.stringify({ op: "expand", lo, hi }))
+        .join(", ");
+      memory +=
+        "\n<system-info>Summary gaps from earlier failures. If relevant, verify these archived turns with recall_history before relying on the summary: " +
+        spans +
+        "</system-info>";
+    }
     const placeholder = textMsg("user", memory, "memory");
     placeholder.metadata = {
       [QWENPAW_MESSAGE_TAG_KEY]: SCROLL_MEMORY_MESSAGE_TAG,
@@ -1845,6 +1870,7 @@ export class ScrollContextManager {
         ? this.continuationSummary.toDict()
         : null,
       summary_update_failed: this.summaryUpdateFailed,
+      summary_gaps: this.summaryGaps,
     };
   }
 
@@ -1938,6 +1964,19 @@ export class ScrollContextManager {
         ? ContinuationSummary.fromDict(rawSummary as Record<string, unknown>)
         : null;
     this.summaryUpdateFailed = Boolean(rec["summary_update_failed"] ?? false);
+    const gaps = rec["summary_gaps"];
+    this.summaryGaps = [];
+    if (Array.isArray(gaps))
+      for (const span of gaps.slice(-4)) {
+        if (
+          Array.isArray(span) &&
+          Number.isSafeInteger(span[0]) &&
+          Number.isSafeInteger(span[1]) &&
+          span[0] > 0 &&
+          span[1] >= span[0]
+        )
+          this.summaryGaps.push([span[0], span[1]]);
+      }
   }
 
   purgeOld(retentionDays: number, opts: { dryRun?: boolean } = {}): number {

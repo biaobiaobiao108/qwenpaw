@@ -67,7 +67,9 @@ function setupAdapter() {
           },
         ],
         summary: "old summary",
-        middle_context: {},
+        middle_context: {
+          qwenpaw_pending_plan: [{ title: "inspect", status: "pending" }],
+        },
         cur_iter: 3,
       },
       mode_state: {},
@@ -124,6 +126,9 @@ describe("conversation command adapter", () => {
     const writtenState = catalog.writes[0]!["state"] as Record<string, unknown>;
     expect(writtenState["context"]).toEqual([]);
     expect(writtenState["summary"]).toBeNull();
+    expect(writtenState["middle_context"]).not.toHaveProperty(
+      "qwenpaw_pending_plan",
+    );
     // Unrelated state fields survive the write-back.
     expect(writtenState["cur_iter"]).toBe(3);
   });
@@ -211,4 +216,29 @@ describe("parseSkillQuery / buildSkillInjection", () => {
     expect(out).toContain("Body text\n</content>");
     expect(out.startsWith("/demo go\n\n<skill>")).toBe(true);
   });
+});
+
+test("preferences are explicit, replaceable and removable", async () => {
+  const { dir, registry } = setupAdapter();
+  const send = async (args = "") =>
+    JSON.stringify(
+      await registry.dispatch("/prefs" + args, makeCtx(dir, "/prefs" + args)),
+    );
+  await send(" language zh");
+  await send(" detail detailed");
+  await send(" language en");
+  await send(" format arbitrary");
+  expect(await send()).toContain('language\\":\\"en');
+  expect(await send()).not.toContain('format\\":');
+  await send(" unset language");
+  expect(await send()).not.toContain('language\\":');
+  expect(await send()).toContain('detail\\":\\"detailed');
+  await send(" clear");
+  expect(await send()).toContain("{}");
+});
+
+test("/plan reads the saved checklist without invoking a model", async () => {
+  const { dir, registry } = setupAdapter();
+  const msg = await registry.dispatch("/plan", makeCtx(dir, "/plan"));
+  expect(JSON.stringify(msg)).toContain("[pending] inspect");
 });

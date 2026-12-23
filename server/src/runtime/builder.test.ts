@@ -1,3 +1,4 @@
+import { preferencesCommand, preferencePrompt } from "./preferences.ts";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -821,4 +822,44 @@ test("builder exposes the plan tool and respects agent-level budget and tool set
     }),
   );
   expect(disabled.toolkit.get("update_plan")).toBeUndefined();
+});
+
+test("persisted response defaults reach the model only for the same identity", async () => {
+  await preferencesCommand.handler(makeCtx(), "detail concise");
+  for (const request of [
+    { channel: "console", user_id: "u2" },
+    { channel: "other", user_id: "u1" },
+    {
+      channel: "console",
+      user_id: "u1",
+      request_context: { acp_ephemeral: true },
+    },
+    { channel: "console" },
+  ]) {
+    expect(preferencePrompt(makeCtx({ request }))).toBe("");
+  }
+  const captured: CapturedRequest[] = [];
+  const builder = new AgentBuilder({
+    modelSource: fakeSource([openaiRecord], null),
+    workingDir: dir,
+    fetchFn: capturingFetch(captured),
+  });
+  const agent = await builder.build(
+    makeCtx({
+      agentConfig: profile(),
+      sessionState: {
+        state: {
+          context: [],
+          middle_context: {
+            qwenpaw_pending_plan: [{ title: "inspect", status: "blocked" }],
+          },
+        },
+      },
+    }),
+  );
+  await runOnce(agent);
+  const prompt = JSON.stringify(captured[0]?.body.messages);
+  expect(prompt).toContain("Default response preferences");
+  expect(prompt).toContain("concise");
+  expect(prompt).toContain("A previous plan exists");
 });

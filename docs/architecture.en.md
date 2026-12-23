@@ -474,9 +474,9 @@ When reconnecting with `materialized_replay=1`, the console receives `replay_end
 
 With transcript recording enabled, a normal console message's client ID identifies a persisted turn. Reusing that ID returns `submission_recorded` and the recorded status to prevent repeated tool execution. Use a fresh ID for new submissions, including changed content. Explicit regeneration creates a separate turn.
 
-## Per-turn planning and execution budgets
+## Session planning and per-turn execution budgets
 
-In normal mode the model can use `update_plan` to track up to 12 steps with one active step. Omit `steps` to reread the current turn's plan. Completion is self-reported and needs verification. Tool allowlists apply. Set `tools.builtin_tools.update_plan.enabled` to `false` to disable planning. Merge this example into the agent profile.
+In normal mode the model can use `update_plan` to track up to 12 steps with one active step. Omit `steps` to reread the session plan. Completion is self-reported and needs verification. Tool allowlists apply. Set `tools.builtin_tools.update_plan.enabled` to `false` to disable planning. Merge this example into the agent profile.
 
 ```json
 {
@@ -495,3 +495,10 @@ In normal mode the model can use `update_plan` to track up to 12 steps with one 
 - Time and token limits are opt-in. Main model input and output accumulate across requests. Input preflight and missing usage rely on estimates, so bills can exceed the token target. Timeouts signal cancellation. Check for external effects before retrying operations already in flight.
 - Before meaningful model output, HTTP 429, 502, 503 and 504 qualify for one retry by default. Set zero to disable or two for the maximum. Retry-After delays over ten seconds or beyond the remaining budget prevent retry. Tool failures prompt the model to check side effects and change approach.
 - Repeated calls with identical results trigger guidance and then a stop based on loop detection settings. Changed results reset the counter. Terminal metadata includes `turn_progress` with the plan, tool count, token usage and estimate flag, retries and unchanged rounds. Check `stop_reason` for limit stops.
+
+## Context compression and persistent preferences
+
+- Use `/plan` to inspect the saved unfinished plan without a model call. A new plan replaces the previous one in the same session. Resuming a saved session starts fresh tool, time and token budgets. The model should verify progress and resume only when the user asks to continue that task. Completion, clearing the conversation, `/new` and loading other history remove the old plan. Scheduled runs have isolated plans.
+- Scroll keeps the last four failed summary ranges for verification with `recall_history` and its `expand` operation. When a native summary is empty, oversized or unavailable, bounded excerpts preserve prior context, recent user requests and tool status. Common credentials are redacted where recognized. Summaries may still omit details.
+- Use `/prefs` to inspect settings. Choose a language with `/prefs language en` (also `zh` or `auto`), detail with `/prefs detail concise` (also `balanced` or `detailed`) and format with `/prefs format markdown` (also `plain`). Remove one default with `/prefs unset detail` or all with `/prefs clear`.
+- Only explicit commands store defaults under `.preferences/` in the workspace, scoped by agent, channel and user ID. These defaults survive conversation resets. Current requests take precedence. Ephemeral requests and requests without user or channel IDs skip preference access. Users sharing identifiers share defaults.

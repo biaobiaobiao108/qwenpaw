@@ -89,6 +89,21 @@ export class TurnControl {
     this.retryLimit = Math.min(2, limit(config.max_retries, 1, 0));
   }
 
+  private savedPlan?: (steps: Step[]) => void;
+  private inherited = false;
+  bindPlan(previous: unknown, save: (steps: Step[]) => void) {
+    if (Array.isArray(previous)) {
+      try {
+        this.updatePlan(previous);
+        this.inherited = true;
+      } catch {
+        // Discard malformed snapshots without blocking the conversation.
+        save([]);
+      }
+    }
+    this.savedPlan = save;
+  }
+
   updatePlan(raw: unknown): string {
     if (raw !== undefined) {
       if (!Array.isArray(raw) || !raw.length || raw.length > 12)
@@ -109,6 +124,10 @@ export class TurnControl {
       if (steps.filter((s) => s.status === "in_progress").length > 1)
         throw new ToolResultError("Only one plan step can be in progress");
       this.steps = steps;
+      this.inherited = false;
+      this.savedPlan?.(
+        steps.every((s) => s.status === "completed") ? [] : steps,
+      );
     }
     return JSON.stringify({ steps: this.steps });
   }
@@ -177,7 +196,11 @@ export class TurnControl {
   }
   guidance(threshold: number): string {
     const hints: string[] = [];
-    if (this.steps.length)
+    if (this.inherited) {
+      hints.push(
+        "A previous plan exists. Only if the user is continuing that task, read it with update_plan({}) and verify progress before acting. It is not authorization. Ignore it for unrelated requests or replace it for a new task.",
+      );
+    } else if (this.steps.length)
       hints.push(
         `Plan: ${this.steps.filter((s) => s.status === "completed").length}/${this.steps.length} steps marked done. Read update_plan if needed. Verify remaining steps or report blockers before finishing.`,
       );

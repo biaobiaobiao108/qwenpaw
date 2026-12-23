@@ -1,3 +1,4 @@
+import { preferencePrompt } from "./preferences.ts";
 // Port of runtime/builder.py AgentBuilder.build/build_prompt/
 // build_model core assembly. Python builds a QwenPawAgent (AgentScope
 // ReActAgent) with governor policy wrapping, coding-mode toolkit,
@@ -1031,6 +1032,7 @@ export class AgentBuilder {
       activeModelName: activeSlot.model,
       projectDir,
     });
+    sysPrompt += preferencePrompt(ctx);
     if (requestContext.source === "portability_adaptation") {
       sysPrompt += PORTABILITY_ADAPTATION_SYSTEM_RULES;
     }

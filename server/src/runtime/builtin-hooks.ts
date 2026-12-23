@@ -3,6 +3,7 @@
 // checkpoint query gate + auto snapshot, agent context capture,
 // skill-env pairs (seam-gated until the skills slice lands),
 // and the ON_ERROR pair.
+import { PLAN_KEY } from "../agentscope/continuity.ts";
 import { Phase } from "./phases.ts";
 import {
   HookBase,
@@ -31,7 +32,9 @@ function asRecord(value: unknown): JsonRecord | null {
     : null;
 }
 
+const cronPlanKey = "_cron_plan_snapshot";
 interface AgentStateLike {
+  middle_context?: JsonRecord;
   context: unknown[];
   summary?: unknown;
 }
@@ -74,6 +77,10 @@ export class CronMemoryIsolateHook extends HookBase {
     if (!state) return continueResult();
     ctx.extras[CRON_CONTEXT_SNAPSHOT_KEY] = [...state.context];
     ctx.extras[CRON_SUMMARY_SNAPSHOT_KEY] = state.summary ?? "";
+    if (state.middle_context) {
+      ctx.extras[cronPlanKey] = state.middle_context[PLAN_KEY];
+      delete state.middle_context[PLAN_KEY];
+    }
     state.context = [];
     if ("summary" in state) state.summary = "";
     console.debug(
@@ -100,6 +107,12 @@ export function restoreCronContext(ctx: HookContext): void {
   const restored = [...snapshotList, ...newMessages];
   const oldSummary = ctx.extras[CRON_SUMMARY_SNAPSHOT_KEY] ?? "";
   if ("summary" in state && oldSummary) state.summary = oldSummary;
+  if (state.middle_context) {
+    if (ctx.extras[cronPlanKey] !== undefined)
+      state.middle_context[PLAN_KEY] = ctx.extras[cronPlanKey];
+    else delete state.middle_context[PLAN_KEY];
+  }
+  delete ctx.extras[cronPlanKey];
   state.context = restored;
   delete ctx.extras[CRON_CONTEXT_SNAPSHOT_KEY];
   delete ctx.extras[CRON_SUMMARY_SNAPSHOT_KEY];

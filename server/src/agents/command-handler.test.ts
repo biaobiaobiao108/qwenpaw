@@ -286,7 +286,7 @@ describe("conversation commands", () => {
       "SYSTEM-PROMPT-TEXT",
     );
     expect(textOf((await handler.handle("/plan")).msg)).toContain(
-      "temporarily unavailable",
+      "No pending plan",
     );
   });
 

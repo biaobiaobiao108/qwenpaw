@@ -274,3 +274,26 @@ test("the model cannot start a group that would exceed the remaining call budget
       .some((b) => b.type === "tool_use"),
   ).toBe(false);
 });
+
+test("unfinished plan survives a serialized session without carrying the budget", async () => {
+  const steps = [{ title: "verify", status: "blocked" }];
+  const first = scenario([() => call("update_plan", { steps }), answer]);
+  await first.run();
+  const snapshot = JSON.parse(JSON.stringify(first.loop.stateDict()));
+  const next = scenario([
+    () => call("update_plan", {}),
+    () =>
+      call("update_plan", {
+        steps: [{ title: "verify", status: "completed" }],
+      }),
+    answer,
+  ]);
+  next.loop.state.middle_context = snapshot.state.middle_context;
+  expect((await next.run()).metadata).toMatchObject({
+    turn_progress: { tool_calls: 2 },
+  });
+  expect(JSON.stringify(next.requests[1])).toContain("blocked");
+  expect(next.loop.state.middle_context).not.toHaveProperty(
+    "qwenpaw_pending_plan",
+  );
+});

@@ -5,6 +5,8 @@
 // Envelope can translate them unchanged. Steer middleware hooks
 // (onReasoning before each model step, onReply continuation) are
 // honored when a SteerControl is supplied.
+import { fallbackSummary, PLAN_KEY } from "./continuity.ts";
+import { redactSecrets } from "../agents/context/scroll/continuation-summary.ts";
 import type {
   ContentBlock,
   Msg,
@@ -597,7 +599,20 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
     let summary: string | null = null;
     if (this.summarizeFn) {
       try {
-        summary = await this.summarizeFn(messages);
+        const candidate = (await this.summarizeFn(messages))?.trim();
+        if (
+          candidate &&
+          Buffer.byteLength(candidate) <=
+            Math.min(
+              32000,
+              Math.max(
+                256,
+                (this.contextSize ?? 32000) * this.tokenEstimateDivisor * 0.3,
+              ),
+            )
+        ) {
+          summary = redactSecrets(candidate);
+        }
       } catch (exc) {
         console.warn(
           `Context summarization failed, falling back to truncation: ${exc instanceof Error ? exc.message : String(exc)}`,
@@ -608,9 +623,14 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
     if (summary) {
       this.state.summary = summary;
     } else {
-      this.state.summary =
-        this.state.summary ??
-        "<system-info>Some earlier messages were truncated for limited context.</system-info>";
+      this.state.summary = fallbackSummary(
+        toCompress,
+        this.state.summary,
+        Math.min(
+          3000,
+          Math.max(128, Math.floor((this.contextSize ?? 16000) * 0.25)),
+        ),
+      );
       console.warn(
         "Summary generation failed: Falling back to context truncation.",
       );
@@ -708,6 +728,12 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
   ): AsyncGenerator<AgentLoopEvent> {
     this.previousToolResultChanged = false;
     const turn = new TurnControl(this.turnBudget, this.maxSteps);
+    if (this.toolkitRef.get("update_plan")) {
+      turn.bindPlan(this.state.middle_context[PLAN_KEY], (steps) => {
+        if (steps.length) this.state.middle_context[PLAN_KEY] = steps;
+        else delete this.state.middle_context[PLAN_KEY];
+      });
+    }
     const replyId = "reply-" + crypto.randomUUID().replace(/-/g, "");
     const remaining = turn.remainingMs;
     const controller = new AbortController();

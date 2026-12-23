@@ -409,3 +409,31 @@ describe("helpers", () => {
     history.close();
   });
 });
+
+test("failed summaries keep bounded recall ranges across restart", async () => {
+  const history = new HistoryStore(dbPath);
+  const opts = { history, sessionId: "s1", agentId: "a", ownsHistory: false };
+  const mgr = new ScrollContextManager(opts);
+  const msgs = [
+    userTurn("u1", bigText(6000)),
+    assistantTurn("a1", bigText(6000)),
+    userTurn("u2", "active"),
+  ];
+  const agent = fakeAgent(msgs, {
+    chatText: "malformed",
+    contextSize: 20000,
+    triggerRatio: 0.1,
+    reserveRatio: 0.1,
+    split: () => [msgs.slice(0, 2), msgs.slice(2)],
+  });
+  await mgr.compress(agent);
+  expect(JSON.stringify(agent.state.context[0])).toContain("recall_history");
+  const state = mgr.toDict();
+  expect(state.summary_gaps).toHaveLength(1);
+  mgr.close();
+  const next = new ScrollContextManager(opts);
+  next.loadState(JSON.parse(JSON.stringify(state)));
+  expect(next.toDict().summary_gaps).toEqual(state.summary_gaps);
+  next.close();
+  history.close();
+});

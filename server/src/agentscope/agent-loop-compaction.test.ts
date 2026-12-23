@@ -101,7 +101,7 @@ describe("AgentLoop native compaction", () => {
     expect(JSON.stringify(reqMessages[0])).toContain("SUMMARY-TEXT");
   });
 
-  test("summarizeFn failure falls back to truncation placeholder summary", async () => {
+  test("summarizeFn failure falls back to bounded excerpts", async () => {
     const captured: Array<Record<string, unknown>> = [];
     const loop = new AgentLoop({
       preset: openai,
@@ -116,15 +116,12 @@ describe("AgentLoop native compaction", () => {
     });
     preload(loop);
     await collect(loop, [textMsg("user", "continue")]);
-    expect(loop.state.summary).toBe(
-      "<system-info>Some earlier messages were truncated for limited context.</system-info>",
-    );
+    expect(loop.state.summary).toContain("Truncated history");
+    expect(loop.state.summary!.length).toBeLessThanOrEqual(128);
     const reqMessages = captured[0]?.["messages"] as Array<
       Record<string, unknown>
     >;
-    expect(JSON.stringify(reqMessages[0])).toContain(
-      "Some earlier messages were truncated",
-    );
+    expect(JSON.stringify(reqMessages[0])).toContain("Truncated history");
   });
 
   test("under threshold: no summarization", async () => {
@@ -381,3 +378,25 @@ describe("AgentLoop decision compaction + offloader", () => {
     expect(content).toContain("u".repeat(100));
   });
 });
+
+test.each(["   ", "x".repeat(33000)])(
+  "invalid native summary keeps a bounded request excerpt",
+  async (candidate) => {
+    const loop = new AgentLoop({
+      preset: openai,
+      apiKey: "sk",
+      model: "test",
+      toolkit: new Toolkit(),
+      summarizeFn: async () => candidate,
+    });
+    loop.state.summary = "Earlier goal";
+    loop.state.context.push(
+      textMsg("user", "verify build"),
+      textMsg("assistant", "private reasoning"),
+    );
+    await loop.compressContext({});
+    expect(loop.state.summary).toContain("Earlier goal");
+    expect(loop.state.summary).toContain("verify build");
+    expect(loop.state.summary).not.toContain("private reasoning");
+  },
+);

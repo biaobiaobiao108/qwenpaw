@@ -70,6 +70,10 @@ function fakeAgent(): {
 describe("cron hooks", () => {
   test("context tags cron requests; isolate clears and snapshots; restore rejoins", async () => {
     const agent = fakeAgent();
+    const middle: Record<string, unknown> = {
+      qwenpaw_pending_plan: ["user task"],
+    };
+    Object.assign(agent.state, { middle_context: middle });
     const ctx = makeCtx({ request: { session_source: "cron" }, agent });
     await new CronContextHook().run(ctx);
     expect(ctx.extras["is_cron"]).toBe(true);
@@ -77,6 +81,8 @@ describe("cron hooks", () => {
     expect(agent.state.context).toEqual([]);
     expect(agent.state.summary).toBe("");
     expect(archivedCronMessages(ctx)).toHaveLength(1);
+    expect(middle).not.toHaveProperty("qwenpaw_pending_plan");
+    middle.qwenpaw_pending_plan = ["cron task"];
     // New cron-turn messages arrive.
     agent.state.context.push(textMsg("user", "cron question"));
     agent.state.context.push(textMsg("assistant", "cron answer"));
@@ -87,6 +93,7 @@ describe("cron hooks", () => {
       "assistant",
     ]);
     expect(agent.state.summary).toBe("old-summary");
+    expect(middle.qwenpaw_pending_plan).toEqual(["user task"]);
     // Repeated restore is a no-op (snapshot consumed).
     restoreCronContext(ctx);
     expect(agent.state.context).toHaveLength(3);

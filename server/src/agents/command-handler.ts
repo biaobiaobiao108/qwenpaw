@@ -4,6 +4,7 @@
 // (Batch 2 item 5). Python's dual agent-backed/standalone modes
 // collapse into one: TS slash dispatch always runs standalone
 // against the persisted transcript snapshot state.
+import { PLAN_KEY } from "../agentscope/continuity.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentLoop } from "../agentscope/agent-loop.ts";
@@ -30,6 +31,7 @@ import { dumpBlock } from "./context/scroll/serialize.ts";
 import { pythonJsonDumps } from "../runtime/schemas.ts";
 
 export const SYSTEM_COMMAND_DESCRIPTIONS: Record<string, string> = {
+  plan: "Show the unfinished session plan",
   clear: "Clear the conversation context",
   compact: "Compact the conversation context; optional instruction supported",
   reme: "Run and inspect ReMe memory actions",
@@ -62,7 +64,7 @@ export function isConversationCommand(query: string | null): boolean {
   const parts = stripped.split(" ", 2);
   const cmd = parts[0] ?? "";
   // /plan with arguments falls through to the model (plan mode);
-  // only bare /plan is the status stub.
+  // only bare /plan reports the session checklist.
   if (cmd === "plan" && parts.length > 1 && (parts[1] ?? "").trim() !== "") {
     return false;
   }
@@ -110,6 +112,7 @@ export class ConversationCommandHandler {
   }
 
   private resetScrollState(): void {
+    delete this.state.middleContext[PLAN_KEY];
     this.state.scrollState = null;
     this.updatedScrollState = null;
   }
@@ -193,13 +196,28 @@ export class ConversationCommandHandler {
         return this.processDumpHistory(messages);
       case "load_history":
         return this.processLoadHistory();
-      case "plan":
+      case "plan": {
+        const plan = this.state.middleContext[PLAN_KEY];
+        if (!Array.isArray(plan) || !plan.length)
+          return this.makeMsg("暂无未完成计划 / No pending plan");
+        const rows = plan.slice(0, 12).map((step, i) => {
+          const title = redactSecrets(String(step?.title ?? ""))
+            .slice(0, 160)
+            .replace(/[\r\n`]/g, " ");
+          const status = [
+            "completed",
+            "in_progress",
+            "blocked",
+            "pending",
+          ].includes(step?.status)
+            ? step.status
+            : "unknown";
+          return i + 1 + ". [" + status + "] " + title;
+        });
         return this.makeMsg(
-          "**Plan Mode**\n\n" +
-            "- Status: **temporarily unavailable**\n" +
-            "- Plan mode is being migrated to the new task system " +
-            "and will be available in a future update.",
+          "会话计划 / Session plan\n\n```text\n" + rows.join("\n") + "\n```",
         );
+      }
       default:
         throw new Error(`Unknown command: /${command}`);
     }

@@ -1,3 +1,4 @@
+import { preferencesCommand } from "./preferences.ts";
 // Port of the conversation-command adapter and skill fallback in
 // runtime/builtin_commands.py. Python loads AgentState from
 // workspace.session; TS loads the transcript runtime snapshot
@@ -201,15 +202,18 @@ function makeConversationAdapter(
 export function collectConversationCommandSpecs(
   deps: ConversationAdapterDeps,
 ): CommandSpec[] {
-  return [...CONVERSATION_COMMANDS]
-    .sort()
-    .map((name) =>
-      makeConversationAdapter(
-        name,
-        SYSTEM_COMMAND_DESCRIPTIONS[name] ?? "",
-        deps,
+  return [
+    preferencesCommand,
+    ...[...CONVERSATION_COMMANDS]
+      .sort()
+      .map((name) =>
+        makeConversationAdapter(
+          name,
+          SYSTEM_COMMAND_DESCRIPTIONS[name] ?? "",
+          deps,
+        ),
       ),
-    );
+  ];
 }
 
 // Skill fallback ---------------------------------------------------
