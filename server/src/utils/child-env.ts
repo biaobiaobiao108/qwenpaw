@@ -6,8 +6,10 @@ import { isInternalEnvKey } from "../envs/registry.ts";
 // password from compose env, runtime boundary token), so children
 // get the variables a command needs to run plus the operator's own
 // entries from envs.json, minus QwenPaw's credential and internal
-// keys. Operator entries synced into process.env by EnvStore stay
-// reachable because they were put there deliberately.
+// keys and minus host variables whose names look like credentials.
+// An operator entry synced into process.env by EnvStore whose name
+// looks like a credential is dropped here too; pass credentials to
+// a specific child through explicit extra bindings instead.
 const ALWAYS_KEYS = new Set([
   "PATH",
   "HOME",
@@ -38,11 +40,24 @@ const BLOCKED_ANYWHERE = new Set([
   "QWENPAW_KEYRING_ACCOUNT",
 ]);
 
+// Host variables whose names look like credentials stay out of
+// model-controlled children even though unrelated host variables
+// pass through. An operator who deliberately wants a credential
+// in a specific child passes it through the explicit extra
+// bindings (MCP env, sandbox envVars), which bypass this list.
+const SECRET_NAME =
+  /(SECRET|TOKEN|PASSWORD|PASSWD|API[_-]?KEY|ACCESS[_-]?KEY|PRIVATE[_-]?KEY|CREDENTIAL)/;
+
+export function isSecretEnvKey(key: string): boolean {
+  return SECRET_NAME.test(key.toUpperCase());
+}
+
 export function isAllowedChildEnvKey(key: string): boolean {
   const upper = key.toUpperCase();
   if (BLOCKED_ANYWHERE.has(upper)) return false;
   if (isInternalEnvKey(key)) return false;
   if (ALWAYS_KEYS.has(upper)) return true;
+  if (isSecretEnvKey(key)) return false;
   if (upper.startsWith("LC_")) return true;
   if (upper.startsWith("XDG_")) return true;
   return false;
@@ -58,7 +73,10 @@ export function filterEnvForChild(
     const upper = k.toUpperCase();
     if (BLOCKED_ANYWHERE.has(upper)) continue;
     if (isInternalEnvKey(k)) continue;
-    if (isAllowedChildEnvKey(k) || !upper.startsWith("QWENPAW_")) {
+    if (
+      isAllowedChildEnvKey(k) ||
+      (!upper.startsWith("QWENPAW_") && !isSecretEnvKey(k))
+    ) {
       out[k] = v;
     }
   }
