@@ -21,8 +21,6 @@
     transparent
   );
   --sidebar-create-hover-text: var(--app-accent-text);
-  --sidebar-sticky-bg: color-mix(in srgb, var(--app-bg) 96%, transparent);
-  --sidebar-sticky-border: var(--app-border-subtle);
 
   flex: 1;
   min-height: 0;
@@ -78,16 +76,17 @@
 
 // Pinned current-group header: sits at the top while its group
 // scrolls underneath; the next group header pushes it up via the
-// inline transform. Solid bg so rows slide beneath it cleanly.
+// inline transform. Backdrop is the shell colour, the same one
+// behind the list, so pinned and unpinned rows match exactly.
 .stickyGroupHeader {
   position: absolute;
   z-index: 4;
-  top: 2px;
+  top: 0;
   right: 0;
   left: 0;
   height: 36px;
-  padding-bottom: 2px;
-  background: var(--sidebar-header-bg);
+  background: var(--app-shell-bg);
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -226,11 +225,6 @@
   --sidebar-create-hover-border: rgba(255, 143, 50, 0.5);
   --sidebar-create-hover-bg: var(--app-accent-soft);
   --sidebar-create-hover-text: var(--app-accent-text);
-  --sidebar-sticky-bg: color-mix(
-    in srgb,
-    var(--app-surface-subtle) 96%,
-    transparent
-  );
 
   .historyAction {
     color: rgba(255, 255, 255, 0.68);
