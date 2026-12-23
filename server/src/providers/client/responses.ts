@@ -1,0 +1,241 @@
+import { sourceLink } from "../native-search.ts";
+import { toolResultText } from "../../agentscope/message.ts";
+import type { ProviderPreset } from "../provider-catalog.ts";
+import { toOpenAIContent } from "./content.ts";
+import { checkEnd, completedCalls, parseFrame, parseSse } from "./sse.ts";
+import {
+  httpError,
+  ModelStreamError,
+  type ChatRequest,
+  type FetchFn,
+  type StreamEvent,
+} from "./types.ts";
+
+export function toResponsesInput(req: ChatRequest): unknown[] {
+  const out: unknown[] = [];
+  for (const m of req.messages) {
+    const content = toOpenAIContent(m);
+    const hasContent = !(Array.isArray(content) && content.length === 0);
+    if (hasContent) out.push({ role: m.role, content });
+    // tool_use blocks become function_call items and tool_result
+    // blocks become function_call_output items. Dropping either
+    // (the old behavior) erases the tool round-trip.
+    for (const b of m.content) {
+      if (b.type === "tool_use") {
+        out.push({
+          type: "function_call",
+          call_id: b.id,
+          name: b.name,
+          arguments: JSON.stringify(b.input),
+        });
+      } else if (b.type === "tool_result") {
+        out.push({
+          type: "function_call_output",
+          call_id: b.id,
+          output: toolResultText(b.output),
+        });
+      }
+    }
+  }
+  return out;
+}
+
+export async function* streamResponses(
+  preset: ProviderPreset,
+  apiKey: string,
+  req: ChatRequest,
+  fetchFn: FetchFn,
+  signal?: AbortSignal,
+): AsyncGenerator<StreamEvent> {
+  const input = toResponsesInput(req);
+  const res = await fetchFn(`${preset.baseUrl}/responses`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${apiKey}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: req.model,
+      ...(req.system ? { instructions: req.system } : {}),
+      input,
+      ...(req.maxTokens !== undefined
+        ? { max_output_tokens: req.maxTokens }
+        : {}),
+      stream: true,
+      ...(req.tools || req.nativeSearch === "responses"
+        ? {
+            tools: [
+              ...(req.tools ?? []).map((t) => ({
+                type: "function",
+                name: t.name,
+                description: t.description ?? "",
+                parameters: t.parameters,
+              })),
+              ...(req.nativeSearch === "responses"
+                ? [{ type: "web_search" }]
+                : []),
+            ],
+          }
+        : {}),
+    }),
+    ...(signal ? { signal } : {}),
+  });
+  if (!res.ok || !res.body) {
+    throw httpError(
+      "responses failed",
+      res.status,
+      await res.text().catch(() => ""),
+      res.headers?.get?.("retry-after"),
+    );
+  }
+  // A function_call item is identified by its item id (fc_...): the
+  // arguments.delta events carry only that item_id, while
+  // output_item.added carries call_id + name. Keying the two events
+  // by different ids split one call into a named, empty call and an
+  // unnamed call holding the arguments (both executed).
+  const calls = new Map<
+    string,
+    { callId: string; name: string; args: string }
+  >();
+  let responseUsage: StreamEvent["usage"];
+  const byItemId = new Map<string, string>();
+  const callFor = (itemId: string, callId: string, name: string): string => {
+    const existing = byItemId.get(itemId) ?? byItemId.get(callId);
+    if (existing !== undefined) {
+      if (itemId) byItemId.set(itemId, existing);
+      if (callId) byItemId.set(callId, existing);
+      const entry = calls.get(existing)!;
+      if (name) entry.name = name;
+      if (callId) entry.callId = callId;
+      return existing;
+    }
+    const key = itemId || callId;
+    calls.set(key, { callId, name, args: "" });
+    if (itemId) byItemId.set(itemId, key);
+    if (callId) byItemId.set(callId, key);
+    return key;
+  };
+  let finished = false;
+  const done = yield* parseSse(res.body, (data) => {
+    const json = parseFrame(data);
+    const type = String(json.type ?? "");
+    if (
+      type === "response.output_text.delta" &&
+      typeof json.delta === "string"
+    ) {
+      return { type: "text_delta", text: json.delta };
+    }
+    if (type === "response.completed") {
+      const status = (json.response as Record<string, unknown>)?.status;
+      if (status && status !== "completed")
+        throw new ModelStreamError("incomplete", String(status));
+      finished = true;
+      const usage = (json.response as { usage?: Record<string, number> })
+        ?.usage;
+      if (usage)
+        responseUsage = {
+          inputTokens: usage.input_tokens,
+          outputTokens: usage.output_tokens,
+        };
+    }
+    if (type === "response.output_text.annotation.added") {
+      const citation = json.annotation as Record<string, unknown> | undefined;
+      const link = sourceLink(citation?.url);
+      if (link) return { type: "text_delta", text: link };
+    }
+    if (type === "response.function_call_arguments.delta") {
+      const key = callFor(
+        String(json.item_id ?? ""),
+        String(json.call_id ?? ""),
+        "",
+      );
+      const cur = calls.get(key)!;
+      const frag = String(json.delta ?? "");
+      cur.args += frag;
+      if (frag) {
+        return {
+          type: "tool_call_delta",
+          toolCallDelta: { id: cur.callId || key, argumentsDelta: frag },
+        } satisfies StreamEvent;
+      }
+    }
+    if (
+      type === "response.function_call_arguments.done" &&
+      typeof json.arguments === "string" &&
+      json.arguments
+    ) {
+      const key = callFor(
+        String(json.item_id ?? ""),
+        String(json.call_id ?? ""),
+        "",
+      );
+      const cur = calls.get(key)!;
+      const empty = !cur.args;
+      cur.args = json.arguments;
+      if (empty) {
+        return {
+          type: "tool_call_delta",
+          toolCallDelta: {
+            id: cur.callId || key,
+            argumentsDelta: json.arguments,
+          },
+        } satisfies StreamEvent;
+      }
+    }
+    if (type === "response.output_item.done") {
+      const item = json.item as Record<string, unknown>;
+      if (item?.type === "function_call") {
+        if (item.status && item.status !== "completed")
+          throw new ModelStreamError("incomplete", "unfinished function call");
+        const key = callFor(
+          String(item.id ?? ""),
+          String(item.call_id ?? ""),
+          String(item.name ?? ""),
+        );
+        if (typeof item.arguments === "string")
+          calls.get(key)!.args = item.arguments;
+      }
+    }
+    if (type === "response.output_item.added") {
+      const item = (json.item ?? {}) as Record<string, unknown>;
+      if (item.type === "function_call") {
+        const key = callFor(
+          String(item.id ?? ""),
+          String(item.call_id ?? ""),
+          String(item.name ?? ""),
+        );
+        const cur = calls.get(key)!;
+        const initialArgs =
+          typeof item.arguments === "string" ? item.arguments : "";
+        if (initialArgs && !cur.args) cur.args = initialArgs;
+        const startId = cur.callId || key;
+        const events: StreamEvent[] = [
+          {
+            type: "tool_call_start",
+            toolCallStart: {
+              id: startId,
+              name: cur.name,
+            },
+          },
+        ];
+        if (initialArgs) {
+          events.push({
+            type: "tool_call_delta",
+            toolCallDelta: { id: startId, argumentsDelta: initialArgs },
+          });
+        }
+        return events;
+      }
+    }
+    return undefined;
+  });
+  checkEnd(done || finished, signal);
+  yield* completedCalls(
+    Array.from(calls.values(), (c) => ({
+      id: c.callId,
+      name: c.name,
+      args: c.args,
+    })),
+  );
+  yield { type: "done", usage: responseUsage };
+}

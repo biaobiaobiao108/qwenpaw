@@ -1,0 +1,161 @@
+import { sourceLink } from "../native-search.ts";
+import type { ToolUseBlock } from "../../agentscope/message.ts";
+import type { ProviderPreset } from "../provider-catalog.ts";
+import {
+  openAITools,
+  promoteToolMedia,
+  toOpenAIContent,
+  toolResults,
+} from "./content.ts";
+import { checkEnd, completedCalls, parseFrame, parseSse } from "./sse.ts";
+import {
+  httpError,
+  ModelStreamError,
+  type ChatRequest,
+  type FetchFn,
+  type StreamEvent,
+} from "./types.ts";
+
+export async function* streamOpenAIChat(
+  preset: ProviderPreset,
+  apiKey: string,
+  req: ChatRequest,
+  fetchFn: FetchFn = fetch,
+  signal?: AbortSignal,
+): AsyncGenerator<StreamEvent> {
+  const messages: Array<Record<string, unknown>> = [];
+  if (req.system) messages.push({ role: "system", content: req.system });
+  for (const m of req.messages) {
+    for (const tr of toolResults(m)) {
+      messages.push({
+        role: "tool",
+        tool_call_id: tr.tool_call_id,
+        content: tr.content,
+      });
+      const promo = promoteToolMedia(tr.media);
+      if (promo.length > 0) {
+        messages.push({
+          role: "user",
+          name: "system-reminder",
+          content: promo,
+        });
+      }
+    }
+    const uses = m.content.filter(
+      (b) => b.type === "tool_use",
+    ) as ToolUseBlock[];
+    messages.push({
+      role: m.role,
+      content: toOpenAIContent(m),
+      ...(uses.length
+        ? {
+            tool_calls: uses.map((u) => ({
+              id: u.id,
+              type: "function",
+              function: { name: u.name, arguments: JSON.stringify(u.input) },
+            })),
+          }
+        : {}),
+    });
+  }
+  const res = await fetchFn(`${preset.baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${apiKey}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: req.model,
+      messages,
+      stream: true,
+      ...(req.temperature !== undefined
+        ? { temperature: req.temperature }
+        : {}),
+      ...(req.maxTokens !== undefined ? { max_tokens: req.maxTokens } : {}),
+      ...(req.tools ? { tools: openAITools(req.tools) } : {}),
+      ...(req.nativeSearch === "dashscope"
+        ? {
+            enable_search: true,
+            search_options: { enable_source: true, enable_citation: true },
+          }
+        : {}),
+    }),
+    ...(signal ? { signal } : {}),
+  });
+  if (!res.ok || !res.body) {
+    throw httpError(
+      "chat completions failed",
+      res.status,
+      await res.text().catch(() => ""),
+      res.headers?.get?.("retry-after"),
+    );
+  }
+  const toolAcc = new Map<number, { id: string; name: string; args: string }>();
+  const sources = new Set<string>();
+  const toolStarted = new Set<number>();
+  let usage: StreamEvent["usage"];
+  let finished = false;
+  const done = yield* parseSse(res.body, (data) => {
+    const json = parseFrame(data);
+    if (json.usage && typeof json.usage === "object") {
+      const u = json.usage as Record<string, number>;
+      usage = {
+        inputTokens: u.prompt_tokens,
+        outputTokens: u.completion_tokens,
+      };
+    }
+    const info = json.search_info as Record<string, unknown> | undefined;
+    if (
+      req.nativeSearch === "dashscope" &&
+      Array.isArray(info?.search_results)
+    ) {
+      for (const hit of info.search_results) {
+        const link = sourceLink(hit?.url);
+        if (link) sources.add(link);
+      }
+    }
+    const choices = json.choices as Array<Record<string, unknown>> | undefined;
+    const choice = choices?.[0];
+    if (!choice) return undefined;
+    if (choice.finish_reason != null) {
+      if (!["stop", "tool_calls"].includes(String(choice.finish_reason)))
+        throw new ModelStreamError("incomplete", String(choice.finish_reason));
+      finished = true;
+    }
+    const delta = (choice.delta ?? {}) as Record<string, unknown>;
+    const text = typeof delta.content === "string" ? delta.content : "";
+    const events: StreamEvent[] = [];
+    if (Array.isArray(delta.tool_calls)) {
+      for (const tc of delta.tool_calls as Array<Record<string, unknown>>) {
+        const i = Number(tc.index ?? 0);
+        const cur = toolAcc.get(i) ?? { id: "", name: "", args: "" };
+        if (typeof tc.id === "string") cur.id = tc.id;
+        const fn = (tc.function ?? {}) as Record<string, unknown>;
+        if (typeof fn.name === "string") cur.name = fn.name;
+        const argsFrag = typeof fn.arguments === "string" ? fn.arguments : "";
+        if (argsFrag) cur.args += argsFrag;
+        toolAcc.set(i, cur);
+        if (!toolStarted.has(i)) {
+          toolStarted.add(i);
+          events.push({
+            type: "tool_call_start",
+            toolCallStart: { id: cur.id, name: cur.name },
+          });
+        }
+        if (argsFrag) {
+          events.push({
+            type: "tool_call_delta",
+            toolCallDelta: { id: cur.id, argumentsDelta: argsFrag },
+          });
+        }
+      }
+    }
+    if (text) events.push({ type: "text_delta", text });
+    return events.length > 0 ? events : undefined;
+  });
+  checkEnd(done || finished, signal);
+  if (sources.size)
+    yield { type: "text_delta", text: "\n\n" + [...sources].join(" ") };
+  yield* completedCalls(toolAcc.values());
+  yield { type: "done", usage };
+}
