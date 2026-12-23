@@ -1,3 +1,32 @@
+:global(.qwenpaw-menu-fade-enter),
+:global(.qwenpaw-menu-fade-appear) {
+  opacity: 0;
+}
+
+:global(.qwenpaw-menu-fade-enter-active),
+:global(.qwenpaw-menu-fade-appear-active) {
+  opacity: 1;
+  transition: opacity 150ms ease;
+}
+
+:global(.qwenpaw-menu-fade-leave) {
+  opacity: 1;
+}
+
+:global(.qwenpaw-menu-fade-leave-active) {
+  opacity: 0;
+  transition: opacity 100ms ease;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(.qwenpaw-menu-fade-enter-active),
+  :global(.qwenpaw-menu-fade-appear-active),
+  :global(.qwenpaw-menu-fade-leave-active) {
+    transition-duration: 0.01ms;
+  }
+}
+
 .panel,
 .flyoutPanel,
 .choicePanel {

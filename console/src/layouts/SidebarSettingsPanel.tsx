@@ -135,6 +135,7 @@ function FlyoutItem({ icon, label, content }: FlyoutItemProps) {
           {content}
         </FlyoutContext.Provider>
       }
+      motion={{ motionName: "qwenpaw-menu-fade" }}
       classNames={{ root: styles.nestedPopover }}
       destroyOnHidden
       mouseEnterDelay={0.06}

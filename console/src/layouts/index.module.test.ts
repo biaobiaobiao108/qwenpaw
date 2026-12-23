@@ -318,3 +318,27 @@ describe("Full-screen safe-area insets", () => {
     );
   });
 });
+
+describe("Sidebar quick menu motion", () => {
+  const panelSource = readFileSync(
+    join(process.cwd(), "src/layouts/SidebarSettingsPanel.tsx"),
+    "utf8",
+  );
+  const panelStyles = readFileSync(
+    join(process.cwd(), "src/layouts/sidebarSettingsPanel.module.less"),
+    "utf8",
+  );
+
+  it("uses the fade-only menu motion instead of the default zoom", () => {
+    expect(sidebarSource).toContain(
+      'motion={{ motionName: "qwenpaw-menu-fade" }}',
+    );
+    expect(panelSource).toContain(
+      'motion={{ motionName: "qwenpaw-menu-fade" }}',
+    );
+    expect(panelStyles).toContain(".qwenpaw-menu-fade-enter-active");
+    expect(panelStyles).toContain(".qwenpaw-menu-fade-leave-active");
+    expect(panelStyles).not.toContain("transform:");
+    expect(panelStyles).toContain("@media (prefers-reduced-motion: reduce)");
+  });
+});
