@@ -165,8 +165,15 @@
       }
     }
 
-    :global(.dark-mode) & a {
+    /* layout.css paints every chat-anywhere message link accent-colored
+       in dark mode with equal specificity and later load order; this
+       extra ancestor stops that blanket rule from winning here. */
+    :global(.dark-mode) :global([class*="chat-anywhere"]) & a {
       color: var(--app-text-secondary) !important;
+
+      &:hover {
+        color: var(--app-text) !important;
+      }
     }
   }
 
