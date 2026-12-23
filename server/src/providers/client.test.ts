@@ -223,7 +223,7 @@ describe("SSE framing", () => {
     const body =
       'data: {"choices":[{"delta":{"content":"A"}}]}\r\n\r\n' +
       'data: {"choices":[{"delta":\r\ndata: {"content":"B"}}]}\r\n\r\n' +
-      'data: {"choices":[{"delta":{"content":"C"}}]}';
+      'data: {"choices":[{"delta":{"content":"C"},"finish_reason":"stop"}]}';
     const { text } = await collectChat(
       preset("openai"),
       "sk",
@@ -248,6 +248,7 @@ describe("provider-hosted search", () => {
         type: "response.output_text.annotation.added",
         annotation: { url: "javascript:alert(1)" },
       },
+      { type: "response.completed" },
     ]
       .map((e) => "data: " + JSON.stringify(e) + "\n\n")
       .join("");
@@ -292,6 +293,7 @@ describe("provider-hosted search", () => {
           citation: { url: "https://example.org" },
         },
       },
+      { type: "message_stop" },
     ];
     const result = await collectChat(
       preset("minimax-cn"),
@@ -313,11 +315,155 @@ describe("provider-hosted search", () => {
       "test",
       { model: "qwen-plus", messages: [], nativeSearch: "dashscope" },
       sseFetch(
-        'data: {"search_info":{"search_results":[{"url":"https://example.org"}]}}\n\n',
+        'data: {"search_info":{"search_results":[{"url":"https://example.org"}]}}\n\ndata: [DONE]\n\n',
         (_, i) => (body = String(i.body)),
       ),
     );
     expect(JSON.parse(body).enable_search).toBe(true);
     expect(result.text).toContain("example.org");
   });
+});
+
+describe("stream integrity", () => {
+  const frames = (...events: unknown[]) =>
+    sseFetch(
+      events
+        .map(
+          (e) =>
+            "data: " + (typeof e === "string" ? e : JSON.stringify(e)) + "\n\n",
+        )
+        .join(""),
+    );
+  const req = { model: "test", messages: [] };
+  test.each([
+    "response.failed",
+    "response.incomplete",
+    "response.cancelled",
+    "error",
+  ])("rejects %s before releasing any calls", async (type) => {
+    const events = streamChat(
+      preset("openai-response"),
+      "test",
+      req,
+      frames(
+        {
+          type: "response.output_item.added",
+          item: {
+            type: "function_call",
+            call_id: "a",
+            name: "echo",
+            arguments: "{}",
+          },
+        },
+        { type },
+        "[DONE]",
+      ),
+    );
+    const calls: unknown[] = [];
+    await expect(
+      (async () => {
+        for await (const e of events) if (e.type === "tool_call") calls.push(e);
+      })(),
+    ).rejects.toThrow("Model stream");
+    expect(calls).toHaveLength(0);
+  });
+  test("a malformed second call prevents dispatch of both", async () => {
+    const events = streamChat(
+      preset("openai"),
+      "test",
+      req,
+      frames(
+        {
+          choices: [
+            {
+              delta: {
+                tool_calls: ["{}", "{"].map((args, index) => ({
+                  index,
+                  id: String(index),
+                  function: { name: "echo", arguments: args },
+                })),
+              },
+            },
+          ],
+        },
+        "[DONE]",
+      ),
+    );
+    const calls: unknown[] = [];
+    await expect(
+      (async () => {
+        for await (const e of events) if (e.type === "tool_call") calls.push(e);
+      })(),
+    ).rejects.toThrow("arguments");
+    expect(calls).toHaveLength(0);
+  });
+  test("rejects missing terminal frames, malformed SSE and length stops", async () => {
+    for (const stream of [
+      frames({ choices: [{ delta: { content: "partial" } }] }),
+      frames("{", "[DONE]"),
+      frames({ choices: [{ finish_reason: "length" }] }, "[DONE]"),
+    ]) {
+      await expect(
+        collectChat(preset("openai"), "test", req, stream),
+      ).rejects.toThrow("Model stream");
+    }
+  });
+  test("Anthropic applies cumulative final usage and rejects truncation", async () => {
+    const start = {
+      type: "message_start",
+      message: { usage: { input_tokens: 42, output_tokens: 1 } },
+    };
+    const delta = {
+      type: "message_delta",
+      usage: { output_tokens: 9 },
+      delta: { stop_reason: "end_turn" },
+    };
+    const stop = { type: "message_stop" };
+    const result = await collectChat(
+      preset("minimax"),
+      "test",
+      req,
+      frames(start, delta, stop),
+    );
+    expect(result.usage).toEqual({ inputTokens: 42, outputTokens: 9 });
+    await expect(
+      collectChat(
+        preset("minimax"),
+        "test",
+        req,
+        frames(start, { ...delta, delta: { stop_reason: "max_tokens" } }, stop),
+      ),
+    ).rejects.toThrow("max_tokens");
+  });
+});
+
+test("Anthropic needs a closed tool block before execution", async () => {
+  const stream = (closed: boolean) =>
+    sseFetch(
+      [
+        {
+          type: "content_block_start",
+          index: 0,
+          content_block: {
+            type: "tool_use",
+            id: "t",
+            name: "sample",
+            input: {},
+          },
+        },
+        ...(closed ? [{ type: "content_block_stop", index: 0 }] : []),
+        { type: "message_stop" },
+      ]
+        .map((e) => "data: " + JSON.stringify(e) + "\n\n")
+        .join(""),
+    );
+  const collect = (closed: boolean) =>
+    collectChat(
+      preset("minimax"),
+      "test",
+      { model: "test", messages: [] },
+      stream(closed),
+    );
+  await expect(collect(false)).rejects.toThrow("incomplete");
+  expect((await collect(true)).toolCalls).toHaveLength(1);
 });

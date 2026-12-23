@@ -166,10 +166,86 @@ function openAITools(tools?: ToolDef[]) {
   }));
 }
 
+export class ModelStreamError extends Error {
+  constructor(
+    readonly reason: "failed" | "incomplete" | "invalid" | "cancelled",
+    detail: string,
+  ) {
+    super("Model stream " + reason + ": " + detail);
+    this.name = "ModelStreamError";
+  }
+}
+function parseFrame(data: string): Record<string, unknown> {
+  let frame;
+  try {
+    frame = JSON.parse(data);
+  } catch {
+    throw new ModelStreamError("invalid", "malformed SSE data");
+  }
+  if (!frame || typeof frame !== "object" || Array.isArray(frame))
+    throw new ModelStreamError("invalid", "expected a JSON object");
+  const type = frame.type;
+  if (type === "response.cancelled" || type === "response.canceled")
+    throw new ModelStreamError("cancelled", "provider cancelled request");
+  if (type === "response.incomplete")
+    throw new ModelStreamError(
+      "incomplete",
+      String(
+        frame.response?.incomplete_details?.reason ?? "truncated response",
+      ),
+    );
+  if (type === "error" || type === "response.failed" || frame.error) {
+    const error = frame.error ?? frame.response?.error ?? frame;
+    throw new ModelStreamError(
+      "failed",
+      String(
+        error.code ?? error.type ?? error.message ?? "provider error",
+      ).slice(0, 200),
+    );
+  }
+  return frame;
+}
+
+type PendingCall = { id: string; name: string; args: string };
+// Validate the entire group before exposing even its first executable call.
+function completedCalls(calls: Iterable<PendingCall>): StreamEvent[] {
+  const seen = new Set<string>();
+  return Array.from(calls, ({ id, name, args }) => {
+    if (!id.trim() || !name.trim() || seen.has(id))
+      throw new ModelStreamError(
+        "invalid",
+        "missing or duplicate tool identity",
+      );
+    seen.add(id);
+    let input;
+    try {
+      input = JSON.parse(args);
+    } catch {
+      throw new ModelStreamError(
+        "invalid",
+        "missing or incomplete tool arguments",
+      );
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input))
+      throw new ModelStreamError("invalid", "tool arguments must be an object");
+    return {
+      type: "tool_call",
+      toolCall: { type: "tool_use", id, name, input },
+    };
+  });
+}
+function checkEnd(complete: boolean, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  if (!complete)
+    throw new ModelStreamError(
+      "incomplete",
+      "connection closed before completion",
+    );
+}
 async function* parseSse(
   body: ReadableStream<Uint8Array>,
   onData: (data: string) => StreamEvent | StreamEvent[] | undefined,
-): AsyncGenerator<StreamEvent> {
+): AsyncGenerator<StreamEvent, boolean> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -202,15 +278,17 @@ async function* parseSse(
         const chunk = buffer.slice(0, match.index);
         buffer = buffer.slice(match.index + match[0].length);
         const events = dispatch(chunk);
-        if (events === "done") return;
+        if (events === "done") return true;
         yield* events;
       }
     }
     buffer += decoder.decode();
     if (buffer.trim()) {
       const events = dispatch(buffer);
-      if (events !== "done") yield* events;
+      if (events === "done") return true;
+      yield* events;
     }
+    return false;
   } finally {
     // The consumer may stop early (overflow recovery, abort);
     // release the connection instead of waiting for server close.
@@ -325,13 +403,9 @@ export async function* streamChat(
   const sources = new Set<string>();
   const toolStarted = new Set<number>();
   let usage: StreamEvent["usage"];
-  yield* parseSse(res.body, (data) => {
-    let json: Record<string, unknown>;
-    try {
-      json = JSON.parse(data) as Record<string, unknown>;
-    } catch {
-      return undefined;
-    }
+  let finished = false;
+  const done = yield* parseSse(res.body, (data) => {
+    const json = parseFrame(data);
     if (json.usage && typeof json.usage === "object") {
       const u = json.usage as Record<string, number>;
       usage = {
@@ -352,6 +426,11 @@ export async function* streamChat(
     const choices = json.choices as Array<Record<string, unknown>> | undefined;
     const choice = choices?.[0];
     if (!choice) return undefined;
+    if (choice.finish_reason != null) {
+      if (!["stop", "tool_calls"].includes(String(choice.finish_reason)))
+        throw new ModelStreamError("incomplete", String(choice.finish_reason));
+      finished = true;
+    }
     const delta = (choice.delta ?? {}) as Record<string, unknown>;
     const text = typeof delta.content === "string" ? delta.content : "";
     const events: StreamEvent[] = [];
@@ -383,20 +462,10 @@ export async function* streamChat(
     if (text) events.push({ type: "text_delta", text });
     return events.length > 0 ? events : undefined;
   });
+  checkEnd(done || finished, signal);
   if (sources.size)
     yield { type: "text_delta", text: "\n\n" + [...sources].join(" ") };
-  for (const tc of toolAcc.values()) {
-    let input: Record<string, unknown>;
-    try {
-      input = JSON.parse(tc.args || "{}") as Record<string, unknown>;
-    } catch {
-      input = { raw: tc.args };
-    }
-    yield {
-      type: "tool_call",
-      toolCall: { type: "tool_use", id: tc.id, name: tc.name, input },
-    };
-  }
+  yield* completedCalls(toolAcc.values());
   yield { type: "done", usage };
 }
 
@@ -504,13 +573,9 @@ async function* streamResponses(
     if (callId) byItemId.set(callId, key);
     return key;
   };
-  yield* parseSse(res.body, (data) => {
-    let json: Record<string, unknown>;
-    try {
-      json = JSON.parse(data) as Record<string, unknown>;
-    } catch {
-      return undefined;
-    }
+  let finished = false;
+  const done = yield* parseSse(res.body, (data) => {
+    const json = parseFrame(data);
     const type = String(json.type ?? "");
     if (
       type === "response.output_text.delta" &&
@@ -519,6 +584,10 @@ async function* streamResponses(
       return { type: "text_delta", text: json.delta };
     }
     if (type === "response.completed") {
+      const status = (json.response as Record<string, unknown>)?.status;
+      if (status && status !== "completed")
+        throw new ModelStreamError("incomplete", String(status));
+      finished = true;
       const usage = (json.response as { usage?: Record<string, number> })
         ?.usage;
       if (usage)
@@ -559,8 +628,9 @@ async function* streamResponses(
         "",
       );
       const cur = calls.get(key)!;
-      if (!cur.args) {
-        cur.args = json.arguments;
+      const empty = !cur.args;
+      cur.args = json.arguments;
+      if (empty) {
         return {
           type: "tool_call_delta",
           toolCallDelta: {
@@ -568,6 +638,20 @@ async function* streamResponses(
             argumentsDelta: json.arguments,
           },
         } satisfies StreamEvent;
+      }
+    }
+    if (type === "response.output_item.done") {
+      const item = json.item as Record<string, unknown>;
+      if (item?.type === "function_call") {
+        if (item.status && item.status !== "completed")
+          throw new ModelStreamError("incomplete", "unfinished function call");
+        const key = callFor(
+          String(item.id ?? ""),
+          String(item.call_id ?? ""),
+          String(item.name ?? ""),
+        );
+        if (typeof item.arguments === "string")
+          calls.get(key)!.args = item.arguments;
       }
     }
     if (type === "response.output_item.added") {
@@ -603,18 +687,14 @@ async function* streamResponses(
     }
     return undefined;
   });
-  for (const [key, c] of calls) {
-    let input: Record<string, unknown>;
-    try {
-      input = JSON.parse(c.args || "{}") as Record<string, unknown>;
-    } catch {
-      input = { raw: c.args };
-    }
-    yield {
-      type: "tool_call",
-      toolCall: { type: "tool_use", id: c.callId || key, name: c.name, input },
-    };
-  }
+  checkEnd(done || finished, signal);
+  yield* completedCalls(
+    Array.from(calls.values(), (c) => ({
+      id: c.callId,
+      name: c.name,
+      args: c.args,
+    })),
+  );
   yield { type: "done", usage: responseUsage };
 }
 
@@ -730,14 +810,11 @@ async function* streamAnthropic(
     );
   }
   const blocks = new Map<number, { id: string; name: string; json: string }>();
+  const openTools = new Set<number>();
   let usage: StreamEvent["usage"];
-  yield* parseSse(res.body, (data) => {
-    let json: Record<string, unknown>;
-    try {
-      json = JSON.parse(data) as Record<string, unknown>;
-    } catch {
-      return undefined;
-    }
+  let finished = false;
+  const done = yield* parseSse(res.body, (data) => {
+    const json = parseFrame(data);
     const type = String(json.type ?? "");
     if (type === "content_block_delta") {
       const delta = (json.delta ?? {}) as Record<string, unknown>;
@@ -776,13 +853,19 @@ async function* streamAnthropic(
         }
       }
     }
+    if (type === "content_block_stop")
+      openTools.delete(Number(json.index ?? 0));
     if (type === "content_block_start") {
       const block = (json.content_block ?? {}) as Record<string, unknown>;
       if (block.type === "tool_use") {
+        openTools.add(Number(json.index ?? 0));
         blocks.set(Number(json.index ?? 0), {
           id: String(block.id ?? ""),
           name: String(block.name ?? ""),
-          json: "",
+          json:
+            block.input && Object.keys(block.input).length
+              ? JSON.stringify(block.input)
+              : "",
         });
         return {
           type: "tool_call_start",
@@ -793,6 +876,21 @@ async function* streamAnthropic(
         } satisfies StreamEvent;
       }
     }
+    if (type === "message_stop") finished = true;
+    if (type === "message_delta") {
+      const reason = (json.delta as Record<string, unknown>)?.stop_reason;
+      if (
+        reason &&
+        !["end_turn", "tool_use", "stop_sequence"].includes(String(reason))
+      )
+        throw new ModelStreamError("incomplete", String(reason));
+      const u = json.usage as Record<string, number> | undefined;
+      if (u)
+        usage = {
+          inputTokens: u.input_tokens ?? usage?.inputTokens,
+          outputTokens: u.output_tokens ?? usage?.outputTokens,
+        };
+    }
     if (type === "message_start") {
       const u = ((json.message ?? {}) as Record<string, unknown>).usage as
         Record<string, number> | undefined;
@@ -801,19 +899,14 @@ async function* streamAnthropic(
     }
     return undefined;
   });
-  for (const b of blocks.values()) {
-    if (!b.id) continue;
-    let input: Record<string, unknown>;
-    try {
-      input = JSON.parse(b.json || "{}") as Record<string, unknown>;
-    } catch {
-      input = { raw: b.json };
-    }
-    yield {
-      type: "tool_call",
-      toolCall: { type: "tool_use", id: b.id, name: b.name, input },
-    };
-  }
+  checkEnd((done || finished) && !openTools.size, signal);
+  yield* completedCalls(
+    Array.from(blocks.values(), (b) => ({
+      id: b.id,
+      name: b.name,
+      args: b.json || "{}",
+    })),
+  );
   yield { type: "done", usage };
 }
 
