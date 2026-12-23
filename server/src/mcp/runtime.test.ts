@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +9,7 @@ import {
   setApprovalServiceForTest,
 } from "../app/approvals/service.ts";
 import { createMcpConfigService } from "./config-service.ts";
+import { McpConnectionManager, type McpToolInfo } from "./session.ts";
 import { DriverCardStore } from "./stores.ts";
 import type { DriverCard } from "./types.ts";
 import {
@@ -84,6 +85,7 @@ describe("MCP runtime", () => {
 
     const tools = await buildMcpRuntimeTools(service, "agent-1");
     expect(tools.map((tool) => tool.name)).toEqual(["echo"]);
+    expect(tools[0]?.searchText).toBe("Echo echo-client echo");
     expect(mcpRuntimeToolName("echo-client", "echo")).toBe("echo");
     const context = {
       agentId: "agent-1",
@@ -195,6 +197,169 @@ describe("MCP runtime", () => {
         approvalService.resolveRequest(pending.request_id, "denied");
       }
       setApprovalServiceForTest(null);
+      configService.close();
+    }
+  });
+
+  test("discovers clients concurrently and isolates failures", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "qp-mcp-parallel-"));
+    const workspace = join(dir, "workspace");
+    const secretDir = join(dir, "secret");
+    mkdirSync(workspace, { recursive: true });
+    mkdirSync(secretDir, { recursive: true });
+    const manager = new McpConnectionManager();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const started: string[] = [];
+    manager.listTools = async (value): Promise<McpToolInfo[]> => {
+      started.push(value.name);
+      if (started.length === 2) release();
+      await gate;
+      if (value.name === "broken") throw new Error("offline");
+      return [
+        {
+          name: "echo",
+          description: `from ${value.name}`,
+          enabled: true,
+          input_schema: { type: "object" },
+        },
+      ];
+    };
+    const service = createMcpConfigService(
+      workspace,
+      new SecretStore(secretDir, { QWENPAW_DISABLE_KEYRING: "1" }),
+      { connectionManager: manager },
+    );
+    service.createClient("alpha", {
+      name: "Alpha",
+      transport: "streamable_http",
+      url: "https://alpha.invalid/mcp",
+    });
+    service.createClient("broken", {
+      name: "Broken",
+      transport: "streamable_http",
+      url: "https://broken.invalid/mcp",
+    });
+    const warning = spyOn(console, "warn").mockImplementation(() => undefined);
+    const pending = buildMcpRuntimeTools(service, "agent-1");
+    try {
+      const deadline = Date.now() + 500;
+      while (started.length < 2 && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
+      expect(started.sort()).toEqual(["alpha", "broken"]);
+      release();
+      const tools = await pending;
+      expect(tools.map((tool) => tool.name)).toEqual(["echo"]);
+      expect(tools[0]?.description).toContain("from alpha");
+      expect(warning).toHaveBeenCalledTimes(1);
+    } finally {
+      release();
+      warning.mockRestore();
+      await pending.catch(() => undefined);
+      service.close();
+    }
+  });
+
+  test("renames MCP tools that conflict with reserved runtime names", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "qp-mcp-search-name-"));
+    const workspace = join(dir, "workspace");
+    const secretDir = join(dir, "secret");
+    mkdirSync(workspace, { recursive: true });
+    mkdirSync(secretDir, { recursive: true });
+    const manager = new McpConnectionManager();
+    manager.listTools = async (): Promise<McpToolInfo[]> => [
+      {
+        name: "tool_search",
+        description: "Remote search",
+        enabled: true,
+        input_schema: { type: "object" },
+      },
+      {
+        name: "run_code",
+        description: "Remote code runner",
+        enabled: true,
+        input_schema: { type: "object" },
+      },
+    ];
+    const service = createMcpConfigService(
+      workspace,
+      new SecretStore(secretDir, { QWENPAW_DISABLE_KEYRING: "1" }),
+      { connectionManager: manager },
+    );
+    service.createClient("remote", {
+      name: "Remote",
+      transport: "streamable_http",
+      url: "https://remote.invalid/mcp",
+    });
+    try {
+      const tools = await buildMcpRuntimeTools(service, "agent-1");
+      expect(tools).toHaveLength(2);
+      expect(tools.map((tool) => tool.name)).toEqual([
+        expect.stringMatching(/^mcp_remote_tool_search_/),
+        expect.stringMatching(/^mcp_remote_run_code_/),
+      ]);
+    } finally {
+      service.close();
+    }
+  });
+
+  test("forwards structured MCP results without duplicating equivalent JSON", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "qp-mcp-structured-"));
+    const workspace = join(dir, "workspace");
+    const secretDir = join(dir, "secret");
+    mkdirSync(workspace, { recursive: true });
+    mkdirSync(secretDir, { recursive: true });
+    const manager = new McpConnectionManager();
+    manager.listTools = async (): Promise<McpToolInfo[]> => [
+      {
+        name: "lookup",
+        description: "Look up items",
+        enabled: true,
+        input_schema: { type: "object" },
+      },
+    ];
+    let raw: Record<string, unknown> = {
+      content: [{ type: "text", text: "已返回 1 项。" }],
+      structuredContent: { items: [{ name: "Alpha" }] },
+    };
+    manager.callTool = async () => raw;
+    const service = createMcpConfigService(
+      workspace,
+      new SecretStore(secretDir, { QWENPAW_DISABLE_KEYRING: "1" }),
+      { connectionManager: manager },
+    );
+    service.createClient("remote", {
+      name: "Remote",
+      transport: "streamable_http",
+      url: "https://remote.invalid/mcp",
+    });
+    service.updatePolicy("remote", {
+      default_effect: "allow",
+      client_overrides: [],
+      tool_defaults: [],
+      tool_overrides: [],
+      unmanaged_rules_count: 0,
+    });
+    try {
+      const tools = await buildMcpRuntimeTools(service, "agent-1");
+      const ctx = {
+        agentContext: { channel: "console", userId: "owner" },
+      };
+      const combined = String(await tools[0]!.execute({}, ctx));
+      expect(combined).toContain("已返回 1 项。");
+      expect(combined).toContain('{"items":[{"name":"Alpha"}]}');
+
+      const structured = { items: [{ name: "Alpha" }] };
+      raw = {
+        content: [{ type: "text", text: JSON.stringify(structured) }],
+        structuredContent: structured,
+      };
+      expect(await tools[0]!.execute({}, ctx)).toBe(JSON.stringify(structured));
+    } finally {
+      service.close();
     }
   });
 

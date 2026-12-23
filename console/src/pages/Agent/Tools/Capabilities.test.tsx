@@ -13,7 +13,7 @@ import { Capabilities } from "./Capabilities";
 it("uses the selected agent and saves group changes in one edit", async () => {
   mocks.read.mockResolvedValue({
     native_search: "off",
-    dynamic_loading: false,
+    dynamic_loading: null,
     model: "gpt-5",
     auto: "responses",
   });
@@ -32,20 +32,45 @@ it("uses the selected agent and saves group changes in one edit", async () => {
       }
     />,
   );
-  const select = await screen.findByRole("combobox");
+  const select = await screen.findByRole("combobox", {
+    name: "tools.webSearchProviderLabel",
+  });
   expect(mocks.read).toHaveBeenCalledWith("/tools/capabilities/config", {
     headers: { "X-Agent-Id": "alice" },
   });
   fireEvent.change(select, { target: { value: "auto" } });
   await screen.findByText(/gpt-5 · responses/);
-  expect(mocks.save).toHaveBeenCalledWith(
+  expect(mocks.save).toHaveBeenLastCalledWith(
     "capabilities",
     { native_search: "auto" },
     "alice",
   );
+  const loading = screen.getByRole("combobox", { name: "tools.dynamic" });
+  expect(loading).toHaveValue("auto");
+  fireEvent.change(loading, { target: { value: "on" } });
+  await waitFor(() => expect(loading).toHaveValue("on"));
+  expect(mocks.save).toHaveBeenLastCalledWith(
+    "capabilities",
+    { dynamic_loading: true },
+    "alice",
+  );
+  fireEvent.change(loading, { target: { value: "off" } });
+  await waitFor(() => expect(loading).toHaveValue("off"));
+  expect(mocks.save).toHaveBeenLastCalledWith(
+    "capabilities",
+    { dynamic_loading: false },
+    "alice",
+  );
+  fireEvent.change(loading, { target: { value: "auto" } });
+  await waitFor(() => expect(loading).toHaveValue("auto"));
+  expect(mocks.save).toHaveBeenLastCalledWith(
+    "capabilities",
+    { dynamic_loading: null },
+    "alice",
+  );
   fireEvent.click(screen.getByRole("switch", { name: "tools.groups.files" }));
   await waitFor(() => expect(refresh).toHaveBeenCalled());
-  expect(mocks.save).toHaveBeenCalledWith(
+  expect(mocks.save).toHaveBeenLastCalledWith(
     "capabilities",
     { enabled_tools: { read_file: true, write_file: true } },
     "alice",

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { textMsg } from "../agentscope/message.ts";
+import type { Tool } from "../agentscope/toolkit.ts";
 import type { StoredProvider } from "../providers/store.ts";
 import { HookContext } from "./hooks.ts";
 import {
@@ -924,7 +925,7 @@ test("native search and discovery respect the effective model and subagent white
   const main = await builder.build(makeCtx({ agentConfig }));
   await runOnce(main);
   expect(captured[0]?.body.enable_search).toBe(true);
-  expect(JSON.stringify(captured[0]?.body.tools)).toContain("load_tools");
+  expect(JSON.stringify(captured[0]?.body.tools)).toContain("tool_search");
   expect(main.toolkit.get("write_file")).toBeUndefined();
   const child = await builder.build(
     makeCtx({
@@ -938,7 +939,39 @@ test("native search and discovery respect the effective model and subagent white
   );
   await runOnce(child);
   expect(captured[1]?.body).not.toHaveProperty("enable_search");
-  expect(child.toolkit.get("load_tools")).toBeUndefined();
+  expect(child.toolkit.get("tool_search")).toBeUndefined();
+});
+
+test("unset tool loading auto-defers large catalogs and false keeps all schemas direct", async () => {
+  const captured: CapturedRequest[] = [];
+  const extraTools: Tool[] = Array.from({ length: 16 }, (_, index) => ({
+    name: `extra_${index}`,
+    description: "x".repeat(2048),
+    parameters: { type: "object", properties: { value: { type: "string" } } },
+    execute: () => "",
+  }));
+  const builder = new AgentBuilder({
+    modelSource: fakeSource([openaiRecord], null),
+    workingDir: dir,
+    fetchFn: capturingFetch(captured),
+    extraTools,
+  });
+  const auto = await builder.build(makeCtx({ agentConfig: profile() }));
+  await runOnce(auto);
+  expect(auto.toolkit.get("tool_search")).toBeDefined();
+  expect(JSON.stringify(captured[0]?.body.messages)).toContain(
+    "Use tool_search",
+  );
+  expect(JSON.stringify(captured[0]?.body.tools)).not.toContain("extra_0");
+
+  const off = await builder.build(
+    makeCtx({
+      agentConfig: profile({ tools: { dynamic_loading: false } }),
+    }),
+  );
+  await runOnce(off);
+  expect(off.toolkit.get("tool_search")).toBeUndefined();
+  expect(JSON.stringify(captured[1]?.body.tools)).toContain("extra_0");
 });
 
 test("the built toolkit applies the configured denied list to extra tools", async () => {

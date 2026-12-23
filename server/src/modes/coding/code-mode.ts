@@ -24,9 +24,9 @@ import type {
   TextBlock,
 } from "../../agentscope/message.ts";
 import type { Tool, ToolContext } from "../../agentscope/toolkit.ts";
+import { ToolSearchIndex } from "../../agentscope/tool-search.ts";
 import { buildBwrapArgs } from "../../sandbox/sandbox.ts";
 import type { SandboxConfig } from "../../sandbox/config.ts";
-import { CODE_DESCRIPTION } from "./prompt.ts";
 
 const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 const MAX_HOST_CALLS = 1000;
@@ -42,11 +42,12 @@ security.sandbox_enabled setting and is enabled by default.
 
 Calling and discovering tools:
 - await tools.<name>(argsObject): ONE plain object argument, keyword style.
-  Names and real input schemas appear below. Never call a tool as a bare
+  Names and summaries appear below; use await describe_tool(name) for the
+  full input schema. Never call a tool as a bare
   global function.
 - ALL_TOOLS lists available names, JS names and descriptions.
-- await search_tools({query: "web"}) searches names/descriptions. It is a
-  literal search, not semantic intent routing.
+- await search_tools({query: "web"}) ranks names, descriptions and schema
+  keywords. It is keyword search, not semantic intent routing.
 - await describe_tool(name) returns the full schema and native result
   contract. describe_tool takes a string, not an object.
 - Each tool resolves to {content: [native blocks], metadata: object or null,
@@ -79,15 +80,14 @@ for (const r of settled) text(r.status === "rejected" ? {error: String(r.reason)
 The worker has time, memory and output limits. Await every task. Unfinished
 host calls are cancelled when the script exits; effects completed before an
 error are not rolled back. A failed script keeps selected partial output
-and a stack trace.
-
-${CODE_DESCRIPTION.slice(CODE_DESCRIPTION.indexOf("Calling and discovering tools:"))}`;
+and a stack trace.`;
 
 export interface CodeModeCatalogEntry {
   name: string;
   js_name: string;
   description: string;
   parameters: Record<string, unknown>;
+  searchText?: string;
 }
 
 const RESERVED_WORDS = new Set([
@@ -155,6 +155,7 @@ export function buildCatalog(
     name: string;
     description?: string;
     parameters?: Record<string, unknown>;
+    searchText?: string;
   }>,
 ): CodeModeCatalogEntry[] {
   const taken = new Set<string>();
@@ -166,27 +167,13 @@ export function buildCatalog(
       js_name: jsNameFor(def.name, taken, index),
       description: def.description ?? "",
       parameters: def.parameters ?? { type: "object", properties: {} },
+      ...(def.searchText ? { searchText: def.searchText } : {}),
     });
   });
   return catalog;
 }
 
 export function describeCatalogText(catalog: CodeModeCatalogEntry[]): string {
-  const sections: string[] = [];
-  for (const entry of catalog) {
-    sections.push(
-      `### tools.${entry.js_name}\n${entry.description}\n` +
-        `Arguments (JSON Schema): ${JSON.stringify(entry.parameters)}`,
-    );
-  }
-  let budget = 12000;
-  const selected: string[] = [];
-  for (const section of [...sections].sort((a, b) => a.length - b.length)) {
-    if (section.length <= budget) {
-      selected.push(section);
-      budget -= section.length;
-    }
-  }
   const examples: string[] = [];
   const names = new Set(catalog.map((c) => c.name));
   if (names.has("execute_shell_command")) {
@@ -200,9 +187,9 @@ export function describeCatalogText(catalog: CodeModeCatalogEntry[]): string {
   );
   return (
     `\n\nAvailable tools:\n${summaries.join("\n") || "(none)"}\n` +
-    `Inspect await describe_tool(name) for any omitted contract.\n` +
-    `Examples (enabled tools): ${examples.join("; ")}\n\n` +
-    selected.join("\n\n")
+    `Use await search_tools({query: "..."}) to find matching tools.\n` +
+    `Inspect await describe_tool(name) for the full input schema before calling a tool.\n` +
+    `Examples (enabled tools): ${examples.join("; ")}\n`
   );
 }
 
@@ -212,7 +199,9 @@ export interface CodeModeDeps {
       name: string;
       description?: string;
       parameters?: Record<string, unknown>;
+      searchText?: string;
     }>;
+    list?: () => Tool[];
     get: (name: string) => Tool | undefined;
   };
   toolContext: ToolContext;
@@ -267,6 +256,7 @@ class Script {
   private catalog: CodeModeCatalogEntry[] = [];
   private byName = new Map<string, CodeModeCatalogEntry>();
   private byJsName = new Map<string, string>();
+  private searchIndex: ToolSearchIndex<CodeModeCatalogEntry> | null = null;
 
   private readonly deps: CodeModeDeps;
   constructor(deps: CodeModeDeps) {
@@ -275,9 +265,20 @@ class Script {
   }
 
   loadCatalog(): void {
-    this.catalog = buildCatalog(this.deps.toolkit.definitions());
+    this.catalog = buildCatalog(
+      this.deps.toolkit.list?.() ?? this.deps.toolkit.definitions(),
+    );
     this.byName = new Map(this.catalog.map((e) => [e.name, e]));
     this.byJsName = new Map(this.catalog.map((e) => [e.js_name, e.name]));
+    this.searchIndex = new ToolSearchIndex(this.catalog, {
+      extract: (entry) => ({
+        name: entry.name,
+        description: entry.description,
+        parameters: entry.parameters,
+        ...(entry.searchText ? { searchText: entry.searchText } : {}),
+        aliases: [entry.js_name],
+      }),
+    });
   }
 
   toolList(): Array<{ name: string; js_name: string; description: string }> {
@@ -323,19 +324,14 @@ class Script {
   }
 
   async searchTools(query = ""): Promise<Array<Record<string, string>>> {
-    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-    return this.catalog
-      .filter((e) =>
-        terms.every((t) =>
-          `${e.name} ${e.js_name} ${e.description}`.toLowerCase().includes(t),
-        ),
-      )
-      .slice(0, 8)
-      .map((e) => ({
-        name: e.name,
-        js_name: e.js_name,
-        description: e.description,
-      }));
+    const entries = query.trim()
+      ? (this.searchIndex?.search(query, 8) ?? [])
+      : this.catalog.slice(0, 8);
+    return entries.map((e) => ({
+      name: e.name,
+      js_name: e.js_name,
+      description: e.description,
+    }));
   }
 
   async describeTool(name: string): Promise<Record<string, unknown>> {

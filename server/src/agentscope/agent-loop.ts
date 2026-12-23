@@ -29,6 +29,7 @@ import type {
   ThinkingPreference,
 } from "../providers/thinking.ts";
 import type { Toolkit, ToolContext } from "./toolkit.ts";
+import { TOOL_SEARCH_NAME } from "./tool-search.ts";
 import type { AgentScopeEvent } from "../runtime/envelope.ts";
 import type { SteerControl } from "../runtime/steer.ts";
 import { SteerOutput } from "../runtime/steer.ts";
@@ -798,8 +799,8 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       const system = [
         this.system,
         planGuidance,
-        this.toolkitRef.selectForReply
-          ? "If a task needs an unavailable tool, inspect load_tools and load its schema first."
+        this.toolkitRef.selectForReply && this.toolkitRef.get(TOOL_SEARCH_NAME)
+          ? `Some tools are loaded on demand. Use ${TOOL_SEARCH_NAME} to find and load a tool schema before calling an unavailable tool.`
           : "",
         turn.guidance(this.unchangedRoundLimit),
       ]

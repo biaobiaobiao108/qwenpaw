@@ -18,6 +18,7 @@ function echoTool(): Tool {
       required: ["text"],
       additionalProperties: false,
     },
+    searchText: "回声 文本",
     async execute(input) {
       return `echo:${String(input["text"])}`;
     },
@@ -53,6 +54,7 @@ describe("code mode catalog", () => {
         name: "web-search",
         description: "Search",
         parameters: { type: "object" },
+        searchText: "网页 检索",
       },
       { name: "class", description: "Reserved", parameters: {} },
       { name: "web_search", description: "Other", parameters: {} },
@@ -63,13 +65,14 @@ describe("code mode catalog", () => {
       "web_search",
     ]);
     expect(catalog[0]!.js_name).toBe("web_search");
+    expect(catalog[0]!.searchText).toBe("网页 检索");
     expect(catalog[1]!.js_name).toBe("tool_class");
     // Index counts all definitions (run_code skipped at index 0),
     // matching Python _tool_catalog enumeration.
     expect(catalog[2]!.js_name).toBe("web_search_3");
   });
 
-  test("describeCatalogText lists summaries and budgets sections", () => {
+  test("describeCatalogText lists summaries and discovery hints", () => {
     const catalog = buildCatalog([
       {
         name: "echo",
@@ -79,7 +82,8 @@ describe("code mode catalog", () => {
     ]);
     const text = describeCatalogText(catalog);
     expect(text).toContain("- tools.echo: Echo things back");
-    expect(text).toContain("### tools.echo");
+    expect(text).not.toContain("### tools.echo");
+    expect(text).toContain("search_tools");
     expect(text).toContain("describe_tool");
   });
 });
@@ -101,9 +105,9 @@ describe("run_code execution", () => {
   test("ALL_TOOLS and describe_tool/search_tools work", async () => {
     const out = await run(
       depsWith(),
-      'text(ALL_TOOLS.map((t) => t.js_name).join(",")); const d = await describe_tool("echo"); text(d.js_name); const s = await search_tools({query: "echo"}); text(String(s.length));',
+      'text(ALL_TOOLS.map((t) => t.js_name).join(",")); const d = await describe_tool("echo"); text(d.js_name); const s = await search_tools({query: "回声"}); text(s[0]?.js_name ?? "");',
     );
-    expect(texts(out)).toEqual(["echo", "echo", "1"]);
+    expect(texts(out)).toEqual(["echo", "echo", "echo"]);
   });
 
   test("script error keeps prior output and reports failure", async () => {

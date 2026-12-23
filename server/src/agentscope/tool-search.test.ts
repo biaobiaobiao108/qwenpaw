@@ -1,0 +1,189 @@
+import { describe, expect, test } from "bun:test";
+import { Toolkit, type Tool } from "./toolkit.ts";
+import {
+  configureToolDiscovery,
+  TOOL_SEARCH_NAME,
+  ToolSearchIndex,
+  tokenizeSearchText,
+} from "./tool-search.ts";
+
+function makeTool(
+  name: string,
+  description: string,
+  parameters: Record<string, unknown> = { type: "object", properties: {} },
+  searchText?: string,
+): Tool {
+  return {
+    name,
+    description,
+    parameters,
+    ...(searchText ? { searchText } : {}),
+    execute: () => "ok",
+  };
+}
+
+function baseKit(extra: Tool[] = []): Toolkit {
+  const kit = new Toolkit();
+  kit.register(makeTool("read_file", "Read a local file"));
+  kit.register(makeTool("write_file", "Write a local file"));
+  for (const tool of extra) kit.register(tool);
+  return kit;
+}
+
+describe("tool search index", () => {
+  test("tokenizes English identifiers and Chinese text", () => {
+    const tokens = tokenizeSearchText("calendar_create 读取文件");
+    expect(tokens).toContain("calendar");
+    expect(tokens).toContain("create");
+    expect(tokens).toContain("读");
+    expect(tokens).toContain("读取");
+    expect(tokens).toContain("文件");
+  });
+
+  test("ranks exact names and schema fields", () => {
+    const items = [
+      {
+        name: "mail_send",
+        description: "Send an email message",
+        parameters: {
+          type: "object",
+          properties: {
+            recipient: { type: "string", description: "Email address" },
+          },
+        },
+      },
+      {
+        name: "mail_search",
+        description: "Search mail by sender",
+        parameters: {
+          type: "object",
+          properties: { query: { type: "string" } },
+        },
+      },
+    ];
+    const index = new ToolSearchIndex(items, { extract: (item) => item });
+    expect(index.search("mail_send", 8)[0]?.name).toBe("mail_send");
+    expect(index.search("recipient", 8)[0]?.name).toBe("mail_send");
+    expect(index.search("搜索邮件", 8)).toEqual([]);
+  });
+
+  test("matches Chinese descriptions", () => {
+    const items = [
+      {
+        name: "notes_search",
+        description: "读取并搜索本地笔记",
+        parameters: { type: "object", properties: {} },
+      },
+      {
+        name: "mail_send",
+        description: "发送邮件",
+        parameters: { type: "object", properties: {} },
+      },
+    ];
+    const index = new ToolSearchIndex(items, { extract: (item) => item });
+    expect(index.search("读取笔记", 8).map((item) => item.name)).toEqual([
+      "notes_search",
+    ]);
+  });
+});
+
+describe("tool discovery configuration", () => {
+  test("direct mode exposes every tool and does not add tool_search", () => {
+    const kit = baseKit([makeTool("calendar_create", "Create an event")]);
+    expect(configureToolDiscovery(kit, { mode: "off" })).toBe(false);
+    kit.startReply("hello");
+    expect(kit.definitions().map((tool) => tool.name)).toEqual([
+      "read_file",
+      "write_file",
+      "calendar_create",
+    ]);
+  });
+
+  test("auto mode keeps a small catalog direct and defers large catalogs", () => {
+    const small = baseKit([makeTool("calendar_create", "Create an event")]);
+    expect(
+      configureToolDiscovery(small, {
+        mode: "auto",
+        budgetBytes: 1024 * 1024,
+      }),
+    ).toBe(false);
+
+    const large = baseKit([
+      makeTool("calendar_create", "Create an event"),
+      makeTool("mail_send", "Send an email message"),
+    ]);
+    expect(
+      configureToolDiscovery(large, { mode: "auto", budgetBytes: 10 }),
+    ).toBe(true);
+  });
+
+  test("loads deferred tools for the next request and resets on the next reply", () => {
+    const kit = baseKit([
+      makeTool(
+        "calendar_create",
+        "Create a calendar event",
+        { type: "object", properties: { title: { type: "string" } } },
+        "日程 日历",
+      ),
+      makeTool("mail_send", "Send an email message"),
+    ]);
+    expect(configureToolDiscovery(kit, { mode: "on" })).toBe(true);
+    kit.startReply("安排日程");
+    expect(kit.definitions().map((tool) => tool.name)).toEqual([
+      "read_file",
+      "write_file",
+      TOOL_SEARCH_NAME,
+    ]);
+
+    const search = kit.get(TOOL_SEARCH_NAME)!;
+    expect(
+      JSON.parse(String(search.execute({ query: "创建日程" }, {}))),
+    ).toEqual({
+      loaded: ["calendar_create"],
+    });
+    expect(kit.definitions().map((tool) => tool.name)).toContain(
+      "calendar_create",
+    );
+    expect(kit.definitions().map((tool) => tool.name)).not.toContain(
+      "mail_send",
+    );
+    expect(kit.get("calendar_create")).toBeDefined();
+
+    kit.startReply("下一轮");
+    expect(kit.definitions().map((tool) => tool.name)).not.toContain(
+      "calendar_create",
+    );
+  });
+
+  test("validates query and limit and returns an empty result for no match", () => {
+    const kit = baseKit([makeTool("calendar_create", "Create an event")]);
+    configureToolDiscovery(kit, { mode: "on" });
+    const search = kit.get(TOOL_SEARCH_NAME)!;
+    expect(() => search.execute({ query: "   " }, {})).toThrow(
+      "query must not be empty",
+    );
+    expect(() => search.execute({ query: "event", limit: 0 }, {})).toThrow(
+      "limit must be an integer",
+    );
+    expect(() => search.execute({ query: "event", limit: 9 }, {})).toThrow(
+      "limit must be an integer",
+    );
+    expect(
+      JSON.parse(String(search.execute({ query: "unmatched-token" }, {}))),
+    ).toEqual({ loaded: [] });
+  });
+
+  test("respects an existing tool_search registration", () => {
+    const kit = baseKit([
+      makeTool("calendar_create", "Create an event"),
+      makeTool(TOOL_SEARCH_NAME, "Custom search"),
+    ]);
+    expect(configureToolDiscovery(kit, { mode: "on" })).toBe(false);
+    expect(kit.get(TOOL_SEARCH_NAME)?.description).toBe("Custom search");
+  });
+
+  test("does not add tool_search when every authorized tool is core", () => {
+    const kit = baseKit();
+    expect(configureToolDiscovery(kit, { mode: "on" })).toBe(false);
+  });
+});

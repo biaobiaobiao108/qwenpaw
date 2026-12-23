@@ -437,9 +437,16 @@ export async function handleToolsRoute(
           settings.native_search = changes.native_search;
         }
         if ("dynamic_loading" in changes) {
-          if (typeof changes.dynamic_loading !== "boolean")
+          if (
+            changes.dynamic_loading !== null &&
+            typeof changes.dynamic_loading !== "boolean"
+          )
             return detail("Invalid loading setting", 422);
-          settings.dynamic_loading = changes.dynamic_loading;
+          if (changes.dynamic_loading === null) {
+            delete settings.dynamic_loading;
+          } else {
+            settings.dynamic_loading = changes.dynamic_loading;
+          }
         }
         if ("enabled_tools" in changes) {
           const flags = changes.enabled_tools;
@@ -479,7 +486,10 @@ export async function handleToolsRoute(
       const preset = provider ? effectivePreset(provider) : null;
       return json({
         native_search: searchMode(settings.native_search),
-        dynamic_loading: settings.dynamic_loading === true,
+        dynamic_loading:
+          settings.dynamic_loading === undefined
+            ? null
+            : settings.dynamic_loading === true,
         model: slot?.model ?? "",
         auto: preset && slot ? nativeSearch(preset, slot.model, "auto") : null,
         native:

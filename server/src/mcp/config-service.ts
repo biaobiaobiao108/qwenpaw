@@ -35,12 +35,9 @@ import {
   mcpAccessPolicyFromCard,
   type McpAccessPolicy,
 } from "./policy";
-import {
-  listMcpTools,
-  type McpToolInfo,
-  type McpToolsClientDeps,
-} from "./client";
+import { type McpToolInfo, type McpToolsClientDeps } from "./client";
 import { McpHttpError } from "./errors";
+import { McpConnectionManager } from "./session.ts";
 
 export { McpHttpError };
 export type { McpClientData };
@@ -64,6 +61,7 @@ export interface McpConfigServiceOpts {
   credentialStore?: CredentialStore;
   reloadDriver?: (name: string) => void;
   listToolsImpl?: (card: DriverCard) => Promise<McpToolInfo[]>;
+  connectionManager?: McpConnectionManager;
   chatsLoader?: () => ChatSpec[];
   fetchFn?: typeof fetch;
 }
@@ -187,6 +185,7 @@ export class McpConfigService {
   private readonly reloadDriver: ((name: string) => void) | undefined;
   private readonly listToolsImpl:
     ((card: DriverCard) => Promise<McpToolInfo[]>) | undefined;
+  private readonly connections: McpConnectionManager;
   private readonly chatsLoader: (() => ChatSpec[]) | undefined;
   private readonly fetchFn: typeof fetch | undefined;
 
@@ -202,6 +201,7 @@ export class McpConfigService {
       );
     this.reloadDriver = opts.reloadDriver;
     this.listToolsImpl = opts.listToolsImpl;
+    this.connections = opts.connectionManager ?? new McpConnectionManager();
     this.chatsLoader = opts.chatsLoader;
     this.fetchFn = opts.fetchFn;
   }
@@ -239,8 +239,13 @@ export class McpConfigService {
   runtimeClientDeps(): McpToolsClientDeps {
     return {
       credentialStore: this.credentialStore,
+      manager: this.connections,
       ...(this.fetchFn ? { fetchFn: this.fetchFn } : {}),
     };
+  }
+
+  close(): void {
+    this.connections.closeAll();
   }
 
   private staticRefOf(card: DriverCard): string | null {
@@ -579,6 +584,7 @@ export class McpConfigService {
     } else {
       this.cardStore.save(opts.card);
     }
+    this.connections.invalidate(opts.card.name);
     if (opts.clearSecrets && Object.keys(opts.clearSecrets).length > 0) {
       try {
         const referenced = this.cardStore.referencedCredentialRefs();
@@ -635,6 +641,7 @@ export class McpConfigService {
       mcpOauthCredentialRef(clientKey),
     ]);
     this.cardStore.delete(clientKey);
+    this.connections.invalidate(clientKey);
     this.cleanupCredentials(discarded);
     return { message: `MCP client '${clientKey}' deleted successfully` };
   }
@@ -644,9 +651,9 @@ export class McpConfigService {
     if (!card.enabled) return [];
     try {
       if (this.listToolsImpl) return await this.listToolsImpl(card);
-      return await listMcpTools(card, {
-        credentialStore: this.credentialStore,
-        ...(this.fetchFn ? { fetchFn: this.fetchFn } : {}),
+      return await this.connections.listTools(card, this.runtimeClientDeps(), {
+        forceRefresh: true,
+        throwOnError: true,
       });
     } catch (exc) {
       const message = exc instanceof Error ? exc.message : String(exc);

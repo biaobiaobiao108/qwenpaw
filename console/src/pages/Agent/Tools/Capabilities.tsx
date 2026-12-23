@@ -9,7 +9,7 @@ import styles from "./index.module.less";
 
 type Settings = {
   native_search: "off" | "auto" | "native";
-  dynamic_loading: boolean;
+  dynamic_loading: boolean | null;
   model: string;
   auto: string | null;
   native: string | null;
@@ -63,6 +63,13 @@ export function Capabilities({
   }
   const mode = settings?.native_search ?? "off";
   const adapter = mode !== "off" ? settings?.[mode] : null;
+  const loadingMode =
+    settings?.dynamic_loading === null ||
+    settings?.dynamic_loading === undefined
+      ? "auto"
+      : settings.dynamic_loading
+        ? "on"
+        : "off";
   return (
     <div className={styles.capabilities}>
       {error && (
@@ -112,14 +119,23 @@ export function Capabilities({
               <strong>{t("tools.dynamic")}</strong>
               <p>{t("tools.dynamicNote")}</p>
             </div>
-            <Switch
+            <select
               aria-label={t("tools.dynamic")}
+              value={loadingMode}
               disabled={busy || disabled}
-              checked={settings.dynamic_loading}
-              onChange={() =>
-                void save({ dynamic_loading: !settings.dynamic_loading })
-              }
-            />
+              onChange={(event) => {
+                const value = event.target.value;
+                void save({
+                  dynamic_loading: value === "auto" ? null : value === "on",
+                });
+              }}
+            >
+              {(["auto", "on", "off"] as const).map((key) => (
+                <option key={key} value={key}>
+                  {t("tools." + key)}
+                </option>
+              ))}
+            </select>
           </div>
           {TOOL_GROUPS.map((group) => {
             const members = tools.filter((tool) => toolGroup(tool) === group);

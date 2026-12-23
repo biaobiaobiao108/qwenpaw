@@ -1892,6 +1892,7 @@ export function startServer(opts: StartOptions = {}) {
     return done;
   };
   const closeBackground = async (): Promise<void> => {
+    for (const service of mcpServices.values()) service.close();
     await Promise.all(
       [...new Set([...memoryManagers.keys(), ...closingMemory.keys()])].map(
         closeMemory,

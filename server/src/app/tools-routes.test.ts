@@ -174,7 +174,7 @@ test("capabilities are scoped, validated and saved as one edit", async () => {
     });
   expect(await (await call(h, path)).json()).toMatchObject({
     native_search: "off",
-    dynamic_loading: false,
+    dynamic_loading: null,
   });
   expect((await post({ native_search: "external" })).status).toBe(422);
   expect(
@@ -194,8 +194,18 @@ test("capabilities are scoped, validated and saved as one edit", async () => {
     native_search: "auto",
     dynamic_loading: true,
   });
+  expect(
+    (
+      await post({
+        dynamic_loading: null,
+      })
+    ).status,
+  ).toBe(200);
+  expect(await (await call(h, path)).json()).toMatchObject({
+    dynamic_loading: null,
+  });
   expect(readAgentJson().tools.builtin_tools.read_file?.enabled).toBe(true);
-  expect(reloads).toEqual(["default"]);
+  expect(reloads).toEqual(["default", "default"]);
 });
 
 test("concurrent changes preserve separate fields and reject stale versions", async () => {

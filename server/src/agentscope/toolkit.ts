@@ -108,6 +108,7 @@ export interface Tool {
   name: string;
   description: string;
   parameters: Record<string, unknown>;
+  searchText?: string;
   execution?: ToolExecutionContract;
   execute: (
     input: Record<string, unknown>,

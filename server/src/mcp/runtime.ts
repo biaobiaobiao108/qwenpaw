@@ -4,7 +4,7 @@ import type { Tool, ToolContext, ToolOutput } from "../agentscope/toolkit.ts";
 import { ToolResultError } from "../agentscope/toolkit.ts";
 import { getApprovalService } from "../app/approvals/service.ts";
 import { approvalTimeoutSeconds } from "../runtime/tool-guard.ts";
-import { getBuiltinToolDescriptors } from "../runtime/tool-registry.ts";
+import { BUILTIN_TOOL_DEF_MAP } from "../agents/tools/index.ts";
 import {
   GuardFinding,
   ToolGuardResult,
@@ -435,11 +435,24 @@ function mapMcpResult(result: Record<string, unknown>): ToolOutput {
       blocks.push({ type: "text", text: lines.join("\n") });
     }
   }
-  if (blocks.length === 0 && result.structuredContent !== undefined) {
-    blocks.push({
-      type: "text",
-      text: JSON.stringify(result.structuredContent),
-    });
+  if (result.structuredContent !== undefined) {
+    const structured = JSON.stringify(result.structuredContent);
+    const alreadyPresent =
+      structured !== undefined &&
+      blocks.some((block) => {
+        if (block.type !== "text") return false;
+        const trimmed = block.text.trim();
+        if (trimmed === structured) return true;
+        if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return false;
+        try {
+          return JSON.stringify(JSON.parse(trimmed)) === structured;
+        } catch {
+          return false;
+        }
+      });
+    if (structured !== undefined && !alreadyPresent) {
+      blocks.push({ type: "text", text: structured });
+    }
   }
   const text = textFromBlocks(blocks);
   if (result.isError === true) {
@@ -463,6 +476,17 @@ function createMcpTool(args: {
     description:
       `${info.description || info.name}\n\n` +
       `MCP client: ${card.name}; original tool: ${info.name}`,
+    searchText: [
+      card.config.display_name,
+      card.config.description,
+      card.name,
+      info.name,
+    ]
+      .filter(
+        (value): value is string =>
+          typeof value === "string" && value.trim() !== "",
+      )
+      .join(" "),
     parameters: {
       ...structuredClone(info.input_schema),
       type: "object",
@@ -514,23 +538,31 @@ export async function buildMcpRuntimeTools(
 ): Promise<Tool[]> {
   const tools: Tool[] = [];
   const usedNames = new Set([
-    ...getBuiltinToolDescriptors().map((descriptor) => descriptor.name),
+    ...BUILTIN_TOOL_DEF_MAP.keys(),
     "update_plan",
     "recall_history",
     "recall_context",
     "memory_search",
     "memory_get",
+    "tool_search",
+    "run_code",
   ]);
-  for (const card of service.runtimeCards()) {
-    let discovered: McpToolInfo[];
-    try {
-      discovered = await listMcpTools(card, service.runtimeClientDeps());
-    } catch (exc) {
-      console.warn(
-        `Failed to discover MCP tools for '${card.name}': ${exc instanceof Error ? exc.message : String(exc)}`,
-      );
-      continue;
-    }
+  const cards = service.runtimeCards();
+  const clientDeps = service.runtimeClientDeps();
+  const catalogs = await Promise.all(
+    cards.map(async (card) => {
+      try {
+        return await listMcpTools(card, clientDeps);
+      } catch (exc) {
+        console.warn(
+          `Failed to discover MCP tools for '${card.name}': ${exc instanceof Error ? exc.message : String(exc)}`,
+        );
+        return [] as McpToolInfo[];
+      }
+    }),
+  );
+  cards.forEach((card, index) => {
+    const discovered = catalogs[index] ?? [];
     for (const info of discovered) {
       if (!info.enabled) continue;
       let runtimeName = mcpRuntimeToolName(card.name, info.name);
@@ -540,6 +572,6 @@ export async function buildMcpRuntimeTools(
       usedNames.add(runtimeName);
       tools.push(createMcpTool({ card, info, service, agentId, runtimeName }));
     }
-  }
+  });
   return tools;
 }

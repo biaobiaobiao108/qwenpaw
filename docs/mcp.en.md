@@ -196,6 +196,13 @@ MCP supports three transport protocols, usually auto-detected:
 
 > **Tip:** `transport` is usually auto-detected based on config (has `command` → stdio, has `url` → http/sse), no need to specify manually.
 
+#### Connection Reuse and Tool Discovery
+
+- Enabled MCP clients reuse healthy connections, sharing one session for tool discovery and calls. Connections are recreated after a stdio process exits, an SSE stream drops, or configuration or credentials change.
+- Tool catalogs are cached for up to 30 minutes, and concurrent discoveries for the same client share a connection. A server `notifications/tools/list_changed` notification invalidates the catalog immediately, so the next load fetches it again.
+- Failed discovery enters a 5-second cooldown to avoid repeated connections. Runtime uses a stale catalog when one is available, while a manual refresh on the config page forces a live query and reports errors.
+- Server shutdown terminates MCP subprocesses, SSE streams and in-flight requests.
+
 ---
 
 ## Built-in Tools
