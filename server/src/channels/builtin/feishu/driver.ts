@@ -94,13 +94,9 @@ export class FeishuDriver implements ChannelDriver {
     const pending = [...this.typingByHandle.values()];
     this.typingByHandle.clear();
     for (const entry of pending) {
-      const reactionId = entry.reaction
-        ? await entry.reaction.catch(() => null)
-        : null;
+      const reactionId = await this.settleReaction(entry.reaction);
       if (reactionId) {
-        await this.platform
-          ?.removeReaction(entry.messageId, reactionId)
-          .catch(() => false);
+        await this.removeReactionBounded(entry.messageId, reactionId);
       }
     }
     await this.platform?.stop();
@@ -264,6 +260,45 @@ export class FeishuDriver implements ChannelDriver {
     });
   }
 
+  // Reaction requests have no transport timeout; a hung request must
+  // not block the turn (or shutdown) forever, so stop waiting after
+  // 3s and leave the reaction to expire on the server side.
+  private async settleReaction(
+    reaction: Promise<string | null> | null,
+  ): Promise<string | null> {
+    if (!reaction) return null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const timeout = new Promise<null>((resolvePromise) => {
+      timer = setTimeout(() => resolvePromise(null), 3000);
+      timer.unref?.();
+    });
+    try {
+      return await Promise.race([reaction.catch(() => null), timeout]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  private async removeReactionBounded(
+    messageId: string,
+    reactionId: string,
+  ): Promise<void> {
+    const removal = this.platform
+      ?.removeReaction(messageId, reactionId)
+      .catch(() => false);
+    if (!removal) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const timeout = new Promise<void>((resolvePromise) => {
+      timer = setTimeout(resolvePromise, 3000);
+      timer.unref?.();
+    });
+    try {
+      await Promise.race([removal, timeout]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   // Feishu has no typing status; the Typing reaction on the user's
   // message is the equivalent. Added when the turn starts, removed
   // when it finishes.
@@ -281,13 +316,9 @@ export class FeishuDriver implements ChannelDriver {
     const entry = this.typingByHandle.get(handle);
     if (!entry) return;
     this.typingByHandle.delete(handle);
-    const reactionId = entry.reaction
-      ? await entry.reaction.catch(() => null)
-      : null;
+    const reactionId = await this.settleReaction(entry.reaction);
     if (reactionId) {
-      await this.platform
-        ?.removeReaction(entry.messageId, reactionId)
-        .catch(() => false);
+      await this.removeReactionBounded(entry.messageId, reactionId);
     }
   }
 

@@ -199,7 +199,12 @@ export class TelegramChannel {
   private pollPromise: Promise<void> | null = null;
   private readonly typingTasks = new Map<
     string,
-    { timer: ReturnType<typeof setInterval>; chatId: string }
+    {
+      timer: ReturnType<typeof setInterval>;
+      chatId: string;
+      abort: AbortController;
+      pending: Promise<void> | null;
+    }
   >();
 
   constructor(
@@ -488,7 +493,10 @@ export class TelegramChannel {
   }
 
   async stop(): Promise<void> {
-    for (const state of this.typingTasks.values()) clearInterval(state.timer);
+    for (const state of this.typingTasks.values()) {
+      clearInterval(state.timer);
+      state.abort.abort();
+    }
     this.typingTasks.clear();
     this.abort?.abort();
     try {
@@ -511,16 +519,29 @@ export class TelegramChannel {
       route.chat_id ??
       route.session_id?.replace(/^telegram:/, "");
     if (!chatId) return;
+    const state = {
+      timer: null as unknown as ReturnType<typeof setInterval>,
+      chatId,
+      abort: new AbortController(),
+      pending: null as Promise<void> | null,
+    };
+    this.typingTasks.set(handle, state);
     const beat = () => {
-      void this.call("sendChatAction", {
-        chat_id: chatId,
-        action: "typing",
-      }).catch(() => undefined);
+      state.pending = this.call(
+        "sendChatAction",
+        {
+          chat_id: chatId,
+          action: "typing",
+        },
+        state.abort.signal,
+      ).then(
+        () => undefined,
+        () => undefined,
+      );
     };
     beat();
-    const timer = setInterval(beat, 4000);
-    timer.unref?.();
-    this.typingTasks.set(handle, { timer, chatId });
+    state.timer = setInterval(beat, 4000);
+    state.timer.unref?.();
   }
 
   async finishTyping(handle: string): Promise<void> {
@@ -528,6 +549,8 @@ export class TelegramChannel {
     if (!state) return;
     clearInterval(state.timer);
     this.typingTasks.delete(handle);
+    state.abort.abort();
+    await state.pending?.catch(() => undefined);
   }
 
   private async sendTextHtml(chatId: string, text: string): Promise<void> {

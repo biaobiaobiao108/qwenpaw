@@ -763,6 +763,50 @@ describe("DiscordPlatform sends", () => {
     }
   });
 
+  test("stopTyping during the first beat prevents later beats", async () => {
+    const base = makeFetch();
+    let typingCalls = 0;
+    const fetchFn = (async (
+      url: string | URL | Request,
+      init: RequestInit = {},
+    ) => {
+      const u = String(url);
+      if (u.endsWith("/typing")) {
+        typingCalls++;
+        await new Promise<void>((resolvePromise) => {
+          const timer = setTimeout(resolvePromise, 3000);
+          init.signal?.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              resolvePromise();
+            },
+            { once: true },
+          );
+        });
+        if (init.signal?.aborted) {
+          throw new DOMException("aborted", "AbortError");
+        }
+        return jsonResponse({});
+      }
+      return base.fetchFn(url, init);
+    }) as unknown as typeof fetch;
+    const h = makePlatform(fetchFn, { typingIntervalMs: 20 });
+    const started = h.platform.startTyping("h1", { channel_id: "c1" });
+    try {
+      await Bun.sleep(20);
+      const beganAt = Date.now();
+      await h.platform.stopTyping("h1");
+      expect(Date.now() - beganAt).toBeLessThan(1500);
+      await started.catch(() => undefined);
+      await Bun.sleep(120);
+      expect(typingCalls).toBe(1);
+    } finally {
+      await started.catch(() => undefined);
+      await h.platform.stop();
+    }
+  });
+
   test("stream final over limit deletes and replaces", async () => {
     const { fetchFn, calls } = makeFetch();
     const h = makePlatform(fetchFn);

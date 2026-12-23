@@ -141,6 +141,7 @@ export class DiscordPlatform {
       timer: ReturnType<typeof setInterval> | null;
       pending: Promise<void> | null;
       channelId: string;
+      abort: AbortController;
     }
   >();
   private readonly dmChannels = new Map<string, string>();
@@ -939,28 +940,43 @@ export class DiscordPlatform {
     const target = await this.resolveTarget(
       route.typing_channel_id ? { channel_id: route.typing_channel_id } : route,
     );
+    if (this.typingTasks.has(handle)) return;
     const state: {
       timer: ReturnType<typeof setInterval> | null;
       pending: Promise<void> | null;
       channelId: string;
+      abort: AbortController;
     } = {
       timer: null,
       pending: null,
       channelId: target.id,
+      abort: new AbortController(),
     };
+    // Register before the first beat completes so a turn that ends
+    // during it can still stop the task.
+    this.typingTasks.set(handle, state);
     const beat = async (): Promise<void> => {
       await this.request(
         `/channels/${target.id}/typing`,
-        { method: "POST" },
+        { method: "POST", signal: state.abort.signal },
         "typing",
       );
     };
     state.pending = beat();
-    await state.pending;
+    try {
+      await state.pending;
+    } catch (exc) {
+      if (state.abort.signal.aborted) return;
+      if (this.typingTasks.get(handle) === state) {
+        this.typingTasks.delete(handle);
+      }
+      throw exc;
+    }
+    if (this.typingTasks.get(handle) !== state) return;
     state.timer = setInterval(() => {
       state.pending = beat().catch(() => undefined);
     }, this.typingIntervalMs);
-    this.typingTasks.set(handle, state);
+    state.timer.unref?.();
   }
 
   async stopTyping(handle: string): Promise<void> {
@@ -968,9 +984,8 @@ export class DiscordPlatform {
     if (!state) return;
     if (state.timer) clearInterval(state.timer);
     this.typingTasks.delete(handle);
-    if (state.pending) {
-      await state.pending;
-    }
+    state.abort.abort();
+    await state.pending?.catch(() => undefined);
   }
 
   async stop(): Promise<void> {

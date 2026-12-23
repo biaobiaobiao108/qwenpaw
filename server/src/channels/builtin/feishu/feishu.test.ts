@@ -829,6 +829,31 @@ describe("FeishuDriver binding", () => {
     }
   });
 
+  test("finishTyping does not wait forever for a hung add-reaction request", async () => {
+    const base = makeFetch();
+    const fetchFn = (async (
+      url: string | URL | Request,
+      init: RequestInit = {},
+    ) => {
+      const u = String(url);
+      if (u.includes("/reactions") && (init.method ?? "GET") === "POST") {
+        return new Promise<Response>(() => undefined);
+      }
+      return base.fetchFn(url, init);
+    }) as unknown as typeof fetch;
+    const h = await makeDriver(fetchFn);
+    try {
+      h.driver.startTyping("turn-hung", { feishu_message_id: "om_1" });
+      const beganAt = Date.now();
+      await h.driver.finishTyping("turn-hung");
+      const elapsed = Date.now() - beganAt;
+      expect(elapsed).toBeGreaterThanOrEqual(2500);
+      expect(elapsed).toBeLessThan(4500);
+    } finally {
+      await h.driver.stop();
+    }
+  });
+
   test("sendParts resolves meta target and applies bot prefix", async () => {
     const { fetchFn, calls } = makeFetch();
     const h = await makeDriver(fetchFn, { bot_prefix: "QP" });

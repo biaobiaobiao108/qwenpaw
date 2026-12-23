@@ -75,6 +75,48 @@ describe("telegram channel", () => {
     }
   });
 
+  test("finish aborts an in-flight typing beat", async () => {
+    let beats = 0;
+    const fetchFn = (async (
+      url: string | URL | Request,
+      init: RequestInit = {},
+    ) => {
+      const u = String(url);
+      if (u.includes("sendChatAction")) {
+        beats++;
+        await new Promise<void>((resolvePromise) => {
+          const timer = setTimeout(resolvePromise, 3000);
+          init.signal?.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              resolvePromise();
+            },
+            { once: true },
+          );
+        });
+        if (init.signal?.aborted) {
+          throw new DOMException("aborted", "AbortError");
+        }
+      }
+      return new Response(JSON.stringify({ ok: true, result: true }), {
+        headers: { "content-type": "application/json" },
+      });
+    }) as unknown as typeof fetch;
+    const channel = new TelegramChannel("123:abc", fetchFn);
+    try {
+      channel.startTyping("h1", { telegram_chat_id: "42" });
+      await Bun.sleep(20);
+      const startedAt = Date.now();
+      await channel.finishTyping("h1");
+      expect(Date.now() - startedAt).toBeLessThan(1500);
+      await Bun.sleep(60);
+      expect(beats).toBe(1);
+    } finally {
+      await channel.stop();
+    }
+  });
+
   test("http proxy (with folded auth) reaches fetch init", async () => {
     const inits: Array<RequestInit | undefined> = [];
     const fetchFn = (async (
