@@ -13,7 +13,6 @@ test("search requires opt-in, a recognized model, protocol and endpoint", () => 
   expect(nativeSearch(p, "gpt-5-nano", "auto")).toBeNull();
   const proxy = { ...p, baseUrl: "https://api.openai.com.example.com" };
   expect(nativeSearch(proxy, "gpt-5", "auto")).toBeNull();
-  expect(nativeSearch(proxy, "gpt-5", "native")).toBe("responses");
   expect(
     nativeSearch(
       {
@@ -31,4 +30,42 @@ test("search requires opt-in, a recognized model, protocol and endpoint", () => 
       "auto",
     ),
   ).toBe("anthropic");
+});
+
+test("native mode dispatches by protocol without endpoint or model gating", () => {
+  const custom = {
+    baseUrl: "https://kara.example:666/v1",
+    protocol: "openai_responses",
+  } as const;
+  expect(nativeSearch(custom, "group/workbuddy", "native")).toBe("responses");
+  expect(
+    nativeSearch(
+      { baseUrl: "http://flymoo.example:3425", protocol: "openai_responses" },
+      "group/workbuddy",
+      "native",
+    ),
+  ).toBe("responses");
+  expect(
+    nativeSearch(
+      { baseUrl: "https://gw.example/v1", protocol: "anthropic" },
+      "some-model",
+      "native",
+    ),
+  ).toBe("anthropic");
+  expect(
+    nativeSearch(
+      { baseUrl: "https://gw.example/v1", protocol: "openai_chat" },
+      "some-model",
+      "native",
+    ),
+  ).toBe("dashscope");
+  expect(
+    nativeSearch(
+      { baseUrl: "https://gw.example/v1", protocol: "openai_chat" },
+      "some-model",
+      "auto",
+    ),
+  ).toBeNull();
+  expect(nativeSearch(custom, "group/workbuddy", "auto")).toBeNull();
+  expect(nativeSearch(custom, "group/workbuddy", "off")).toBeNull();
 });

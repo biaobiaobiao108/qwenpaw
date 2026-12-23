@@ -4,13 +4,29 @@ export type SearchAdapter = "responses" | "dashscope" | "anthropic";
 export function searchMode(value: unknown): SearchMode {
   return value === "native" || value === "auto" ? value : "off";
 }
-// Auto is conservative: protocol compatibility alone does not imply hosted tools.
+// "native" is an explicit opt-in: dispatch by protocol only, no
+// endpoint or model gating. "auto" stays conservative: protocol
+// compatibility alone does not imply hosted tools, so it requires
+// the official endpoint host (or DashScope) and a model family
+// known to support the hosted tool.
 export function nativeSearch(
   preset: Pick<ProviderPreset, "baseUrl" | "protocol">,
   model: string,
   mode: SearchMode,
 ): SearchAdapter | null {
   if (mode === "off") return null;
+  if (mode === "native") {
+    switch (preset.protocol) {
+      case "openai_responses":
+        return "responses";
+      case "anthropic":
+        return "anthropic";
+      case "openai_chat":
+        return "dashscope";
+      default:
+        return null;
+    }
+  }
   let url: URL;
   try {
     url = new URL(preset.baseUrl);
@@ -18,23 +34,22 @@ export function nativeSearch(
     return null;
   }
   if (url.protocol !== "https:") return null;
-  const custom = mode === "native";
   if (
     preset.protocol === "openai_responses" &&
-    (custom || url.host === "api.openai.com") &&
+    url.host === "api.openai.com" &&
     /^gpt-(?:4\.1|4o|5(?:\.\d+)?)(?:-|$)/i.test(model) &&
     !/(nano|audio|realtime|codex|search-preview)/i.test(model)
   )
     return "responses";
   if (
     preset.protocol === "anthropic" &&
-    (custom || url.host === "api.anthropic.com") &&
+    url.host === "api.anthropic.com" &&
     /^claude-(?:3-7-sonnet|(?:opus|sonnet|haiku)-4)(?:-|$)/i.test(model)
   )
     return "anthropic";
   if (
     preset.protocol === "openai_chat" &&
-    (custom || /^dashscope(?:-intl|-us)?\.aliyuncs\.com$/.test(url.host)) &&
+    /^dashscope(?:-intl|-us)?\.aliyuncs\.com$/.test(url.host) &&
     /^qwen(?:3(?:\.5)?)?-(?:plus|max|turbo|flash)(?:-|$)/i.test(model)
   )
     return "dashscope";
