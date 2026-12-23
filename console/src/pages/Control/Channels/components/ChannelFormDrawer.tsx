@@ -25,6 +25,7 @@ function normalizeChannelFormValues(
   const clearedSecrets = Object.fromEntries(
     SENSITIVE_FIELDS.map((field) => [field, undefined]),
   );
+  const isNewChannel = values === undefined;
   return {
     ...clearedSecrets,
     enabled: false,
@@ -34,6 +35,14 @@ function normalizeChannelFormValues(
     tool_call_max_length: 200,
     tool_result_max_length: 500,
     show_thinking: true,
+    ...(isNewChannel
+      ? {
+          dm_policy: "allowlist",
+          group_policy: "allowlist",
+          access_control_dm: true,
+          access_control_group: true,
+        }
+      : {}),
     ...values,
     access_control_dm:
       Boolean(values?.access_control_dm) || values?.dm_policy === "allowlist",

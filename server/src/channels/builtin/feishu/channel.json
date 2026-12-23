@@ -55,13 +55,13 @@
         "type": "boolean"
       },
       "dm_policy": {
-        "default": "open",
+        "default": "allowlist",
         "enum": ["open", "allowlist"],
         "title": "Dm Policy",
         "type": "string"
       },
       "group_policy": {
-        "default": "open",
+        "default": "allowlist",
         "enum": ["open", "allowlist"],
         "title": "Group Policy",
         "type": "string"
@@ -90,12 +90,12 @@
         "type": "boolean"
       },
       "access_control_dm": {
-        "default": false,
+        "default": true,
         "title": "Access Control Dm",
         "type": "boolean"
       },
       "access_control_group": {
-        "default": false,
+        "default": true,
         "title": "Access Control Group",
         "type": "boolean"
       },

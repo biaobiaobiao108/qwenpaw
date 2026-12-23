@@ -313,6 +313,16 @@ export class ChannelManager {
   private async startEntry(entry: ChannelEntry): Promise<void> {
     if (entry.driver) return;
     let driver: ChannelDriver;
+    if (
+      !boolOf(entry.config.access_control_dm) &&
+      !boolOf(entry.config.access_control_group) &&
+      entry.config.dm_policy !== "allowlist" &&
+      entry.config.group_policy !== "allowlist"
+    ) {
+      console.warn(
+        `Channel ${entry.key} has open access control: anyone who can message this bot can drive agent tools. Enable access control in channel settings to require approval first.`,
+      );
+    }
     try {
       driver = this.createDriverFor(entry.key, entry.config);
     } catch (exc) {
@@ -492,7 +502,7 @@ export class ChannelManager {
     if (senderId && !enabled) return false;
     if (!senderId) {
       const policy = String(
-        (isGroup ? config.group_policy : config.dm_policy) ?? "open",
+        (isGroup ? config.group_policy : config.dm_policy) ?? "allowlist",
       );
       const controlled = isGroup ? controlGroup : controlDm;
       return policy !== "open" || controlled;

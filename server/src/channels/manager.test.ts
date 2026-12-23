@@ -320,6 +320,47 @@ describe("ChannelManager", () => {
     }
   });
 
+  test("unknown sender blocked by default policy even without explicit allowlist config", async () => {
+    const { manager, drivers, dispatched } = makeManager({
+      telegram: { enabled: true },
+    });
+    try {
+      await manager.startAll();
+      const driver = drivers.get("telegram") as FakeDriver;
+      await driver.emit(
+        makeEvent({
+          acl_sender_id: "",
+          sender_id: "",
+          meta: { is_group: "false" },
+        }),
+      );
+      await Bun.sleep(40);
+      expect(dispatched.length).toBe(0);
+    } finally {
+      await manager.stopAll();
+    }
+  });
+
+  test("open policy still dispatches unknown sender when explicitly configured", async () => {
+    const { manager, drivers, dispatched } = makeManager({
+      telegram: { enabled: true, dm_policy: "open", group_policy: "open" },
+    });
+    try {
+      await manager.startAll();
+      const driver = drivers.get("telegram") as FakeDriver;
+      await driver.emit(
+        makeEvent({
+          acl_sender_id: "",
+          sender_id: "",
+          meta: { is_group: "false" },
+        }),
+      );
+      await until(() => dispatched.length === 1);
+    } finally {
+      await manager.stopAll();
+    }
+  });
+
   test("no-text debounce buffers media until text arrives", async () => {
     const { manager, drivers, dispatched } = makeManager({
       telegram: { enabled: true },

@@ -124,10 +124,10 @@ describe("validateBuiltinChannelConfig", () => {
     });
     expect(out.enabled).toBe(true);
     expect(out.tool_call_max_length).toBe(42);
-    expect(out.dm_policy).toBe("open");
+    expect(out.dm_policy).toBe("allowlist");
     expect(out.bot_prefix).toBe("");
     expect(out.show_tool_calls).toBe(true);
-    expect(out.access_control_dm).toBe(false);
+    expect(out.access_control_dm).toBe(true);
   });
 
   test("rejects bad enum, bad minimum, wrong types, non-object", () => {
@@ -225,7 +225,7 @@ describe("channel routes", () => {
       res = await call(handler, "/api/channels/telegram");
       const one = (await res.json()) as JsonObj;
       expect(one.enabled).toBe(true);
-      expect(one.dm_policy).toBe("open");
+      expect(one.dm_policy).toBe("allowlist");
       expect(one.allow_from).toEqual([]);
     } finally {
       await manager.stopAll();
@@ -306,7 +306,7 @@ describe("channel routes", () => {
       expect(one.status).toBe(200);
       const body = (await one.json()) as JsonObj;
       expect(body.bot_token).toBe("tok");
-      expect(body.dm_policy).toBe("open");
+      expect(body.dm_policy).toBe("allowlist");
       const got = await call(handler, "/api/config/channels/telegram");
       expect(((await got.json()) as JsonObj).bot_token).toBe("tok");
     } finally {
