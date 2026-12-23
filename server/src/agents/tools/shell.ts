@@ -562,6 +562,7 @@ export const executeShellCommandToolDef: Tool = {
 
 defineToolDescriptor(executeShellCommandTool, {
   name: "execute_shell_command",
+  side_effect: "external",
   module: "server/src/agents/tools/shell.ts",
   tool_type: "shell",
   target_param: "command",

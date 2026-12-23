@@ -5,6 +5,13 @@ import type { CredentialStore } from "../mcp/stores.ts";
 import type { SecretStore } from "../security/secret-store.ts";
 import type { BrowserKernel } from "../browser/kernel.ts";
 
+export type ToolSideEffect = "none" | "read" | "write" | "external";
+export interface ToolExecutionContract {
+  sideEffect: ToolSideEffect;
+  concurrencySafe: boolean;
+  safeRetry: boolean;
+}
+
 // Minimal Toolkit subset: named tools with JSON-schema parameters and
 // an executor. Mirrors the registration shape QwenPaw's Python tools
 // use (name/description/parameters) without AgentScope's descriptor
@@ -44,6 +51,7 @@ export interface AgentContextInfo {
 
 export interface ToolContext {
   toolCallId?: string;
+  executionId?: string;
   turn?: import("./turn-control.ts").TurnControl;
   agentId?: string;
   sessionId?: string;
@@ -100,6 +108,7 @@ export interface Tool {
   name: string;
   description: string;
   parameters: Record<string, unknown>;
+  execution?: ToolExecutionContract;
   execute: (
     input: Record<string, unknown>,
     ctx: ToolContext,

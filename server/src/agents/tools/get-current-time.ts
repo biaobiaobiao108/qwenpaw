@@ -110,6 +110,9 @@ export const currentTimeTools: Tool[] = [
 
 defineToolDescriptor(getCurrentTimeTool, {
   name: "get_current_time",
+  side_effect: "none",
+  concurrency_safe: true,
+  safe_retry: true,
   module: "server/src/agents/tools/get-current-time.ts",
   tool_type: "internal",
   policy_name: "GetCurrentTime",

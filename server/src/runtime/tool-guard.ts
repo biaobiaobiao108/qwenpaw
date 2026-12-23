@@ -25,6 +25,8 @@ import {
   type ApprovalDecision,
 } from "../security/tool-guard/approval.ts";
 import { logFindings } from "../security/tool-guard/utils.ts";
+import { createHash } from "node:crypto";
+import { stableStringify } from "../backup/models.ts";
 
 export type PermissionBehavior = "allow" | "deny" | "ask" | "passthrough";
 
@@ -346,6 +348,13 @@ export class GuardedFunctionTool {
           id: toolCallId,
           name: args.toolName,
           input: { ...args.inputData },
+          execution_id:
+            typeof ctx["execution_id"] === "string"
+              ? ctx["execution_id"]
+              : undefined,
+          args_digest: createHash("sha256")
+            .update(stableStringify(args.inputData))
+            .digest("hex"),
         },
         channel_meta: ctx["channel_meta"],
         _channel_instance: ctx["_channel_instance"],

@@ -110,6 +110,9 @@ export const getTokenUsageToolDef: Tool = {
 
 defineToolDescriptor(getTokenUsageTool, {
   name: "get_token_usage",
+  side_effect: "none",
+  concurrency_safe: true,
+  safe_retry: true,
   module: "server/src/agents/tools/get-token-usage.ts",
   tool_type: "internal",
   policy_name: "GetTokenUsage",

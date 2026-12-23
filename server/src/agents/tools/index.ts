@@ -181,7 +181,8 @@ export function listWorkspaceTools(opts: ListWorkspaceToolsOptions): Tool[] {
   for (const desc of descs) {
     const def = defsByName.get(desc.name);
     if (!def) continue;
-    tools.push(opts.wrapTool ? opts.wrapTool(def) : def);
+    const withContract: Tool = { ...def, execution: desc.execution };
+    tools.push(opts.wrapTool ? opts.wrapTool(withContract) : withContract);
   }
   return tools;
 }

@@ -54,6 +54,9 @@ export interface BuiltinToolEntry {
   display_to_user: boolean;
   async_execution: boolean;
   icon: string | null;
+  side_effect?: string;
+  concurrency_safe?: boolean;
+  safe_retry?: boolean;
   config: Record<string, unknown>;
 }
 
@@ -74,6 +77,9 @@ export function defaultBuiltinTools(
       display_to_user: desc.ui.display_to_user,
       async_execution: desc.async_execution,
       icon: desc.ui.icon ? desc.ui.icon : null,
+      side_effect: desc.execution.sideEffect,
+      concurrency_safe: desc.execution.concurrencySafe,
+      safe_retry: desc.execution.safeRetry,
       config: {},
     });
     void def;

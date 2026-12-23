@@ -722,6 +722,9 @@ export const fileSearchTools: Tool[] = [grepSearchToolDef, globSearchToolDef];
 
 defineToolDescriptor(grepSearchTool, {
   name: "grep_search",
+  side_effect: "read",
+  concurrency_safe: true,
+  safe_retry: true,
   module: "server/src/agents/tools/file-search.ts",
   tool_type: "file",
   target_param: "path",
@@ -737,6 +740,9 @@ defineToolDescriptor(grepSearchTool, {
 
 defineToolDescriptor(globSearchTool, {
   name: "glob_search",
+  side_effect: "read",
+  concurrency_safe: true,
+  safe_retry: true,
   module: "server/src/agents/tools/file-search.ts",
   tool_type: "file",
   target_param: "path",

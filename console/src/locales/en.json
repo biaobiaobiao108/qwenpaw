@@ -4102,6 +4102,9 @@
       "agents": "Agent collaboration",
       "execution": "Code and terminal",
       "runtime": "Runtime & automation",
+      "planning": "Planning",
+      "memory": "Memory",
+      "budget": "Budget",
       "migration": "App migration",
       "other": "Uncategorized"
     },

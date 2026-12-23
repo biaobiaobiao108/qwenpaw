@@ -3915,6 +3915,9 @@
       "agents": "智能体协作",
       "execution": "代码与终端",
       "runtime": "运行与自动化",
+      "planning": "规划",
+      "memory": "记忆",
+      "budget": "预算",
       "migration": "应用迁移",
       "other": "未分类"
     },

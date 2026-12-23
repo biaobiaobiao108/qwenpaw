@@ -25,6 +25,7 @@ export async function executeCoordinatedTool(
   return tool.execute(input, {
     ...context,
     toolCallId: parent.toolCallId,
+    executionId: parent.executionId,
     signal,
     executeChild: async (child, args, scope) => {
       const active = scope ? AbortSignal.any([scope, signal]) : signal;

@@ -22,6 +22,11 @@ function desc(
     requires_features: [],
     requires_sandbox: [],
     async_execution: false,
+    execution: {
+      sideEffect: "external",
+      concurrencySafe: false,
+      safeRetry: false,
+    },
     description: "",
     metadata: {},
     governance: {

@@ -3,6 +3,7 @@
 // becomes an explicit module tag on defineToolDescriptor; the
 // builtin prefix const is the TS tools directory.
 import { occupancyConflict } from "./occupancy.ts";
+import type { ToolExecutionContract } from "../agentscope/toolkit.ts";
 
 export const ALLOWED_TOOL_TYPES: ReadonlySet<string> = new Set([
   "file",
@@ -84,6 +85,7 @@ export interface ToolDescriptor<F extends ToolFunc = ToolFunc> {
   requires_features: readonly string[];
   requires_sandbox: readonly string[];
   async_execution: boolean;
+  execution: ToolExecutionContract;
   description: string;
   metadata: Record<string, unknown>;
   governance: ToolGovernanceSpec;
@@ -241,6 +243,9 @@ export interface ToolDescriptorOptions {
   requires_features?: readonly string[];
   requires_sandbox?: readonly string[];
   async_execution?: boolean;
+  side_effect?: ToolExecutionContract["sideEffect"];
+  concurrency_safe?: boolean;
+  safe_retry?: boolean;
   description?: string;
   module?: string;
   tool_type?: string;
@@ -273,6 +278,11 @@ export function defineToolDescriptor<F extends ToolFunc>(
     requires_sandbox: opts.requires_sandbox ?? [],
     async_execution:
       opts.async_execution ?? fn.constructor.name === "AsyncFunction",
+    execution: {
+      sideEffect: opts.side_effect ?? "external",
+      concurrencySafe: opts.concurrency_safe ?? false,
+      safeRetry: opts.safe_retry ?? false,
+    },
     description:
       opts.description ??
       ((fn as { __doc__?: string }).__doc__ ?? "").trim().split("\n")[0] ??

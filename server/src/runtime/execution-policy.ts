@@ -58,6 +58,7 @@ export function executionPolicy(opts: {
           requestContext: {
             ...opts.route,
             tool_call_id: ctx.toolCallId ?? crypto.randomUUID(),
+            execution_id: ctx.executionId ?? crypto.randomUUID(),
           },
           resolveExecutionLevel: () => level,
           approvalService:

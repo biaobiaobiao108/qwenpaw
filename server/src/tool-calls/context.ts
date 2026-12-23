@@ -95,6 +95,7 @@ class ToolCancellation extends CancelSignal {
 
 export class ToolCallContext {
   readonly toolCallId: string;
+  readonly executionId: string;
   readonly toolName: string;
   readonly sessionId: string;
   readonly agentId: string;
@@ -112,6 +113,7 @@ export class ToolCallContext {
 
   constructor(args: {
     toolCallId: string;
+    executionId?: string;
     toolName: string;
     sessionId: string;
     agentId: string;
@@ -121,6 +123,7 @@ export class ToolCallContext {
     offloadDeadline: number | null;
   }) {
     this.toolCallId = args.toolCallId;
+    this.executionId = args.executionId ?? crypto.randomUUID();
     this.toolName = args.toolName;
     this.sessionId = args.sessionId;
     this.agentId = args.agentId;

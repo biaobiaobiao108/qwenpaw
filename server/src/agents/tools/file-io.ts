@@ -541,6 +541,9 @@ export const fileIoTools: Tool[] = [
 
 defineToolDescriptor(readFileTool, {
   name: "read_file",
+  side_effect: "read",
+  concurrency_safe: true,
+  safe_retry: true,
   module: "server/src/agents/tools/file-io.ts",
   tool_type: "file",
   target_param: "file_path",
@@ -556,6 +559,7 @@ defineToolDescriptor(readFileTool, {
 
 defineToolDescriptor(writeFileTool, {
   name: "write_file",
+  side_effect: "write",
   module: "server/src/agents/tools/file-io.ts",
   tool_type: "file",
   target_param: "file_path",
@@ -568,6 +572,7 @@ defineToolDescriptor(writeFileTool, {
 
 defineToolDescriptor(editFileTool, {
   name: "edit_file",
+  side_effect: "write",
   module: "server/src/agents/tools/file-io.ts",
   tool_type: "file",
   target_param: "file_path",
@@ -580,6 +585,7 @@ defineToolDescriptor(editFileTool, {
 
 defineToolDescriptor(appendFileTool, {
   name: "append_file",
+  side_effect: "write",
   module: "server/src/agents/tools/file-io.ts",
   tool_type: "file",
   target_param: "file_path",
