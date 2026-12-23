@@ -73,6 +73,7 @@ import { handleMcpRoute } from "./mcp-routes.ts";
 import type { BackupManager } from "../backup/manager.ts";
 import type { ProviderStore } from "../providers/store.ts";
 import type { TerminalManager } from "../services/terminal.ts";
+import { withSecurityHeaders } from "./security-headers.ts";
 
 // 构建期预压缩产物（console/scripts/precompress-assets.mjs）在静态路径上
 // 按 Accept-Encoding 协商返回；哈希命名的 assets 文件名变即内容变，可长缓存。
@@ -573,17 +574,30 @@ export function createFetchHandler(
   };
   return async (req, server) => {
     try {
-      return await handle(req, server);
+      const res = await handle(req, server);
+      let pathname = "/";
+      try {
+        pathname = new URL(req.url).pathname;
+      } catch {
+        // keep default
+      }
+      return withSecurityHeaders(res, pathname);
     } catch (exc) {
       // Malformed percent-encoding in a path makes decodeURIComponent
       // in route handlers throw URIError; that is a client error,
       // not a server fault. Anything else is a 500, but always JSON
       // so the console's parser does not fail secondarily.
       if (exc instanceof URIError) {
-        return json({ detail: "Malformed URL encoding" }, 400);
+        return withSecurityHeaders(
+          json({ detail: "Malformed URL encoding" }, 400),
+          "/",
+        );
       }
       console.error("Unhandled request error", exc);
-      return json({ detail: "Internal server error" }, 500);
+      return withSecurityHeaders(
+        json({ detail: "Internal server error" }, 500),
+        "/",
+      );
     }
   };
 }

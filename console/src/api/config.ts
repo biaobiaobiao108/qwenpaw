@@ -1,7 +1,6 @@
 import { getRuntimeBasePath } from "../utils/runtimeBasePath";
 
 declare const VITE_API_BASE_URL: string;
-declare const TOKEN: string;
 
 const AUTH_TOKEN_KEY = "qwenpaw_auth_token";
 
@@ -44,14 +43,12 @@ export function getApiUrl(path: string): string {
 }
 
 /**
- * Get the API token - checks localStorage first (auth login),
- * then falls back to the build-time TOKEN constant.
+ * Get the API token from localStorage (set at login). No
+ * build-time credential is baked into the bundle.
  * @returns API token string or empty string
  */
 export function getApiToken(): string {
-  const stored = localStorage.getItem(AUTH_TOKEN_KEY);
-  if (stored) return stored;
-  return typeof TOKEN !== "undefined" ? TOKEN : "";
+  return localStorage.getItem(AUTH_TOKEN_KEY) ?? "";
 }
 
 export function setAuthToken(token: string): void {

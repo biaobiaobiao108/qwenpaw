@@ -206,8 +206,17 @@ export class EnvStore {
         (v) => v && !this.secrets.isEncrypted(v),
       );
       const decrypted: Record<string, string> = {};
-      for (const [k, v] of Object.entries(raw))
-        decrypted[k] = this.secrets.decrypt(v);
+      for (const [k, v] of Object.entries(raw)) {
+        try {
+          decrypted[k] = this.secrets.decrypt(v);
+        } catch (exc) {
+          const wrapped = new Error(
+            `Failed to decrypt envs.json entry '${k}': ${exc instanceof Error ? exc.message : String(exc)}`,
+          ) as Error & { code?: string };
+          wrapped.code = "EDECRYPT";
+          throw wrapped;
+        }
+      }
       if (hasPlaintext) this.rewriteEncrypted(path, decrypted);
       return decrypted;
     } catch (exc) {
@@ -215,6 +224,12 @@ export class EnvStore {
         // JSON parse failures and shape errors quarantine; OS errors
         // only fail when the caller asked for it.
         const code = (exc as NodeJS.ErrnoException).code;
+        if (code === "EDECRYPT") {
+          console.error(
+            `Failed to decrypt envs.json at ${path}; refusing to quarantine or drop values: ${String(exc)}`,
+          );
+          throw exc;
+        }
         if (code === "ENOENT" || code === "EACCES" || code === "EPERM") {
           console.warn(
             `Failed to read envs.json from ${path} due to OS error: ${String(exc)}`,

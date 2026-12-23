@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { CircleAlert } from "lucide-react";
+import { sanitizeSvg } from "../../utils/sanitizeHtml";
 import styles from "./index.module.less";
 
 interface MermaidCodeBlockProps {
@@ -77,7 +78,7 @@ export function MermaidCodeBlock({ chart }: MermaidCodeBlockProps) {
       {svg ? (
         <div
           className={styles.content}
-          dangerouslySetInnerHTML={{ __html: svg }}
+          dangerouslySetInnerHTML={{ __html: sanitizeSvg(svg) }}
         />
       ) : null}
     </div>

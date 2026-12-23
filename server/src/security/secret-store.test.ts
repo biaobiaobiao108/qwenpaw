@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -49,5 +49,23 @@ describe("secret store", () => {
       "sk-123",
     );
     expect(restoreMaskedSecretValue("other", "sk-123")).toBe("other");
+  });
+
+  test("corrupt master key file fails closed instead of regenerating", () => {
+    const dir = mkdtempSync(join(tmpdir(), "qp-secret-"));
+    writeFileSync(join(dir, ".master_key"), "not-hex", "utf8");
+    const store = new SecretStore(dir, { QWENPAW_DISABLE_KEYRING: "1" });
+    expect(() => store.encrypt("sk-x")).toThrow(/corrupt/);
+    expect(() => store.decrypt("ENC:whatever")).toThrow();
+    // The corrupt file is left untouched for repair.
+    expect(readFileSync(join(dir, ".master_key"), "utf8")).toBe("not-hex");
+  });
+
+  test("decrypt mismatch throws instead of returning ciphertext", () => {
+    const store = storeWithKey();
+    const token = store.encrypt("sk-secret");
+    const corrupted =
+      token.slice(0, -4) + (token.endsWith("AAAA") ? "BBBB" : "AAAA");
+    expect(() => store.decrypt(corrupted)).toThrow(/signature mismatch/);
   });
 });

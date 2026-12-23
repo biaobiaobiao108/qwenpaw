@@ -194,7 +194,7 @@ export async function buildConsole(opts: ConsoleBuildOptions) {
       "import.meta.env.BASE_URL": JSON.stringify(
         basename ? basename + "/" : "/",
       ),
-      TOKEN: JSON.stringify(process.env.TOKEN ?? ""),
+      TOKEN: JSON.stringify(""),
       MOBILE: "false",
       "process.env.NODE_ENV": JSON.stringify(
         production ? "production" : "development",

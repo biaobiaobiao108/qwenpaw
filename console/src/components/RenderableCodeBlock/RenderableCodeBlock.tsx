@@ -12,6 +12,7 @@ import oneLight from "react-syntax-highlighter/dist/esm/styles/prism/one-light";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../contexts/ThemeContext";
 import { MermaidCodeBlock } from "../MermaidCodeBlock";
+import { sanitizeMathHtml } from "../../utils/sanitizeHtml";
 import styles from "./index.module.less";
 
 type ViewMode = "preview" | "raw";
@@ -252,7 +253,7 @@ function LatexPreview({ source }: { source: string }) {
   return (
     <div
       className={styles.latexPreview}
-      dangerouslySetInnerHTML={{ __html: result.html }}
+      dangerouslySetInnerHTML={{ __html: sanitizeMathHtml(result.html) }}
     />
   );
 }

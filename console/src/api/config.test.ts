@@ -91,11 +91,6 @@ describe("getApiToken", () => {
     expect(getApiToken()).toBe("stored-token");
   });
 
-  it("falls back to TOKEN global variable when localStorage has no token", () => {
-    setToken("build-time-token");
-    expect(getApiToken()).toBe("build-time-token");
-  });
-
   it("returns empty string when neither is set", () => {
     expect(getApiToken()).toBe("");
   });

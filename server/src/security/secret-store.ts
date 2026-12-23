@@ -146,26 +146,29 @@ export class SecretStore {
 
   private readKeyFile(): string | null {
     const path = this.masterKeyFile();
+    if (!existsSync(path)) return null;
+    let content: string;
     try {
-      if (!existsSync(path)) return null;
-      const content = readFileSync(path, "utf8").trim();
-      if (!content || !/^[0-9a-fA-F]{64}$/.test(content)) {
-        console.warn(
-          "master key file is corrupt or unreadable; will regenerate",
-        );
-        return null;
-      }
-      try {
-        const mode = statSync(path).mode & 0o777;
-        if (mode & 0o077) chmodSync(path, mode & 0o600);
-      } catch {
-        // Keep using the existing key.
-      }
-      return content;
-    } catch {
-      console.warn("master key file is corrupt or unreadable; will regenerate");
-      return null;
+      content = readFileSync(path, "utf8").trim();
+    } catch (exc) {
+      console.error(`Failed to read master key file ${path}: ${String(exc)}`);
+      throw new Error(
+        `Master key file ${path} exists but could not be read. Repair it or restore it from backup; refusing to generate a replacement over encrypted secrets.`,
+        { cause: exc },
+      );
     }
+    if (!content || !/^[0-9a-fA-F]{64}$/.test(content)) {
+      throw new Error(
+        `Master key file ${path} is corrupt. Repair it or restore it from backup; refusing to generate a replacement over encrypted secrets.`,
+      );
+    }
+    try {
+      const mode = statSync(path).mode & 0o777;
+      if (mode & 0o077) chmodSync(path, mode & 0o600);
+    } catch {
+      // Keep using the existing key.
+    }
+    return content;
   }
 
   private writeKeyFile(keyHex: string): void {
@@ -180,7 +183,13 @@ export class SecretStore {
 
   reloadMasterKeyFromDisk(): void {
     this.cachedKey = null;
-    const keyHex = this.readKeyFile();
+    let keyHex: string | null;
+    try {
+      keyHex = this.readKeyFile();
+    } catch (exc) {
+      console.error(`Failed to reload master key from disk: ${String(exc)}`);
+      return;
+    }
     if (!keyHex) return;
     if (!shouldSkipKeyring(this.env)) {
       keyringSet(KEYRING_SERVICE, this.account(), keyHex);
@@ -244,31 +253,24 @@ export class SecretStore {
 
   decrypt(value: string): string {
     if (!value || !value.startsWith(ENC_PREFIX)) return value;
-    try {
-      const token = base64UrlDecode(value.slice(ENC_PREFIX.length));
-      if (token.length < 57 || token[0] !== 0x80)
-        throw new Error("bad fernet token");
-      const { signingKey, encryptionKey } = this.fernetKeys();
-      const body = token.subarray(0, token.length - 32);
-      const sig = token.subarray(token.length - 32);
-      const expected = createHmac("sha256", signingKey).update(body).digest();
-      if (sig.length !== expected.length || !timingSafeEqual(sig, expected)) {
-        throw new Error("fernet signature mismatch");
-      }
-      const iv = body.subarray(9, 25);
-      const ciphertext = body.subarray(25);
-      const decipher = createDecipheriv("aes-128-cbc", encryptionKey, iv);
-      const plain = Buffer.concat([
-        decipher.update(ciphertext),
-        decipher.final(),
-      ]);
-      return plain.toString("utf8");
-    } catch {
-      console.warn(
-        "Failed to decrypt value (master key changed or data corrupted?); returning raw ciphertext",
-      );
-      return value;
+    const token = base64UrlDecode(value.slice(ENC_PREFIX.length));
+    if (token.length < 57 || token[0] !== 0x80)
+      throw new Error("bad fernet token");
+    const { signingKey, encryptionKey } = this.fernetKeys();
+    const body = token.subarray(0, token.length - 32);
+    const sig = token.subarray(token.length - 32);
+    const expected = createHmac("sha256", signingKey).update(body).digest();
+    if (sig.length !== expected.length || !timingSafeEqual(sig, expected)) {
+      throw new Error("fernet signature mismatch");
     }
+    const iv = body.subarray(9, 25);
+    const ciphertext = body.subarray(25);
+    const decipher = createDecipheriv("aes-128-cbc", encryptionKey, iv);
+    const plain = Buffer.concat([
+      decipher.update(ciphertext),
+      decipher.final(),
+    ]);
+    return plain.toString("utf8");
   }
 
   isEncrypted(value: string): boolean {

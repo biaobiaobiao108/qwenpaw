@@ -275,10 +275,10 @@ function popupHtml(
       var data = ${jsonData};
       var KEY = 'mcp_oauth_result';
       try { localStorage.setItem(KEY, JSON.stringify(data)); }
-      catch (e) {}
+      catch (e) { /* storage unavailable (private mode, quota) */ }
       if (window.opener && !window.opener.closed) {
         try { window.opener.postMessage(data, '*'); }
-        catch (e) {}
+        catch (e) { /* opener navigated away */ }
       }
       setTimeout(function () { window.close(); }, 1500);
     })();
