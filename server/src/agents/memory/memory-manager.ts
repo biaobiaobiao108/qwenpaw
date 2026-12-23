@@ -1,5 +1,9 @@
 export { casefoldTag, type MemoryFileNode } from "./memory-index.ts";
-import { MemoryIndex, canonicalTag } from "./memory-index.ts";
+import {
+  MemoryIndex,
+  canonicalTag,
+  type RecallContext,
+} from "./memory-index.ts";
 import { MemoryNotes, localDate, redact } from "./memory-notes.ts";
 import type { Msg } from "../../agentscope/message.ts";
 import { msgText } from "../../agentscope/message.ts";
@@ -223,6 +227,10 @@ export abstract class BaseMemoryManager {
   private taskInfo = new Map<string, AutoMemoryTaskInfo>();
   protected index?: MemoryIndex;
   protected timezone = "UTC";
+  protected clearTaskResults(fact: string) {
+    for (const task of this.taskInfo.values())
+      if (task.result?.includes(fact)) task.result = null;
+  }
   private taskCounter = 0;
   private queue: Array<{
     taskId: string;
@@ -247,6 +255,7 @@ export abstract class BaseMemoryManager {
     return Promise.resolve(true);
   }
   abstract memorySearch(args: {
+    context?: RecallContext;
     scope?: string;
     query: string;
     maxResults?: number;
@@ -336,6 +345,7 @@ export abstract class BaseMemoryManager {
   }
 
   async autoMemorySearch(args: {
+    session?: string;
     scope?: string;
     messages: Msg[];
   }): Promise<{ query: string; text: string; msg: Msg[] } | null> {
@@ -352,11 +362,29 @@ export abstract class BaseMemoryManager {
       }
     }
     if (!query) return null;
+    const users = args.messages.filter(
+      (m) => m.role === "user" && msgText(m).trim(),
+    );
+    const followUp =
+      users.length > 1 &&
+      /^(那|它|他|她|这|还|再|之前|上次|后来|继续|刚才|然后|有没有|what about|how about|and |what else|when was|where was|that |it )|这个|那个|之前的|\b(it|they|those|that|them)\b/i.test(
+        query,
+      );
+    if (followUp) {
+      const history = users
+        .slice(-3, -1)
+        .reverse()
+        .map((m) => redact(msgText(m)).trim().slice(0, 140));
+      query = [query, ...history].join("\n").slice(0, MAX_QUERY_CHARS);
+    }
     const maxResults = Math.max(1, Math.trunc(options.maxResults));
     const result = await this.memorySearch({
       query,
       maxResults,
       scope: args.scope,
+      context: args.session
+        ? { session: args.session, turn: users.at(-1)?.id ?? "", followUp }
+        : undefined,
     });
     if (!result.ok) return null;
     const text = result.text.trim();
@@ -711,7 +739,7 @@ export class NoopMemoryManager extends BaseMemoryManager {
 export class ReMeLightMemoryManager extends BaseMemoryManager {
   readonly settings: ReMeLightSettings;
   private readonly deps: MemoryManagerDeps;
-  private readonly notes: MemoryNotes;
+  private notes!: MemoryNotes;
   private started = false;
   private reindexingNow = false;
 
@@ -721,24 +749,34 @@ export class ReMeLightMemoryManager extends BaseMemoryManager {
     this.settings = resolveReMeLightSettings(deps.profile);
 
     this.timezone = deps.timezone || "UTC";
-    this.notes = new MemoryNotes(
-      deps.workspaceDir,
-      this.settings,
-      this.timezone,
-      deps.summarize,
-      deps.notify,
-    );
   }
-
   start(): Promise<void> {
     if (this.started) return Promise.resolve();
-    this.index = new MemoryIndex(this.workspaceDir, this.settings);
+    this.index = new MemoryIndex(
+      this.workspaceDir,
+      this.settings,
+      this.timezone,
+    );
+    this.notes = new MemoryNotes(
+      this.workspaceDir,
+      this.settings,
+      this.timezone,
+      this.index,
+      this.deps.summarize,
+      this.deps.notify,
+    );
     this.started = true;
     this.recover();
     if (this.deps.scheduled) this.notes.schedule();
     return Promise.resolve();
   }
-
+  listFacts() {
+    return this.notes.list();
+  }
+  async changeFact(data: JsonRecord) {
+    const previousFact = await this.notes.change(data);
+    this.clearTaskResults(previousFact);
+  }
   protected override keepImages() {
     return this.settings.autoMemoryIncludeImages;
   }
@@ -826,6 +864,7 @@ export class ReMeLightMemoryManager extends BaseMemoryManager {
   }
 
   async memorySearch(args: {
+    context?: RecallContext;
     scope?: string;
     query: string;
     maxResults?: number;
@@ -854,6 +893,7 @@ export class ReMeLightMemoryManager extends BaseMemoryManager {
     const minScore = Math.max(0, args.minScore ?? 0);
     const kept = hits.filter((hit) => hit.score >= minScore);
     if (kept.length === 0) return { text: NO_RELEVANT_MEMORIES, ok: true };
+    if (args.context) this.index?.record(kept, args.context);
     const answer = kept
       .map(
         (hit) =>

@@ -202,3 +202,86 @@ test("embedding index persists, reranker reorders, failed rebuild reports failur
     await service.stop(true);
   }
 });
+
+test("pinned corrections require review, reject stale edits and suppress replay after restart", async () => {
+  const ws = workspace();
+  let output = fact("偏爱乌龙茶");
+  const m = await start(ws, {}, async () => output);
+  await m.autoMemory([message], session);
+  const first = (await m.listFacts())[0]!;
+  await m.changeFact({ ...first, action: "edit", pinned: true });
+  output = JSON.stringify([
+    { key: "茶饮", fact: "改喝咖啡", target: first.id, decision: "replace" },
+  ]);
+  await m.autoMemory([textMsg("user", "改喝咖啡")], session);
+  const pending = (await m.listFacts())[0]!;
+  expect(pending.pending).toBe("改喝咖啡");
+  expect((await m.memorySearch({ query: "咖啡" })).text).toBe(
+    NO_RELEVANT_MEMORIES,
+  );
+  await expect(
+    m.changeFact({ ...first, action: "keep" }),
+  ).rejects.toMatchObject({ status: 409 });
+  await m.changeFact({ ...pending, action: "accept" });
+  const accepted = (await m.listFacts())[0]!;
+  expect(accepted.fact).toBe("改喝咖啡");
+  await m.changeFact({ ...accepted, action: "forget" });
+  await m.close();
+  managers.delete(m);
+  const restarted = await start(ws, {}, async () => fact("偏爱乌龙茶"));
+  await restarted.autoMemory([message], session);
+  expect(await restarted.listFacts()).toHaveLength(0);
+  expect((await restarted.memorySearch({ query: "咖啡" })).text).toBe(
+    NO_RELEVANT_MEMORIES,
+  );
+});
+
+test("distinct confirmations promote facts, links are reciprocal and expiry excludes recall", async () => {
+  let output = fact("偏爱乌龙茶");
+  const m = await start(workspace(), {}, async () => output);
+  for (let i = 0; i < 3; i++) await m.autoMemory([message], session);
+  const first = (await m.listFacts())[0]!;
+  expect(first.confirmations).toBe(1);
+  for (const t of ["还是乌龙茶", "依旧喜欢乌龙茶"])
+    await m.autoMemory([textMsg("user", t)], session);
+  expect((await m.listFacts())[0]?.status).toBe("longTerm");
+  output = JSON.stringify([
+    { key: "店铺", fact: "常去春风茶馆", related: [first.id] },
+  ]);
+  await m.autoMemory([message], session);
+  const items = await m.listFacts();
+  expect(items.every((item) => item.related.length === 1)).toBe(true);
+  const shop = items.find((item) => item.key === "店铺")!;
+  await m.changeFact({ ...shop, action: "edit", expires: "2000-01-01" });
+  expect((await m.memorySearch({ query: "春风" })).text).not.toContain(
+    "春风茶馆",
+  );
+  expect((await m.listFacts()).every((item) => !item.related.length)).toBe(
+    true,
+  );
+});
+
+test("ambiguous updates stay out of follow-up recall until reviewed", async () => {
+  let output = fact("偏爱乌龙茶");
+  const m = await start(
+    workspace(),
+    { auto_memory_search_config: { enabled: true } },
+    async () => output,
+  );
+  await m.autoMemory([message], session);
+  output = JSON.stringify([
+    { key: "饮品偏好", fact: "可能偏爱咖啡", decision: "conflict" },
+  ]);
+  await m.autoMemory([textMsg("user", "可能改喝咖啡")], session);
+  const recall = await m.autoMemorySearch({
+    session: "s",
+    messages: [message, textMsg("user", "那上次呢？")],
+  });
+  expect(recall?.text).toContain("乌龙茶");
+  expect(recall?.text).not.toContain("咖啡");
+  const item = (await m.listFacts())[0]!;
+  expect(item.recalls[0]?.reason).toContain("context");
+  expect(item.pending).toContain("咖啡");
+  await m.changeFact({ ...item, action: "keep" });
+  expect((await m.listFacts())[0]?.pending).toBe("");
+});

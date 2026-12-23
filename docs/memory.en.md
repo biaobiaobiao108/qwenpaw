@@ -18,7 +18,15 @@ Extraction uses the Agent's primary model unless you select a dedicated `memory_
 
 Set `daily_dir`, `digest_dir` and `metadata_dir` to relative workspace paths. Changing directories does not migrate existing data. Let pending tasks finish and back up the workspace first. Keep databases that contain pending tasks. Transcripts saved by older versions remain in their original files.
 
-Try “Please remember I like oolong tea.” After the job completes, check `/reme search query=oolong`. If you switch to coffee, state that this corrects an earlier preference. The model uses existing facts to choose a key. Different keys can leave both versions in place. You can correct the Markdown directly. The next search updates the index. Earlier daily summaries still reflect their original dates.
+## Memory center
+
+Open Memory center in the Agent's Memory settings to search extracted facts, follow source chats and related facts, and inspect reasons for the last five retrievals. The database keeps up to 500 retrieval records. Automatic retrieval can use the previous two user messages for follow-ups. Model references and shared tags link facts within the same scope. When automatic memory notifications are enabled, new Console facts can include a discovered connection.
+
+Explicit corrections can update a fact across different keys. Ambiguous changes and changes to pinned or manually edited facts leave the original searchable until you accept or dismiss the proposal. Check important facts against their sources because the model can miss conflicts.
+
+Without an explicit expiry, importance levels 1 and 2 last 30 days and level 3 lasts 180 days. Level 4 or higher and three confirmations each qualify for long-term retention. Ordinary facts gradually lose ranking weight. An explicit date is the first invalid day. Pinning suspends expiry. Expired facts remain editable. Generated Auto-Dream archives are excluded from fact retrieval.
+
+Forget removes the fact file, journal references and retrieval logs. The current metadata database keeps scoped fingerprints of keys and content to block automatic rewrites. Rephrasing both can evade matching. Original chats, handwritten notes, past summaries, notifications and backups remain.
 
 ## Retrieval and privacy
 
@@ -35,3 +43,14 @@ Enter the embedding model, endpoint, key and dimensions in Console. Test before 
 - Finance digests are off by default. This job requests CLS items for the configured time window from Google News RSS and summarizes matching topics under `digest/auto_fin/`. The feed does not supply full articles.
 
 Check job status and storage usage in Console. Use `/reme help` for available commands. [Proactive interaction](./memory-evolving-and-proactive) runs separately.
+
+## Live model evaluation
+
+Run `bun scripts/evaluate-memory.ts` with the Responses base URL (including /v1), model and key in the environment. It uses synthetic conversations in a temporary workspace to check extraction, corrections and six top-one retrieval cases.
+
+`MEMORY_EVAL_URL`, `MEMORY_EVAL_MODEL`, `MEMORY_EVAL_KEY`
+
+Optional service variables are listed below.
+
+- `MEMORY_EVAL_EMBEDDING_URL`, `MEMORY_EVAL_EMBEDDING_MODEL`, `MEMORY_EVAL_EMBEDDING_KEY`, `MEMORY_EVAL_DIMENSIONS`
+- `MEMORY_EVAL_RERANK_URL`, `MEMORY_EVAL_RERANK_MODEL`, `MEMORY_EVAL_RERANK_KEY`

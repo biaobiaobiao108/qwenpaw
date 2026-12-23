@@ -11,7 +11,9 @@ import {
   TagIndexUnavailableError,
   type BaseMemoryManager,
 } from "../agents/memory/memory-manager.ts";
-import { jsonResponse as json } from "./feature-routes.ts";
+import { FactError, hash } from "../agents/memory/facts.ts";
+import { ChatsStore } from "../chats/store.ts";
+import { jsonResponse as json, readJsonBody } from "./feature-routes.ts";
 
 export interface MemoryRouteDeps {
   workingDir?: string | undefined;
@@ -33,6 +35,7 @@ function detail(message: string, status: number): Response {
 function parseRoute(pathname: string): {
   agentId: string;
   kind:
+    | "facts"
     | "runtime-status"
     | "status"
     | "tags"
@@ -52,13 +55,13 @@ function parseRoute(pathname: string): {
   if (reindexMatch)
     return { agentId: decodeURIComponent(reindexMatch[1]!), kind: "reindex" };
   const match = pathname.match(
-    /^\/api\/agents\/([^/]+)\/memory\/(runtime-status|status|tags|tag-files|graph)$/,
+    /^\/api\/agents\/([^/]+)\/memory\/(facts|runtime-status|status|tags|tag-files|graph)$/,
   );
   if (!match) return null;
   return {
     agentId: decodeURIComponent(match[1]!),
     kind: match[2] as
-      "runtime-status" | "status" | "tags" | "tag-files" | "graph",
+      "facts" | "runtime-status" | "status" | "tags" | "tag-files" | "graph",
   };
 }
 
@@ -123,7 +126,10 @@ export async function handleMemoryRoute(
   const route = parseRoute(pathname);
   if (route === null) return null;
   const isReindex = route.kind === "reindex" || route.kind === "reindex-undo";
-  if (isReindex ? req.method !== "POST" : req.method !== "GET") return null;
+  if (route.kind === "facts") {
+    if (!["GET", "POST"].includes(req.method)) return null;
+  } else if (isReindex ? req.method !== "POST" : req.method !== "GET")
+    return null;
   const workingDir = deps.workingDir;
   if (!workingDir) return detail("Memory manager is not available", 503);
   const loaded = await loadProfileFor(workingDir, route.agentId);
@@ -175,6 +181,42 @@ export async function handleMemoryRoute(
   }
   if (!(manager instanceof ReMeLightMemoryManager)) {
     return detail("Memory backend does not support actions", 501);
+  }
+  if (route.kind === "facts") {
+    try {
+      if (req.method === "POST") {
+        if (!req.headers.get("content-type")?.startsWith("application/json"))
+          return detail("Expected JSON", 415);
+        await manager.changeFact(await readJsonBody(req));
+      }
+      const chats = new ChatsStore(workspaceDir, {
+        agentId: route.agentId,
+      }).load().chats;
+      const sources = new Map(
+        chats.map((c) => [hash(c.session_id), { id: c.id, name: c.name }]),
+      );
+      const facts = await manager.listFacts();
+      const response = json(
+        facts.map((f) => ({
+          ...f,
+          source: sources.get(f.source) ?? null,
+          pendingSource: sources.get(f.pendingSource) ?? null,
+          recalls: f.recalls.map((t) => ({
+            ...t,
+            source: sources.get(t.source) ?? null,
+          })),
+        })),
+      );
+      response.headers.set("cache-control", "no-store");
+      return response;
+    } catch (e) {
+      if (e instanceof FactError) return detail(e.message, e.status);
+      console.error(
+        "Memory center operation failed",
+        e instanceof Error ? e.name : "error",
+      );
+      return detail("Cannot access memory records", 500);
+    }
   }
   if (route.kind === "reindex") {
     const scope = new URL(req.url).searchParams.get("scope") ?? "all";

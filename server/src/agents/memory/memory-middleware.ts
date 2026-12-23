@@ -194,7 +194,8 @@ export class MemoryMiddlewareLogic {
       try {
         const result = await this.manager.autoMemorySearch({
           scope: this.scope,
-          messages: queryMsg ? [queryMsg] : [],
+          session: this.sessionIdHint,
+          messages: args.state.context.filter(isExternalUserQuery).slice(-3),
         });
         const memoryMsgs = this.extractMemoryMessages(
           result,

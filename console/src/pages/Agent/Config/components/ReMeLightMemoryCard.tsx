@@ -1,3 +1,4 @@
+import { MemoryCenterButton } from "./MemoryCenter";
 import { useConfigAutoSave } from "../configAutoSaveContext";
 import { isValidDreamCronShape } from "./dreamCron";
 import { SchedulePicker } from "@/components/interaction/SchedulePicker";
@@ -239,6 +240,10 @@ export function ReMeLightMemoryCard() {
             <h3>{t("agentConfig.memoryOverviewTitle")}</h3>
             <p>{t("agentConfig.memoryPageDescription")}</p>
           </div>
+          <MemoryCenterButton
+            key={selectedAgent}
+            agent={selectedAgent || "default"}
+          />
         </div>
         <div className={styles.memoryOverviewGrid}>
           <div

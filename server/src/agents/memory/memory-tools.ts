@@ -35,6 +35,7 @@ Args:
 export function makeMemorySearchTool(
   manager: BaseMemoryManager,
   scope = "",
+  session = "",
 ): Tool {
   return {
     name: "memory_search",
@@ -53,6 +54,7 @@ export function makeMemorySearchTool(
       const query = String(input["query"] ?? "").trim();
       if (!query) throw new ToolResultError("Error: query cannot be empty");
       const result = await manager.memorySearch({
+        context: session ? { session, turn: "", followUp: false } : undefined,
         scope,
         query,
         maxResults:
@@ -99,10 +101,11 @@ export function makeMemoryListTagsTool(manager: ReMeLightMemoryManager): Tool {
 export function makeMemoryTools(
   manager: BaseMemoryManager,
   scope = "",
+  session = "",
 ): Tool[] {
   const tools: Tool[] = [];
   if (manager.isMemorySearchEnabled())
-    tools.push(makeMemorySearchTool(manager, scope));
+    tools.push(makeMemorySearchTool(manager, scope, session));
   if (
     !scope &&
     tools.length > 0 &&

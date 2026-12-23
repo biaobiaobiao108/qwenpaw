@@ -1,3 +1,16 @@
+import { hash, localDate, lifecycle, readFact, isManaged } from "./facts.ts";
+export interface RecallContext {
+  session: string;
+  turn: string;
+  followUp: boolean;
+}
+interface Recall {
+  source: string;
+  turn: string;
+  reason: string;
+  at: string;
+  score: number;
+}
 import { Database } from "bun:sqlite";
 import { mkdirSync, lstatSync } from "node:fs";
 import { readdir, lstat, readFile } from "node:fs/promises";
@@ -85,11 +98,13 @@ interface Chunk {
   line: number;
   vector: Uint8Array | null;
   rank: number;
+  reason?: string;
 }
 interface FileMeta {
   path: string;
   stamp: string;
   bytes: number;
+  expires: string | null;
 }
 export class MemoryIndex {
   readonly db: Database;
@@ -98,6 +113,7 @@ export class MemoryIndex {
   constructor(
     private ws: string,
     private config: ReMeLightSettings,
+    private zone = "UTC",
   ) {
     const path = memoryPath(ws, config.metadataDir + "/memory.sqlite");
     mkdirSync(dirname(path), { recursive: true });
@@ -107,7 +123,66 @@ export class MemoryIndex {
  CREATE TABLE IF NOT EXISTS chunks(id INTEGER PRIMARY KEY AUTOINCREMENT,path TEXT,line INTEGER,text TEXT,vector BLOB,model TEXT);
  CREATE INDEX IF NOT EXISTS chunks_path ON chunks(path);
  CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(tokens);
+ CREATE TABLE IF NOT EXISTS forgotten(id TEXT PRIMARY KEY);
+ CREATE TABLE IF NOT EXISTS recalls(path TEXT,source TEXT,turn TEXT,reason TEXT,score REAL,at TEXT);
  CREATE TABLE IF NOT EXISTS pending(id INTEGER PRIMARY KEY AUTOINCREMENT,payload TEXT);`);
+  }
+  blocked(ids: string[]) {
+    return ids.some(
+      (id) => !!this.db.query("SELECT 1 FROM forgotten WHERE id=?").get(id),
+    );
+  }
+  forget(path: string, ids: string[]) {
+    this.db.transaction(() => {
+      for (const id of ids)
+        this.db.query("INSERT OR IGNORE INTO forgotten VALUES(?)").run(id);
+      this.db.query("DELETE FROM recalls WHERE path=?").run(path);
+    })();
+  }
+  invalidate(path: string) {
+    return this.lock(async () => {
+      this.queries.clear();
+      this.db.query("DELETE FROM recalls WHERE path=?").run(path);
+      await this.refresh();
+    });
+  }
+  traces() {
+    const traces = new Map<string, Recall[]>();
+    for (const row of this.db
+      .query<Recall & { path: string }, []>(
+        "SELECT path,source,turn,reason,score,at FROM recalls ORDER BY rowid DESC LIMIT 500",
+      )
+      .all()) {
+      const { path, ...trace } = row;
+      const history = traces.get(path) ?? [];
+      if (history.length < 5) history.push(trace);
+      traces.set(path, history);
+    }
+    return traces;
+  }
+  record(
+    hits: { path: string; score: number; reason?: string }[],
+    context: RecallContext,
+  ) {
+    this.db.transaction(() => {
+      for (const hit of hits) {
+        const path = hit.path.replace(/:\d+$/, "");
+        if (!isManaged(path)) continue;
+        this.db
+          .query("INSERT INTO recalls VALUES(?,?,?,?,?,?)")
+          .run(
+            path,
+            hash(context.session),
+            context.turn,
+            (context.followUp ? "context+" : "") + (hit.reason ?? "keyword"),
+            hit.score,
+            new Date().toISOString(),
+          );
+      }
+      this.db.run(
+        "DELETE FROM recalls WHERE rowid <= (SELECT max(rowid)-500 FROM recalls)",
+      );
+    })();
   }
   async close() {
     await this.tail;
@@ -122,9 +197,12 @@ export class MemoryIndex {
     return work;
   }
   private async refresh(mode = "incremental", resources = false) {
+    const today = localDate(this.zone);
     const previous = new Map(
       this.db
-        .query<FileMeta, []>("SELECT path,stamp,bytes FROM files")
+        .query<FileMeta, []>(
+          "SELECT path,stamp,bytes,json_extract(node,'$.until') AS expires FROM files",
+        )
         .all()
         .map((f) => [f.path, f]),
     );
@@ -174,12 +252,15 @@ export class MemoryIndex {
           if (dir.isDirectory()) await walk(path + "/" + dir.name);
       } else if (info.isFile()) {
         const stamp = [
+          "v3",
           info.mtimeMs,
           info.size,
           info.ctimeMs,
           isResource(path),
         ].join(":");
-        const unchanged = previous.get(path)?.stamp === stamp;
+        const prior = previous.get(path);
+        const unchanged =
+          prior?.stamp === stamp && (!prior.expires || prior.expires > today);
         if (mode === "tag" || !unchanged)
           changed.set(path, {
             stamp,
@@ -213,6 +294,24 @@ export class MemoryIndex {
         { stamp, bytes, body, modifiedAt, metadataOnly },
       ] of changed) {
         const { metadata, content } = parseFrontmatter(body);
+        const fact = isManaged(path) ? readFact(path, body) : null;
+        const state = fact ? lifecycle(fact, today) : null;
+        const until =
+          fact &&
+          !fact.expires &&
+          state === "active" &&
+          Number.isFinite(Date.parse(fact.date))
+            ? new Date(
+                Date.parse(fact.date) +
+                  (fact.importance <= 2 ? 30 : 180) * 86400000,
+              )
+                .toISOString()
+                .slice(0, 10)
+            : "";
+        const expiry =
+          fact && state !== "expired" && !fact.pinned
+            ? [until, fact.expires].filter(Boolean).sort()[0]
+            : undefined;
         const raw = metadata.memory_tags ?? metadata.tags;
         const tags = Array.isArray(raw)
           ? [
@@ -233,24 +332,43 @@ export class MemoryIndex {
           links: body.match(/\[\[[^\]\n]+\]\]/g) ?? [],
         };
         const scope = path.match(/\/channels\/([a-f0-9]{32})\//)?.[1] ?? "";
-        this.db
-          .query("INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?)")
-          .run(
-            path,
-            stamp,
-            bytes,
-            JSON.stringify(tags),
-            scope,
-            JSON.stringify(node),
-          );
-        if (metadataOnly || isResource(path)) continue;
+        this.db.query("INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?)").run(
+          path,
+          stamp,
+          bytes,
+          JSON.stringify(tags),
+          scope,
+          JSON.stringify({
+            ...node,
+            until: expiry,
+            since: state === "active" ? fact?.date : undefined,
+            weight: fact
+              ? fact.pinned
+                ? 1.25
+                : 1 +
+                  (fact.importance - 3) * 0.04 +
+                  Math.min(0.09, (fact.confirmations - 1) * 0.03)
+              : 1,
+          }),
+        );
+        if (metadataOnly || isResource(path) || state === "expired") continue;
+        // Generated journals are references. Indexing them as facts can resurrect an old value.
+        if (
+          body.startsWith("<!-- qwenpaw -->") &&
+          path.startsWith(this.config.digestDir + "/auto_dream/")
+        )
+          continue;
         const offset = body.slice(0, body.indexOf(content)).split("\n").length;
         let line = offset;
         let last = 0;
-        for (const match of content.matchAll(
+        const searchable = content.replace(
+          /^- \[\[.*?\/facts\/qp-[0-9a-f]{32}\.md\|.*?\]\]$/gm,
+          "",
+        );
+        for (const match of searchable.matchAll(
           /[^\n]+(?:\n(?!\n|#{1,6} )[^\n]+)*/g,
         )) {
-          line += content.slice(last, match.index).split("\n").length - 1;
+          line += searchable.slice(last, match.index).split("\n").length - 1;
           last = match.index;
           let chunkLine = line;
           for (let i = 0; i < match[0].length; i += 720) {
@@ -438,6 +556,7 @@ export class MemoryIndex {
             if (sim >= 0.5)
               scores.set(row.id, {
                 ...row,
+                reason: scores.has(row.id) ? "keyword+semantic" : "semantic",
                 vector: null,
                 rank: Math.max(scores.get(row.id)?.rank ?? 0, sim),
               });
@@ -458,13 +577,39 @@ export class MemoryIndex {
           );
           ranked = order.map(({ index, score }) => ({
             ...ranked[index]!,
+            reason: (ranked[index]!.reason ?? "keyword") + "+rerank",
             rank: score,
           }));
         } catch {
           console.warn("Memory reranking unavailable, keeping retrieval order");
         }
       }
-      return ranked.slice(0, limit).map((r) => ({
+      const today = Date.parse(localDate(this.zone));
+      const weighted = ranked
+        .map((row) => {
+          const meta = this.db
+            .query<
+              { weight: number; since: string | null; until: string | null },
+              [string]
+            >(
+              "SELECT json_extract(node,'$.weight') AS weight,json_extract(node,'$.since') AS since,json_extract(node,'$.until') AS until FROM files WHERE path=?",
+            )
+            .get(row.path);
+          const start = Date.parse(meta?.since ?? "");
+          const end = Date.parse(meta?.until ?? "");
+          const fraction =
+            end > start
+              ? Math.max(0, Math.min(1, (today - start) / (end - start)))
+              : 0;
+          const weight = (meta?.weight ?? 1) * (1 - 0.2 * fraction);
+          return {
+            ...row,
+            order: row.rank + Math.abs(row.rank) * (weight - 1),
+          };
+        })
+        .sort((a, b) => b.order - a.order);
+      return weighted.slice(0, limit).map((r) => ({
+        reason: r.reason ?? "keyword",
         path: r.path + ":" + r.line,
         text: r.text,
         score: r.rank,

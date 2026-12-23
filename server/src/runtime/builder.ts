@@ -843,7 +843,11 @@ export class AgentBuilder {
     const memoryTools: Tool[] = [];
     if (memoryManager !== null) {
       const wrap = this.deps.wrapTool ?? ((t: Tool) => t);
-      for (const tool of makeMemoryTools(memoryManager, scope)) {
+      for (const tool of makeMemoryTools(
+        memoryManager,
+        scope,
+        ctx.session_id,
+      )) {
         memoryTools.push(wrap(tool));
       }
     }
