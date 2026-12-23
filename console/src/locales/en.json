@@ -4681,6 +4681,7 @@
     "title": "Login to QwenPaw",
     "registerTitle": "Create Account",
     "firstUserHint": "Create your admin account to get started",
+    "bootstrapLocalOnly": "The first account can only be created from a local browser",
     "usernamePlaceholder": "Username",
     "passwordPlaceholder": "Password",
     "usernameRequired": "Please enter your username",

@@ -10,6 +10,7 @@ export interface LoginResponse {
 export interface AuthStatusResponse {
   enabled: boolean;
   has_users: boolean;
+  bootstrap_open?: boolean;
   mode?: "hub";
   bootstrap_required?: boolean;
   registration_enabled?: boolean;

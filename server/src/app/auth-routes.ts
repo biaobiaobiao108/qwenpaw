@@ -2,6 +2,7 @@ import { statSync } from "node:fs";
 import { configPath, loadRootConfig } from "../config/root-config.ts";
 import {
   isAuthEnabled,
+  isLoopbackIp,
   LoginRateLimiter,
   normalizeIp,
   PUBLIC_PATHS,
@@ -128,7 +129,26 @@ export async function checkAuth(
     // authentication or let anyone re-register as the owner.
     return detail("Authentication data is unavailable", 503);
   }
-  if (!store.hasRegisteredUsers()) return null;
+  if (!store.hasRegisteredUsers()) {
+    // No owner yet: only the auth bootstrap/status surface stays
+    // reachable (those paths are in PUBLIC_PATHS below). Every other
+    // API request needs a token, which cannot exist until someone
+    // registers, so the service fails closed except for loopback
+    // peers, which may drive the first-run setup flow.
+    const peer = normalizeIp(peerIp);
+    if (peer && LOOPBACK_IPS.has(peer)) return null;
+    if (
+      req.method === "GET" &&
+      (pathname === "/api/auth/status" || pathname === "/api/healthz")
+    ) {
+      return null;
+    }
+    if (req.method === "POST" && pathname === "/api/auth/register") {
+      // Let the route handler return its own 403 for remote peers.
+      return null;
+    }
+    return detail("No user registered", 401);
+  }
   if (pathname === "/api/config/theme" && req.method === "GET") return null;
   if (
     req.method === "OPTIONS" ||
@@ -200,9 +220,13 @@ export async function handleAuthRoute(
   const limiter = deps.rateLimiter ?? defaultLimiter;
 
   if (pathname === "/api/auth/status" && method === "GET") {
+    const hasUsers = store.hasRegisteredUsers();
+    const peerIsLoopback = isLoopbackIp(peerIp ?? "");
+    const bootstrapOpen = isAuthEnabled() && !hasUsers && peerIsLoopback;
     return json({
       enabled: isAuthEnabled(),
-      has_users: store.hasRegisteredUsers(),
+      has_users: hasUsers,
+      bootstrap_open: bootstrapOpen,
     });
   }
 
@@ -235,6 +259,21 @@ export async function handleAuthRoute(
     if (!isAuthEnabled()) return detail("Authentication is not enabled", 403);
     if (store.hasRegisteredUsers())
       return detail("User already registered", 403);
+    const clientIp = await clientIpFor(req, deps, peerIp);
+    if (limiter.isIpLocked(clientIp)) {
+      return detail("Too many attempts. Please try again later", 423);
+    }
+    if (limiter.isIpRateLimited(clientIp)) {
+      return detail("Too many requests. Please slow down", 429);
+    }
+    const peerIsLoopback = isLoopbackIp(peerIp ?? "");
+    if (!peerIsLoopback) {
+      limiter.recordLoginAttempt(clientIp, "", false);
+      return detail(
+        "Registration is only available from the local console",
+        403,
+      );
+    }
     const usernameRaw = stringField(body, "username");
     const password = stringField(body, "password");
     if (!usernameRaw.trim() || !password.trim()) {

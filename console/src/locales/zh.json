@@ -4493,6 +4493,7 @@
     "title": "登录 QwenPaw",
     "registerTitle": "创建账户",
     "firstUserHint": "创建管理员账户以开始使用",
+    "bootstrapLocalOnly": "仅本机访问时可以创建首个账户，请通过本机浏览器完成初始化",
     "usernamePlaceholder": "用户名",
     "passwordPlaceholder": "密码",
     "usernameRequired": "请输入用户名",

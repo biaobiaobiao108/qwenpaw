@@ -2,6 +2,7 @@ import {
   createHash,
   createHmac,
   randomBytes,
+  scryptSync,
   timingSafeEqual,
 } from "node:crypto";
 import {
@@ -19,14 +20,15 @@ import {
   type SecretStore,
 } from "../security/secret-store.ts";
 
-// Single-user auth.json in the secret dir, salted SHA-256 password
-// hashes, HMAC-signed tokens (base64url(payload).hex-signature), jti
+// Single-user auth.json in the secret dir, scrypt password hashes
+// (legacy salted SHA-256 hashes verify and migrate on login),
+// HMAC-signed tokens (base64url(payload).hex-signature), jti
 // revocation list, jwt_secret encrypted through the Fernet secret
 // store. Tokens minted by the previous build verify here because
 // the signature covers the encoded payload string as transmitted.
 
 export const TOKEN_EXPIRY_SECONDS = 7 * 24 * 3600;
-export const TOKEN_EXPIRY_MAX = 100 * 365 * 24 * 3600;
+export const TOKEN_EXPIRY_MAX = 30 * 24 * 3600;
 
 export const PUBLIC_PATHS = new Set([
   "/api/auth/login",
@@ -51,14 +53,28 @@ export function isAuthEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return envFlagEnabled(env, "QWENPAW_AUTH_ENABLED");
 }
 
+const SCRYPT_N = 16384;
+const SCRYPT_R = 8;
+const SCRYPT_P = 1;
+const SCRYPT_KEYLEN = 32;
+const SCRYPT_PREFIX = "scrypt$";
+
+function isLegacyHash(storedHash: string): boolean {
+  return !storedHash.startsWith(SCRYPT_PREFIX);
+}
+
 export function hashPassword(
   password: string,
   salt?: string,
 ): { hash: string; salt: string } {
   const actualSalt = salt ?? randomBytes(16).toString("hex");
-  const hash = createHash("sha256")
-    .update(actualSalt + password, "utf8")
-    .digest("hex");
+  const derived = scryptSync(
+    password,
+    Buffer.from(actualSalt, "hex"),
+    SCRYPT_KEYLEN,
+    { N: SCRYPT_N, r: SCRYPT_R, p: SCRYPT_P },
+  );
+  const hash = `${SCRYPT_PREFIX}${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${actualSalt}$${derived.toString("hex")}`;
   return { hash, salt: actualSalt };
 }
 
@@ -67,11 +83,49 @@ export function verifyPassword(
   storedHash: string,
   salt: string,
 ): boolean {
-  const { hash } = hashPassword(password, salt);
-  return (
-    hash.length === storedHash.length &&
-    timingSafeEqual(Buffer.from(hash), Buffer.from(storedHash))
-  );
+  try {
+    if (storedHash.startsWith(SCRYPT_PREFIX)) {
+      const parts = storedHash.split("$");
+      if (parts.length !== 6) return false;
+      const n = Number(parts[1]);
+      const r = Number(parts[2]);
+      const p = Number(parts[3]);
+      const saltHex = parts[4]!;
+      const expectedHex = parts[5]!;
+      if (
+        !Number.isInteger(n) ||
+        !Number.isInteger(r) ||
+        !Number.isInteger(p) ||
+        n <= 1 ||
+        r <= 0 ||
+        p <= 0 ||
+        !/^[0-9a-f]*$/i.test(saltHex) ||
+        !/^[0-9a-f]+$/i.test(expectedHex) ||
+        expectedHex.length % 2 !== 0
+      ) {
+        return false;
+      }
+      const derived = scryptSync(
+        password,
+        Buffer.from(saltHex, "hex"),
+        expectedHex.length / 2,
+        { N: n, r, p },
+      );
+      const expected = Buffer.from(expectedHex, "hex");
+      return (
+        derived.length === expected.length && timingSafeEqual(derived, expected)
+      );
+    }
+    const legacy = createHash("sha256")
+      .update(salt + password, "utf8")
+      .digest("hex");
+    return (
+      legacy.length === storedHash.length &&
+      timingSafeEqual(Buffer.from(legacy), Buffer.from(storedHash))
+    );
+  } catch {
+    return false;
+  }
 }
 
 interface AuthUser {
@@ -224,8 +278,8 @@ export class AuthStore {
     let expiry: number;
     if (expirySeconds === null || expirySeconds === undefined) {
       expiry = TOKEN_EXPIRY_SECONDS;
-    } else if (expirySeconds <= 0) {
-      expiry = TOKEN_EXPIRY_MAX;
+    } else if (!Number.isFinite(expirySeconds) || expirySeconds <= 0) {
+      expiry = TOKEN_EXPIRY_SECONDS;
     } else {
       expiry = Math.min(expirySeconds, TOKEN_EXPIRY_MAX);
     }
@@ -346,13 +400,26 @@ export class AuthStore {
     password: string,
     expirySeconds?: number | null,
   ): string | null {
-    const user = this.load().user;
+    const data = this.load();
+    const user = data.user;
     if (!user || user.username !== username) return null;
     if (
       user.password_hash &&
       user.password_salt &&
       verifyPassword(password, user.password_hash, user.password_salt)
     ) {
+      if (isLegacyHash(user.password_hash)) {
+        const { hash, salt } = hashPassword(password);
+        user.password_hash = hash;
+        user.password_salt = salt;
+        data.user = user;
+        try {
+          this.save(data);
+        } catch {
+          // Migration is best-effort; a failed save keeps the legacy
+          // hash verifiable on the next login.
+        }
+      }
       return this.createToken(username, expirySeconds);
     }
     return null;

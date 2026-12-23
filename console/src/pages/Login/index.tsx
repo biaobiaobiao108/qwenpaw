@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [isRegister, setIsRegister] = useState(false);
   const [hasUsers, setHasUsers] = useState(true);
+  const [bootstrapOpen, setBootstrapOpen] = useState(false);
   const [registrationEnabled, setRegistrationEnabled] = useState(false);
   const [invitationEnabled, setInvitationEnabled] = useState(false);
   const [isHub, setIsHub] = useState(false);
@@ -65,6 +66,7 @@ export default function LoginPage() {
           return;
         }
         setHasUsers(res.has_users);
+        setBootstrapOpen(Boolean(res.bootstrap_open));
         setRegistrationEnabled(Boolean(res.registration_enabled));
         setIsHub(res.mode === "hub");
         setInvitationEnabled(res.registration_mode === "invite");
@@ -206,6 +208,9 @@ export default function LoginPage() {
           </h2>
           {!hasUsers && (
             <p className={styles.loginHint}>{t("login.firstUserHint")}</p>
+          )}
+          {!hasUsers && !bootstrapOpen && (
+            <p className={styles.loginHint}>{t("login.bootstrapLocalOnly")}</p>
           )}
         </div>
 

@@ -1,15 +1,19 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveSecretDir } from "../envs/store.ts";
 import { SecretStore } from "../security/secret-store.ts";
 import {
   AuthStore,
+  hashPassword,
   ipInNetwork,
   LoginRateLimiter,
   normalizeIp,
   resolveClientIp,
+  TOKEN_EXPIRY_MAX,
+  verifyPassword,
 } from "./auth-store.ts";
 import { createFetchHandler } from "./server.ts";
 
@@ -46,6 +50,62 @@ describe("auth store", () => {
     expect(typeof (parsed.user as Record<string, unknown>).password_hash).toBe(
       "string",
     );
+  });
+
+  test("hashPassword produces scrypt hashes that verify", () => {
+    const { hash, salt } = hashPassword("pw-one");
+    expect(hash.startsWith("scrypt$")).toBe(true);
+    expect(hash.split("$")[4]).toBe(salt);
+    expect(verifyPassword("pw-one", hash, salt)).toBe(true);
+    expect(verifyPassword("wrong", hash, salt)).toBe(false);
+    expect(verifyPassword("pw-one", "scrypt$bogus", salt)).toBe(false);
+  });
+
+  test("legacy SHA-256 password still verifies and migrates on login", () => {
+    const { store, secretDir } = makeStore();
+    const salt = "0123456789abcdef0123456789abcdef";
+    const legacy = createHash("sha256")
+      .update(salt + "pw-one", "utf8")
+      .digest("hex");
+    const secrets = new SecretStore(secretDir, {
+      QWENPAW_DISABLE_KEYRING: "1",
+    });
+    mkdirSync(secretDir, { recursive: true });
+    writeFileSync(
+      join(secretDir, "auth.json"),
+      JSON.stringify({
+        user: {
+          username: "alice",
+          password_hash: legacy,
+          password_salt: salt,
+        },
+      }),
+      "utf8",
+    );
+    expect(store.authenticate("alice", "wrong")).toBeNull();
+    const token = store.authenticate("alice", "pw-one");
+    expect(token).toBeTruthy();
+    const parsed = JSON.parse(
+      readFileSync(join(secretDir, "auth.json"), "utf8"),
+    ) as { user: { password_hash: string } };
+    expect(parsed.user.password_hash.startsWith("scrypt$")).toBe(true);
+    expect(store.authenticate("alice", "pw-one")).toBeTruthy();
+    void secrets;
+  });
+
+  test("token expiry is capped and non-positive falls back to default", () => {
+    const { store } = makeStore();
+    const token = store.registerUser("alice", "pw-one", 10 * 365 * 24 * 3600)!;
+    const payload = JSON.parse(
+      Buffer.from(token.split(".")[0]!, "base64url").toString("utf8"),
+    ) as { exp: number; iat: number };
+    expect(payload.exp - payload.iat).toBeLessThanOrEqual(TOKEN_EXPIRY_MAX);
+    expect(TOKEN_EXPIRY_MAX).toBeLessThanOrEqual(30 * 24 * 3600);
+    const token2 = store.authenticate("alice", "pw-one", -1)!;
+    const payload2 = JSON.parse(
+      Buffer.from(token2.split(".")[0]!, "base64url").toString("utf8"),
+    ) as { exp: number; iat: number };
+    expect(payload2.exp - payload2.iat).toBeLessThanOrEqual(30 * 24 * 3600);
   });
 
   test("updateCredentials rotates secret on password change only", () => {
@@ -222,12 +282,21 @@ describe("auth routes and middleware", () => {
       const status0 = (await (
         await call(handler, "/api/auth/status")
       ).json()) as Record<string, unknown>;
-      expect(status0).toEqual({ enabled: true, has_users: false });
-      const register = await call(handler, "/api/auth/register", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ username: " alice ", password: "pw-one" }),
+      expect(status0).toEqual({
+        enabled: true,
+        has_users: false,
+        bootstrap_open: false,
       });
+      const register = await call(
+        handler,
+        "/api/auth/register",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: " alice ", password: "pw-one" }),
+        },
+        "127.0.0.1",
+      );
       expect(register.status).toBe(200);
       const reg = (await register.json()) as Record<string, unknown>;
       expect(reg.username).toBe("alice");
@@ -252,6 +321,62 @@ describe("auth routes and middleware", () => {
       expect(await verify.json()).toEqual({ valid: true, username: "alice" });
       const verifyNoToken = await call(handler, "/api/auth/verify");
       expect(verifyNoToken.status).toBe(401);
+    } finally {
+      delete process.env.QWENPAW_AUTH_ENABLED;
+    }
+  });
+
+  test("register from a loopback peer opens bootstrap, remote peer is rejected", async () => {
+    const { handler } = await setup();
+    try {
+      const remote = await call(
+        handler,
+        "/api/auth/register",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: "mallory", password: "pw-x" }),
+        },
+        "203.0.113.9",
+      );
+      expect(remote.status).toBe(403);
+      const status = (await (
+        await call(handler, "/api/auth/status", undefined, "127.0.0.1")
+      ).json()) as Record<string, unknown>;
+      expect(status.bootstrap_open).toBe(true);
+      const local = await call(
+        handler,
+        "/api/auth/register",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username: "alice", password: "pw-one" }),
+        },
+        "127.0.0.1",
+      );
+      expect(local.status).toBe(200);
+    } finally {
+      delete process.env.QWENPAW_AUTH_ENABLED;
+    }
+  });
+
+  test("non-loopback peer cannot reach APIs before bootstrap", async () => {
+    const { handler } = await setup();
+    try {
+      const models = await call(
+        handler,
+        "/api/models",
+        undefined,
+        "203.0.113.9",
+      );
+      expect(models.status).toBe(401);
+      const health = await call(
+        handler,
+        "/api/healthz",
+        undefined,
+        "203.0.113.9",
+      );
+      expect(health.status).toBe(200);
     } finally {
       delete process.env.QWENPAW_AUTH_ENABLED;
     }
