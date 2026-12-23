@@ -20,6 +20,63 @@ export function anthropicBaseUrl(baseUrl: string): string {
   const trimmed = baseUrl.replace(/\/+$/, "");
   return trimmed.endsWith("/v1") ? trimmed.slice(0, -3) : trimmed;
 }
+const REASONING_EFFORT_ORDER = [
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+] as const;
+
+// Derive a thinking declaration from the reasoning metadata gateways
+// publish in /models rows (reasoning flag, reasoning_levels,
+// supported_reasoning_levels, supported_parameters). Without this,
+// discovered models stay "unknown" and the thinking control is locked.
+export function thinkingControlFromModelRow(
+  row: Record<string, unknown>,
+  wire: string,
+): Record<string, unknown> | undefined {
+  const declared = new Set<string>();
+  const collect = (value: unknown): void => {
+    if (typeof value === "string") declared.add(value.toLowerCase());
+    else if (Array.isArray(value)) value.forEach(collect);
+    else if (value !== null && typeof value === "object") {
+      const rec = value as Record<string, unknown>;
+      collect(rec.effort ?? rec.level ?? rec.name);
+    }
+  };
+  collect(row.supported_reasoning_levels);
+  collect(row.reasoning_levels);
+  collect(row.reasoning_efforts);
+  collect(row.effort_levels);
+  const reasoningObj =
+    row.reasoning !== null && typeof row.reasoning === "object"
+      ? (row.reasoning as Record<string, unknown>)
+      : null;
+  if (reasoningObj) {
+    collect(reasoningObj.levels ?? reasoningObj.efforts);
+  }
+  const supportsOff = declared.has("none") || declared.has("off");
+  const efforts = REASONING_EFFORT_ORDER.filter((level) => declared.has(level));
+  if (efforts.length === 0) {
+    const params = Array.isArray(row.supported_parameters)
+      ? row.supported_parameters.map((p) => String(p).toLowerCase())
+      : [];
+    const reasoningDeclared =
+      row.reasoning === true ||
+      params.includes("reasoning") ||
+      params.includes("reasoning_effort");
+    if (!reasoningDeclared) return undefined;
+    efforts.push("low", "medium", "high");
+  }
+  return {
+    kind: "effort",
+    efforts: [...efforts],
+    supports_off: supportsOff,
+    wire,
+  };
+}
 export function settingsFromRecord(
   rec: StoredProvider,
   overrides: Partial<ConnectionSettings> = {},
@@ -248,6 +305,8 @@ export async function fetchRemoteModels(
         ...parsePricing(row),
         released_at: releaseDate(row.created_at),
       };
+      const thinking = thinkingControlFromModelRow(row, "anthropic_adaptive");
+      if (thinking) model.thinking_control = thinking;
       const ctx = row.max_input_tokens;
       if (typeof ctx === "number" && ctx >= 1000)
         model.max_input_length_auto_detected = ctx;
@@ -301,6 +360,11 @@ export async function fetchRemoteModels(
       model.max_output_length = Math.trunc(output);
       model.max_output_length_source = "api";
     }
+    const thinking = thinkingControlFromModelRow(
+      row,
+      settings.chatModel === "OpenAIResponseModel" ? "native" : "compat_effort",
+    );
+    if (thinking) model.thinking_control = thinking;
     models.push(model);
   }
   return models;

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  fetchRemoteModels,
   hasNativeSearchEvidence,
   probeCapabilities,
   type ConnectionSettings,
@@ -19,6 +20,55 @@ function jsonResponse(body: unknown, status = 200) {
     headers: { "content-type": "application/json" },
   });
 }
+
+describe("fetchRemoteModels thinking derivation", () => {
+  const gateway = (async () =>
+    jsonResponse({
+      data: [
+        {
+          id: "group/reasoner",
+          reasoning: true,
+          reasoning_levels: ["low", "high", "max"],
+          supported_reasoning_levels: [
+            { effort: "low" },
+            { effort: "high" },
+            { effort: "max" },
+          ],
+          supported_parameters: ["tools", "reasoning"],
+        },
+        { id: "plain-chat" },
+        {
+          id: "flag-only",
+          reasoning: true,
+          supported_parameters: ["reasoning"],
+        },
+      ],
+    })) as unknown as typeof fetch;
+  test("derives effort control from declared levels, omits plain models", async () => {
+    const models = await fetchRemoteModels(settings, gateway);
+    const byId = new Map(models.map((m) => [m.id, m]));
+    expect(byId.get("group/reasoner")?.thinking_control).toEqual({
+      kind: "effort",
+      efforts: ["low", "high", "max"],
+      supports_off: false,
+      wire: "compat_effort",
+    });
+    expect(byId.get("plain-chat")?.thinking_control).toBeUndefined();
+    expect(byId.get("flag-only")?.thinking_control).toEqual({
+      kind: "effort",
+      efforts: ["low", "medium", "high"],
+      supports_off: false,
+      wire: "compat_effort",
+    });
+  });
+  test("uses native wire for Responses settings", async () => {
+    const models = await fetchRemoteModels(
+      { ...settings, chatModel: "OpenAIResponseModel" },
+      gateway,
+    );
+    expect(models[0]?.thinking_control).toMatchObject({ wire: "native" });
+  });
+});
 
 describe("probeCapabilities", () => {
   test("detects OpenAI tool calling from a mock response", async () => {

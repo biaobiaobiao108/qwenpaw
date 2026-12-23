@@ -288,6 +288,7 @@ function applyModelConfig(m: ModelInfo, config: Record<string, unknown>): void {
 const DISCOVERY_CLEARABLE = new Set(["max_input_length_auto_detected"]);
 const DISCOVERY_MODEL_FIELDS = [
   "model_type",
+  "thinking_control",
   "released_at",
   "max_input_length_auto_detected",
   "max_output_length",
@@ -332,6 +333,8 @@ function remoteFieldSet(remote: ModelInfo): Set<string> {
   if (remote.pricing !== undefined) explicit.add("pricing");
   if (remote.billing !== undefined && remote.billing !== null)
     explicit.add("billing");
+  if (remote.thinking_control !== undefined && remote.thinking_control !== null)
+    explicit.add("thinking_control");
   if (remote.is_free !== undefined) explicit.add("is_free");
   if (remote.billing_source !== undefined && remote.billing_source !== null)
     explicit.add("billing_source");
