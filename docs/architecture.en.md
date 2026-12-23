@@ -510,3 +510,15 @@ The console submits bulk tool changes in one request with explicit target states
 Streaming clients check terminal markers, provider errors, truncation and tool arguments. A group is released for execution only after all calls have names, unique IDs and JSON object arguments. Previously displayed text can be partial after a disconnect. Compatible providers should send protocol terminal events or `[DONE]`. External effects of earlier rounds are not rolled back.
 
 The agent builder attaches permission checks to available tools. Direct calls, batch steps and code-mode child calls share approval rules. Child calls consume the reply budget. Explicitly denied tools remain blocked with prompts off. A strict agent cannot be downgraded by a session. Shell and code execution are blocked if the required sandbox is unavailable. Unattended proactive actions requiring human approval are denied. Strict and JEV modes, a denied search tool or an explicit guard on `web_search` suppress provider-hosted search because individual provider searches cannot pause for local approval.
+
+## Completion verification and live progress
+
+Before a turn ends, completion evidence is checked: an unresolved tool failure, a verification plan step without a successful tool result, or unfinished plan steps triggers one correction prompt; without evidence the turn ends with `stop_reason: verification_failed` and the console shows an unverified notice. A non-zero shell exit counts as failure. Tool start/end and plan changes emit sequenced `turn_progress` frames, deduplicated per session in the console and shown collapsed above the composer.
+
+Resubmitting one client message ID with different content returns `submission_conflict`; identical content returns `submission_recorded`. Neither re-executes.
+
+## Known limits
+
+- Single process, single writer: do not run multiple instances on one working directory.
+- Capability probing (tool calling and native search) is manual and point-in-time; no full real-provider regression has been run.
+- AgentLoop, Builder and the Chat frontend are still large files; splits proceed one module at a time from measured baselines. This round extracted only pure text helpers. Replay baseline: 100k frames emit in about 18ms, the buffer stays within 32,768 frames, and each subscription holds at most one waiter.
