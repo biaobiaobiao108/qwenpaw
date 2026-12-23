@@ -15,7 +15,7 @@ import { resolveSecretDir, EnvStore } from "../envs/store.ts";
 import { SecretStore } from "../security/secret-store.ts";
 import { tokenUsagePath, TokenUsageStore } from "../token-usage/store.ts";
 import { AvatarStore } from "../user-assets/avatars.ts";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { TaskTracker } from "./task-tracker.ts";
 import { AuthStore, LoginRateLimiter } from "./auth-store.ts";
 import { TerminalManager } from "../services/terminal.ts";
@@ -117,7 +117,13 @@ import {
   markForkFailedForTask,
   resolveAllowedForkProjectDir,
 } from "../agents/fork-project.ts";
-import { ChatsStore } from "../chats/store.ts";
+import { ChatsStore, defaultGroupId } from "../chats/store.ts";
+import {
+  nowIso,
+  sessionStorageIdentity,
+  truncateName,
+  type ChatSpec,
+} from "../chats/models.ts";
 import {
   createMemoryManager,
   ReMeLightMemoryManager,
@@ -210,6 +216,104 @@ export interface StartOptions {
   staticDir?: string;
   listLoadedAgents?: () => string[];
   onAgentReload?: (agentId: string) => void;
+}
+
+// Channel turns record into the transcript catalog but never created
+// a chat spec, so the console session list (backed by chats.json)
+// never showed them. Register/touch the spec before the turn and
+// stamp last_finished_at after it, mirroring the Python
+// get_or_create_chat + touch_chat + mark_chat_finished sequence.
+// storage_id reuses the transcript file stem when one already
+// exists so the spec points at the recorded history.
+export async function registerChannelChat(
+  store: ChatsStore,
+  channel: string,
+  event: {
+    user_id: string;
+    content_parts: ContentPart[];
+  },
+  sessionId: string,
+): Promise<string | null> {
+  try {
+    const [sid, uid, ch] = sessionStorageIdentity(
+      sessionId,
+      event.user_id,
+      channel,
+    );
+    const existing = store.getChatBySession(sid, uid, ch);
+    const now = nowIso();
+    if (existing) {
+      await store.updateExisting(existing.id, (chat) => {
+        chat.updated_at = now;
+      });
+      return existing.id;
+    }
+    const firstText =
+      event.content_parts.find(
+        (part): part is Extract<ContentPart, { type: "text" }> =>
+          part.type === "text" && part.text.trim() !== "",
+      )?.text ?? "New Chat";
+    const chatId = crypto.randomUUID();
+    let storageId: string = chatId;
+    const resolvedDb = store.resolveSessionDatabasePath(sid, uid, ch);
+    if (resolvedDb) {
+      storageId = basename(resolvedDb).replace(/\.db$/, "");
+    }
+    const spec: ChatSpec = {
+      id: chatId,
+      storage_id: storageId,
+      name: truncateName(firstText),
+      session_id: sid,
+      user_id: uid,
+      channel: ch,
+      created_at: now,
+      updated_at: now,
+      last_finished_at: null,
+      meta: {},
+      status: "idle",
+      pinned: false,
+      archived_at: null,
+      archived: false,
+      source: "chat",
+      group_id: defaultGroupId("chat"),
+      parent_session_id: null,
+      root_session_id: null,
+      parent_chat_id: null,
+      fork_name_root_id: null,
+      fork_turn_id: null,
+      fork_turn_seq: null,
+    };
+    await store.upsertChatAsync(spec);
+    return chatId;
+  } catch (exc) {
+    console.warn(
+      `channel chat registration failed channel=${channel} session=${sessionId}: ${exc instanceof Error ? exc.message : String(exc)}`,
+    );
+    return null;
+  }
+}
+
+export async function markChannelChatFinished(
+  store: ChatsStore,
+  chatId: string | null,
+): Promise<void> {
+  if (!chatId) return;
+  try {
+    const finishedAt = nowIso();
+    await store.updateExisting(chatId, (chat) => {
+      if (
+        chat.last_finished_at === null ||
+        chat.last_finished_at < finishedAt
+      ) {
+        chat.last_finished_at = finishedAt;
+      }
+      if (chat.updated_at < finishedAt) chat.updated_at = finishedAt;
+    });
+  } catch (exc) {
+    console.warn(
+      `channel chat finish stamp failed chat=${chatId}: ${exc instanceof Error ? exc.message : String(exc)}`,
+    );
+  }
 }
 
 export function startServer(opts: StartOptions = {}) {
@@ -1976,6 +2080,12 @@ export function startServer(opts: StartOptions = {}) {
     reply: (parts: ContentPart[]) => Promise<void>,
   ): Promise<void> => {
     const query = streamQueryFor(agentId, workspaceDir);
+    const chatId = await registerChannelChat(
+      chatsStoreFor(workspaceDir),
+      channel,
+      event,
+      sessionId,
+    );
     const request = {
       session_id: sessionId,
       user_id: event.user_id,
@@ -2037,6 +2147,8 @@ export function startServer(opts: StartOptions = {}) {
           text: `Error: ${exc instanceof Error ? exc.message : String(exc)}`,
         },
       ]);
+    } finally {
+      await markChannelChatFinished(chatsStoreFor(workspaceDir), chatId);
     }
   };
 

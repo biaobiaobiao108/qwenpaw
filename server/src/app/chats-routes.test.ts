@@ -14,6 +14,8 @@ import type { TranscriptCatalog as TranscriptCatalogType } from "../chats/transc
 import type { SteerControl } from "../runtime/steer.ts";
 import type { SteerIdentity } from "./chats-routes.ts";
 import { createFetchHandler } from "./server.ts";
+import { ChatsStore } from "../chats/store.ts";
+import { markChannelChatFinished, registerChannelChat } from "./start.ts";
 async function setup(
   withCatalog = false,
   opts: {
@@ -1219,4 +1221,104 @@ test("concurrent group creation and chat edits preserve independent fields", asy
   expect(data.groups.filter((g: JsonObj) => g.kind === "custom")).toHaveLength(
     8,
   );
+});
+
+describe("channel chat registration", () => {
+  test("creates a chat spec for a channel session and reuses it on the next turn", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "qp-chanchat-"));
+    const store = new ChatsStore(workspace);
+    const event = {
+      user_id: "someone@im.wechat",
+      content_parts: [{ type: "text" as const, text: "你好，帮我查一下天气" }],
+    };
+    const chatId = await registerChannelChat(
+      store,
+      "wechat",
+      event,
+      "wechat:someone@im.wechat",
+    );
+    expect(chatId).not.toBeNull();
+    const chats = store.load().chats;
+    expect(chats).toHaveLength(1);
+    expect(chats[0]).toMatchObject({
+      id: chatId,
+      session_id: "wechat:someone@im.wechat",
+      user_id: "someone@im.wechat",
+      channel: "wechat",
+      name: "你好，帮我查一下天气",
+      source: "chat",
+      group_id: "default",
+    });
+    expect(chats[0]!.storage_id).toBe(chatId);
+
+    await Bun.sleep(5);
+    const again = await registerChannelChat(
+      store,
+      "wechat",
+      {
+        user_id: "someone@im.wechat",
+        content_parts: [{ type: "text" as const, text: "第二条" }],
+      },
+      "wechat:someone@im.wechat",
+    );
+    expect(again).toBe(chatId);
+    expect(store.load().chats).toHaveLength(1);
+    expect(store.getChat(chatId!)!.name).toBe("你好，帮我查一下天气");
+
+    await markChannelChatFinished(store, chatId);
+    const finished = store.getChat(chatId!)!;
+    expect(finished.last_finished_at).not.toBeNull();
+    expect(finished.updated_at >= (finished.last_finished_at as string)).toBe(
+      true,
+    );
+  });
+
+  test("storage_id matches an existing transcript file for the session", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "qp-chanchat-"));
+    const store = new ChatsStore(workspace);
+    const storageId = "ac44718b-a452-48b6-af7f-0ba76cbde80e";
+    const transcriptPath = join(workspace, "transcripts", storageId + ".db");
+    const db = initializeTranscriptDb(transcriptPath);
+    db.close();
+    const catalogDb = new Database(join(workspace, "transcript_catalog.db"));
+    catalogDb.exec(
+      "CREATE TABLE transcript_files (storage_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, user_id TEXT NOT NULL, channel TEXT NOT NULL)",
+    );
+    catalogDb
+      .query("INSERT INTO transcript_files VALUES (?, ?, ?, ?)")
+      .run(
+        storageId,
+        "wechat:someone@im.wechat",
+        "someone@im.wechat",
+        "wechat",
+      );
+    catalogDb.close();
+
+    const chatId = await registerChannelChat(
+      store,
+      "wechat",
+      {
+        user_id: "someone@im.wechat",
+        content_parts: [{ type: "text" as const, text: "历史会话" }],
+      },
+      "wechat:someone@im.wechat",
+    );
+    const chat = store.getChat(chatId!)!;
+    expect(chat.storage_id).toBe(storageId);
+    expect(chat.id).not.toBe(storageId);
+  });
+
+  test("empty user_id falls back to the session identity", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "qp-chanchat-"));
+    const store = new ChatsStore(workspace);
+    const chatId = await registerChannelChat(
+      store,
+      "discord",
+      { user_id: "", content_parts: [{ type: "text" as const, text: "hi" }] },
+      "discord:123",
+    );
+    const chat = store.getChat(chatId!)!;
+    expect(chat.user_id).toBe("discord:123");
+    expect(chat.session_id).toBe("discord:123");
+  });
 });
