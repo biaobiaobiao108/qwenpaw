@@ -180,7 +180,12 @@ import {
   waitForChatIdle,
   waitForChatStatusIdle,
 } from "./chatRunLifecycle";
-import { applyChatPayloadTransforms } from "./chatPayload";
+import {
+  applyChatPayloadTransforms,
+  isLocalTimestampId,
+  payloadCompletesResponse,
+  payloadResetsContext,
+} from "./chatPayload";
 import { createSdkSessionAdapter } from "./sdkSessionAdapter";
 import { migrateChatSessionPreferences } from "./chatSessionPreferences";
 import {
@@ -788,26 +793,6 @@ interface CommandSuggestion {
   description: string;
 }
 
-function payloadCompletesResponse(payload: unknown): boolean {
-  if (!payload || typeof payload !== "object") return false;
-
-  const record = payload as Record<string, unknown>;
-  return record.object === "response" && record.status === "completed";
-}
-
-function payloadResetsContext(payload: Record<string, unknown>): boolean {
-  const output = Array.isArray(payload.output) ? payload.output : [];
-  return output.some((item) => {
-    if (!item || typeof item !== "object") return false;
-    const metadata = (item as Record<string, unknown>).metadata;
-    return (
-      metadata !== null &&
-      typeof metadata === "object" &&
-      (metadata as Record<string, unknown>).context_reset === true
-    );
-  });
-}
-
 function resetCurrentContextUsage(): void {
   const store = useTurnUsageStore.getState();
   const maxInputLength =
@@ -1149,14 +1134,6 @@ const timestampStyle: React.CSSProperties = {
   color: "var(--app-text-quaternary)",
   whiteSpace: "nowrap",
 };
-
-/**
- * Temporary local session ids (created before the first message is sent) are
- * not real backend sessions and must never be used for URL restore, session
- * preference, or persistence.
- */
-const isLocalTimestampId = (id: string | null | undefined): boolean =>
-  !!id && /^\d+-[a-z0-9]+$/.test(id);
 
 export default function ChatPage() {
   const { t, i18n } = useTranslation();
