@@ -276,6 +276,22 @@ export function modelDefaultThinking(
     if (control.kind === "effort" && control.efforts.includes(effort)) {
       return { level: effort as ThinkingLevel, budget_tokens: null };
     }
+    if (control.kind === "budget") {
+      const ratios: Record<string, number> = {
+        minimal: 0,
+        low: 0.15,
+        medium: 0.4,
+        high: 0.75,
+        xhigh: 1,
+        max: 1,
+      };
+      const low = control.budget_min ?? 1;
+      const high = control.budget_max ?? low;
+      return {
+        level: "budget",
+        budget_tokens: Math.round(low + (high - low) * ratios[effort]!),
+      };
+    }
     return defaultPreference();
   }
   if (control.kind === "budget") {
@@ -297,4 +313,80 @@ export function modelDefaultThinking(
 
 export function preferenceToWire(pref: ThinkingPreference): JsonObj {
   return { level: pref.level, budget_tokens: pref.budget_tokens };
+}
+
+export type ThinkingProtocol = "openai_chat" | "openai_responses" | "anthropic";
+
+// Applies a resolved thinking preference (already run through
+// resolveThinking) to a provider request body. The wire names come
+// from control.wire and the locale labels (compat/anthropic/gemini):
+// - effort/native: openai_chat reasoning_effort, responses
+//   reasoning.effort, anthropic output_config.effort.
+// - effort/compat_effort, effort/gemini_level: reasoning_effort /
+//   thinking_level on the OpenAI-compatible (or Gemini) body.
+// - effort/anthropic_adaptive: anthropic thinking adaptive plus
+//   output_config.effort, the combination the Anthropic API uses.
+// - budget/compat_budget and budget/gemini_budget: thinking_budget.
+// - budget/anthropic_budget and budget/native on anthropic:
+//   thinking enabled with budget_tokens.
+// - off: effort controls use their documented disable fields;
+//   budget controls use thinking disabled (anthropic) or
+//   thinking_budget 0 (compat/gemini).
+export function thinkingBodyParams(
+  pref: ThinkingPreference,
+  control: ThinkingControl,
+  protocol: ThinkingProtocol,
+): JsonObj {
+  if (pref.level === "inherit") return {};
+  const wire = control.wire;
+  if (pref.level === "off") {
+    if (protocol === "openai_responses") {
+      return { reasoning: { effort: "none" } };
+    }
+    if (
+      protocol === "anthropic" ||
+      wire === "anthropic_budget" ||
+      wire === "anthropic_adaptive"
+    ) {
+      return { thinking: { type: "disabled" } };
+    }
+    if (wire === "gemini_budget" || wire === "gemini_level") {
+      return { thinking_config: { thinking_budget: 0 } };
+    }
+    if (wire === "compat_budget") {
+      return { thinking_budget: 0 };
+    }
+    return { thinking: { type: "disabled" }, reasoning_effort: "none" };
+  }
+  if (pref.level === "budget") {
+    const budget = pref.budget_tokens ?? control.budget_default ?? null;
+    if (budget === null) return {};
+    if (
+      wire === "anthropic_budget" ||
+      (wire === "native" && protocol === "anthropic")
+    ) {
+      return { thinking: { type: "enabled", budget_tokens: budget } };
+    }
+    if (wire === "native" && protocol === "openai_responses") {
+      return { reasoning: { effort: "medium" } };
+    }
+    return { thinking_budget: budget };
+  }
+  const effort = pref.level;
+  if (
+    wire === "anthropic_adaptive" ||
+    (wire === "native" && protocol === "anthropic")
+  ) {
+    return {
+      thinking: { type: "adaptive" },
+      output_config: { effort },
+    };
+  }
+  if (wire === "gemini_level") {
+    return { thinking_config: { thinking_level: effort } };
+  }
+  if (protocol === "openai_responses") {
+    return { reasoning: { effort } };
+  }
+  return { reasoning_effort: effort };
 }

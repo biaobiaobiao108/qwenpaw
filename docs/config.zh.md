@@ -576,6 +576,10 @@ MCP（模型上下文协议）允许智能体连接外部服务（如 Filesystem
 
 为 `null` 时使用全局默认模型。可在控制台（智能体 → 模型设置）中配置。
 
+#### `thinking_level` / `thinking_budget` — 思考强度
+
+智能体级思考偏好，可选 `inherit`、`off`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max` 或数值的 `budget`（此时必须同时设置 `thinking_budget`）。优先级为会话设置、智能体设置、模型默认（模型页的思考强度字段）。只有模型声明了支持的档位或预算范围时偏好才会下发到请求参数（`reasoning_effort`、`reasoning.effort`、`output_config.effort`、`thinking_budget` 或 Anthropic 的 `thinking.budget_tokens`）。内置目录没有的自定义网关模型，先在模型设置的高级选项中声明思考能力，再调节强度。未声明能力的模型按默认行为运行，不发送思考参数。
+
 ---
 
 #### `approval_level` — 工具执行安全级别

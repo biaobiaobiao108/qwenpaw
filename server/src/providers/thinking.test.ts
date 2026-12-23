@@ -5,6 +5,7 @@ import {
   parseThinkingControl,
   parseThinkingPreference,
   resolveThinking,
+  thinkingBodyParams,
 } from "./thinking.ts";
 
 describe("thinking preferences", () => {
@@ -84,5 +85,69 @@ describe("thinking preferences", () => {
       level: "off",
       budget_tokens: null,
     });
+  });
+
+  test("wire params per protocol and control wire", () => {
+    const effortNative = parseThinkingControl({
+      kind: "effort",
+      efforts: ["low", "high"],
+      wire: "native",
+    });
+    expect(
+      thinkingBodyParams(
+        { level: "high", budget_tokens: null },
+        effortNative,
+        "openai_chat",
+      ),
+    ).toEqual({ reasoning_effort: "high" });
+    expect(
+      thinkingBodyParams(
+        { level: "high", budget_tokens: null },
+        effortNative,
+        "openai_responses",
+      ),
+    ).toEqual({ reasoning: { effort: "high" } });
+    expect(
+      thinkingBodyParams(
+        { level: "off", budget_tokens: null },
+        effortNative,
+        "openai_responses",
+      ),
+    ).toEqual({ reasoning: { effort: "none" } });
+    const adaptive = parseThinkingControl({
+      kind: "effort",
+      efforts: ["low", "high"],
+      wire: "anthropic_adaptive",
+    });
+    expect(
+      thinkingBodyParams(
+        { level: "high", budget_tokens: null },
+        adaptive,
+        "anthropic",
+      ),
+    ).toEqual({
+      thinking: { type: "adaptive" },
+      output_config: { effort: "high" },
+    });
+    const budget = parseThinkingControl({
+      kind: "budget",
+      budget_min: 1024,
+      budget_max: 8192,
+      wire: "anthropic_budget",
+    });
+    expect(
+      thinkingBodyParams(
+        { level: "budget", budget_tokens: 2048 },
+        budget,
+        "anthropic",
+      ),
+    ).toEqual({ thinking: { type: "enabled", budget_tokens: 2048 } });
+    expect(
+      thinkingBodyParams(
+        { level: "inherit", budget_tokens: null },
+        effortNative,
+        "openai_chat",
+      ),
+    ).toEqual({});
   });
 });

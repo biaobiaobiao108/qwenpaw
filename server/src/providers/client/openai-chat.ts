@@ -8,6 +8,7 @@ import {
   toolResults,
 } from "./content.ts";
 import { checkEnd, completedCalls, parseFrame, parseSse } from "./sse.ts";
+import { defaultThinkingControl, thinkingBodyParams } from "../thinking.ts";
 import {
   httpError,
   ModelStreamError,
@@ -73,6 +74,13 @@ export async function* streamOpenAIChat(
         : {}),
       ...(req.maxTokens !== undefined ? { max_tokens: req.maxTokens } : {}),
       ...(req.tools ? { tools: openAITools(req.tools) } : {}),
+      ...(req.thinking
+        ? thinkingBodyParams(
+            req.thinking,
+            req.thinkingControl ?? defaultThinkingControl(),
+            "openai_chat",
+          )
+        : {}),
       ...(req.nativeSearch === "dashscope"
         ? {
             enable_search: true,

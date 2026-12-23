@@ -652,6 +652,10 @@ Specifies the model used by this agent.
 
 When `null`, uses the global default model. Can be configured in Console (Agent → Model Settings).
 
+#### `thinking_level` / `thinking_budget` — Thinking intensity
+
+Agent-level thinking preference: `inherit`, `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, or the numeric `budget` mode (which requires `thinking_budget`). Precedence is session setting, agent setting, then model default (the thinking intensity field on the model page). A preference reaches the provider request only when the model declares supported levels or a budget range (`reasoning_effort`, `reasoning.effort`, `output_config.effort`, `thinking_budget`, or Anthropic `thinking.budget_tokens`). For custom-gateway models missing from the built-in catalog, declare the thinking capability under the model's advanced options first. Models without a declaration run with provider defaults and receive no thinking parameters.
+
 ---
 
 #### `approval_level` — Tool execution security level

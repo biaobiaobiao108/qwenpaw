@@ -1,6 +1,7 @@
 import type { SearchAdapter } from "../native-search.ts";
 import type { ToolUseBlock } from "../../agentscope/message.ts";
 import type { Msg } from "../../agentscope/message.ts";
+import type { ThinkingControl, ThinkingPreference } from "../thinking.ts";
 
 export interface ChatRequest {
   model: string;
@@ -10,6 +11,8 @@ export interface ChatRequest {
   maxTokens?: number;
   tools?: ToolDef[];
   nativeSearch?: SearchAdapter | null;
+  thinking?: ThinkingPreference;
+  thinkingControl?: ThinkingControl;
   stream?: boolean;
 }
 

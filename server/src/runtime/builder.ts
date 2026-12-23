@@ -75,10 +75,12 @@ import {
 import { ChatsStore } from "../chats/store.ts";
 import { takePending as takeBrowserHandoffPending } from "../browser/handoff-signal.ts";
 import {
+  effectiveThinkingForSlot,
   getSessionChat,
   sessionModel,
   type ChatManagerLike,
 } from "../services/session-thinking.ts";
+import { parseThinkingPreference } from "../providers/thinking.ts";
 import { makeRecallContextTool } from "../agents/context/visual-compression/runtime/recall-tool.ts";
 import {
   ensureSkillsInitialized,
@@ -349,6 +351,7 @@ export class AgentBuilder {
     contextSize?: number;
     supportsImage: boolean;
     modelKey: string;
+    record: StoredProvider;
   } {
     void profile;
     const record = this.deps.modelSource
@@ -389,6 +392,7 @@ export class AgentBuilder {
       ...(contextSize !== undefined ? { contextSize } : {}),
       supportsImage,
       modelKey: `${slot.provider_id}:${slot.model}`,
+      record,
     };
   }
 
@@ -694,6 +698,7 @@ export class AgentBuilder {
     // chat row exists, and per-chat selections persist in chat meta.
     // Without this, chat runs only see the agent/global defaults.
     let sessionSlot: ModelSlot | null = null;
+    let sessionChatMeta: Record<string, unknown> | null = null;
     if (!requestOverride) {
       sessionSlot = parseModelSlot(requestContext["session_model"]);
       if (!sessionSlot) {
@@ -704,6 +709,7 @@ export class AgentBuilder {
           request: ctx.request,
           sessionId: ctx.session_id,
         });
+        sessionChatMeta = chat?.meta ?? null;
         sessionSlot = sessionModel(chat?.meta ?? null);
       }
     }
@@ -767,7 +773,21 @@ export class AgentBuilder {
       contextSize,
       supportsImage,
       modelKey,
+      record: activeRecord,
     } = this.buildModel(profile, activeSlot);
+    const pendingThinking =
+      parseThinkingPreference(requestContext["session_thinking"]) ??
+      parseThinkingPreference(asRecord(ctx.request)["session_thinking"]);
+    const effectiveThinking = effectiveThinkingForSlot({
+      profile,
+      slot: activeSlot,
+      record: activeRecord,
+      meta: sessionChatMeta,
+      pendingThinking:
+        pendingThinking && pendingThinking.level !== "inherit"
+          ? pendingThinking
+          : null,
+    });
     ctx.extras["active_model_display_name"] = activeSlot.model;
     ctx.extras["active_model_info"] = undefined;
 
@@ -1133,6 +1153,12 @@ export class AgentBuilder {
       system: sysPrompt,
       toolkit: effectiveToolkit,
       nativeSearch: search,
+      ...(effectiveThinking.preference.level !== "inherit"
+        ? { thinking: effectiveThinking.preference }
+        : {}),
+      ...(effectiveThinking.preference.level !== "inherit"
+        ? { thinkingControl: effectiveThinking.control }
+        : {}),
       maxSteps: effectiveMax,
       turnBudget: asRecord(asRecord(profile.running).turn_budget),
       unchangedRoundLimit:

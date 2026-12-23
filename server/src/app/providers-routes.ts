@@ -28,6 +28,7 @@ import { effectivePreset } from "../runtime/builder.ts";
 import {
   normalizeProviderId,
   validateCustomProviderId,
+  withCatalogThinkingControl,
   type ModelSlot,
   type ProviderStore,
   type StoredProvider,
@@ -99,7 +100,12 @@ export function findModel(
   rec: StoredProvider,
   modelId: string,
 ): Record<string, unknown> | null {
-  return modelsOf(rec).find((m) => m.id === modelId) ?? null;
+  const found = modelsOf(rec).find((m) => m.id === modelId) ?? null;
+  if (!found) return null;
+  return withCatalogThinkingControl(
+    rec,
+    found as Parameters<typeof withCatalogThinkingControl>[1],
+  ) as Record<string, unknown>;
 }
 function activeModelsInfo(store: ProviderStore, slot: ModelSlot | null) {
   let effective: number | null = null;

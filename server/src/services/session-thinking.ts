@@ -6,6 +6,7 @@ import {
 } from "../providers/model-selection.ts";
 import type { ModelSlot, StoredProvider } from "../providers/store.ts";
 import type { ProviderStore } from "../providers/store.ts";
+import { withCatalogThinkingControl } from "../providers/store.ts";
 import {
   controlFromModel,
   defaultPreference,
@@ -140,6 +141,77 @@ export function sessionPreference(
   const raw = settings?.[modelKey];
   if (raw === null || raw === undefined) return null;
   return parseThinkingPreference(raw);
+}
+
+// Catalog-enriched model lookup for records loaded outside the
+// provider routes (builder). Stored declarations win; catalog
+// declarations fill gaps for discovered/preset models.
+export function findModelWithCatalog(
+  rec: StoredProvider,
+  modelId: string,
+): Record<string, unknown> | null {
+  const lists = [rec.models, rec.extra_models, rec.discovered_models];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    const found = list.find(
+      (m) => m && typeof m === "object" && String(m.id ?? "") === modelId,
+    );
+    if (found) {
+      return withCatalogThinkingControl(
+        rec,
+        found as Parameters<typeof withCatalogThinkingControl>[1],
+      ) as Record<string, unknown>;
+    }
+  }
+  return null;
+}
+
+// Effective thinking for an actual request. Mirrors thinkingView's
+// tail (session override, then agent profile, then model default)
+// against the record the builder already loaded, so the wire value
+// matches what the settings endpoints display.
+export function effectiveThinkingForSlot(args: {
+  profile: Record<string, unknown>;
+  slot: ModelSlot;
+  record: StoredProvider;
+  meta?: Record<string, unknown> | null;
+  pendingThinking?: ThinkingPreference | null;
+  findModel?: (
+    rec: StoredProvider,
+    modelId: string,
+  ) => Record<string, unknown> | null;
+}): { preference: ThinkingPreference; control: ThinkingControl } {
+  const { profile, slot, record } = args;
+  const find = args.findModel ?? findModelWithCatalog;
+  const model = find(record, slot.model);
+  const control = controlFromModel(model);
+  const modelKey = `${slot.provider_id}:${slot.model}`;
+  const pending = args.pendingThinking ?? null;
+  const fromMeta = sessionPreference(args.meta ?? null, modelKey);
+  const override = pending && pending.level !== "inherit" ? pending : fromMeta;
+  const inherited: ThinkingPreference = {
+    level:
+      typeof profile["thinking_level"] === "string"
+        ? (profile["thinking_level"] as ThinkingPreference["level"])
+        : "inherit",
+    budget_tokens:
+      typeof profile["thinking_budget"] === "number"
+        ? profile["thinking_budget"]
+        : null,
+  };
+  const requested =
+    override && override.level !== "inherit" ? override : inherited;
+  const [resolved] = resolveThinking(requested, control);
+  let effective = resolved;
+  if (effective.level === "inherit" && model) {
+    const modelDefault = modelDefaultFor(
+      record as unknown as Record<string, unknown>,
+      model,
+      control,
+    );
+    if (modelDefault.level !== "inherit") effective = modelDefault;
+  }
+  return { preference: effective, control };
 }
 
 export interface ThinkingViewDeps {

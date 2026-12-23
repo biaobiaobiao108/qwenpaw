@@ -24,6 +24,10 @@ import { executeCoordinatedTool } from "../tool-calls/dispatch.ts";
 import { textMsg } from "./message.ts";
 import { streamChat, type ChatRequest } from "../providers/client.ts";
 import type { ProviderPreset } from "../providers/provider-catalog.ts";
+import type {
+  ThinkingControl,
+  ThinkingPreference,
+} from "../providers/thinking.ts";
 import type { Toolkit, ToolContext } from "./toolkit.ts";
 import type { AgentScopeEvent } from "../runtime/envelope.ts";
 import type { SteerControl } from "../runtime/steer.ts";
@@ -98,6 +102,8 @@ export interface AgentLoopOptions {
   maxSteps?: number;
   turnBudget?: TurnBudget;
   nativeSearch?: ChatRequest["nativeSearch"];
+  thinking?: ThinkingPreference;
+  thinkingControl?: ThinkingControl;
   unchangedRoundLimit?: number;
   sessionId?: string;
   rootSessionId?: string;
@@ -159,6 +165,8 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
   private readonly maxSteps: number;
   private readonly turnBudget: TurnBudget;
   private readonly nativeSearch: ChatRequest["nativeSearch"];
+  private readonly thinking: ThinkingPreference | undefined;
+  private readonly thinkingControl: ThinkingControl | undefined;
   private readonly unchangedRoundLimit: number;
   previousToolResultChanged = false;
   private readonly temperature: number | undefined;
@@ -197,6 +205,8 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
     this.maxSteps = opts.maxSteps ?? 25;
     this.turnBudget = opts.turnBudget ?? {};
     this.nativeSearch = opts.nativeSearch;
+    this.thinking = opts.thinking;
+    this.thinkingControl = opts.thinkingControl;
     this.unchangedRoundLimit = opts.unchangedRoundLimit ?? 3;
     this.temperature = opts.temperature;
     this.fetchFn = opts.fetchFn ?? fetch;
@@ -798,6 +808,10 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       const buildRequest = (messages?: Msg[] | null): ChatRequest => ({
         model: this.modelId,
         ...(this.nativeSearch ? { nativeSearch: this.nativeSearch } : {}),
+        ...(this.thinking ? { thinking: this.thinking } : {}),
+        ...(this.thinkingControl
+          ? { thinkingControl: this.thinkingControl }
+          : {}),
         ...(system ? { system } : {}),
         messages: this.applyVisualCompact(
           this.omitThinkingFromRequest(

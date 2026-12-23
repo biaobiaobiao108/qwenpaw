@@ -322,6 +322,83 @@ describe("provider-hosted search", () => {
     expect(JSON.parse(body).enable_search).toBe(true);
     expect(result.text).toContain("example.org");
   });
+  test("sends reasoning_effort for effort thinking on openai chat", async () => {
+    let body = "";
+    await collectChat(
+      preset("openai"),
+      "test",
+      {
+        model: "gpt-5",
+        messages: [],
+        thinking: { level: "high", budget_tokens: null },
+        thinkingControl: {
+          kind: "effort",
+          efforts: ["low", "high"],
+          supports_off: false,
+          budget_min: null,
+          budget_max: null,
+          budget_default: null,
+          wire: "native",
+        },
+      },
+      sseFetch("data: [DONE]\n\n", (_, i) => (body = String(i.body))),
+    );
+    expect(JSON.parse(body).reasoning_effort).toBe("high");
+  });
+  test("sends reasoning effort for responses thinking off", async () => {
+    let body = "";
+    await collectChat(
+      preset("openai-response"),
+      "test",
+      {
+        model: "gpt-5",
+        messages: [],
+        thinking: { level: "off", budget_tokens: null },
+        thinkingControl: {
+          kind: "effort",
+          efforts: ["low", "high"],
+          supports_off: true,
+          budget_min: null,
+          budget_max: null,
+          budget_default: null,
+          wire: "native",
+        },
+      },
+      sseFetch(
+        'data: {"type":"response.completed"}\n\n',
+        (_, i) => (body = String(i.body)),
+      ),
+    );
+    expect(JSON.parse(body).reasoning).toEqual({ effort: "none" });
+  });
+  test("sends adaptive thinking for anthropic effort", async () => {
+    let body = "";
+    await collectChat(
+      preset("minimax-cn"),
+      "test",
+      {
+        model: "MiniMax-M3",
+        messages: [],
+        thinking: { level: "high", budget_tokens: null },
+        thinkingControl: {
+          kind: "effort",
+          efforts: ["low", "high"],
+          supports_off: false,
+          budget_min: null,
+          budget_max: null,
+          budget_default: null,
+          wire: "anthropic_adaptive",
+        },
+      },
+      sseFetch(
+        'data: {"type":"message_stop"}\n\n',
+        (_, i) => (body = String(i.body)),
+      ),
+    );
+    const parsed = JSON.parse(body);
+    expect(parsed.thinking).toEqual({ type: "adaptive" });
+    expect(parsed.output_config).toEqual({ effort: "high" });
+  });
 });
 
 describe("stream integrity", () => {

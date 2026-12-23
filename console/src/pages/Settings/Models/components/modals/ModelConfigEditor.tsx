@@ -306,39 +306,67 @@ export function ModelConfigEditor({
             }
           />
         </InteractiveCard>
-        {previewThinkingControl && (
+        {(previewThinkingControl || !model.thinking_control) && (
           <InteractiveCard as="section" tilt={0} className={styles.thinking}>
             <div className={styles.thinkingHeading}>
               <span>{t("thinkingControl.title")}</span>
               <InlineHelp>{t("thinkingControl.modelSettingHint")}</InlineHelp>
             </div>
-            <ThinkingControl
-              tone="quiet"
-              control={previewThinkingControl}
-              value={
-                thinkingEnabled === false || reasoningEffort === "none"
-                  ? { level: "off" }
-                  : thinkingBudget != null
-                    ? { level: "budget", budget_tokens: thinkingBudget }
-                    : { level: (reasoningEffort || "inherit") as ThinkingLevel }
-              }
-              onChange={(next) => {
-                setThinkingEnabled(
-                  next.level === "inherit" ? null : next.level !== "off",
-                );
-                setThinkingBudget(
-                  next.level === "budget" ? (next.budget_tokens ?? null) : null,
-                );
-                setReasoningEffort(
-                  next.level !== "inherit" &&
-                    next.level !== "off" &&
-                    next.level !== "budget"
-                    ? next.level
-                    : null,
-                );
-                setDirty(true);
-              }}
-            />
+            {previewThinkingControl ? (
+              <ThinkingControl
+                tone="quiet"
+                control={previewThinkingControl}
+                value={
+                  thinkingEnabled === false || reasoningEffort === "none"
+                    ? { level: "off" }
+                    : thinkingBudget != null
+                      ? { level: "budget", budget_tokens: thinkingBudget }
+                      : {
+                          level: (reasoningEffort ||
+                            "inherit") as ThinkingLevel,
+                        }
+                }
+                onChange={(next) => {
+                  setThinkingEnabled(
+                    next.level === "inherit" ? null : next.level !== "off",
+                  );
+                  setThinkingBudget(
+                    next.level === "budget"
+                      ? (next.budget_tokens ?? null)
+                      : null,
+                  );
+                  setReasoningEffort(
+                    next.level !== "inherit" &&
+                      next.level !== "off" &&
+                      next.level !== "budget"
+                      ? next.level
+                      : null,
+                  );
+                  setDirty(true);
+                }}
+              />
+            ) : (
+              <div className={styles.thinkingUnknown}>
+                <span>{t("thinkingControl.unknownModel")}</span>
+                <InlineHelp>{t("thinkingControl.unknownModelHint")}</InlineHelp>
+                <Button
+                  size="small"
+                  onClick={() => {
+                    handleThinkingDeclarationChange({
+                      kind: "effort",
+                      efforts: ["low", "medium", "high"],
+                      supports_off: true,
+                      wire: "compat_effort",
+                    });
+                    if (reasoningEffort === null) {
+                      setReasoningEffort("medium");
+                    }
+                  }}
+                >
+                  {t("thinkingControl.declareEffort")}
+                </Button>
+              </div>
+            )}
           </InteractiveCard>
         )}
       </div>

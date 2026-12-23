@@ -2,6 +2,7 @@ import { sourceLink } from "../native-search.ts";
 import type { Msg } from "../../agentscope/message.ts";
 import type { ProviderPreset } from "../provider-catalog.ts";
 import { checkEnd, completedCalls, parseFrame, parseSse } from "./sse.ts";
+import { defaultThinkingControl, thinkingBodyParams } from "../thinking.ts";
 import {
   httpError,
   ModelStreamError,
@@ -72,6 +73,20 @@ export async function* streamAnthropic(
           : blocks,
     };
   };
+  const thinkingParams = req.thinking
+    ? thinkingBodyParams(
+        req.thinking,
+        req.thinkingControl ?? defaultThinkingControl(),
+        "anthropic",
+      )
+    : {};
+  const thinkingBudget = (
+    thinkingParams["thinking"] as { budget_tokens?: number } | undefined
+  )?.budget_tokens;
+  const maxTokens =
+    thinkingBudget !== undefined
+      ? Math.max(req.maxTokens ?? 4096, thinkingBudget + 1024)
+      : (req.maxTokens ?? 4096);
   const res = await fetchFn(
     `${preset.baseUrl.replace(/\/$/, "")}/v1/messages`,
     {
@@ -87,8 +102,9 @@ export async function* streamAnthropic(
         messages: req.messages
           .filter((m) => m.role !== "system")
           .map(toAnthropic),
-        max_tokens: req.maxTokens ?? 4096,
+        max_tokens: maxTokens,
         stream: true,
+        ...thinkingParams,
         ...(req.tools || req.nativeSearch === "anthropic"
           ? {
               tools: [

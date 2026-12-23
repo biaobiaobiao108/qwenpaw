@@ -3,6 +3,7 @@ import { toolResultText } from "../../agentscope/message.ts";
 import type { ProviderPreset } from "../provider-catalog.ts";
 import { toOpenAIContent } from "./content.ts";
 import { checkEnd, completedCalls, parseFrame, parseSse } from "./sse.ts";
+import { defaultThinkingControl, thinkingBodyParams } from "../thinking.ts";
 import {
   httpError,
   ModelStreamError,
@@ -60,6 +61,13 @@ export async function* streamResponses(
       input,
       ...(req.maxTokens !== undefined
         ? { max_output_tokens: req.maxTokens }
+        : {}),
+      ...(req.thinking
+        ? thinkingBodyParams(
+            req.thinking,
+            req.thinkingControl ?? defaultThinkingControl(),
+            "openai_responses",
+          )
         : {}),
       stream: true,
       ...(req.tools || req.nativeSearch === "responses"
