@@ -43,6 +43,7 @@ export interface AgentContextInfo {
 }
 
 export interface ToolContext {
+  toolCallId?: string;
   turn?: import("./turn-control.ts").TurnControl;
   agentId?: string;
   sessionId?: string;
@@ -57,6 +58,7 @@ export interface ToolContext {
   executeChild?: (
     tool: Tool,
     args: Record<string, unknown>,
+    childSignal?: AbortSignal,
   ) => Promise<ToolOutput>;
   shellExecutable?: string;
   shellCommandTimeout?: number | null;

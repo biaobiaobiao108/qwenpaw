@@ -596,7 +596,7 @@ async function callTool(
     ctx.turn?.claimChild();
     const output = ctx.executeChild
       ? await ctx.executeChild(tool, args)
-      : await tool.execute(args, ctx);
+      : await tool.execute(args, { ...ctx, toolCallId: crypto.randomUUID() });
     ctx.signal?.throwIfAborted();
     if (Array.isArray(output)) {
       const payload = responsePayload(toolResultText(output), false);

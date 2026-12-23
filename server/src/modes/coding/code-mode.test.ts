@@ -1,3 +1,4 @@
+import { TurnControl } from "../../agentscope/turn-control.ts";
 import { describe, expect, test } from "bun:test";
 import { Toolkit, type Tool } from "../../agentscope/toolkit.ts";
 import {
@@ -149,4 +150,27 @@ describe("run_code execution", () => {
     );
     expect(texts(out)).toEqual(["fulfilled,rejected"]);
   });
+});
+
+test("code tool uses the live child dispatcher and shares the turn budget", async () => {
+  const deps = depsWith();
+  const turn = new TurnControl({ max_tool_calls: 1 });
+  let calls = 0;
+  const output = await makeRunCodeTool(deps).execute(
+    {
+      code: 'await tools.echo({text:"first"});await tools.echo({text:"second"});',
+    },
+    {
+      turn,
+      executeChild: async (tool, args) => {
+        calls++;
+        expect(tool.name).toBe("echo");
+        expect(args.text).toBe("first");
+        return "ok";
+      },
+    },
+  );
+  expect(calls).toBe(1);
+  expect(turn.snapshot().tool_calls).toBe(1);
+  expect(texts(output).join(" ")).toContain("budget");
 });

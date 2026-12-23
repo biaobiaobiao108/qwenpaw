@@ -24,9 +24,11 @@ export async function executeCoordinatedTool(
   signal.throwIfAborted();
   return tool.execute(input, {
     ...context,
+    toolCallId: parent.toolCallId,
     signal,
-    executeChild: async (child, args) => {
-      signal.throwIfAborted();
+    executeChild: async (child, args, scope) => {
+      const active = scope ? AbortSignal.any([scope, signal]) : signal;
+      active.throwIfAborted();
       const response = await coordinator.execute({
         toolCallId: crypto.randomUUID(),
         toolName: child.name,
@@ -36,13 +38,17 @@ export async function executeCoordinatedTool(
         rootAgentId: parent.rootAgentId,
         rootSessionId: parent.rootSessionId,
         allowOffload: false,
-        run: async (values, ctx) => {
-          const childSignal = AbortSignal.any([signal, ctx.cancelEvent.signal]);
-          childSignal.throwIfAborted();
-          return child.execute(values, { ...context, signal: childSignal });
-        },
+        run: (values, ctx) =>
+          executeCoordinatedTool(
+            coordinator,
+            ctx,
+            child,
+            values,
+            context,
+            active,
+          ),
       });
-      signal.throwIfAborted();
+      active.throwIfAborted();
       if (response.state !== "success")
         throw new ToolResultError(toolResultText(response.content));
       return response.content;

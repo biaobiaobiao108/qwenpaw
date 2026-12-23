@@ -4,11 +4,7 @@
 //   not Python. Tool calls take one keyword-style object argument.
 // - A trailing expression echoes only for single-expression scripts
 //   (no AST rewrite); use text(...) otherwise. See worker.ts.
-// - Nested calls execute through the builder-wrapped toolkit
-//   (wrapTool chain). Python additionally runs
-//   the governance PermissionEngine per nested call; the TS
-//   governance guard is not wired into the builder for top-level
-//   calls either, so nested calls get the same chain as top-level.
+// - Nested calls share the live budget, policy wrappers and coordinator.
 // - JS description delta: CODE_DESCRIPTION_JS documents the JS
 //   calling convention and replaces the Python text wholesale.
 // - ToolChunk metadata {code_mode:{calls}} is attached to the first
@@ -391,10 +387,17 @@ class Script {
           `tools.${jsName} requires one object argument of keyword arguments.`,
         );
       }
-      const raw = await tool.execute(
-        input as Record<string, unknown>,
-        this.deps.toolContext,
-      );
+      const ctx = this.deps.toolContext;
+      ctx.signal?.throwIfAborted();
+      ctx.turn?.claimChild();
+      const values = input as Record<string, unknown>;
+      const raw = ctx.executeChild
+        ? await ctx.executeChild(tool, values, ctx.signal)
+        : await tool.execute(values, {
+            ...ctx,
+            toolCallId: crypto.randomUUID(),
+          });
+      ctx.signal?.throwIfAborted();
       const content: ContentBlock[] = Array.isArray(raw)
         ? raw
         : [{ type: "text" as const, text: String(raw) }];
@@ -494,9 +497,21 @@ export function makeRunCodeTool(deps: CodeModeDeps): Tool {
       required: ["code"],
       additionalProperties: false,
     },
-    async execute(input: Record<string, unknown>) {
+    async execute(input: Record<string, unknown>, ctx) {
       const code = typeof input["code"] === "string" ? input["code"] : "";
-      return runCode(deps, code);
+      const scope = new AbortController();
+      const signal = ctx.signal
+        ? AbortSignal.any([ctx.signal, scope.signal])
+        : scope.signal;
+      signal.throwIfAborted();
+      try {
+        return await runCode(
+          { ...deps, toolContext: { ...deps.toolContext, ...ctx, signal } },
+          code,
+        );
+      } finally {
+        scope.abort();
+      }
     },
   };
 }
@@ -510,6 +525,7 @@ async function runCode(
   let failed: string | null = null;
   const dir = mkdtempSync(join(tmpdir(), "qwenpaw-code-"));
   let worker: WorkerHandle | null = null;
+  const cancel = () => worker?.kill();
   const pending = new Map<number, { resolve: () => void }>();
   const timeoutMs = deps.timeoutMs ?? SCRIPT_TIMEOUT_MS;
   try {
@@ -533,6 +549,7 @@ async function runCode(
       };
     }
     worker = startWorker(dir, sandboxConfig);
+    deps.toolContext.signal?.addEventListener("abort", cancel, { once: true });
     const handle = worker;
     handle.send({ code, tools: script.toolList() });
 
@@ -650,6 +667,7 @@ async function runCode(
       failed = `Script failed: ${message}`.slice(0, 4096);
     }
   } finally {
+    deps.toolContext.signal?.removeEventListener("abort", cancel);
     // Unfinished host calls are cancelled when the script exits.
     if (worker !== null) {
       for (const entry of pending.values()) entry.resolve();

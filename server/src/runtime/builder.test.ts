@@ -907,3 +907,33 @@ test("native search and discovery respect the effective model and subagent white
   expect(captured[1]?.body).not.toHaveProperty("enable_search");
   expect(child.toolkit.get("load_tools")).toBeUndefined();
 });
+
+test("the built toolkit applies the configured denied list to extra tools", async () => {
+  await Bun.write(
+    join(dir, "config.json"),
+    JSON.stringify({
+      security: { tool_guard: { enabled: true, denied_tools: ["sample"] } },
+    }),
+  );
+  let calls = 0;
+  const builder = new AgentBuilder({
+    workingDir: dir,
+    modelSource: fakeSource([openaiRecord], null),
+    extraTools: [
+      {
+        name: "sample",
+        description: "test",
+        parameters: {},
+        execute: () => {
+          calls++;
+          return "ok";
+        },
+      },
+    ],
+  });
+  const agent = await builder.build(makeCtx({ agentConfig: profile() }));
+  await expect(
+    Promise.resolve(agent.toolkit.get("sample")!.execute({}, {})),
+  ).rejects.toThrow();
+  expect(calls).toBe(0);
+});

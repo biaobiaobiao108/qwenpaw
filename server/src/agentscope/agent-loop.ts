@@ -1265,6 +1265,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
               } else {
                 const rawOutput = await tool.execute(call.input, {
                   ...toolContext,
+                  toolCallId: call.id,
                   ...(signal ? { signal } : {}),
                 });
                 output = Array.isArray(rawOutput)

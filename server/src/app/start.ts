@@ -124,7 +124,12 @@ import {
   PROACTIVE_SYSTEM_PROMPT,
   type ProactiveSessionDeps,
 } from "../agents/memory/proactive.ts";
-import { BUILTIN_TOOL_DEF_MAP } from "../agents/tools/index.ts";
+import {
+  buildBuiltinToolRegistry,
+  listWorkspaceTools,
+  type BuiltinToolConfigEntry,
+} from "../agents/tools/index.ts";
+import { executionPolicy } from "../runtime/execution-policy.ts";
 import { sessionProjectDirsRawFromMeta } from "../services/project-directory.ts";
 import type { ContentPart } from "../channel-protocol/content-part.ts";
 import {
@@ -993,14 +998,41 @@ export function startServer(opts: StartOptions = {}) {
         if (resolved === null) {
           throw new Error("proactive agent has no configured model");
         }
-        const toolkit = buildProactiveToolkit([
-          ...BUILTIN_TOOL_DEF_MAP.values(),
-        ]);
+        const current = readJsonSync(join(workspaceDir, "agent.json"));
+        const security = (readJsonSync(configPath(workingDir)).security ??
+          {}) as Record<string, unknown>;
+        const settings = (current.tools ?? profile.tools ?? {}) as Record<
+          string,
+          unknown
+        >;
+        const policy = executionPolicy({
+          agentId: agentIdForRun,
+          workspace: workspaceDir,
+          projectDirs: [],
+          interactive: false,
+          route: { session_id: "proactive_mode:" + agentIdForRun },
+          level: current.approval_level ?? profile.approval_level,
+          toolGuard: (security.tool_guard ?? {}) as Record<string, unknown>,
+          fileGuard: (security.file_guard ?? {}) as Record<string, unknown>,
+          sandboxRequired: security.sandbox_enabled === true,
+        });
+        const toolkit = buildProactiveToolkit(
+          listWorkspaceTools({
+            registry: buildBuiltinToolRegistry(),
+            hasAgentConfig: true,
+            builtinToolsConfig: (settings.builtin_tools ?? {}) as Record<
+              string,
+              BuiltinToolConfigEntry
+            >,
+            wrapTool: policy.wrap,
+          }),
+        );
         const agent = new AgentLoop({
           preset: resolved.preset,
           apiKey: resolved.apiKey,
           model: resolved.slot.model,
           system: PROACTIVE_SYSTEM_PROMPT,
+          toolCoordinator,
           toolkit,
           maxSteps: 50,
           sessionId: `proactive_mode:${agentIdForRun}`,

@@ -1,3 +1,4 @@
+import { executionPolicy } from "./execution-policy.ts";
 import { nativeSearch, searchMode } from "../providers/native-search.ts";
 import { enableDiscovery } from "../agentscope/tool-discovery.ts";
 import { preferencePrompt } from "./preferences.ts";
@@ -1025,8 +1026,8 @@ export class AgentBuilder {
         : {}),
     });
 
-    const userTimezone =
-      (await loadRootConfig(configPath(workingDir))).user_timezone || "UTC";
+    const rootConfig = await loadRootConfig(configPath(workingDir));
+    const userTimezone = rootConfig.user_timezone || "UTC";
     let sysPrompt = await this.buildPrompt(ctx, profile, {
       workspaceDir,
       language: asString(profile.language) ?? rootLanguage ?? "zh",
@@ -1210,10 +1211,40 @@ export class AgentBuilder {
       return text.trim() || null;
     };
 
-    // Coding mode: expose one run_code entry over the full normal
-    // toolkit (Python build_code_mode_toolkit). The catalog text is
-    // baked into the tool description, mirroring Python's
-    // get_tool_schemas-time description.
+    // Wrap the complete authorized catalog before building the coding facade.
+    const security = asRecord(rootConfig.security);
+    const route = asRecord(ctx.extras.current_approval_route);
+    const configuredLevel = asString(profile.approval_level) ?? "auto";
+    const requestedLevel =
+      asString(route.approval_level) ?? asString(requestContext.approval_level);
+    const level =
+      configuredLevel.toLowerCase() === "strict"
+        ? "strict"
+        : requestedLevel || configuredLevel;
+    if (toolContext.agentContext)
+      toolContext.agentContext.approvalRoute = {
+        user_id: route.user_id ?? requestContext.user_id,
+        channel: route.channel ?? requestContext.channel,
+        channel_meta: route.channel_meta ?? requestContext.channel_meta,
+        approval_level: level,
+      };
+    const policy = executionPolicy({
+      agentId,
+      workspace: workspaceDir,
+      projectDirs: toolContext.projectDirs ?? [],
+      route: {
+        ...toolContext.agentContext?.approvalRoute,
+        _spawn_subagent: requestContext._spawn_subagent === true,
+        session_id: ctx.session_id,
+        root_session_id: ctx.root_session_id || ctx.session_id,
+        root_agent_id: ctx.root_agent_id || agentId,
+      },
+      level,
+      sandboxRequired: security.sandbox_enabled === true,
+      toolGuard: asRecord(security.tool_guard),
+      fileGuard: asRecord(security.file_guard),
+    });
+    for (const tool of toolkit.list()) toolkit.register(policy.wrap(tool));
     let effectiveToolkit = toolkit;
     if (codingMode || requestContext.coding_mode === true) {
       const catalog = buildCatalog(toolkit.definitions());
@@ -1229,13 +1260,17 @@ export class AgentBuilder {
         ? this.deps.wrapTool(runCodeTool)
         : runCodeTool;
       effectiveToolkit = new Toolkit();
-      effectiveToolkit.register(wrappedRunCode);
+      toolContext.toolkit = toolkit;
+      effectiveToolkit.register(policy.wrap(wrappedRunCode));
     }
 
     const restricted = Array.isArray(requestContext.subagent_allowed_tools);
     const mode = searchMode(toolsRecord.native_search);
     const search =
-      restricted || effectiveToolkit !== toolkit || toolkit.get("web_search")
+      !policy.allowHostedSearch ||
+      restricted ||
+      effectiveToolkit !== toolkit ||
+      toolkit.get("web_search")
         ? null
         : nativeSearch(preset, activeSlot.model, mode);
     if (mode !== "off" && !search)
@@ -1249,7 +1284,9 @@ export class AgentBuilder {
       effectiveToolkit === toolkit &&
       toolsRecord.dynamic_loading === true
     )
-      enableDiscovery(toolkit, this.deps.wrapTool);
+      enableDiscovery(toolkit, (tool) =>
+        policy.wrap(this.deps.wrapTool?.(tool) ?? tool),
+      );
     const repetition = loopConfigFromProfile(profile).doomLoop;
     const stopStage = repetition.stages.find(
       (stage) => stage.action === "stop",
