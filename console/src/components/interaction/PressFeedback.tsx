@@ -29,8 +29,22 @@ export function PressFeedback() {
         ),
       );
     };
+    // A trigger that opens a popover layer is measured for
+    // alignment while the press spring is still returning to 1;
+    // the resize-triggered re-measure then shifts the layer by
+    // the compressed width. Snap such triggers straight to the
+    // final size on release so alignment sees the resting rect.
+    const opensLayer = (element: HTMLElement) =>
+      element.hasAttribute("aria-haspopup") ||
+      element.hasAttribute("aria-expanded") ||
+      element.classList.contains("ant-dropdown-trigger") ||
+      element.classList.contains("qwenpaw-dropdown-trigger");
     const release = () => {
-      if (pressed) settle(pressed, 1);
+      if (pressed && opensLayer(pressed)) {
+        animations.get(pressed)?.stop();
+        animations.delete(pressed);
+        pressed.style.scale = "1";
+      } else if (pressed) settle(pressed, 1);
       pressed = null;
     };
     const down = (event: PointerEvent | KeyboardEvent) => {

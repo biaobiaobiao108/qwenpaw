@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { animate } from "motion";
 import { PressFeedback } from "./PressFeedback";
 
 vi.mock("motion", () => ({
@@ -48,5 +49,43 @@ describe("PressFeedback", () => {
     await act(async () => {});
     fireEvent.focusOut(button);
     expect(button.style.scale).toBe("1");
+  });
+
+  it("snaps a popover trigger straight to resting size on release without a spring-back", async () => {
+    render(
+      <>
+        <PressFeedback />
+        <button data-press aria-haspopup="dialog" aria-expanded={false}>
+          Menu
+        </button>
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "Menu" });
+    fireEvent.keyDown(button, { key: " " });
+    await act(async () => {});
+    expect(button.style.scale).toBe("0.96");
+    vi.mocked(animate).mockClear();
+    fireEvent.keyUp(button, { key: " " });
+    expect(button.style.scale).toBe("1");
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it("springs a plain button back on release", async () => {
+    render(
+      <>
+        <PressFeedback />
+        <button data-press>Plain</button>
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "Plain" });
+    fireEvent.keyDown(button, { key: " " });
+    await act(async () => {});
+    vi.mocked(animate).mockClear();
+    fireEvent.keyUp(button, { key: " " });
+    expect(animate).toHaveBeenCalledWith(
+      button,
+      { scale: 1 },
+      expect.objectContaining({ type: "spring" }),
+    );
   });
 });
