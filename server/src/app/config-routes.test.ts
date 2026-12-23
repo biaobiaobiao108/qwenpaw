@@ -301,6 +301,24 @@ describe("heartbeat routes", () => {
       put({ enabled: true, timeoutSeconds: 99999 }),
     );
     expect(res.status).toBe(422);
+    const badEvery = await call(
+      handler,
+      "/api/config/heartbeat",
+      put({ every: "whenever", target: "main" }),
+    );
+    expect(badEvery.status).toBe(422);
+    const badTarget = await call(
+      handler,
+      "/api/config/heartbeat",
+      put({ every: "30m", target: "somewhere" }),
+    );
+    expect(badTarget.status).toBe(422);
+    const cronEvery = await call(
+      handler,
+      "/api/config/heartbeat",
+      put({ every: "0 9 * * mon", target: "inbox" }),
+    );
+    expect(cronEvery.status).toBe(200);
   });
 
   test("run without runner wiring is 501, with hook is started", async () => {

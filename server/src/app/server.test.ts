@@ -139,6 +139,23 @@ describe("agents and theme routes", () => {
       }),
     );
     expect(putRes.status).toBe(200);
+    const junkRes = await h(
+      new Request("http://localhost/api/config/theme", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accent: 42, mode: "bogus" }),
+      }),
+    );
+    expect(junkRes.status).toBe(400);
+    const droppedRes = await h(
+      new Request("http://localhost/api/config/theme", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ accent: "#0f0", mode: "bogus" }),
+      }),
+    );
+    expect(droppedRes.status).toBe(200);
+    expect(await droppedRes.json()).toEqual({ accent: "#0f0" });
     const delRes = await h(
       new Request("http://localhost/api/config/theme", { method: "DELETE" }),
     );

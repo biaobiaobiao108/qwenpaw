@@ -15,6 +15,7 @@ import {
 import { probeSandboxSupport } from "../sandbox/config.ts";
 import { getGuardEngine } from "../security/tool-guard/engine.ts";
 import { loadRulesFromDirectory } from "../security/tool-guard/guardians/rule-guardian.ts";
+import { isCronExpression } from "../crons/schedule.ts";
 
 export interface ConfigRouteDeps {
   workingDir?: string;
@@ -491,6 +492,35 @@ export async function handleConfigRoute(
     ) {
       return detail("timeoutSeconds must be between 1 and 3600", 422);
     }
+    const everyValue = typeof body.every === "string" ? body.every.trim() : "";
+    const everyMatch = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i.exec(everyValue);
+    const everySeconds = everyMatch
+      ? Number(everyMatch[1] ?? 0) * 3600 +
+        Number(everyMatch[2] ?? 0) * 60 +
+        Number(everyMatch[3] ?? 0)
+      : 0;
+    if (
+      everyValue !== "" &&
+      everySeconds <= 0 &&
+      !isCronExpression(everyValue)
+    ) {
+      return detail(
+        "Invalid heartbeat interval '" +
+          everyValue +
+          "'. Use a duration like 30m or 6h, or a cron expression.",
+        422,
+      );
+    }
+    const targetValue =
+      typeof body.target === "string" ? body.target.trim() : "";
+    if (
+      targetValue !== "" &&
+      targetValue !== "main" &&
+      targetValue !== "last" &&
+      targetValue !== "inbox"
+    ) {
+      return detail("Invalid heartbeat target '" + targetValue + "'", 422);
+    }
     const resolved = await resolveAgent(req, workingDir);
     if (resolved instanceof Response) return resolved;
     const loaded = await loadAgentDoc(
@@ -514,8 +544,8 @@ export async function handleConfigRoute(
     }
     const values: HeartbeatValues = {
       enabled: typeof body.enabled === "boolean" ? body.enabled : false,
-      every: typeof body.every === "string" ? body.every : "6h",
-      target: typeof body.target === "string" ? body.target : "main",
+      every: everyValue || "6h",
+      target: targetValue || "main",
       timeoutSeconds: timeout,
       activeHours,
     };

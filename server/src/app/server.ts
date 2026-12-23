@@ -480,9 +480,34 @@ export function createFetchHandler(
         string,
         unknown
       >;
-      const sparse = Object.fromEntries(
-        Object.entries(body).filter(([, v]) => v !== null && v !== undefined),
-      );
+      // Only the fields the console consumes are stored, and only as
+      // strings; anything else would land in CSS variables unchecked.
+      const scalarKeys = ["accent", "accent_hover", "accent_bg", "radius"];
+      const sparse: Record<string, unknown> = {};
+      for (const key of scalarKeys) {
+        const value = body[key];
+        if (value === null || value === undefined) continue;
+        if (typeof value !== "string") {
+          return json({ detail: `Invalid theme field '${key}'` }, 400);
+        }
+        sparse[key] = value;
+      }
+      const dark = body.dark;
+      if (dark !== null && dark !== undefined) {
+        if (typeof dark !== "object" || Array.isArray(dark)) {
+          return json({ detail: "Invalid theme field 'dark'" }, 400);
+        }
+        const darkSparse: Record<string, unknown> = {};
+        for (const key of ["accent", "accent_bg", "surface"]) {
+          const value = (dark as Record<string, unknown>)[key];
+          if (value === null || value === undefined) continue;
+          if (typeof value !== "string") {
+            return json({ detail: `Invalid theme field 'dark.${key}'` }, 400);
+          }
+          darkSparse[key] = value;
+        }
+        if (Object.keys(darkSparse).length) sparse.dark = darkSparse;
+      }
       const root = await mutateRootConfig(workingDir, (cfg) => {
         cfg.theme = Object.keys(sparse).length ? sparse : null;
       });
