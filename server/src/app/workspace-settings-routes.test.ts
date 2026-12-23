@@ -205,6 +205,26 @@ describe("audio and transcription settings", () => {
       put({ provider_id: " openai " }),
     );
     expect(await prov.json()).toEqual({ provider_id: "openai" });
+    const bogus = await call(
+      s.handler,
+      "/api/workspace/transcription-provider",
+      put({ provider_id: "does-not-exist" }),
+    );
+    expect(bogus.status).toBe(400);
+    expect(dig(rootDoc(s.dir), "agents", "transcription_provider_id")).toBe(
+      "openai",
+    );
+    const cleared = await call(
+      s.handler,
+      "/api/workspace/transcription-provider",
+      put({ provider_id: "" }),
+    );
+    expect(await cleared.json()).toEqual({ provider_id: "" });
+    await call(
+      s.handler,
+      "/api/workspace/transcription-provider",
+      put({ provider_id: "openai" }),
+    );
     const model = await call(
       s.handler,
       "/api/workspace/transcription-model",

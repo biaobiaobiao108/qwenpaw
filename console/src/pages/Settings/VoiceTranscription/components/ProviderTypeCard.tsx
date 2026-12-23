@@ -52,6 +52,11 @@ export function ProviderTypeCard({
             label: t("voiceTranscription.providerTypeLocalWhisper"),
             description: t("voiceTranscription.providerTypeLocalWhisperDesc"),
             icon: <Monitor size={18} />,
+            // The deployment reports local Whisper unavailable; offering it
+            // as a selectable backend would persist a config that always
+            // fails at transcription time.
+            disabled:
+              localWhisperStatus !== null && !localWhisperStatus.available,
           },
         ]}
       />

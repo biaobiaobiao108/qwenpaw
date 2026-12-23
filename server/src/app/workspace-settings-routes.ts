@@ -76,6 +76,17 @@ function maskBackendConfigs(
   }
   return masked;
 }
+function isWhisperCapable(rec: { id: string; chat_model?: unknown }): boolean {
+  const chatModel = typeof rec.chat_model === "string" ? rec.chat_model : "";
+  return (
+    chatModel === "OpenAIChatModel" ||
+    chatModel === "OpenAIResponseModel" ||
+    rec.id === "openai" ||
+    rec.id === "deepseek" ||
+    rec.id.startsWith("siliconflow") ||
+    rec.id === "openai-response"
+  );
+}
 function transcriptionCreds(
   store: ProviderStore | undefined,
   providerId: string,
@@ -83,15 +94,7 @@ function transcriptionCreds(
   if (!store || !providerId) return null;
   const rec = store.getById(providerId);
   if (!rec) return null;
-  const chatModel = typeof rec.chat_model === "string" ? rec.chat_model : "";
-  const isOpenAi =
-    chatModel === "OpenAIChatModel" ||
-    chatModel === "OpenAIResponseModel" ||
-    rec.id === "openai" ||
-    rec.id === "deepseek" ||
-    rec.id.startsWith("siliconflow") ||
-    rec.id === "openai-response";
-  if (!isOpenAi) return null;
+  if (!isWhisperCapable(rec)) return null;
   const requireKey = rec.require_api_key !== false;
   const apiKey = typeof rec.api_key === "string" ? rec.api_key : "";
   if (requireKey && !apiKey) return null;
@@ -276,6 +279,19 @@ export async function handleWorkspaceSettingsRoute(
     const providerId = (
       typeof body.provider_id === "string" ? body.provider_id : ""
     ).trim();
+    // Empty clears the selection; anything else must name an existing
+    // Whisper-capable provider, or the saved config points at a backend
+    // that does not exist. The API key is not required here so a provider
+    // can be selected before its key is filled in.
+    const rec = providerId ? deps.providerStore?.getById(providerId) : null;
+    if (providerId && (!rec || !isWhisperCapable(rec))) {
+      return detail(
+        "Unknown transcription provider '" +
+          providerId +
+          "'. Configure a Whisper-capable provider first.",
+        400,
+      );
+    }
     await mutateRootConfig(workingDir, (cfg) => {
       (
         cfg.agents as unknown as Record<string, unknown>

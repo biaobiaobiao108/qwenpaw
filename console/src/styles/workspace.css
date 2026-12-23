@@ -36,6 +36,12 @@ h3 {
   border-color: var(--app-border-subtle);
   box-shadow: var(--app-shadow-sm);
 }
+/* The body fills the card edge to edge, so it must share the card's own
+   radius rather than carry a fixed one; otherwise two non-concentric arcs
+   show at every corner whenever a page overrides the card radius. */
+:is(.ant-card, .qwenpaw-card) > :is(.ant-card-body, .qwenpaw-card-body) {
+  border-radius: inherit;
+}
 :is(.ant-modal-container, .qwenpaw-modal-container) {
   border-radius: var(--app-radius-panel) !important;
   box-shadow: var(--app-shadow-panel) !important;
