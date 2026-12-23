@@ -5,7 +5,7 @@
   padding: 5px;
   overflow: hidden;
   border-radius: 13px;
-  background: #faf9f6;
+  background: var(--app-bg);
   box-shadow: 0 10px 28px rgba(24, 20, 18, 0.11);
 }
 
@@ -84,7 +84,7 @@
 }
 
 .dangerItem {
-  color: #d94a42;
+  color: var(--app-error-text);
 
   > svg {
     color: currentColor;
@@ -93,7 +93,7 @@
   &:hover,
   &:focus-visible {
     background: rgba(217, 74, 66, 0.08);
-    color: #c83d36;
+    color: var(--app-error-text);
 
     > svg {
       color: currentColor;
@@ -157,7 +157,7 @@
   }
 
   .dangerItem {
-    color: #ff7770;
+    color: var(--app-error);
 
     > svg {
       color: currentColor;
@@ -166,7 +166,7 @@
     &:hover,
     &:focus-visible {
       background: rgba(255, 104, 96, 0.12);
-      color: #ff8d87;
+      color: var(--app-error);
     }
   }
 }

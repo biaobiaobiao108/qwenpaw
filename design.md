@@ -102,7 +102,7 @@ The vocabulary below is implemented; read the component before extending it. Do 
 | Stagger cascade              | `Cascade`                                         | New groups only; cap total delay ~200ms; updates/reorders never replay.                                                                                                                                                 |
 | Press scale                  | `PressFeedback`                                   | Immediate compression (~0.96), one activation per completed press.                                                                                                                                                      |
 
-Reuse `motion`, `vaul`, `@number-flow/react`, `@dnd-kit/*`, and native scroll-snap (`DurationWheel`) from `console/package.json`. Apply QwenPaw tokens to package primitives; do not copy showcase code wholesale.
+Reuse `motion`, `vaul`, `@number-flow/react`, `@dnd-kit/*`, and native scroll-snap (`DurationWheel`) from the root `package.json`. Apply QwenPaw tokens to package primitives; do not copy showcase code wholesale.
 
 ## Performance
 
@@ -145,4 +145,4 @@ Completion record:
 - Not verified: <explicit remaining platforms, states, or tools>
 ```
 
-References: Apple, _Designing Fluid Interfaces_ (direct manipulation, continuity); `console/src/styles/tokens.css` and `console/package.json` for current tokens and dependencies. This document defines the intended language; it does not assert every existing screen already conforms.
+References: Apple, _Designing Fluid Interfaces_ (direct manipulation, continuity); `console/src/styles/tokens.css` and the root `package.json` for current tokens and dependencies. This document defines the intended language; it does not assert every existing screen already conforms.

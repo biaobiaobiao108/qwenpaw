@@ -24,20 +24,20 @@ SDK 已以 Browser 形式在作用域内——直接调用下列方法。写 asy
 
 # Copy this shape:
 
-const browser = await Browser.connect()      // connect once; reused all session
+const browser = await Browser.connect() // connect once; reused all session
 const page = await browser.open("https://example.com") // open a page
-let obs = await page.snapshot()              // PERCEIVE — page text is obs.text
+let obs = await page.snapshot() // PERCEIVE — page text is obs.text
 if (obs.text.length < 6000) {
-  print(obs.text)
+print(obs.text)
 } else { // Large page: read selectively instead of dumping everything.
-  const lines = obs.text.split("\n").filter((l) => l.includes("keyword"))
-  print(`${obs.text.length} chars total; ${lines.length} matching lines:`)
-  print(lines.slice(0, 80).join("\n"))
+const lines = obs.text.split("\n").filter((l) => l.includes("keyword"))
+print(`${obs.text.length} chars total; ${lines.length} matching lines:`)
+print(lines.slice(0, 80).join("\n"))
 }
 // For a focused count, use: await page.snapshot("keyword")
 await page.getByRole("textbox", { name: "Search" }).fill("laptop") // ACT
-await page.getByRole("button", { name: "Search" }).click()         // ACT
-obs = await page.snapshot()                                        // VERIFY
+await page.getByRole("button", { name: "Search" }).click() // ACT
+obs = await page.snapshot() // VERIFY
 print("Verified; inspect obs.text with the selective pattern above.")
 
 Session state: this is a stateful session — variables assigned WITHOUT
@@ -52,14 +52,14 @@ ASK_HUMAN error. For login/captcha/2FA, stop and report to the user.
 
 browser (orchestration):
 await Browser.connect({ identity } = {}) -> browser
-  identity: "auto" | "guest" (default "auto" resolves to guest headless).
-  "user"/"avatar" raise capability_unsupported instead of substituting.
+identity: "auto" | "guest" (default "auto" resolves to guest headless).
+"user"/"avatar" raise capability_unsupported instead of substituting.
 await browser.open(url?) -> page
-  Reuses this session's active page when one exists; otherwise creates one.
-  Pages are released when the response cycle ends; call open(url) again
-  each cycle.
+Reuses this session's active page when one exists; otherwise creates one.
+Pages are released when the response cycle ends; call open(url) again
+each cycle.
 await browser.present(url?) -> page
-  Open a page retained for the chat lifetime.
+Open a page retained for the chat lifetime.
 await browser.pages() -> list of { id, url, title, active }
 await browser.switchPage(ref) / await browser.closePage(ref)
 await browser.sessionStatus() -> { owner, variant, context, connected, identity }
@@ -69,7 +69,7 @@ page (operation):
 await page.goto(url) / goBack() / goForward() / reload() -> { url, title }
 await page.keep() — retain this page across response cycles.
 await page.waitForLoadState(state = "load", timeoutMs?)
-  state: "load" | "domcontentloaded" | "networkidle"
+state: "load" | "domcontentloaded" | "networkidle"
 await page.waitForTimeout(ms) — capped at 30000.
 await page.screenshot() -> { path } (PNG saved in the workspace)
 await page.snapshot(query?) -> { text, matchCount }
@@ -82,27 +82,28 @@ page.getByPlaceholder(text) / page.locator(css) -> locator (chainable)
 page.frameLocator(css).locator(css) — one iframe level, no nesting
 
 locator chain (synchronous, returns a locator):
-  getByRole/getByText/getByLabel/getByPlaceholder/locator(sel),
-  filter({ hasText }), nth(i), first, last (properties)
+getByRole/getByText/getByLabel/getByPlaceholder/locator(sel),
+filter({ hasText }), nth(i), first, last (properties)
 
 locator reads (await):
-  count() -> number, innerText() -> string, textContent() -> string | null,
-  allTextContents() -> string[], getAttribute(name) -> string | null,
-  inputValue() -> string, isVisible() -> boolean, isEnabled() -> boolean
+count() -> number, innerText() -> string, textContent() -> string | null,
+allTextContents() -> string[], getAttribute(name) -> string | null,
+inputValue() -> string, isVisible() -> boolean, isEnabled() -> boolean
 
 locator actions (await; resolve to { evidence }):
-  click(), fill(v), type(v), press(key), check(), uncheck(),
-  setChecked(bool), selectOption(...values), hover(), dblclick(),
-  scroll(), focus(), blur(), clear(), waitFor(state), screenshot(),
-  boundingBox() -> { x, y, width, height } | null
+click(), fill(v), type(v), press(key), check(), uncheck(),
+setChecked(bool), selectOption(...values), hover(), dblclick(),
+scroll(), focus(), blur(), clear(), waitFor(state), screenshot(),
+boundingBox() -> { x, y, width, height } | null
 
 Strict mode: a locator act requires exactly one match (use count() to
 check). element_handle / raw CDP are unavailable.
 
 If a locator fails, step DOWN one rung (do not jump):
-  1. semantic  page.getByRole/getByLabel/getByText  first choice
-  2. css       page.locator(css)
-  3. coordinates: locator.boundingBox() first; screenshot to explore only
-     when the element is absent from snapshot()
+
+1. semantic page.getByRole/getByLabel/getByText first choice
+2. css page.locator(css)
+3. coordinates: locator.boundingBox() first; screenshot to explore only
+   when the element is absent from snapshot()
 
 <!-- END GENERATED: browser-manual -->
