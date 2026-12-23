@@ -521,4 +521,4 @@ Resubmitting one client message ID with different content returns `submission_co
 
 - Single process, single writer: do not run multiple instances on one working directory.
 - Capability probing (tool calling and native search) is manual and point-in-time; no full real-provider regression has been run.
-- AgentLoop, Builder and the Chat frontend are still large files; splits proceed one module at a time from measured baselines. This round extracted only pure text helpers. Replay baseline: 100k frames emit in about 18ms, the buffer stays within 32,768 frames, and each subscription holds at most one waiter.
+- The AgentLoop main loop, Builder assembly body and Chat component body are still large files; the model client (per protocol), model selection, context maintenance and history conversion pure functions have been extracted. Replay baseline: 100k frames emit in about 18ms, the buffer stays within 32,768 frames, and each subscription holds at most one waiter.
