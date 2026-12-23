@@ -336,6 +336,8 @@ describe("Sidebar quick menu motion", () => {
     expect(panelSource).toContain(
       'motion={{ motionName: "qwenpaw-menu-fade" }}',
     );
+    expect(sidebarSource).toContain("autoAdjustOverflow={false}");
+    expect(panelSource).toContain("autoAdjustOverflow={false}");
     expect(panelStyles).toContain(".qwenpaw-menu-fade-enter-active");
     expect(panelStyles).toContain(".qwenpaw-menu-fade-leave-active");
     expect(panelStyles).not.toContain("transform:");

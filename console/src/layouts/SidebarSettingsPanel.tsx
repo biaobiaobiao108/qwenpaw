@@ -137,6 +137,8 @@ function FlyoutItem({ icon, label, content }: FlyoutItemProps) {
       }
       motion={{ motionName: "qwenpaw-menu-fade" }}
       classNames={{ root: styles.nestedPopover }}
+      arrow={false}
+      autoAdjustOverflow={false}
       destroyOnHidden
       mouseEnterDelay={0.06}
       mouseLeaveDelay={0.18}

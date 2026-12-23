@@ -1072,6 +1072,8 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
             placement={collapsed ? "rightBottom" : "topRight"}
             trigger="click"
             motion={{ motionName: "qwenpaw-menu-fade" }}
+            arrow={false}
+            autoAdjustOverflow={false}
             classNames={{ root: styles.quickSettingsPopover }}
             destroyOnHidden
             content={
