@@ -770,6 +770,9 @@ export class ReMeLightMemoryManager extends BaseMemoryManager {
     if (this.deps.scheduled) this.notes.schedule();
     return Promise.resolve();
   }
+  manageStorage(data: JsonRecord = {}) {
+    return this.notes.manage(data);
+  }
   listFacts() {
     return this.notes.list();
   }

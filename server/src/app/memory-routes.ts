@@ -35,6 +35,7 @@ function detail(message: string, status: number): Response {
 function parseRoute(pathname: string): {
   agentId: string;
   kind:
+    | "storage"
     | "facts"
     | "runtime-status"
     | "status"
@@ -55,13 +56,19 @@ function parseRoute(pathname: string): {
   if (reindexMatch)
     return { agentId: decodeURIComponent(reindexMatch[1]!), kind: "reindex" };
   const match = pathname.match(
-    /^\/api\/agents\/([^/]+)\/memory\/(facts|runtime-status|status|tags|tag-files|graph)$/,
+    /^\/api\/agents\/([^/]+)\/memory\/(storage|facts|runtime-status|status|tags|tag-files|graph)$/,
   );
   if (!match) return null;
   return {
     agentId: decodeURIComponent(match[1]!),
     kind: match[2] as
-      "facts" | "runtime-status" | "status" | "tags" | "tag-files" | "graph",
+      | "storage"
+      | "facts"
+      | "runtime-status"
+      | "status"
+      | "tags"
+      | "tag-files"
+      | "graph",
   };
 }
 
@@ -126,7 +133,7 @@ export async function handleMemoryRoute(
   const route = parseRoute(pathname);
   if (route === null) return null;
   const isReindex = route.kind === "reindex" || route.kind === "reindex-undo";
-  if (route.kind === "facts") {
+  if (route.kind === "facts" || route.kind === "storage") {
     if (!["GET", "POST"].includes(req.method)) return null;
   } else if (isReindex ? req.method !== "POST" : req.method !== "GET")
     return null;
@@ -182,12 +189,22 @@ export async function handleMemoryRoute(
   if (!(manager instanceof ReMeLightMemoryManager)) {
     return detail("Memory backend does not support actions", 501);
   }
-  if (route.kind === "facts") {
+  if (route.kind === "facts" || route.kind === "storage") {
     try {
+      let data: JsonRecord = {};
       if (req.method === "POST") {
         if (!req.headers.get("content-type")?.startsWith("application/json"))
           return detail("Expected JSON", 415);
-        await manager.changeFact(await readJsonBody(req));
+        data = await readJsonBody(req);
+        if (route.kind === "storage") {
+          if (data.action !== "save" && data.action !== "clean")
+            return detail("Invalid storage action", 422);
+        } else await manager.changeFact(data);
+      }
+      if (route.kind === "storage") {
+        const response = json(await manager.manageStorage(data));
+        response.headers.set("cache-control", "no-store");
+        return response;
       }
       const chats = new ChatsStore(workspaceDir, {
         agentId: route.agentId,

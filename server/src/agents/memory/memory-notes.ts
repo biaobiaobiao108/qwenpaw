@@ -1,3 +1,4 @@
+import { MemoryStorage } from "./storage.ts";
 import {
   hash,
   normalized,
@@ -13,14 +14,7 @@ import {
   type Fact,
 } from "./facts.ts";
 export { localDate } from "./facts.ts";
-import {
-  mkdir,
-  unlink,
-  rename,
-  writeFile,
-  readdir,
-  readFile,
-} from "node:fs/promises";
+import { unlink, readdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { textMsg, msgText, type Msg } from "../../agentscope/message.ts";
 import { memoryPath, type MemoryIndex } from "./memory-index.ts";
@@ -37,12 +31,6 @@ export function channelScope(channel: string, user: string, session: string) {
   return !channel || channel === "console"
     ? ""
     : hash(JSON.stringify([channel, user, session]));
-}
-async function write(path: string, body: string) {
-  await mkdir(dirname(path), { recursive: true });
-  const tmp = path + "." + crypto.randomUUID() + ".tmp";
-  await writeFile(tmp, body, { mode: 0o600 });
-  await rename(tmp, path);
 }
 async function read(path: string) {
   try {
@@ -109,7 +97,20 @@ export class MemoryNotes {
     private index: MemoryIndex,
     private generate?: Generate,
     private notify?: (action: string, body: string, failed?: boolean) => void,
-  ) {}
+  ) {
+    this.storage = new MemoryStorage(ws, cfg, index);
+  }
+  private storage: MemoryStorage;
+  manage(data: Data) {
+    return this.serialize(async () =>
+      this.storage.run(
+        await this.catalog(),
+        localDate(this.zone),
+        data,
+        this.notify,
+      ),
+    );
+  }
   private serialize<T>(fn: () => Promise<T>) {
     const job = this.tail.then(fn);
     this.tail = job.then(
@@ -176,6 +177,7 @@ export class MemoryNotes {
           links.push(hash(f.path));
           incoming.set(id, links);
         }
+      const checks = this.storage.checks();
       const traces = this.index.traces();
       return all
         .map((f) => {
@@ -205,6 +207,7 @@ export class MemoryNotes {
           const { path, evidence: _evidence, ...detail } = f;
           return {
             ...detail,
+            review: checks.has(f.revision),
             id: hash(path),
             channel: path.includes("/channels/"),
             status,
@@ -222,6 +225,9 @@ export class MemoryNotes {
       if (data.revision !== f.revision)
         throw new FactError("Memory changed. Reload before editing.", 409);
       const previousFact = f.fact;
+      const renderBefore = await read(memoryPath(this.ws, f.path));
+      if (hash(renderBefore) !== f.revision)
+        throw new FactError("Memory changed", 409);
       const path = memoryPath(this.ws, f.path);
       const suffix = dirname(dirname(f.path)).slice(this.cfg.digestDir.length);
       const scope = suffix.split("/").at(-1) ?? "";
@@ -246,7 +252,8 @@ export class MemoryNotes {
           const lines = body
             .split("\n")
             .filter((line) => !line.startsWith("- [[" + f.path + "|"));
-          if (lines.join("\n") !== body) await write(journal, lines.join("\n"));
+          if (lines.join("\n") !== body)
+            await this.storage.write(journal, lines.join("\n"), body);
         }
         await unlink(path);
       } else {
@@ -294,7 +301,7 @@ export class MemoryNotes {
           f.pendingSource = "";
         } else throw new FactError("Invalid memory action");
         f.updatedAt = new Date().toISOString();
-        await write(path, renderFact(f));
+        await this.storage.write(path, renderFact(f), renderBefore);
       }
       await this.index.invalidate(f.path);
       return previousFact;
@@ -422,7 +429,7 @@ export class MemoryNotes {
           (old.pinned || old.manual || update.decision !== "replace" || !match)
         ) {
           if (old.pending !== fact)
-            await write(
+            await this.storage.write(
               abs,
               renderFact({
                 ...old,
@@ -430,6 +437,7 @@ export class MemoryNotes {
                 pendingSource: source,
                 updatedAt: timestamp,
               }),
+              bodyBefore,
             );
           continue;
         }
@@ -467,18 +475,23 @@ export class MemoryNotes {
           pendingSource: same ? old.pendingSource : "",
           revision: "",
         };
-        await write(abs, renderFact(next));
+        await this.storage.write(abs, renderFact(next), bodyBefore);
         if (old && changed) await this.index.invalidate(path);
         if (!match) existing.push(next);
         const daily = memoryPath(
           this.ws,
           this.cfg.dailyDir + suffix + "/" + date + ".md",
         );
-        const body = (await read(daily)) || "# " + date + "\n";
+        const previous = await read(daily);
+        const body = previous || "# " + date + "\n";
         const line =
           "- [[" + path + "|" + next.key.replace(/[[\]|]/g, " ") + "]]";
         if (!body.includes(line))
-          await write(daily, body.trimEnd() + "\n" + line + "\n");
+          await this.storage.write(
+            daily,
+            body.trimEnd() + "\n" + line + "\n",
+            previous,
+          );
         if (changed) {
           saved.push(fact);
           for (const other of selection) {
@@ -502,6 +515,7 @@ export class MemoryNotes {
   schedule() {
     const c = this.cfg;
     for (const [action, cron] of Object.entries({
+      cleanup: "0 3 * * *",
       auto_dream: c.dreamCronEnabled && c.dreamCron,
       daily_paper: c.dailyPaperCronEnabled && c.dailyPaperCron,
       auto_fin: c.autoFinCronEnabled && c.autoFinCron,
@@ -519,7 +533,11 @@ export class MemoryNotes {
               plan();
               return;
             }
-            void this.maintain(action, {})
+            void (
+              action === "cleanup"
+                ? this.manage({ action: "scheduled" })
+                : this.maintain(action, {})
+            )
               .catch(() =>
                 console.error("Memory maintenance failed: " + action),
               )
@@ -648,7 +666,7 @@ export class MemoryNotes {
       if (action === "auto_fin" && summary.trim() === "NO_MATCH") return "";
       const content = "<!-- qwenpaw -->\n" + summary.trim() + "\n";
       if (content === previous) return summary;
-      await write(file, content);
+      await this.storage.write(file, content, previous);
       this.notify?.(action, summary);
       return summary;
     }).catch((error: unknown) => {

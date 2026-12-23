@@ -387,6 +387,42 @@ export class MemoryIndex {
       }
     })();
   }
+  inventory() {
+    return this.lock(async () => {
+      await this.refresh();
+      return this.db
+        .query<{ path: string; bytes: number; revision: string | null }, []>(
+          "SELECT path,bytes,revision FROM files LEFT JOIN generated USING(path) ORDER BY path",
+        )
+        .all()
+        .filter(
+          (f) =>
+            f.path === "MEMORY.md" ||
+            f.path.startsWith(this.config.dailyDir + "/") ||
+            f.path.startsWith(this.config.digestDir + "/"),
+        );
+    });
+  }
+  databaseBytes() {
+    return lstatSync(
+      memoryPath(this.ws, this.config.metadataDir + "/memory.sqlite"),
+    ).size;
+  }
+  compact() {
+    return this.lock(async () => {
+      this.queries.clear();
+      await this.refresh();
+      this.db.exec(
+        "DELETE FROM generated WHERE path NOT IN (SELECT path FROM files); DELETE FROM recalls WHERE path NOT IN (SELECT path FROM files); PRAGMA optimize;",
+      );
+      if (
+        this.db
+          .query<{ freelist_count: number }, []>("PRAGMA freelist_count")
+          .get()!.freelist_count > 0
+      )
+        this.db.exec("VACUUM");
+    });
+  }
   nodes() {
     return this.lock(async () => {
       await this.refresh("incremental", true);

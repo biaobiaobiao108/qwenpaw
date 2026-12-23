@@ -13,6 +13,7 @@ export interface MemoryFact {
   expires: string;
   pinned: boolean;
   manual: boolean;
+  review: boolean;
   confirmations: number;
   status: "active" | "expired" | "longTerm" | "pinned";
   pending: string;
@@ -43,3 +44,36 @@ export const memoryFacts = {
       body: JSON.stringify({ id: item.id, revision: item.revision, ...change }),
     }),
 };
+
+export interface Retention {
+  enabled: boolean;
+  graceDays: number;
+  journalDays: number;
+  digestDays: number;
+  reviewDays: number;
+  warningMiB: number;
+}
+export interface StorageStats {
+  policy: Retention;
+  bytes: number;
+  warning: boolean;
+  expired: number;
+  total: number;
+  reviewed: string;
+  review: number;
+  token: string;
+  count: number;
+  reclaim: number;
+  removed: number;
+}
+export function memoryStorage(
+  agent: string,
+  update?:
+    ({ action: "save" } & Retention) | { action: "clean"; token: string },
+  signal?: AbortSignal,
+) {
+  return request<StorageStats>(
+    "/agents/" + encodeURIComponent(agent) + "/memory/storage",
+    update ? { method: "POST", body: JSON.stringify(update) } : { signal },
+  );
+}

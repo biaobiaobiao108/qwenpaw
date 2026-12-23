@@ -6,6 +6,9 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   memoryFacts,
+  memoryStorage,
+  type Retention,
+  type StorageStats,
   type Change,
   type MemoryFact,
 } from "@/api/modules/memoryFacts";
@@ -35,8 +38,10 @@ const filters = [
   "longTerm",
   "expired",
   "related",
+  "review",
 ] as const;
 function matches(f: MemoryFact, filter: string) {
+  if (filter === "review") return f.review;
   if (filter === "pending") return !!f.pending;
   if (filter === "related") return !!f.related.length;
   return filter === "all" || filter === f.status;
@@ -45,6 +50,7 @@ function matches(f: MemoryFact, filter: string) {
 function MemoryCenter({ agent, close }: { agent: string; close: () => void }) {
   const { t } = useTranslation();
   const label = (key: string) => t("memoryCenter." + key);
+  const [storage, setStorage] = useState(false);
   const [items, setItems] = useState<MemoryFact[]>([]);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
@@ -107,9 +113,22 @@ function MemoryCenter({ agent, close }: { agent: string; close: () => void }) {
           </Button>
         </div>
       )}
+      {storage && (
+        <StoragePanel
+          key={agent}
+          agent={agent}
+          close={() => {
+            setStorage(false);
+            setReload((n) => n + 1);
+          }}
+        />
+      )}
       <div className={styles.grid} data-detail={Boolean(selected && active)}>
         <aside>
           <div className={styles.search}>
+            <Button disabled={busy} onClick={() => setStorage(true)}>
+              {label("storage")}
+            </Button>
             <Input
               allowClear
               prefix={<Search size={16} />}
@@ -382,5 +401,196 @@ function Detail({
         )}
       </section>
     </>
+  );
+}
+
+function size(bytes: number) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KiB";
+  return (bytes / 1048576).toFixed(1) + " MiB";
+}
+function StoragePanel({ agent, close }: { agent: string; close: () => void }) {
+  const { t } = useTranslation();
+  const label = (key: string) => t("memoryCenter." + key);
+  const [stats, setStats] = useState<StorageStats>();
+  const [draft, setDraft] = useState<Retention>();
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(false);
+  const [reload, setReload] = useState(0);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    void memoryStorage(agent, undefined, ctrl.signal)
+      .then((result) => {
+        if (!ctrl.signal.aborted) {
+          setStats(result);
+          setDraft(result.policy);
+        }
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted) setError(true);
+      });
+    return () => ctrl.abort();
+  }, [agent, reload]);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(stats?.policy);
+  async function submit(action: "clean" | "save") {
+    if (!stats || !draft) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const result = await memoryStorage(
+        agent,
+        action === "clean"
+          ? { action, token: stats.token }
+          : { action, ...draft },
+      );
+      setStats(result);
+      setDraft(result.policy);
+      setMessage(
+        action === "clean"
+          ? t("memoryCenter.cleaned", { count: result.removed })
+          : label("saved"),
+      );
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+      setConfirm(false);
+    }
+  }
+  return (
+    <Modal
+      open
+      title={label("storage")}
+      footer={null}
+      onCancel={close}
+      width={500}
+    >
+      {error ? (
+        <div role="alert">
+          {label(stats ? "saveError" : "loadError")}{" "}
+          <Button
+            onClick={() => {
+              setError(false);
+              setStats(undefined);
+              setReload((n) => n + 1);
+            }}
+          >
+            {label("refresh")}
+          </Button>
+        </div>
+      ) : !stats || !draft ? (
+        <Spin />
+      ) : (
+        <div className={styles.storage}>
+          <strong>
+            {t("memoryCenter.usage", {
+              total: stats.total,
+              expired: stats.expired,
+              size: size(stats.bytes),
+            })}
+          </strong>
+          {stats.warning && (
+            <div role="alert" className={styles.error}>
+              {label("warn")}
+            </div>
+          )}
+          {stats.reviewed && (
+            <small>
+              {t("memoryCenter.lastReview", {
+                date: stats.reviewed,
+                count: stats.review,
+              })}
+            </small>
+          )}
+          <label>
+            {label("enabled")}
+            <Switch
+              checked={draft.enabled}
+              disabled={busy || confirm}
+              onChange={(enabled) => {
+                setDraft({ ...draft, enabled });
+                setMessage("");
+              }}
+            />
+          </label>
+          {(
+            [
+              "graceDays",
+              "journalDays",
+              "digestDays",
+              "reviewDays",
+              "warningMiB",
+            ] as const
+          ).map((key) => (
+            <label key={key}>
+              {label(key)}
+              <input
+                type="number"
+                min={1}
+                max={key === "warningMiB" ? 1048576 : 36500}
+                disabled={busy || confirm}
+                value={draft[key] || ""}
+                onChange={(e) => {
+                  setDraft({ ...draft, [key]: Number(e.target.value) });
+                  setMessage("");
+                }}
+              />
+            </label>
+          ))}
+          <small>{label("protection")}</small>
+          {dirty ? (
+            <Button
+              type="primary"
+              disabled={
+                busy ||
+                Object.entries(draft).some(
+                  ([k, v]) =>
+                    typeof v === "number" &&
+                    (!Number.isInteger(v) ||
+                      v < 1 ||
+                      v > (k === "warningMiB" ? 1048576 : 36500)),
+                )
+              }
+              onClick={() => submit("save")}
+            >
+              {label("save")}
+            </Button>
+          ) : (
+            <>
+              <strong>
+                {t("memoryCenter.preview", {
+                  count: stats.count,
+                  size: size(stats.reclaim),
+                })}
+              </strong>
+              {confirm ? (
+                <div className={styles.actions}>
+                  <Button
+                    danger
+                    disabled={busy}
+                    onClick={() => submit("clean")}
+                  >
+                    {label("confirmClean")}
+                  </Button>
+                  <Button disabled={busy} onClick={() => setConfirm(false)}>
+                    {label("cancel")}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  disabled={busy || !stats.count}
+                  onClick={() => setConfirm(true)}
+                >
+                  {label("clean")}
+                </Button>
+              )}
+            </>
+          )}
+          {message && <span role="status">{message}</span>}
+        </div>
+      )}
+    </Modal>
   );
 }

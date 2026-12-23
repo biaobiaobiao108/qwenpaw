@@ -28,6 +28,21 @@ Without an explicit expiry, importance levels 1 and 2 last 30 days and level 3 l
 
 Forget removes the fact file, journal references and retrieval logs. The current metadata database keeps scoped fingerprints of keys and content to block automatic rewrites. Rephrasing both can evade matching. Original chats, handwritten notes, past summaries, notifications and backups remain.
 
+## Storage
+
+Open Storage in Memory center. Each Agent stores its own policy. Automatic cleanup runs at 03:00 in the user’s time zone while the service and memory manager are running. Manual cleanup remains available when automatic cleanup is off.
+
+| Content | Default policy |
+| --- | --- |
+| Expired automatic facts | Delete 30 days after expiry |
+| Generated daily journals | Keep for 90 days |
+| Generated Auto-Dream, paper and finance summaries | Keep for 365 days |
+| Long-term facts | Every 90 days, flag duplicate subjects or content within a scope and facts unconfirmed for a year under Needs review |
+
+Cleanup protects pinned, manually maintained and pending facts. Files must match their recorded generation fingerprints. Cleanup removes stale index entries and links from generated journals and compacts SQLite when free pages exist. Evicted content can be learned again. Use Forget to block identical content.
+
+Usage includes memory Markdown files and the memory database. The default warning threshold is 1024 MiB. Daily checks notify the inbox when usage first reaches the threshold, subject to inbox settings. Warnings allow writes to continue. Estimated savings cover eligible files only. Save any policy changes, review the estimate and confirm permanent deletion. Cleanup cannot be undone.
+
 ## Retrieval and privacy
 
 The `memory_search` tool is available by default. Optional automatic recall inserts up to two excerpts by default before the model handles a normal turn. The `memory_search_enabled` tool switch is independent of automatic recall. Search reads `MEMORY.md` and Markdown under the daily and digest directories. It returns paths, line numbers and excerpts within a combined 6,000-character limit. Skill directories are outside the default search roots. Automatic tags populate `memory_tags`, which you can also edit manually.

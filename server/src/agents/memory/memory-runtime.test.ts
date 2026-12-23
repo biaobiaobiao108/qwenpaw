@@ -285,3 +285,133 @@ test("ambiguous updates stay out of follow-up recall until reviewed", async () =
   await m.changeFact({ ...item, action: "keep" });
   expect((await m.listFacts())[0]?.pending).toBe("");
 });
+
+test("retention previews protect edits, pinning, long-term and pending facts across restarts", async () => {
+  const ws = workspace();
+  const old = { ...session, date: "2001-01-01" };
+  let result = JSON.stringify(
+    ["discard", "pinned", "manual", "pending", "durable", "external"].map(
+      (key) => ({
+        key,
+        fact: key + " test",
+        importance: key === "durable" ? 4 : 2,
+      }),
+    ),
+  );
+  const m = await start(ws, {}, async () => result);
+  await m.autoMemory([message], old);
+  const facts = await m.listFacts();
+  for (const f of facts.filter((f) => ["pinned", "manual"].includes(f.key)))
+    await m.changeFact({
+      ...f,
+      action: "edit",
+      pinned: f.key === "pinned",
+      fact: f.key === "manual" ? "corrected" : f.fact,
+      expires: "2001-01-02",
+    });
+  result = JSON.stringify([
+    { key: "pending", fact: "possible", decision: "conflict" },
+  ]);
+  await m.autoMemory([message], old);
+  result = "Generated summary";
+  await m.runAction("auto_dream", { date: old.date });
+  const preview = await m.manageStorage();
+  expect(preview.count).toBe(4);
+  expect(preview.reclaim).toBeGreaterThan(0);
+  for (const file of readdirSync(ws + "/digest/facts")) {
+    const path = ws + "/digest/facts/" + file;
+    const body = await Bun.file(path).text();
+    if (body.includes("external test"))
+      await Bun.write(path, body + "user content");
+  }
+  await expect(
+    m.manageStorage({ action: "clean", token: preview.token }),
+  ).rejects.toMatchObject({ status: 409 });
+  await m.manageStorage({
+    action: "save",
+    ...preview.policy,
+    enabled: false,
+    warningMiB: 1,
+  });
+  await m.close();
+  managers.delete(m);
+  const r = await start(ws);
+  expect((await r.manageStorage({ action: "scheduled" })).removed).toBe(0);
+  const updated = await r.manageStorage();
+  expect(updated.policy.enabled).toBe(false);
+  expect(updated.count).toBe(3);
+  const clean = await r.manageStorage({
+    action: "clean",
+    token: updated.token,
+  });
+  expect(clean.removed).toBe(3);
+  expect(clean.review).toBe(1);
+  expect((await r.listFacts()).map((f) => f.key).sort()).toEqual([
+    "durable",
+    "external",
+    "manual",
+    "pending",
+    "pinned",
+  ]);
+  expect((await r.manageStorage()).count).toBe(0);
+  expect(await Bun.file(ws + "/memory/2001-01-01.md").exists()).toBe(false);
+  expect(await Bun.file(ws + "/digest/auto_dream/2001-01-01.md").exists()).toBe(
+    false,
+  );
+});
+
+test("scheduled retention respects calendar boundaries, channel scopes and edited journals", async () => {
+  const ws = workspace();
+  const m = await start(ws, {}, async () =>
+    JSON.stringify([{ key: "item", fact: "short lived", importance: 1 }]),
+  );
+  const today = Date.parse(localDate("Asia/Shanghai"));
+  const ago = (n: number) =>
+    new Date(today - n * 86400000).toISOString().slice(0, 10);
+  const scope = channelScope("qq", "u", "s");
+  await m.autoMemory([message], { ...session, date: ago(59) });
+  await m.autoMemory([message], { ...session, date: ago(90), scope });
+  const journal = ws + "/memory/channels/" + scope + "/" + ago(90) + ".md";
+  await Bun.write(journal, (await Bun.file(journal).text()) + "personal notes");
+  expect((await m.manageStorage({ action: "scheduled" })).removed).toBe(1);
+  expect((await m.listFacts())[0]?.channel).toBe(false);
+  expect(await Bun.file(journal).text()).toContain("personal notes");
+  const { policy } = await m.manageStorage();
+  await expect(
+    m.manageStorage({ ...policy, action: "save", graceDays: -1 }),
+  ).rejects.toMatchObject({ status: 422 });
+  await m.manageStorage({ ...policy, action: "save", graceDays: 29 });
+  expect((await m.manageStorage({ action: "scheduled" })).removed).toBe(1);
+  expect(await m.listFacts()).toHaveLength(0);
+  expect(
+    await Bun.file(ws + "/memory/" + ago(59) + ".md").text(),
+  ).not.toContain("[[");
+});
+
+test("capacity warning fires once per threshold crossing without purging manual content", async () => {
+  const ws = workspace();
+  const notices: string[] = [];
+  const m = new ReMeLightMemoryManager({
+    workspaceDir: ws,
+    agentId: "default",
+    profile: { running: {} },
+    tokenEstimateDivisor: 4,
+    timezone: "Asia/Shanghai",
+    notify: (action) => notices.push(action),
+  });
+  managers.add(m);
+  await m.start();
+  const { policy } = await m.manageStorage();
+  await m.manageStorage({ ...policy, action: "save", warningMiB: 1 });
+  const file = ws + "/memory/2000-01-01.md";
+  await Bun.write(file, "personal notes" + " ".repeat(1048576));
+  expect((await m.manageStorage({ action: "scheduled" })).warning).toBe(true);
+  await m.manageStorage({ action: "scheduled" });
+  expect(notices).toEqual(["memory_storage"]);
+  expect(await Bun.file(file).exists()).toBe(true);
+  await Bun.write(file, "personal notes");
+  expect((await m.manageStorage({ action: "scheduled" })).warning).toBe(false);
+  await Bun.write(file, "personal notes" + " ".repeat(1048576));
+  await m.manageStorage({ action: "scheduled" });
+  expect(notices).toEqual(["memory_storage", "memory_storage"]);
+});
