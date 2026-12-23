@@ -31,6 +31,9 @@ export interface ModelInfo {
   supports_image: boolean | null;
   supports_video: boolean | null;
   probe_source?: string | null;
+  supports_native_search?: boolean | null;
+  native_search_adapter?: string | null;
+  capability_checked_at?: string | null;
   is_free?: boolean;
   is_recommended?: boolean;
   source?: "builtin" | "discovered" | "user";
@@ -324,6 +327,15 @@ export interface ProbeMultimodalResponse {
   supports_multimodal: boolean | null;
   image_message: string;
   video_message: string;
+}
+
+export interface ProbeCapabilitiesResponse {
+  supports_tool_calling: boolean | null;
+  supports_native_search: boolean | null;
+  native_search_adapter: string | null;
+  tool_message: string;
+  search_message: string;
+  checked_at: string;
 }
 
 /* OpenRouter extended model types */

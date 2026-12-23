@@ -19,6 +19,7 @@ import type {
   TestModelRequest,
   DiscoverModelsResponse,
   ProbeMultimodalResponse,
+  ProbeCapabilitiesResponse,
   SeriesResponse,
   DiscoverExtendedResponse,
   FilterModelsRequest,
@@ -224,6 +225,14 @@ export const providerApi = {
       `/models/${encodeURIComponent(providerId)}/models/${encodeURIComponent(
         modelId,
       )}/probe-multimodal`,
+      { method: "POST" },
+    ),
+
+  probeCapabilities: (providerId: string, modelId: string) =>
+    request<ProbeCapabilitiesResponse>(
+      `/models/${encodeURIComponent(providerId)}/models/${encodeURIComponent(
+        modelId,
+      )}/probe-capabilities`,
       { method: "POST" },
     ),
 

@@ -1313,6 +1313,73 @@ export class ProviderStore {
       }
     });
   }
+  applyCapabilityResult(
+    providerId: string,
+    modelId: string,
+    result: {
+      supports_tool_calling: boolean | null;
+      supports_native_search: boolean | null;
+      native_search_adapter: string | null;
+      tool_message: string;
+      search_message: string;
+      checked_at: string;
+    },
+  ): void {
+    const applyOne = (m: ModelInfo) => {
+      const overrides = Array.isArray(m.config_overrides)
+        ? (m.config_overrides as unknown[]).filter(
+            (v): v is string => typeof v === "string",
+          )
+        : [];
+      const provenance: Record<string, unknown> = {
+        ...((m.capability_provenance as Record<string, unknown>) ?? {}),
+      };
+      if (
+        result.supports_tool_calling !== null &&
+        !overrides.includes("supports_tool_calling")
+      ) {
+        m.supports_tool_calling = result.supports_tool_calling;
+        provenance.tool_calling = {
+          source: "manual_probe",
+          status: result.supports_tool_calling ? "supported" : "unsupported",
+          checked_at: result.checked_at,
+          message: result.tool_message,
+        };
+      }
+      if (result.native_search_adapter) {
+        m.native_search_adapter = result.native_search_adapter;
+        if (result.supports_native_search !== null) {
+          m.supports_native_search = result.supports_native_search;
+          provenance.native_search = {
+            source: "manual_probe",
+            status: result.supports_native_search ? "supported" : "unsupported",
+            checked_at: result.checked_at,
+            message: result.search_message,
+          };
+        } else {
+          provenance.native_search = {
+            source: "manual_probe",
+            status: "unverified",
+            checked_at: result.checked_at,
+            message: result.search_message,
+          };
+        }
+      }
+      m.capability_checked_at = result.checked_at;
+      m.capability_provenance = provenance as NonNullable<
+        ModelInfo["capability_provenance"]
+      >;
+    };
+    this.mutate(providerId, (r) => {
+      for (const collection of [
+        modelList(r.models),
+        modelList(r.extra_models),
+        modelList(r.discovered_models),
+      ]) {
+        for (const m of collection) if (m.id === modelId) applyOne(m);
+      }
+    });
+  }
   applyDiscovery(
     providerId: string,
     fetched: ModelInfo[],

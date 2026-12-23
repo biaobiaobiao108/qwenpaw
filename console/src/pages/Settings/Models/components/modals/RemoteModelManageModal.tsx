@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ArrowLeft,
   FlaskConical,
+  Wrench,
   PlugZap,
   Plus,
   RefreshCw,
@@ -223,10 +224,20 @@ export function RemoteModelManageModal({
       setSyncing(false);
     }
   };
-  const test = async (model: ModelInfo, probe = false) => {
+  const test = async (
+    model: ModelInfo,
+    probe: boolean | "capabilities" = false,
+  ) => {
     setBusy(model.id);
     try {
-      if (probe) {
+      if (probe === "capabilities") {
+        const result = await api.probeCapabilities(provider.id, model.id);
+        message.info(
+          result.supports_tool_calling === true
+            ? t("models.probeToolCalling")
+            : t("models.pool.probeFinished"),
+        );
+      } else if (probe) {
         const result = await api.probeMultimodal(provider.id, model.id);
         message.info(
           result.supports_image === true
@@ -614,15 +625,26 @@ export function RemoteModelManageModal({
             />
             <strong>{configuredModel.name || configuredModel.id}</strong>
             {configuredModel.model_type !== "decision" && (
-              <Tooltip title={t("models.probeMultimodal")}>
-                <Button
-                  type="text"
-                  aria-label={t("models.probeMultimodal")}
-                  icon={<FlaskConical size={16} />}
-                  disabled={busy !== null}
-                  onClick={() => test(configuredModel, true)}
-                />
-              </Tooltip>
+              <>
+                <Tooltip title={t("models.probeMultimodal")}>
+                  <Button
+                    type="text"
+                    aria-label={t("models.probeMultimodal")}
+                    icon={<FlaskConical size={16} />}
+                    disabled={busy !== null}
+                    onClick={() => test(configuredModel, true)}
+                  />
+                </Tooltip>
+                <Tooltip title={t("models.probeCapabilities")}>
+                  <Button
+                    type="text"
+                    aria-label={t("models.probeCapabilities")}
+                    icon={<Wrench size={16} />}
+                    disabled={busy !== null}
+                    onClick={() => test(configuredModel, "capabilities")}
+                  />
+                </Tooltip>
+              </>
             )}
           </div>
           <div className={styles.detailScroll}>

@@ -25,6 +25,9 @@ export interface ModelInfo {
   supports_audio?: boolean | null;
   supports_tool_calling?: boolean | null;
   probe_source?: string | null;
+  supports_native_search?: boolean | null;
+  native_search_adapter?: string | null;
+  capability_checked_at?: string | null;
   is_free?: boolean;
   is_recommended?: boolean;
   source?: ModelSource;

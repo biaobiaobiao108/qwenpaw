@@ -2735,6 +2735,8 @@
     "tagText": "文本",
     "free": "免费",
     "probeMultimodal": "测试多模态",
+    "probeCapabilities": "测试工具调用与搜索",
+    "probeToolCalling": "工具调用探测完成",
     "probeImage": "图片",
     "probeVideo": "视频",
     "probeSupported": "支持: {{types}}",

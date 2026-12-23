@@ -2920,6 +2920,8 @@
     "tagText": "Text",
     "free": "Free",
     "probeMultimodal": "Test Multimodal",
+    "probeCapabilities": "Test tool calling & search",
+    "probeToolCalling": "Tool calling probe finished",
     "probeImage": "Image",
     "probeVideo": "Video",
     "probeSupported": "Supported: {{types}}",

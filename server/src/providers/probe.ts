@@ -912,3 +912,310 @@ export async function probeMultimodal(
   }
   return finalizeProbe(image, video);
 }
+
+export interface CapabilityProbeOutcome {
+  supports_tool_calling: boolean | null;
+  supports_native_search: boolean | null;
+  native_search_adapter: string | null;
+  tool_message: string;
+  search_message: string;
+  checked_at: string;
+}
+
+const PROBE_TOOL = {
+  name: "probe_ping",
+  description: "Return pong. Used only to check tool calling support.",
+  parameters: {
+    type: "object",
+    properties: { value: { type: "string" } },
+    required: ["value"],
+  },
+};
+
+function classifyProbeError(
+  status: number,
+  bodyText: string,
+  unsupportedMarkers: string[],
+): [boolean | null, string] {
+  const message = sanitizeConnectionMessage(bodyText);
+  const lower = message.toLowerCase();
+  if (status === 401 || status === 403)
+    return [null, `Probe inconclusive: permission denied (status=${status})`];
+  if (status === 429) return [null, "Probe inconclusive: rate limited"];
+  if (unsupportedMarkers.some((m) => lower.includes(m)))
+    return [false, `Not supported: ${message}`];
+  if (status === 400 || status === 422)
+    return [null, `Probe inconclusive: ${message}`];
+  return [null, `Probe failed (status=${status}): ${message}`];
+}
+
+async function probeToolCalling(
+  settings: ConnectionSettings,
+  modelId: string,
+  fetchFn: FetchFn,
+): Promise<[boolean | null, string]> {
+  const base = trimmedBase(settings);
+  try {
+    if (isAnthropicModel(settings.chatModel)) {
+      const root = anthropicBaseUrl(base);
+      const res = await withTimeout(20000, (signal) =>
+        fetchFn(root + "/v1/messages", {
+          method: "POST",
+          headers: anthropicHeaders(settings),
+          signal,
+          body: JSON.stringify({
+            model: modelId,
+            max_tokens: 128,
+            tools: [
+              {
+                name: PROBE_TOOL.name,
+                description: PROBE_TOOL.description,
+                input_schema: PROBE_TOOL.parameters,
+              },
+            ],
+            tool_choice: { type: "tool", name: PROBE_TOOL.name },
+            messages: [
+              {
+                role: "user",
+                content: 'Call probe_ping with value "ping".',
+              },
+            ],
+          }),
+        }),
+      );
+      const bodyText = await res.text().catch(() => "");
+      if (!res.ok)
+        return classifyProbeError(res.status, bodyText, [
+          "tool",
+          "function",
+          "unsupported",
+          "not support",
+        ]);
+      const json = JSON.parse(bodyText) as {
+        content?: Array<{ type?: string; name?: string }>;
+      };
+      const called = (json.content ?? []).some(
+        (b) => b.type === "tool_use" && b.name === PROBE_TOOL.name,
+      );
+      return called
+        ? [true, "Tool calling supported"]
+        : [false, "Model replied without the requested tool call"];
+    }
+    const tokenKey = usesMaxCompletionTokens(modelId)
+      ? "max_completion_tokens"
+      : "max_tokens";
+    const res = await withTimeout(20000, (signal) =>
+      fetchFn(base + "/chat/completions", {
+        method: "POST",
+        headers: {
+          ...openAIHeaders(settings),
+          "content-type": "application/json",
+        },
+        signal,
+        body: JSON.stringify({
+          model: modelId,
+          messages: [
+            {
+              role: "user",
+              content: 'Call probe_ping with value "ping".',
+            },
+          ],
+          tools: [
+            {
+              type: "function",
+              function: {
+                name: PROBE_TOOL.name,
+                description: PROBE_TOOL.description,
+                parameters: PROBE_TOOL.parameters,
+              },
+            },
+          ],
+          tool_choice: {
+            type: "function",
+            function: { name: PROBE_TOOL.name },
+          },
+          [tokenKey]: 128,
+        }),
+      }),
+    );
+    const bodyText = await res.text().catch(() => "");
+    if (!res.ok)
+      return classifyProbeError(res.status, bodyText, [
+        "tool",
+        "function",
+        "unsupported",
+        "not support",
+      ]);
+    const json = JSON.parse(bodyText) as {
+      choices?: Array<{
+        message?: { tool_calls?: Array<{ function?: { name?: string } }> };
+      }>;
+    };
+    const called = (json.choices?.[0]?.message?.tool_calls ?? []).some(
+      (c) => c.function?.name === PROBE_TOOL.name,
+    );
+    return called
+      ? [true, "Tool calling supported"]
+      : [false, "Model replied without the requested tool call"];
+  } catch (exc) {
+    return [null, `Probe failed: ${sanitizeConnectionMessage(String(exc))}`];
+  }
+}
+
+async function probeNativeSearch(
+  settings: ConnectionSettings,
+  modelId: string,
+  fetchFn: FetchFn,
+  adapter: string,
+): Promise<[boolean | null, string]> {
+  const base = trimmedBase(settings);
+  const prompt = "Search the web for the current UTC time and reply ok.";
+  try {
+    let res: Response;
+    if (adapter === "responses") {
+      res = await withTimeout(30000, (signal) =>
+        fetchFn(base + "/responses", {
+          method: "POST",
+          headers: {
+            ...openAIHeaders(settings),
+            "content-type": "application/json",
+          },
+          signal,
+          body: JSON.stringify({
+            model: modelId,
+            input: prompt,
+            tools: [{ type: "web_search" }],
+            max_output_tokens: 256,
+          }),
+        }),
+      );
+    } else if (adapter === "anthropic") {
+      const root = anthropicBaseUrl(base);
+      res = await withTimeout(30000, (signal) =>
+        fetchFn(root + "/v1/messages", {
+          method: "POST",
+          headers: anthropicHeaders(settings),
+          signal,
+          body: JSON.stringify({
+            model: modelId,
+            max_tokens: 256,
+            tools: [
+              {
+                type: "web_search_20250305",
+                name: "web_search",
+                max_uses: 1,
+              },
+            ],
+            messages: [{ role: "user", content: prompt }],
+          }),
+        }),
+      );
+    } else if (adapter === "dashscope") {
+      res = await withTimeout(30000, (signal) =>
+        fetchFn(base + "/chat/completions", {
+          method: "POST",
+          headers: {
+            ...openAIHeaders(settings),
+            "content-type": "application/json",
+          },
+          signal,
+          body: JSON.stringify({
+            model: modelId,
+            messages: [{ role: "user", content: prompt }],
+            enable_search: true,
+            search_options: { enable_source: true, enable_citation: true },
+            max_tokens: 256,
+          }),
+        }),
+      );
+    } else {
+      return [null, `Unknown native search adapter: ${adapter}`];
+    }
+    const bodyText = await res.text().catch(() => "");
+    if (!res.ok)
+      return classifyProbeError(res.status, bodyText, [
+        "web_search",
+        "search",
+        "unsupported",
+        "not support",
+        "enable_search",
+      ]);
+    let json: Record<string, unknown>;
+    try {
+      json = JSON.parse(bodyText) as Record<string, unknown>;
+    } catch {
+      return [null, "Probe inconclusive: non-JSON response"];
+    }
+    const used = hasNativeSearchEvidence(adapter, json);
+    return used
+      ? [true, "Native search supported"]
+      : [false, "Model replied without native search evidence"];
+  } catch (exc) {
+    return [null, `Probe failed: ${sanitizeConnectionMessage(String(exc))}`];
+  }
+}
+
+export function hasNativeSearchEvidence(
+  adapter: string,
+  json: Record<string, unknown>,
+): boolean {
+  if (adapter === "dashscope") {
+    const info = json.search_info as Record<string, unknown> | undefined;
+    return Array.isArray(info?.search_results);
+  }
+  if (adapter === "responses") {
+    const output = json.output;
+    return (
+      Array.isArray(output) &&
+      output.some(
+        (item) =>
+          item !== null &&
+          typeof item === "object" &&
+          (item as Record<string, unknown>).type === "web_search_call",
+      )
+    );
+  }
+  const content = json.content;
+  return (
+    Array.isArray(content) &&
+    content.some(
+      (item) =>
+        item !== null &&
+        typeof item === "object" &&
+        String((item as Record<string, unknown>).type ?? "").startsWith(
+          "web_search",
+        ),
+    )
+  );
+}
+
+export async function probeCapabilities(
+  settings: ConnectionSettings,
+  modelId: string,
+  fetchFn: FetchFn = fetch,
+  searchAdapter: string | null = null,
+): Promise<CapabilityProbeOutcome> {
+  const [toolOk, toolMessage] = await probeToolCalling(
+    settings,
+    modelId,
+    fetchFn,
+  );
+  let searchOk: boolean | null = null;
+  let searchMessage = "Not checked";
+  if (searchAdapter) {
+    [searchOk, searchMessage] = await probeNativeSearch(
+      settings,
+      modelId,
+      fetchFn,
+      searchAdapter,
+    );
+  }
+  return {
+    supports_tool_calling: toolOk,
+    supports_native_search: searchOk,
+    native_search_adapter: searchAdapter,
+    tool_message: toolMessage,
+    search_message: searchMessage,
+    checked_at: new Date().toISOString().replace(/Z$/, "+00:00"),
+  };
+}

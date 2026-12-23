@@ -17,11 +17,14 @@ import {
   classifyModelCheck,
   fetchRemoteModels,
   probeMultimodal,
+  probeCapabilities,
   sanitizeConnectionMessage,
   settingsFromRecord,
   type ConnectionSettings,
   type FetchFn,
 } from "../providers/probe.ts";
+import { nativeSearch } from "../providers/native-search.ts";
+import { effectivePreset } from "../runtime/builder.ts";
 import {
   normalizeProviderId,
   validateCustomProviderId,
@@ -734,6 +737,30 @@ export async function handleProvidersRoute(
     const settings = settingsFromRecord(rec);
     const result = await probeMultimodal(settings, modelId, fetchFn);
     store.applyProbeResult(providerId, modelId, result);
+    return json(result);
+  }
+  const capabilityProbeMatch = pathname.match(modelPath("probe-capabilities"));
+  if (capabilityProbeMatch && method === "POST") {
+    const providerId = decodeURIComponent(capabilityProbeMatch[1]!);
+    const modelId = decodeURIComponent(capabilityProbeMatch[2]!);
+    const rec = store.getById(providerId);
+    if (!rec) return detail(`Provider '${providerId}' not found`, 404);
+    const model =
+      store.getModelInfo(rec, modelId) ??
+      store.getDiscoveredModelInfo(rec, modelId) ??
+      store.discoveryCandidates(rec).find((m) => m.id === modelId);
+    if (model && model.model_type !== undefined && model.model_type !== "chat")
+      return detail(`Model '${modelId}' is not a chat model`, 400);
+    const settings = settingsFromRecord(rec);
+    let preset: ReturnType<typeof effectivePreset> | undefined;
+    try {
+      preset = effectivePreset(rec);
+    } catch {
+      preset = undefined;
+    }
+    const adapter = preset ? nativeSearch(preset, modelId, "native") : null;
+    const result = await probeCapabilities(settings, modelId, fetchFn, adapter);
+    store.applyCapabilityResult(providerId, modelId, result);
     return json(result);
   }
   const modelConfigMatch = pathname.match(modelPath("config"));
