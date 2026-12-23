@@ -70,10 +70,31 @@ export class MemoryStorage {
         []
       >("SELECT * FROM retention WHERE id=1")
       .get()!;
+    let storedPolicy: Policy = defaults;
+    if (row.policy) {
+      try {
+        storedPolicy = policy(JSON.parse(row.policy) as Record<string, unknown>);
+      } catch (e) {
+        console.error(
+          "Stored memory retention policy is invalid; using defaults:",
+          e instanceof Error ? e.message : "parse error",
+        );
+      }
+    }
+    let checks = new Set<string>();
+    if (row.checks) {
+      try {
+        const parsed: unknown = JSON.parse(row.checks);
+        if (Array.isArray(parsed))
+          checks = new Set(parsed.filter((v): v is string => typeof v === "string"));
+      } catch {
+        console.error("Stored memory review checks are invalid; ignoring them");
+      }
+    }
     return {
-      policy: row.policy ? policy(JSON.parse(row.policy)) : defaults,
+      policy: storedPolicy,
       reviewed: row.reviewed ?? "",
-      checks: new Set<string>(JSON.parse(row.checks ?? "[]")),
+      checks,
       warned: !!row.warned,
     };
   }

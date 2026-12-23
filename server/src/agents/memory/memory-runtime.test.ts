@@ -415,3 +415,69 @@ test("capacity warning fires once per threshold crossing without purging manual 
   await m.manageStorage({ action: "scheduled" });
   expect(notices).toEqual(["memory_storage", "memory_storage"]);
 });
+
+test("corrupt stored retention policy falls back to defaults and can be saved again", async () => {
+  const ws = workspace();
+  const m = await start(ws, {}, async () => fact("偏爱乌龙茶"));
+  await m.autoMemory([message], session);
+  const db = (
+    m as unknown as {
+      index: { db: { query(sql: string): { run(...args: unknown[]): unknown } } };
+    }
+  ).index.db;
+  db.query("UPDATE retention SET policy=?,checks=? WHERE id=1").run(
+    JSON.stringify({ enabled: "yes" }),
+    "not-json{{",
+  );
+  const stats = await m.manageStorage();
+  expect(stats.policy).toEqual({
+    enabled: true,
+    graceDays: 30,
+    journalDays: 90,
+    digestDays: 365,
+    reviewDays: 90,
+    warningMiB: 1024,
+  });
+  expect(await m.listFacts()).toHaveLength(1);
+  await m.manageStorage({ ...stats.policy, action: "save", graceDays: 31 });
+  expect((await m.manageStorage()).policy.graceDays).toBe(31);
+});
+
+test("corrupt pending rows are dropped on restart and valid rows still recover", async () => {
+  const ws = workspace();
+  const first = await start(ws, {}, async () => fact("偏爱乌龙茶"));
+  const db = (
+    first as unknown as {
+      index: { db: { query(sql: string): { run(...args: unknown[]): unknown } } };
+    }
+  ).index.db;
+  const insert = db.query("INSERT INTO pending(payload) VALUES(?)");
+  insert.run("not-json{{");
+  insert.run(JSON.stringify({ messages: {} }));
+  insert.run(
+    JSON.stringify({
+      messages: [
+        {
+          id: "m1",
+          role: "user",
+          content: [{ type: "text", text: "我最喜欢喝乌龙茶" }],
+        },
+      ],
+      kwargs: {
+        session_id: "session",
+        date: "2026-12-24",
+        queuedAt: "2026-12-24T00:00:00.000Z",
+      },
+    }),
+  );
+  await first.close();
+  managers.delete(first);
+  const next = await start(ws, {}, async () => fact("偏爱乌龙茶"));
+  await next.close();
+  managers.delete(next);
+  expect(next.listAutoMemoryTasks()[0]?.status).toBe("completed");
+  const reopened = await start(ws);
+  expect((await reopened.memorySearch({ query: "乌龙茶" })).text).toContain(
+    "偏爱乌龙茶",
+  );
+});

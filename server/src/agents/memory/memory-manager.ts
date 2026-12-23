@@ -488,7 +488,30 @@ export abstract class BaseMemoryManager {
         "SELECT id,payload FROM pending ORDER BY id",
       )
       .all()) {
-      const { messages, kwargs } = JSON.parse(payload);
+      let messages: Msg[];
+      let kwargs: JsonRecord;
+      try {
+        const parsed: unknown = JSON.parse(payload);
+        if (
+          typeof parsed !== "object" ||
+          parsed === null ||
+          Array.isArray(parsed) ||
+          !Array.isArray((parsed as JsonRecord)["messages"]) ||
+          typeof (parsed as JsonRecord)["kwargs"] !== "object" ||
+          (parsed as JsonRecord)["kwargs"] === null ||
+          Array.isArray((parsed as JsonRecord)["kwargs"])
+        )
+          throw new Error("Pending memory payload has an invalid shape");
+        messages = (parsed as JsonRecord)["messages"] as Msg[];
+        kwargs = (parsed as JsonRecord)["kwargs"] as JsonRecord;
+      } catch (e) {
+        console.error(
+          `Dropping corrupt pending memory row ${id}:`,
+          e instanceof Error ? e.message : "parse error",
+        );
+        this.index.db.query("DELETE FROM pending WHERE id=?").run(id);
+        continue;
+      }
       const taskId = "task_" + ++this.taskCounter;
       this.taskInfo.set(taskId, {
         taskId,
