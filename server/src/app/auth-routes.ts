@@ -136,7 +136,11 @@ export async function checkAuth(
     // registers, so the service fails closed except for loopback
     // peers, which may drive the first-run setup flow.
     const peer = normalizeIp(peerIp);
-    if (peer && LOOPBACK_IPS.has(peer)) return null;
+    if (peer && LOOPBACK_IPS.has(peer)) {
+      const foreign = foreignOrigin(req);
+      if (foreign) return detail("Cross-origin requests are not allowed", 403);
+      return null;
+    }
     if (
       req.method === "GET" &&
       (pathname === "/api/auth/status" || pathname === "/api/healthz")
@@ -171,6 +175,8 @@ export async function checkAuth(
         return requireToken(req, store);
       }
     }
+    const foreign = foreignOrigin(req);
+    if (foreign) return detail("Cross-origin requests are not allowed", 403);
     return null;
   }
   return requireToken(req, store);
@@ -183,6 +189,22 @@ function requireToken(req: Request, store: AuthStore): Response | null {
     return detail("Invalid or expired token", 401);
   }
   return null;
+}
+
+// Exempted (no-token) paths are reachable from any local process,
+// including a browser tab on a malicious site. A cross-origin
+// browser request carries an Origin that differs from the request
+// URL, so reject it before the exemption applies. Non-browser
+// callers send no Origin and keep working.
+function foreignOrigin(req: Request): string | null {
+  const origin = req.headers.get("origin");
+  if (!origin) return null;
+  try {
+    if (new URL(origin).origin === new URL(req.url).origin) return null;
+  } catch {
+    return origin;
+  }
+  return origin;
 }
 
 async function readBody(req: Request): Promise<Record<string, unknown>> {

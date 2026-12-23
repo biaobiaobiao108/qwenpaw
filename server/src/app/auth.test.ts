@@ -523,4 +523,34 @@ describe("auth routes and middleware", () => {
       "Malformed",
     );
   });
+
+  test("loopback exemption rejects foreign and malformed origins", async () => {
+    const { handler, store } = await setup();
+    try {
+      store.registerUser("alice", "pw-one");
+      const foreign = await call(
+        handler,
+        "/api/models",
+        { headers: { Origin: "https://evil.example.com" } },
+        "127.0.0.1",
+      );
+      expect(foreign.status).toBe(403);
+      const malformed = await call(
+        handler,
+        "/api/models",
+        { headers: { Origin: "not a url" } },
+        "127.0.0.1",
+      );
+      expect(malformed.status).toBe(403);
+      const sameOrigin = await call(
+        handler,
+        "/api/models",
+        { headers: { Origin: "http://localhost" } },
+        "127.0.0.1",
+      );
+      expect(sameOrigin.status).toBe(200);
+    } finally {
+      delete process.env.QWENPAW_AUTH_ENABLED;
+    }
+  });
 });
