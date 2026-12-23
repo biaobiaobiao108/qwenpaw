@@ -4,6 +4,13 @@
  * and publishes one response at replay_end. Partial replay must not replace
  * the answer already on screen. Control events pass through immediately;
  * live events after the boundary retain their original order.
+ *
+ * A materialized replay that ends abnormally (buffer overflow marker, a
+ * stream cut before replay_end, or a builder failure) must never surface
+ * as a stream error: the SDK would keep its generating placeholder and
+ * retry the same doomed replay. Instead the wrapper closes cleanly and
+ * reports through onReconnectRequired so the host resyncs from durable
+ * history once the backend run is idle.
  */
 import AgentScopeRuntimeResponseBuilder from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/AgentScopeRuntime/Response/Builder";
 import { AgentScopeRuntimeRunStatus } from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/AgentScopeRuntime/types";
@@ -76,6 +83,13 @@ export function wrapReplayFastForward(
     }
   };
 
+  const notifyResync = () => {
+    if (!reconnectNotified) {
+      reconnectNotified = true;
+      onReconnectRequired?.();
+    }
+  };
+
   const encodeEvents = (events: string[]): Uint8Array =>
     encoder.encode(events.map((e) => `${e}\n\n`).join(""));
 
@@ -91,7 +105,12 @@ export function wrapReplayFastForward(
         // The console reports a failed durable-prefix read as an error SSE
         // envelope. It is not a complete failed response or a control event.
         if (!payload.object && !payload.type && "error" in payload) {
-          throw new Error(String(payload.error));
+          // Durable-prefix failure: treat like an overflow resync, do not
+          // publish the partial fold.
+          notifyResync();
+          buffering = false;
+          builder = undefined;
+          return;
         }
         if (payload.type === "replay_end") {
           buffering = false;
@@ -165,7 +184,14 @@ export function wrapReplayFastForward(
             if (materialized) {
               events.forEach(acceptMaterialized);
               if (buffering && (sawPrefix || rest.trim())) {
-                throw new Error("Materialized replay ended before replay_end");
+                // Ended before replay_end (overflow or cut stream): drop
+                // the partial fold, close cleanly, and let the host
+                // resync from durable history instead of erroring the
+                // SDK stream into a permanent generating placeholder.
+                buffering = false;
+                builder = undefined;
+                notifyResync();
+                break;
               }
               if (rest) controller.enqueue(encoder.encode(rest));
               break;
@@ -203,7 +229,17 @@ export function wrapReplayFastForward(
         }
         controller.close();
       } catch (err) {
-        if (!cancelled) controller.error(err);
+        if (!cancelled) {
+          if (materialized && buffering && sawPrefix) {
+            // Builder failure mid-replay: same resync path as an abnormal
+            // EOF. Erroring here strands the SDK generating placeholder.
+            buffering = false;
+            notifyResync();
+            controller.close();
+          } else {
+            controller.error(err);
+          }
+        }
       } finally {
         builder = undefined;
         await reader.cancel().catch(() => undefined);

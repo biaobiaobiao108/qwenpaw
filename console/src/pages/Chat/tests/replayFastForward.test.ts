@@ -360,15 +360,16 @@ describe("materialized reconnect publication", () => {
   );
 
   it.each(["eof", "read-error", "server-error", "partial-json"])(
-    "rejects %s before the boundary without exposing partial runtime output",
+    "closes cleanly and requests resync on %s before the boundary without exposing partial runtime output",
     async (failure) => {
+      const onReconnectRequired = vi.fn();
       const source = makeSseResponse();
       const reader = wrapReplayFastForward(
         source.response,
         "materialized",
+        onReconnectRequired,
       ).body!.getReader();
       const next = reader.read();
-      const rejected = expect(next).rejects.toThrow();
       source.push(frame({ ...header, output: [] }) + frame(reasoning));
       if (failure === "read-error") source.fail(new Error("network gone"));
       else {
@@ -377,7 +378,11 @@ describe("materialized reconnect publication", () => {
         if (failure === "partial-json") source.push('data: {"object":');
         source.close();
       }
-      await rejected;
+      // Erroring the SDK stream strands its generating placeholder; the
+      // wrapper must end cleanly and let the host resync from history.
+      const result = await next;
+      expect(result.done).toBe(true);
+      expect(onReconnectRequired).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -410,5 +415,59 @@ describe("materialized reconnect publication", () => {
     expect(payloads(await reading)).toEqual([
       { ...header, id: "new-run", output: [answer] },
     ]);
+  });
+
+  it("closes cleanly and requests resync when materialized replay ends before replay_end", async () => {
+    const onReconnectRequired = vi.fn();
+    const source = makeSseResponse();
+    const reading = readAllChunks(
+      wrapReplayFastForward(
+        source.response,
+        "materialized",
+        onReconnectRequired,
+      ),
+    );
+    source.push(frame({ ...header, output: [] }) + frame(reasoning));
+    source.close();
+    const chunks = await reading;
+    // No partial fold is published and the stream does not error.
+    expect(chunks.join("")).toBe("");
+    expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes cleanly and requests resync when the overflow marker arrives mid-replay", async () => {
+    const onReconnectRequired = vi.fn();
+    const source = makeSseResponse();
+    const reading = readAllChunks(
+      wrapReplayFastForward(
+        source.response,
+        "materialized",
+        onReconnectRequired,
+      ),
+    );
+    source.push(frame({ ...header, output: [] }) + frame(reasoning));
+    source.push('data: {"type": "reconnect_required"}\n\n');
+    source.close();
+    const chunks = await reading;
+    expect(chunks.join("")).not.toContain("visible answer");
+    expect(onReconnectRequired).toHaveBeenCalledTimes(1);
+  });
+
+  it("requests resync instead of publishing when the durable prefix reports an error", async () => {
+    const onReconnectRequired = vi.fn();
+    const source = makeSseResponse();
+    const reading = readAllChunks(
+      wrapReplayFastForward(
+        source.response,
+        "materialized",
+        onReconnectRequired,
+      ),
+    );
+    source.push(frame({ ...header, output: [] }));
+    source.push('data: {"error":"prefix read failed"}\n\n');
+    source.close();
+    const chunks = await reading;
+    expect(chunks.join("")).toBe("");
+    expect(onReconnectRequired).toHaveBeenCalledTimes(1);
   });
 });

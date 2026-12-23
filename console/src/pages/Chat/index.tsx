@@ -2144,6 +2144,12 @@ export default function ChatPage() {
   notifyRecoveryExhaustedRef.current = () => {
     message.error(t("chat.recoveryExhausted"));
   };
+  // Assigned after recoverReplayOverflow is defined below; the active-run
+  // sync loop uses it to resync from durable history once auto-resume
+  // attempts are exhausted, instead of leaving a stuck placeholder.
+  const recoverReplayOverflowRef = useRef<
+    (displayChatId: string, canonicalChatId: string, agentId: string) => void
+  >(() => {});
 
   useEffect(() => {
     if (
@@ -2266,6 +2272,15 @@ export default function ChatPage() {
             if (!syncState.recovery.notified) {
               syncState.recovery.notified = true;
               notifyRecoveryExhaustedRef.current();
+              // Auto-resume cannot attach (e.g. replay buffer overflowed
+              // on a long-running turn). Fall back to the durable-history
+              // resync: it waits for backend idle, then replaces the
+              // session messages, clearing the stuck generating state.
+              recoverReplayOverflowRef.current(
+                queueSessionId,
+                backendChatId,
+                selectedAgent,
+              );
             }
             return;
           }
@@ -3695,6 +3710,7 @@ export default function ChatPage() {
     },
     [message, t],
   );
+  recoverReplayOverflowRef.current = recoverReplayOverflow;
 
   const customFetch = useCallback(
     async (
