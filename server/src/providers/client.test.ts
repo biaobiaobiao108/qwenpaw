@@ -221,6 +221,64 @@ describe("responses client", () => {
     expect(seenBody).toContain("file.txt");
   });
 
+  test("multi-part messages use Responses-native content types", async () => {
+    let seenBody = "";
+    await collectChat(
+      preset("openai-response"),
+      "sk",
+      {
+        model: "gpt-5",
+        messages: [
+          {
+            id: "1",
+            role: "user",
+            content: [
+              { type: "text", text: "line1" },
+              { type: "text", text: "line2" },
+              {
+                type: "image",
+                source: { type: "url", url: "https://x.test/a.png" },
+              },
+            ],
+          },
+          {
+            id: "2",
+            role: "user",
+            content: [
+              {
+                type: "image",
+                source: {
+                  type: "base64",
+                  data: "QUJD",
+                  media_type: "image/jpeg",
+                },
+              },
+            ],
+          },
+        ],
+      },
+      sseFetch('data: {"type":"response.completed"}\n\n', (_u, init) => {
+        seenBody = String(init.body);
+      }),
+    );
+    const body = JSON.parse(seenBody) as {
+      input: Array<{ content: unknown }>;
+    };
+    expect(body.input[0]?.content).toEqual([
+      { type: "input_text", text: "line1" },
+      { type: "input_text", text: "line2" },
+      { type: "input_image", image_url: "https://x.test/a.png" },
+    ]);
+    expect(body.input[1]?.content).toEqual([
+      {
+        type: "input_image",
+        image_url: "data:image/jpeg;base64,QUJD",
+      },
+    ]);
+    expect(seenBody).not.toContain('"type":"image_url"');
+    expect(seenBody).not.toContain('"type":"text"');
+  });
+
   test("streams function_call output items and argument deltas as tool calls", async () => {
     const body = [
       'data: {"type":"response.output_item.added","item":{"type":"function_call","call_id":"call_9","name":"shell","arguments":""}}',

@@ -1,7 +1,7 @@
 import { sourceLink } from "../native-search.ts";
 import { toolResultText } from "../../agentscope/message.ts";
+import type { Msg } from "../../agentscope/message.ts";
 import type { ProviderPreset } from "../provider-catalog.ts";
-import { toOpenAIContent } from "./content.ts";
 import { checkEnd, completedCalls, parseFrame, parseSse } from "./sse.ts";
 import { defaultThinkingControl, thinkingBodyParams } from "../thinking.ts";
 import {
@@ -12,10 +12,47 @@ import {
   type StreamEvent,
 } from "./types.ts";
 
+// Responses input items use Responses-native content types:
+// `input_text` for text and `input_image` with a plain string
+// `image_url`. The Chat Completions shapes (`text`, `image_url`
+// objects) are rejected by strict Responses endpoints with
+// "this content type requires a native Responses target".
+function toResponsesContent(msg: Msg): unknown {
+  const parts: unknown[] = [];
+  for (const b of msg.content) {
+    switch (b.type) {
+      case "text":
+        parts.push({ type: "input_text", text: b.text });
+        break;
+      case "hint":
+        parts.push({ type: "input_text", text: b.hint });
+        break;
+      case "image":
+        parts.push({
+          type: "input_image",
+          image_url:
+            b.source.type === "url"
+              ? b.source.url
+              : `data:${b.source.media_type ?? "image/png"};base64,${b.source.data}`,
+        });
+        break;
+      default:
+        break;
+    }
+  }
+  if (
+    parts.length === 1 &&
+    (parts[0] as { type: string }).type === "input_text"
+  ) {
+    return (parts[0] as { text: string }).text;
+  }
+  return parts;
+}
+
 export function toResponsesInput(req: ChatRequest): unknown[] {
   const out: unknown[] = [];
   for (const m of req.messages) {
-    const content = toOpenAIContent(m);
+    const content = toResponsesContent(m);
     const hasContent = !(Array.isArray(content) && content.length === 0);
     if (hasContent) out.push({ role: m.role, content });
     // tool_use blocks become function_call items and tool_result
