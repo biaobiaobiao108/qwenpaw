@@ -117,7 +117,7 @@ export default function FilesDrawer({
     setIsFullscreen(false);
     const trigger = state.trigger;
     dispatch({ type: "CLOSE" });
-    requestAnimationFrame(() => trigger?.focus());
+    requestAnimationFrame(() => trigger?.focus({ preventScroll: true }));
   }, [dispatch, state.trigger]);
 
   useLayoutEffect(() => {
@@ -204,7 +204,10 @@ export default function FilesDrawer({
   }, [close, isFullscreen]);
 
   useEffect(() => {
-    drawerRef.current?.focus();
+    // preventScroll: the panel mounts off-screen at its slide offset;
+    // a plain focus() scrolls the root scroll container to reveal it,
+    // which cancels the chat column's mirrored slide every frame.
+    drawerRef.current?.focus({ preventScroll: true });
   }, [close]);
 
   useEffect(() => {
