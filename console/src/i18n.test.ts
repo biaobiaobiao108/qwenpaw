@@ -129,6 +129,36 @@ describe("i18n initial language (#1604)", () => {
   });
 });
 
+describe("locale key parity", () => {
+  function leafKeys(
+    resource: Record<string, unknown>,
+    prefix = "",
+  ): string[] {
+    const out: string[] = [];
+    for (const [key, value] of Object.entries(resource)) {
+      const path = prefix ? `${prefix}.${key}` : key;
+      if (value && typeof value === "object" && !Array.isArray(value))
+        out.push(
+          ...leafKeys(value as Record<string, unknown>, path),
+        );
+      else out.push(path);
+    }
+    return out;
+  }
+
+  function baseKey(path: string): string {
+    return path.replace(/_(zero|one|two|few|many|other)$/, "");
+  }
+
+  it("en and zh expose the same base keys", async () => {
+    const { loadLocale } = await freshI18nModule();
+    const en = new Set(leafKeys(await loadLocale("en")).map(baseKey));
+    const zh = new Set(leafKeys(await loadLocale("zh")).map(baseKey));
+    expect([...en].filter((k) => !zh.has(k)).sort()).toEqual([]);
+    expect([...zh].filter((k) => !en.has(k)).sort()).toEqual([]);
+  });
+});
+
 // Region-qualified bundle resolution (e.g. zh-CN -> zh).
 
 describe("i18n region-qualified bundle resolution", () => {

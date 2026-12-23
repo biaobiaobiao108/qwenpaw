@@ -1,3 +1,5 @@
+// Manual evaluation harness, not part of CI: needs a real model,
+// embedding and reranker service via MEMORY_EVAL_* env vars.
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -109,8 +111,7 @@ try {
         hit,
         returned,
         queries: cases.length,
-        precisionAt1: hit / cases.length,
-        recallAt1: hit / cases.length,
+        hitRate: hit / cases.length,
         missed,
         reranked,
       },

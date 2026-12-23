@@ -2091,6 +2091,14 @@
     "clickCardToEdit": "Click card to edit",
     "settings": "Settings",
     "channelSettings": "Channel Settings",
+    "channelNames": {
+      "console": "Console",
+      "feishu": "Feishu",
+      "discord": "Discord",
+      "telegram": "Telegram",
+      "qq": "QQ",
+      "wechat": "WeChat"
+    },
     "pleaseInputDbPath": "Please input DB path",
     "pleaseInputPollInterval": "Please input poll interval",
     "discordBotToken": "Discord bot token",

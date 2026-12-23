@@ -1,5 +1,14 @@
+[lint.rules]
+"react/no-danger" = "error"
+
 [[lint.overrides]]
 files = ["**/*.test.ts", "**/*.test.tsx", "**/test/**"]
 
 [lint.overrides.rules]
 "@typescript-eslint/no-explicit-any" = "off"
+
+[[lint.overrides]]
+files = ["console/src/components/RenderableCodeBlock/RenderableCodeBlock.tsx", "console/src/components/MermaidCodeBlock/MermaidCodeBlock.tsx"]
+
+[lint.overrides.rules]
+"react/no-danger" = "off"
