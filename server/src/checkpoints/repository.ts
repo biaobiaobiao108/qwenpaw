@@ -1,10 +1,8 @@
-// Port of checkpoints/repository.py. Git runs synchronously through
-// Bun.spawnSync with the same isolated environment: shadow bare
-// repo under checkpoints/shadow.git, caller-supplied index file,
-// byte-preserving attributes so CRLF content survives regardless of
-// user git config. Blob reads return bytes; Python streams them
-// through a cat-file batch process, this port reads one blob per
-// call, which is simpler and keeps the same restore semantics.
+// Git runs synchronously through Bun.spawnSync with an isolated
+// environment: shadow bare repo under checkpoints/shadow.git,
+// caller-supplied index file, byte-preserving attributes so CRLF
+// content survives regardless of user git config. Blob reads
+// return one blob per call.
 import {
   chmodSync,
   existsSync,

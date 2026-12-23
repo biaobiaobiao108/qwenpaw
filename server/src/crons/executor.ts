@@ -1,11 +1,9 @@
-// Port of app/crons/executor.py. The agent runtime, chat registry and
-// task tracker are injected seams: workspace.stream_query, the
-// channel-delivery pin and isolated_turn_usage land with the runtime
-// port. Channel delivery goes through the injected sender
-// (ChannelManager.sendText/sendEvent). When a seam is absent the
-// agent path fails explicitly instead of silently dropping the run;
-// the text path is fully wired. Python's channel_delivery scope pin
-// has no TS counterpart yet, so sends go straight to the sender.
+// The agent runtime, chat registry and task tracker are injected
+// seams (workspace.stream_query, channel-delivery pin,
+// isolated_turn_usage). Channel delivery goes through the injected
+// sender (ChannelManager.sendText/sendEvent). When a seam is absent
+// the agent path fails explicitly instead of silently dropping the
+// run; the text path is fully wired.
 import { randomUUID } from "node:crypto";
 import type { CronJobSpec } from "./models.ts";
 import {

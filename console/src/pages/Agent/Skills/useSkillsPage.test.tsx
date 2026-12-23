@@ -9,8 +9,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-// Hoisted mocks
-
 const mocks = vi.hoisted(() => ({
   selectedAgent: "agent-1",
   // api surface

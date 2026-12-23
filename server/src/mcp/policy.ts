@@ -1,6 +1,3 @@
-// Port of the Console-managed MCP access-policy translation in
-// app/mcp/config_service.py (mcp_access_policy_from_card /
-// driver_policy_from_mcp_access_update and the rule classifiers).
 import {
   defaultPolicyPrincipal,
   WILDCARD,

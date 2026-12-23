@@ -17,9 +17,9 @@ import { BUILTIN_PROVIDERS, type ProviderPreset } from "./provider-catalog.ts";
 import { allModelsForCatalogKey, catalogModelsFor } from "./catalog.ts";
 import type { ModelInfo } from "./model-info.ts";
 import { randomBytes } from "node:crypto";
-// Port of the persistence half of ProviderManager: per-provider JSON
-// snapshots under SECRET_DIR/providers/{builtin,custom}/, Fernet-
-// encrypted api_key, builtin restore merge, custom CRUD, active model
+// Per-provider JSON snapshots under SECRET_DIR/providers/
+// {builtin,custom}/, Fernet-encrypted api_key, builtin restore
+// merge, custom CRUD, active model
 // files. Discovery, connection checks and per-model state restore
 // (provider_model_state) are not ported yet.
 export const PROVIDER_SNAPSHOT_SCHEMA_VERSION = 2;
@@ -77,7 +77,7 @@ function modelList(value: unknown): ModelInfo[] {
     : [];
 }
 
-// Mirror of Python Provider.resolve_model_info's thinking merge:
+// Thinking merge (Provider.resolve_model_info):
 // catalog declarations enrich a copy on read and never become
 // persisted overrides. A stored declaration (or an explicit user
 // override, recorded in config_overrides) always wins.

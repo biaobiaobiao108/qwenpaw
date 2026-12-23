@@ -1,11 +1,9 @@
-// Port of agents/context/visual_compression/runtime/middleware.py:
-// request-boundary visual compression. The Python middleware wraps the
-// model call; the TS AgentLoop has no middleware chain, so buildRequest
-// calls applyVisualCompression on the prepared messages instead. Gates
-// mirror Python: disabled, model rejects media, model lacks explicit
-// image support, then transform with fail-open on any error. The TS
-// capability cache (model_capability_cache) is not ported yet, so
-// modelRejectsMedia is an injected seam defaulting to false.
+// Gates in order: disabled, model rejects media, model lacks
+// explicit image support; then transform with fail-open on any
+// error. No middleware chain: buildRequest calls
+// applyVisualCompression on the prepared messages.
+// modelRejectsMedia is an injected seam defaulting to false (no
+// model capability cache).
 import { renderCacheInfo } from "../renderer.ts";
 import type { EffortPreset } from "../config.ts";
 import { transformModelRequest } from "../pipeline/request.ts";

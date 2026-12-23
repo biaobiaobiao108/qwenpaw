@@ -371,7 +371,6 @@ describe("SessionProjectDirectory", () => {
 
     await openPanel(user);
 
-    // Wait for the initial browse request (show_hidden=false).
     await waitFor(() => {
       expect(resolvers.length).toBeGreaterThanOrEqual(1);
     });

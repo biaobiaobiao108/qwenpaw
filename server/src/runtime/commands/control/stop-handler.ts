@@ -1,4 +1,3 @@
-// Port of runtime/commands/control/stop_handler.py.
 import { BaseControlCommandHandler, type ControlContext } from "./base.ts";
 
 export class StopCommandHandler extends BaseControlCommandHandler {

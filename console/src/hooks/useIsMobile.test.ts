@@ -142,8 +142,6 @@ describe("useIsMobile", () => {
     expect(result.current).toBe(true);
   });
 
-  // Cleanup
-
   it("removes the media query listener on unmount", () => {
     setViewport(1024);
     const { result, unmount } = renderHook(() => useIsMobile());

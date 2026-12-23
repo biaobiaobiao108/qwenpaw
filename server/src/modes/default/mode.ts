@@ -1,4 +1,3 @@
-// Port of modes/default/mode.py.
 import {
   StopHandler,
   clearPendingGateState,

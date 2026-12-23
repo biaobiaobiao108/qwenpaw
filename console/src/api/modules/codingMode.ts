@@ -11,7 +11,6 @@ export interface CodingModeToggleResponse {
 }
 
 export const codingModeApi = {
-  /** Read the mode-independent Coding tools capability state. */
   get: () => request<CodingModeState>("/coding-mode"),
 
   /** Enable or disable Coding Mode; backend reloads the agent. */

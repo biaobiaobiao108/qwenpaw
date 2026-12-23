@@ -1,6 +1,5 @@
-// Port of app/inbox_store.py. The file path is injected (Python uses
-// WORKING_DIR/inbox_events.json); writes are atomic with sorted keys
-// and 2-space indent like Python's write_json_atomic(sort_keys=True).
+// The file path is injected;
+// writes are atomic with sorted keys and 2-space indent.
 import {
   existsSync,
   mkdirSync,
@@ -43,7 +42,7 @@ export interface AppendInboxEventArgs {
 }
 
 function escapeAsciiJson(text: string): string {
-  // Python json.dumps defaults to ensure_ascii=True.
+  // json.dumps defaults to ensure_ascii=True.
   let out = "";
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i);

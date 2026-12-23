@@ -1,4 +1,3 @@
-// Port of security/tool_guard/approval.py.
 import type { ToolGuardResult } from "./models.ts";
 
 export type ApprovalDecision = "approved" | "denied" | "timeout";

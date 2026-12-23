@@ -1,7 +1,3 @@
-// Port of the remaining routers/console.py endpoints:
-// POST /api/console/upload, GET /api/console/push-messages,
-// GET /api/console/debug/backend-logs. Chat, task and inbox
-// endpoints live in their own route modules.
 import {
   existsSync,
   mkdirSync,
@@ -52,7 +48,7 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** Python `_safe_filename`: basename, [^word.-] to _, max 200 chars. */
+/** Basename with [^word.-] replaced by _, max 200 chars. */
 export function safeFilename(name: string): string {
   const base = name ? name.split(/[\\/]/).pop() || "file" : "file";
   const cleaned = base.replace(/[^\p{L}\p{N}_.-]/gu, "_").slice(0, 200);
@@ -77,8 +73,7 @@ const IMAGE_CONTENT_TYPES = new Set([
   "image/tiff",
 ]);
 
-/** Magic-byte image sniff. Divergence: Python verifies by decoding
- * with PIL; TS checks the file signature only. */
+/** Magic-byte image sniff (file signature only, no decoding). */
 export function sniffImage(data: Uint8Array): boolean {
   const starts = (bytes: number[]): boolean =>
     data.length >= bytes.length && bytes.every((b, i) => data[i] === b);

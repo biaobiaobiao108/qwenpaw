@@ -1,7 +1,6 @@
-// Port of agents/utils/image_freezing.py. PIL open/verify becomes
-// Bun.Image full decoding; format comes from Bun.Image metadata.
-// BMP converts to PNG through Bun.Image; TIFF conversion is not
-// attempted because Bun.Image rejects TIFF on this platform (Python
+// PIL open/verify becomes Bun.Image full decoding; format comes from
+// Bun.Image metadata. BMP converts to PNG through Bun.Image; TIFF conversion
+// is not attempted because Bun.Image rejects TIFF on this platform
 // converts it) - it surfaces as an invalid-image error instead.
 import { readFileSync, statSync } from "node:fs";
 import type { ContentBlock, DataBlock } from "../../agentscope/message.ts";

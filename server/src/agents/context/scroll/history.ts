@@ -1,14 +1,7 @@
-// Port of agents/context/scroll/history.py (HistoryStore): the
-// durable conversation_history projection with FTS5 keyword index,
-// dedup keys, legacy import with conflict quarantine, purge /
-// retention, and recall.entry_committed facts when the host
-// database is a conversation database (event_log present).
-//
-// TS adaptations: bun:sqlite is synchronous and single-threaded,
-// so Python's threading lock, borrower drain threads, and lock
-// retry loops collapse to busy_timeout + a small BEGIN IMMEDIATE
-// retry. The public surface (borrowers, degraded flags, pending
-// FTS probe) is preserved.
+// Durable conversation_history projection with FTS5 index, dedup
+// keys, and legacy import with conflict quarantine.
+// bun:sqlite is synchronous, so locking collapses to busy_timeout
+// plus a small BEGIN IMMEDIATE retry.
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, statSync } from "node:fs";

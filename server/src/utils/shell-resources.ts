@@ -1,10 +1,6 @@
-// Port of utils/shell_resources.py, trimmed to what the TS shell tool
-// uses: the env parsing and the opt-in ShellGuard monitor. Python's
-// guard runs on a thread with psutil; this port polls on an interval
-// and reads RSS from /proc on Linux (memory monitoring is skipped on
-// other platforms). ShellOutputBuffer/communicate_shell_process only
-// served Python's sandbox pipe draining and have no TS counterpart
-// because the TS sandbox seam receives temp-file based stdout/stderr.
+// Trimmed to what the TS shell tool uses: env parsing and the
+// opt-in ShellGuard monitor. The guard polls instead of a
+// background thread.
 import { readdirSync, readFileSync } from "node:fs";
 import { totalmem, freemem } from "node:os";
 

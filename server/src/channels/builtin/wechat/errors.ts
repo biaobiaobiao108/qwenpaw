@@ -1,5 +1,3 @@
-// Port of wechat/errors.py: safe effect errors consumed by the delivery
-// journal. Extends the shared ChannelDeliveryError shape.
 import { ChannelDeliveryError } from "../../protocol.ts";
 
 export class WeChatDeliveryError extends ChannelDeliveryError {

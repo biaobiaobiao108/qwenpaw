@@ -1,6 +1,5 @@
-// Port of agents/memory/prompts.py: memory guidance prompts.
-// Templates are byte-identical to Python; formatting substitutes
-// {daily_dir}/{digest_dir}/{search_guidance} only.
+// Formatting substitutes {daily_dir}/{digest_dir}/{search_guidance}
+// only; doubled braces collapse to literals.
 
 const MEMORY_GUIDANCE: Record<string, string> = {
   zh: "# 长期记忆\n\n- `MEMORY.md` 是你的核心长期记忆。你可以在主会话中自由读取、编辑和更新这个文件；用户也可能编辑它。\n- `{daily_dir}/YYYY-MM-DD.md` 是你的日记本和每日笔记，你同样可以自由读取、编辑和更新。它还包含当天 `{daily_dir}/YYYY-MM-DD/{{topic}}.md` 记忆笔记的索引；需要更多细节时，可沿索引渐进式展开。\n- `{daily_dir}/YYYY-MM-DD/{{topic}}.md` 是按主题命名的 session 记忆笔记，由后台异步任务总结和维护，通常不需要你主动管理。\n{search_guidance}",

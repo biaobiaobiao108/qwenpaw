@@ -1,7 +1,5 @@
-// Port of backup/_utils/history_sqlite.py plus the scroll history
-// database validation backup relies on. Validation mirrors
-// agents/context/scroll/history.py: quick_check plus schema
-// columns, seq as rowid-alias INTEGER PRIMARY KEY.
+// Validation: quick_check plus schema columns, seq as rowid-alias
+// INTEGER PRIMARY KEY.
 import { Database } from "bun:sqlite";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";

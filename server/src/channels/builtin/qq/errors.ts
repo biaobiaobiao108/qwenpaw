@@ -1,4 +1,3 @@
-// Port of qq/errors.py: effect-aware delivery errors.
 import { ChannelDeliveryError } from "../../protocol.ts";
 
 export class QQDeliveryError extends ChannelDeliveryError {

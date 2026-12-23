@@ -1,7 +1,3 @@
-// Port of agents/skill_system/workspace_service.py: workspace-scoped skill
-// lifecycle service. <workspace>/skills holds content, <workspace>/skill.json
-// holds runtime state (enabled, channels, preload, config).
-
 import {
   existsSync,
   lstatSync,

@@ -1,5 +1,3 @@
-// Port of app/routers/skills.py (+ skills_stream.py): workspace and
-// skill-pool APIs under /api/skills.
 import {
   cpSync,
   existsSync,
@@ -139,7 +137,7 @@ function skillsOf(payload: JsonRecord): JsonRecord {
   return skills;
 }
 
-// --- Inbox automation events ---
+// Inbox automation events
 
 async function appendAutomationEvent(
   deps: SkillsRouteDeps,
@@ -282,7 +280,7 @@ async function followAutoSync(
   }
 }
 
-// --- Scan errors ---
+// Scan errors
 
 export function scanErrorPayload(exc: SkillScanError): JsonRecord {
   const result: ScanResult = exc.result;
@@ -306,7 +304,7 @@ function scanErrorResponse(exc: SkillScanError): Response {
   return json(scanErrorPayload(exc), 422);
 }
 
-// --- Upload validation ---
+// Upload validation
 
 class HttpError extends Error {
   readonly status: number;
@@ -360,7 +358,7 @@ function parseRenameMap(raw: string): Record<string, string> | null {
   return out;
 }
 
-// --- Spec builders ---
+// Spec builders
 
 function isFile(path: string): boolean {
   try {
@@ -595,7 +593,7 @@ function listWorkspaceSkillNames(workspaceDir: string): string[] {
   return names;
 }
 
-// --- Workspace skill snapshot / rollback (pool download) ---
+// Workspace skill snapshot / rollback (pool download)
 
 interface SkillSnapshot {
   workspaceDir: string;
@@ -773,7 +771,7 @@ function reportRestoreFailures(cause: unknown, failures: JsonRecord[]): void {
   }
 }
 
-// --- Hub install tasks ---
+// Hub install tasks
 
 type HubTaskStatus =
   "pending" | "importing" | "completed" | "failed" | "cancelled";
@@ -915,7 +913,7 @@ function cleanupImportedSkill(workspaceDir: string, skillName: string): void {
   }
 }
 
-// --- Pool download machinery ---
+// Pool download machinery
 
 interface DownloadTarget {
   workspace_id: string;
@@ -1118,7 +1116,7 @@ async function downloadPoolSkill(
 // for the whole blocking body like Python's with_cancel_checker
 // (getDownloadCancelChecker / setDownloadCancelChecker aliases below).
 
-// --- Hub install task runner ---
+// Hub install task runner
 
 function hubTaskSetStatus(
   registry: SkillsTaskRegistry,
@@ -1301,7 +1299,7 @@ async function runPoolDownloadJob(opts: {
   }
 }
 
-// --- Route helpers ---
+// Route helpers
 
 function workingDirOf(deps: SkillsRouteDeps): string {
   return deps.workingDir ?? resolveWorkingDir();
@@ -1393,12 +1391,12 @@ export async function handleSkillsRoute(
   const reload = (agentId: string) => deps.onAgentReload?.(agentId);
 
   try {
-    // --- AI optimize stream (skills_stream.py, mounted at /api) ---
+    // AI optimize stream
     if (pathname === "/api/skills/ai/optimize/stream" && method === "POST") {
       return handleAiOptimize(req, deps);
     }
 
-    // --- Workspace skill list / refresh ---
+    // Workspace skill list / refresh
     if (segments.length === 0 && method === "GET") {
       const ctx = await agentCtx(req, workingDir);
       if (ctx instanceof Response) return ctx;
@@ -1411,7 +1409,7 @@ export async function handleSkillsRoute(
       return json(buildWorkspaceSkillSpecs(ctx.workspaceDir));
     }
 
-    // --- Hub search ---
+    // Hub search
     if (
       segments.length === 2 &&
       seg(0) === "hub" &&
@@ -1435,7 +1433,7 @@ export async function handleSkillsRoute(
       );
     }
 
-    // --- Workspace summaries ---
+    // Workspace summaries
     if (segments.length === 1 && seg(0) === "workspaces" && method === "GET") {
       return json(
         listWorkspaces(workingDir).map((workspace) => ({
@@ -1446,7 +1444,7 @@ export async function handleSkillsRoute(
       );
     }
 
-    // --- Hub install tasks ---
+    // Hub install tasks
     if (
       segments.length === 3 &&
       seg(0) === "hub" &&
@@ -1523,7 +1521,7 @@ export async function handleSkillsRoute(
       return json({ task_id: taskId, status: "cancelled" });
     }
 
-    // --- Pool list / refresh / builtin sources & notice ---
+    // Pool list / refresh / builtin sources & notice
     if (segments.length === 1 && seg(0) === "pool" && method === "GET") {
       return json(buildPoolSkillSpecs(workingDir));
     }
@@ -1574,7 +1572,7 @@ export async function handleSkillsRoute(
       });
     }
 
-    // --- Workspace create ---
+    // Workspace create
     if (segments.length === 0 && method === "POST") {
       const ctx = await agentCtx(req, workingDir);
       if (ctx instanceof Response) return ctx;
@@ -1609,7 +1607,7 @@ export async function handleSkillsRoute(
       return json({ created: true, name: created });
     }
 
-    // --- Workspace zip upload ---
+    // Workspace zip upload
     if (segments.length === 1 && seg(0) === "upload" && method === "POST") {
       return handleZipUpload(req, deps, {
         pool: false,
@@ -1617,7 +1615,7 @@ export async function handleSkillsRoute(
       });
     }
 
-    // --- Pool create / save / zip / import / upload ---
+    // Pool create / save / zip / import / upload
     if (
       segments.length === 2 &&
       seg(0) === "pool" &&
@@ -2517,7 +2515,7 @@ async function handleWorkspaceSkillRoutes(
   return null;
 }
 
-// --- AI optimize stream (skills_stream.py) ---
+// AI optimize stream
 
 const AI_OPTIMIZE_SYSTEM_PROMPTS: Record<string, string> = {
   en: `You are an AI skill optimization expert. Please optimize the following skill content.

@@ -1,4 +1,3 @@
-// Port of app/routers/messages.py: POST /api/messages/send.
 import {
   jsonResponse as json,
   readJsonBody,

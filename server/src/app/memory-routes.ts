@@ -1,7 +1,5 @@
-// Port of the memory endpoints in app/routers/agents.py:
-// runtime-status, status, tags, tag-files, graph. Python resolves
-// the live workspace manager; TS resolves the cached per-agent
-// manager from start.ts (started lazily on first use).
+// Resolves the cached per-agent manager from start.ts (started
+// lazily on first use), not a live workspace manager.
 import { loadRootConfig, configPath } from "../config/root-config.ts";
 import { loadAgentProfile } from "../config/agent-config.ts";
 import {

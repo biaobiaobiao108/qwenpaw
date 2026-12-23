@@ -1,8 +1,5 @@
-// Agent-facing memory tools (Python
-// reme_light_memory_manager.memory_search / memory_list_tags).
-// Python returns ToolChunk with state ERROR for empty query and
-// not-started backend; TS renders thrown ToolResultError as the
-// error tool result, so those cases throw here.
+// Agent-facing memory tools. Empty query and not-started backend
+// throw ToolResultError, which renders as the error tool result.
 import { ToolResultError, type Tool } from "../../agentscope/toolkit.ts";
 import type {
   BaseMemoryManager,

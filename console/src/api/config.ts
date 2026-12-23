@@ -54,18 +54,12 @@ export function getApiToken(): string {
   return typeof TOKEN !== "undefined" ? TOKEN : "";
 }
 
-/**
- * Store the auth token in localStorage after login.
- */
 export function setAuthToken(token: string): void {
   if (getApiToken() !== token) clearBrowserSessions();
   localStorage.setItem(AUTH_TOKEN_KEY, token);
   window.dispatchEvent(new Event("qwenpaw:auth-changed"));
 }
 
-/**
- * Remove the auth token from localStorage (logout / 401).
- */
 export function clearAuthToken(): void {
   localStorage.removeItem(AUTH_TOKEN_KEY);
   clearBrowserSessions();

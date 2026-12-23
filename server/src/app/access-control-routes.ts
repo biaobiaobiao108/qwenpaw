@@ -1,5 +1,3 @@
-// Port of routers/access_control.py: whitelist/blacklist/pending
-// management endpoints under /api/access-control.
 import {
   accessControlStoreForWorkspace,
   type AccessControlStore,
@@ -12,7 +10,6 @@ import {
 
 export interface AccessControlRouteDeps {
   workingDir?: string;
-  /** Channels with access control enabled (manager-backed). */
   accessEnabledChannels?: (agentId: string) => Set<string>;
 }
 

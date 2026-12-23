@@ -1,4 +1,3 @@
-// Port of app/approvals/models.py.
 export interface ApprovalRequestSummary {
   sourceType: string;
   name: string;

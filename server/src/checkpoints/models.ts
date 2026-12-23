@@ -1,6 +1,6 @@
-// Port of checkpoints/models.py. CheckpointEntry mirrors the frozen
-// dataclass field order because the graph route serializes it with
-// asdict() and adds sha/session_title/chat_id on top.
+// CheckpointEntry mirrors the frozen dataclass field order because the graph
+// route serializes it with asdict() and adds sha/session_title/chat_id on
+// top.
 export class CheckpointError extends Error {
   constructor(message: string) {
     super(message);

@@ -1,7 +1,6 @@
-// Port of utils/outbound_media.py: host-owned snapshots created only by
-// already-authorized media tools. The sync core runs without awaits, so
-// no path lock is needed (Python's sync lock guards thread interleaving
-// inside run_sync_io; the JS event loop cannot interleave mid-core).
+// Host-owned snapshots created only by already-authorized media
+// tools. The sync core runs without awaits, so no path lock is
+// needed.
 import {
   closeSync,
   constants as fsConstants,

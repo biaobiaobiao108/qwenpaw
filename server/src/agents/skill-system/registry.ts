@@ -1,5 +1,3 @@
-// Port of agents/skill_system/registry.py: skill registries, builtin
-// sync, runtime resolution, and env overrides.
 import { createHash } from "node:crypto";
 import {
   accessSync,
@@ -59,7 +57,7 @@ import {
 export const BUILTIN_SKILL_LANGUAGES: readonly string[] = ["en", "zh"];
 const BUILTIN_SKILL_DIR_RE = /^(?<name>.+)-(?<language>en|zh)$/;
 
-// --- Builtin skill language preference ---
+// Builtin skill language preference
 
 // Per-working-dir cache: Python reads the single global WORKING_DIR
 // settings file; keying by dir keeps that semantics in production
@@ -124,7 +122,7 @@ export function setBuiltinSkillLanguagePreference(language: string): void {
   builtinLanguagePreferenceOverride = normalizeBuiltinSkillLanguage(language);
 }
 
-// --- Packaged builtin discovery + variant selection ---
+// Packaged builtin discovery + variant selection
 
 export function parseBuiltinSkillIdentity(
   rawName: string,
@@ -264,7 +262,7 @@ export function resolveBuiltinSkillDir(
   return variant ? variant.skillDir : null;
 }
 
-// --- Skill config -> environment variable overrides ---
+// Skill config -> environment variable overrides
 
 function stringifySkillEnvValue(value: unknown): string {
   if (typeof value === "string") return value;
@@ -387,7 +385,7 @@ function isRecord(v: unknown): v is JsonRecord {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-// --- Builtin import candidate building ---
+// Builtin import candidate building
 
 export function resolvePoolBuiltinLanguage(
   skillName: string,
@@ -877,7 +875,7 @@ export function ensureSkillPoolInitialized(
   return created;
 }
 
-// --- Manifest reconciliation (pool + workspace) ---
+// Manifest reconciliation (pool + workspace)
 
 function discoverPoolSkillDirs(
   workingDir: string = resolveWorkingDir(),
@@ -1124,7 +1122,7 @@ export function reconcileWorkspaceManifest(workspaceDir: string): JsonRecord {
   return result as JsonRecord;
 }
 
-// --- Workspace listing + runtime skill resolution ---
+// Workspace listing + runtime skill resolution
 
 function pythonTitle(value: string): string {
   return value
@@ -1434,7 +1432,7 @@ export function selectPreloadSkills(
   return selected;
 }
 
-// --- Workspace inventory cache + lazy reconcile ---
+// Workspace inventory cache + lazy reconcile
 
 interface FileSignature {
   mtimeNs: string;
@@ -1534,7 +1532,7 @@ export function ensureSkillsInitialized(workspaceDir: string): void {
   }
 }
 
-// --- Builtin sync status + update notices ---
+// Builtin sync status + update notices
 
 export function getPoolBuiltinSyncStatus(
   opts: { poolSkills?: JsonRecord | null; workingDir?: string } = {},

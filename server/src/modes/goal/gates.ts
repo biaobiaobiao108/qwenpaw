@@ -1,4 +1,3 @@
-// Port of modes/goal/gates.py.
 import {
   StopAction,
   type StopGateContext,

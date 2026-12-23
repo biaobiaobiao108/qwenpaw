@@ -1,8 +1,7 @@
-// Port of channels/unified_queue_manager.py: per-(channel, session,
-// priority) FIFO queues with on-demand consumers, batch draining,
-// admission guards with capacity timeouts, idle cleanup, and
-// metrics. The consumer handler receives drained batches (the
-// Python manager's consumer does the same get+drain loop).
+// Per-(channel, session, priority) FIFO queues with on-demand
+// consumers, batch draining, admission guards with capacity
+// timeouts, and idle cleanup. The consumer handler receives
+// drained batches.
 
 export interface EnqueueResult {
   accepted: boolean;

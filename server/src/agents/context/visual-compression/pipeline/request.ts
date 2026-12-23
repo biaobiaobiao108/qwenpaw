@@ -1,8 +1,6 @@
-// Port of agents/context/visual_compression/pipeline/request.py:
-// provider-independent context planning and request transformation.
-// TS messages are plain wire objects, so the deep copy is structuredClone
-// instead of a model_dump/model_validate round trip. Images stay TS
-// DataBlocks until the active formatter builds the wire.
+// Messages are plain wire objects, so the deep copy is
+// structuredClone. Images stay TS DataBlocks until the active
+// formatter builds the wire.
 import { MAX_IMAGES_PER_REQUEST, type EffortPreset } from "../config.ts";
 import type { Msg } from "../../../../agentscope/message.ts";
 import { RequestBudget } from "./budget.ts";

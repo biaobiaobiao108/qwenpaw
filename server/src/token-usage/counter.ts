@@ -1,6 +1,6 @@
-// Port of token_usage/counter.py: lifetime-scoped per-session token
-// counters. recordSessionTokens is called by the agent loop for
-// every model response before transport consumes usage.
+// Lifetime-scoped per-session token counters. recordSessionTokens
+// must be called for every model response before transport
+// consumes usage.
 const counters = new Map<string, { tokens: number }>();
 
 export interface TokenCounter {

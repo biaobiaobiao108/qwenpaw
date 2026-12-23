@@ -1,4 +1,3 @@
-// Port of loop/compiler.py.
 import type { GateInstanceConfig } from "../modes/loop-config.ts";
 import { getGateCatalog, type GateCatalog } from "./catalog.ts";
 import { ConfiguredGate, StopHandler } from "./gates/index.ts";

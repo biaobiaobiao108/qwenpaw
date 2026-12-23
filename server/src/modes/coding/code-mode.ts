@@ -1,14 +1,9 @@
-// Port of modes/coding/code_mode.py + _process.py with a JS worker.
-// Differences from Python:
-// - Scripts are JavaScript (AsyncFunction in a Bun worker process),
-//   not Python. Tool calls take one keyword-style object argument.
-// - A trailing expression echoes only for single-expression scripts
-//   (no AST rewrite); use text(...) otherwise. See worker.ts.
-// - Nested calls share the live budget, policy wrappers and coordinator.
-// - JS description delta: CODE_DESCRIPTION_JS documents the JS
-//   calling convention and replaces the Python text wholesale.
-// - ToolChunk metadata {code_mode:{calls}} is attached to the first
-//   returned block's metadata (TS ToolOutput has no metadata field).
+// Scripts are JavaScript (AsyncFunction in a Bun worker process).
+// Tool calls take one keyword-style object argument. A trailing
+// expression echoes only for single-expression scripts (no AST
+// rewrite); use text(...) otherwise. See worker.ts. Nested calls
+// share the live budget, policy wrappers and coordinator. ToolChunk
+// metadata {code_mode:{calls}} rides on the first returned block.
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {

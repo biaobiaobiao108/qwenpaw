@@ -1,8 +1,5 @@
-// Port of channels/access_control.py: per-channel whitelist,
-// blacklist, and pending-approval store persisted to
-// access_control.json under the workspace directory. File format
-// is byte-compatible with the Python store (same keys, legacy
-// string/list user-map formats parsed on load).
+// Persisted to access_control.json under the workspace directory.
+// Legacy string/list user-map formats are parsed on load.
 import {
   existsSync,
   mkdirSync,

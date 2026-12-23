@@ -1,7 +1,6 @@
-// Port of discord/platform.py: Discord Gateway over a native
-// WebSocket, inbound parsing, and REST message effects. discord.py
-// is replaced by direct Gateway/REST calls with the same delivery
-// error mapping (4xx rejected, 5xx/network result-unknown).
+// Discord Gateway over a native WebSocket, inbound parsing, and REST message
+// effects. discord.py is replaced by direct Gateway/REST calls with the same
+// delivery error mapping (4xx rejected, 5xx/network result-unknown).
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, extname, join, resolve, sep } from "node:path";
@@ -622,8 +621,8 @@ export class DiscordPlatform {
     return { Authorization: `Bot ${this.config.bot_token ?? ""}` };
   }
 
-  /** REST request with Python error mapping: 4xx rejected (429
-   * retryable), 5xx and transport failures result-unknown. */
+  /** REST request: 4xx rejected (429 retryable), 5xx and transport
+   * failures result-unknown. */
   private async request(
     path: string,
     init: RequestInit,

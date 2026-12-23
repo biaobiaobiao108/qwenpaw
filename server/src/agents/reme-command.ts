@@ -1,9 +1,5 @@
-// Port of the ReMe/auto-memory/proactive parts of
-// agents/command_handler.py, behind the MemoryManagerSeam (null
-// until the ReMe manager slice lands). Action parsing mirrors
-// shlex.split + reme.config parse_action/parse_kwargs as used by
-// the handler: `key=value` tokens, JSON values for arrays/objects,
-// true/false booleans, numbers, else strings.
+// Action parsing: `key=value` tokens, JSON values for
+// arrays/objects, true/false booleans, numbers, else strings.
 import type { Msg } from "../agentscope/message.ts";
 import type { ConversationDeps } from "./conversation-deps.ts";
 

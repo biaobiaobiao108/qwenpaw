@@ -1,11 +1,8 @@
-// Port of browser/execution/kernel.py + subprocess_plane.py run
-// semantics: one Bun subprocess worker per
-// (workspaceId, sessionId) key, serialized execution per worker,
-// exec deadline with worker discard, idle worker discard (600s),
-// idle session sweep (900s), handoff pin (1800s), response-cycle
-// page release, and wire spill sweep. The Python socket wire and
-// approval broker are not ported: workers run headless Chromium
-// in-process of the worker, so no control calls cross a wire.
+// One Bun subprocess worker per (workspaceId, sessionId) key,
+// serialized execution per worker; exec deadline, idle worker
+// discard (600s), idle session sweep (900s), handoff pin (1800s),
+// response-cycle page release, wire spill sweep. Workers run
+// headless Chromium in-process, so no control calls cross a wire.
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -379,7 +376,6 @@ export function getDefaultKernel(
   return defaultKernel;
 }
 
-/** Move worker-staged overflow stdout into the workspace (Python parity). */
 export function relocateOverflowOutput(
   error: Record<string, unknown>,
   workspaceDir: string,

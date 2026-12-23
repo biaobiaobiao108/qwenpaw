@@ -1,6 +1,6 @@
-// Port of qq/media.py: native media upload paths for QQ (rich media
-// for c2c/group, multipart file_image for guild/dm), attachment
-// download, and confined local-file reads.
+// Native media upload paths for QQ (rich media for c2c/group, multipart
+// file_image for guild/dm), attachment download, and confined local-file
+// reads.
 import {
   closeSync,
   constants as fsConstants,
@@ -163,7 +163,6 @@ const SUFFIX_BY_MIME: Record<string, string> = {
   "text/plain": ".txt",
 };
 
-/** parse_data_url port: strict base64 data URL -> bytes + suffix. */
 export function parseDataUrlBytes(value: string): {
   data: Buffer;
   suffix: string;
@@ -207,7 +206,7 @@ function expandUser(p: string): string {
   return p;
 }
 
-/** Resolve symlinks for the existing prefix (Path.resolve parity). */
+/** Resolve symlinks for the existing prefix. */
 function resolveReal(p: string): string {
   const abs = resolve(expandUser(p));
   try {

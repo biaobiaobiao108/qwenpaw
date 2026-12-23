@@ -1,6 +1,4 @@
-// Port of runtime/provider_turn.py. asyncio tasks become tracked
-// promises; custody stop_task has no TS equivalent, so close()
-// waits for producers to settle and then runs the admissions'
+// close() waits for producers to settle, then runs the admissions'
 // disposers, rethrowing the first producer failure.
 import { currentProviderTurn } from "./turn-context.ts";
 

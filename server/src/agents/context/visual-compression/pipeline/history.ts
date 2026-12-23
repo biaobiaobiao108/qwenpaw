@@ -1,7 +1,5 @@
-// Port of agents/context/visual_compression/pipeline/history.py:
-// complete-turn history buffering and deterministic sealed image batches.
-// Python len() counts code points; cpLen mirrors that where the Python
-// code measures string length for batch accounting.
+// cpLen counts code points, mirroring Python len() where the batch
+// accounting measures string length.
 import { randomUUID } from "node:crypto";
 import {
   CANVAS_PADDING,

@@ -1,12 +1,7 @@
-// Port of agents/tools/file_io.py: read_file, write_file, edit_file and
-// append_file. Python ToolChunk(state=ERROR) returns become thrown
-// ToolResultError (the agent loop renders err.message as the error tool
-// result); SUCCESS returns are the plain text. read_file's truncation
-// metadata is lost in that string contract, but the notice text is part
-// of the returned string, matching what the model saw in Python.
-// Divergences: encoding a file back as gbk has no web TextEncoder, so
-// gbk edits fall back to UTF-8 bytes (text preserved, encoding changed);
-// cp1252 encodes through a reverse windows-1252 table.
+// Errors are thrown ToolResultError; SUCCESS returns are plain
+// text. read_file's truncation notice is part of the returned
+// string. gbk has no web TextEncoder, so gbk edits fall back to
+// UTF-8 bytes; cp1252 encodes through a reverse windows-1252 table.
 import {
   chmodSync,
   closeSync,

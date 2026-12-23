@@ -1,7 +1,6 @@
-// Port of browser/handoff_signal.py: process-local browser
-// handoff signals consumed by the loop gates. The pending entry
-// is set by the browser tool on a handoff outcome and taken by
-// checkPendingGates through its takeBrowserHandoff seam.
+// Process-local handoff signals: set by the browser tool on a
+// handoff outcome, taken by checkPendingGates through its
+// takeBrowserHandoff seam.
 
 const pending = new Map<string, { reason?: string; instructions?: string }>();
 

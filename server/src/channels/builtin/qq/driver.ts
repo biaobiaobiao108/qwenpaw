@@ -1,8 +1,7 @@
 // QQ ChannelDriver binding: descriptor config -> QQPlatform,
-// platform inbound values -> ChannelInboundEvent (port of the
-// mapping in qq/driver.py `_message`/`_target`). Durable response
-// routes, the native-plan journal, and admission acks arrive with
-// the agent runtime; approval delivery completion is immediate.
+// platform inbound values -> ChannelInboundEvent. Durable response
+// routes, the native-plan journal, and admission acks are not
+// wired; approval delivery completion is immediate.
 import { randomUUID } from "node:crypto";
 import type {
   ChannelDriver,
@@ -54,7 +53,6 @@ export class QQDriver implements ChannelDriver {
     instance_id: `qq-${randomUUID()}`,
     generation: 0,
   };
-  /** Approval binding context by event_id (runtime consumption). */
   readonly approvals = new Map<
     string,
     { approval_binding_id: string; approval_actor_id: string }
@@ -108,8 +106,6 @@ export class QQDriver implements ChannelDriver {
     return this.platform;
   }
 
-  /** qq/driver.py `_target`: build the durable route from a handle
-   * (session id) and meta. Throws on unknown/invalid targets. */
   static target(
     handle: string,
     meta: Record<string, string>,
@@ -233,8 +229,6 @@ export class QQDriver implements ChannelDriver {
     return { ...event.meta };
   }
 
-  /** Streaming helpers (runtime consumption, mirrors qq/driver.py
-   * `_perform_stream` opening slice). */
   streamRoute(route: Record<string, string>): Record<string, string> {
     return QQDriver.target(route.session_id ?? "", route);
   }

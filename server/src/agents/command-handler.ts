@@ -1,9 +1,5 @@
-// Port of agents/command_handler.py (ConversationCommandHandlerMixin
-// + CommandHandler) minus the ReMe/proactive/auto-memory surface,
-// which lives in reme-command.ts behind the memory-manager seam
-// (Batch 2 item 5). Python's dual agent-backed/standalone modes
-// collapse into one: TS slash dispatch always runs standalone
-// against the persisted transcript snapshot state.
+// Slash dispatch always runs standalone against the persisted
+// transcript snapshot state.
 import { PLAN_KEY } from "../agentscope/continuity.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

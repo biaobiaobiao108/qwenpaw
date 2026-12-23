@@ -1,4 +1,3 @@
-// Port of tool_calls/_hint.py.
 import { textMsg, type Msg } from "../agentscope/message.ts";
 import type { ToolCallEntry } from "./entry.ts";
 

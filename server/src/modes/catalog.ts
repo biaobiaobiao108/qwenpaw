@@ -1,4 +1,3 @@
-// Port of modes/catalog.py.
 import type { ModeWorkspace, WorkspacePlugins } from "./workspace-plugins.ts";
 
 export type LoopModeSource = "builtin" | "custom" | "plugin";

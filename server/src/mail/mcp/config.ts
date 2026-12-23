@@ -1,4 +1,3 @@
-// Port of config.py: configuration loaded from environment variables.
 import { ConfigError } from "./errors.ts";
 import {
   FULL_CAPS,

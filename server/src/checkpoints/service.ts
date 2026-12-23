@@ -1,8 +1,5 @@
-// Port of checkpoints/service.py snapshot/timeline/gc logic and
-// restore.py transaction orchestration, minus the live-workspace
-// hooks that need the agent runtime: legacy session migration
-// before operations and the cron/task quiesce guard are no-ops
-// here because the TS runtime does not host those writers yet.
+// Legacy session migration before operations and the cron/task
+// quiesce guard are no-ops (no live writers in this runtime).
 // Restore still takes the pre-restore snapshot and rolls back to
 // it on failure, including the session database blob.
 import { existsSync, readdirSync, rmdirSync, statSync } from "node:fs";
@@ -110,7 +107,7 @@ interface PreparedRestore {
   currentTree: string | null;
   legacyConversation: boolean;
 }
-// Python asyncio.Event analogue: query_gate starts set; maintenance
+// query_gate starts set; maintenance
 // (reset/restore) clears it so PRE_DISPATCH checkpoint gate hooks
 // block new queries until maintenance finishes.
 export class AsyncGate {

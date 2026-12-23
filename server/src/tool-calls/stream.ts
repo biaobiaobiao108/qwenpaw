@@ -1,6 +1,5 @@
-// Port of tool_calls/_stream.py: fan-out notifier for live tool
-// output subscribers. Python asyncio.Queue becomes a small async
-// queue with a sentinel close.
+// Fan-out notifier for live tool output subscribers; a sentinel
+// closes the queue.
 import type { ContentBlock } from "../agentscope/message.ts";
 
 export type ToolStreamChunk = ContentBlock[];

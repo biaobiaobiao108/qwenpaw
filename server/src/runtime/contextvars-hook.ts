@@ -1,9 +1,6 @@
-// Port of hooks/request_setup/contextvars_hook.py. Python seeds
-// ambient ContextVars; in TS the same facts travel on
-// ctx.extras and the builder consumes the resolved project dirs
-// when constructing the tool context. Project-dir resolution is
-// the single resolver: fork worktree -> mode pin -> trusted
-// request override -> session list -> agent default -> workspace.
+// Facts travel on ctx.extras. Project-dir resolution is the single
+// resolver: fork worktree -> mode pin -> trusted request override
+// -> session list -> agent default -> workspace.
 import { existsSync, statSync } from "node:fs";
 import {
   HookBase,
@@ -47,7 +44,7 @@ export interface AgentContextConfigLike {
 export interface ContextVarsSetupSeams {
   // Agent config facts resolved ahead of dispatch (profile running
   // config). Null return means "no config readable": tools then see
-  // defaults, mirroring Python's logged warning path.
+  // defaults, mirroring the logged warning path.
   loadAgentContext?: (
     agentId: string,
   ) => Promise<AgentContextConfigLike | null>;

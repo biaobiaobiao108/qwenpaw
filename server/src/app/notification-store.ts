@@ -1,5 +1,4 @@
-// Port of app/notification_store.py: bounded, non-consuming events
-// for desktop notification polling.
+// Bounded, non-consuming events for desktop notification polling.
 export interface NotificationEvent {
   id: string;
   category: string;

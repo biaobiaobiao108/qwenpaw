@@ -1,8 +1,7 @@
-// Port of app/mail/processing_guard.py: durable mailbox-scoped
-// consent and circuit breaker for automatic mail work. State is
-// held in memory after first load; _persist writes atomically and
-// a write failure installs a state_error pause (never silently
-// reopens processing), matching Python.
+// Durable mailbox-scoped consent and circuit breaker for automatic
+// mail work. State is held in memory after first load; _persist
+// writes atomically and a write failure installs a state_error
+// pause (never silently reopens processing).
 import {
   existsSync,
   mkdirSync,

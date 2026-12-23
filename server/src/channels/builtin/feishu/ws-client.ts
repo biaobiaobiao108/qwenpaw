@@ -1,9 +1,7 @@
-// Port of lark_oapi.ws.client.Client essentials: endpoint discovery
-// (POST /callback/ws/endpoint), one long-connection lifecycle (ping
-// loop, chunk combining, event/card dispatch with biz_rt response
-// frames, CONTROL ping/pong handling). Reconnect supervision lives
-// in the platform (Python: driver supervisor with auto_reconnect
-// disabled in the SDK client).
+// Endpoint discovery (POST /callback/ws/endpoint), one long-
+// connection lifecycle (ping loop, chunk combining, event/card
+// dispatch with biz_rt response frames, CONTROL ping/pong).
+// Reconnect supervision lives in the platform.
 import { createDecipheriv, createHash } from "node:crypto";
 import {
   decodeFrame,
@@ -85,7 +83,6 @@ export interface FeishuWsClientDeps {
   pingIntervalMs?: number | undefined;
   onMessageEvent?: ((payload: JsonObj) => Promise<unknown>) | undefined;
   onCardEvent?: ((payload: JsonObj) => Promise<unknown>) | undefined;
-  /** Called for every successfully decoded frame (health tracking). */
   onFrame?: (() => void) | undefined;
 }
 

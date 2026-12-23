@@ -1,27 +1,15 @@
 /**
- * Chat input draft persistence.
- *
- * The key helpers and `useChatInputDraft` live here so the composer contract
+ * Chat input draft persistence, isolated here so the composer contract
  * can be tested without rendering the Chat page.
  *
- * Regressions guarded here:
- * - A#82689956: drafts must be isolated per agent (the storage key carries the
- *   agent id), otherwise switching agents leaks one agent's draft into
- *   another's input box.
- * - #8351: every conversation of one agent used to share
- *   `qwenpaw_chat_input_draft_<agentId>`. A real session id is part of the
- *   key, including when no agent id is selected. That legacy entry is
- *   discarded, never copied: it has no conversation identity, so migrating
- *   it would put stale text in whichever chat opened next. Each
- *   not-yet-created composer gets
- *   `qwenpaw_chat_input_draft_<agentId>_pending_<clientSideId>`. The id lives
- *   in sessionStorage, so leaving and returning restores that composer
- *   (#4774). Starting another new chat rotates the id. The draft is handed
- *   to the real session key once an id is allocated, then the pending slot
- *   is removed.
- * - #4774: navigating away and back must restore the draft exactly (value +
- *   cursor selection), and malformed/empty stored data must never throw.
- * - #8272: sending clears only the current conversation's draft.
+ * - The storage key carries agent id + session id, so switching agents or
+ *   conversations cannot leak a draft into another composer. The legacy
+ *   per-agent key (no session identity) is deleted, never migrated.
+ * - A not-yet-created composer uses a pending slot keyed by a client-side
+ *   id in sessionStorage; starting another new chat rotates it, and the
+ *   draft moves to the real session key once an id is allocated.
+ * - Navigating away and back restores value + cursor exactly; malformed
+ *   stored data must never throw. Sending clears only this conversation.
  */
 
 import {

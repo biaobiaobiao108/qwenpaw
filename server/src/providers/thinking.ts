@@ -1,9 +1,3 @@
-// Port of providers/thinking.py: model-declared reasoning controls
-// and request-local thinking preferences. The view/endpoint layer
-// (services/session_thinking.py thinking_view) lives in
-// app/thinking-view.ts because it needs the provider store and
-// agent profile, mirroring the Python module split.
-
 export type ThinkingLevel =
   | "inherit"
   | "off"
@@ -101,7 +95,7 @@ function controlInt(value: unknown): number | null {
     : null;
 }
 
-// ThinkingControl.model_validate with the Python validators: effort
+// ThinkingControl.model_validate: effort
 // controls need efforts, budget controls need an ordered range, and
 // budget_default must lie inside. Invalid cards fall back to the
 // unknown control instead of breaking the display endpoint.

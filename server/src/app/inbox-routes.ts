@@ -1,7 +1,3 @@
-// Port of the inbox endpoints in routers/console.py:
-// GET /api/console/inbox/events, POST /api/console/inbox/read,
-// DELETE /api/console/inbox/events/{id},
-// GET /api/console/inbox/traces/{run_id}.
 import type { InboxStore } from "./inbox-store.ts";
 import type { InboxTraceStore } from "../crons/trace-store.ts";
 import { jsonResponse as json, readJsonBody } from "./feature-routes.ts";

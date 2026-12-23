@@ -1,6 +1,6 @@
-// Port of backup/manager.py: application-owned creation jobs with
-// cooperative cancellation, latest-snapshot subscribers, and the
-// create/restore operation mutex the router maps to 409.
+// Application-owned creation jobs with cooperative cancellation,
+// latest-snapshot subscribers, and the create/restore operation mutex the
+// router maps to 409.
 import { resolveSecretDir } from "../envs/store.ts";
 import {
   BackupCancelled,

@@ -1,6 +1,6 @@
-// Port of app/task_artifacts.py: spill oversized task results to
-// WORKING_DIR/task_artifacts/<task_id>/result.json and serve only
-// allowlisted names from the task's own directory.
+// Spill oversized task results to
+// WORKING_DIR/task_artifacts/<task_id>/result.json and serve only allowlisted
+// names from the task's own directory.
 import {
   existsSync,
   mkdirSync,

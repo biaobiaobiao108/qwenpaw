@@ -1,8 +1,7 @@
-// Port of app/task_store.py: persistent background-task records in
-// WORKING_DIR/background_tasks.json with atomic writes, a
-// cross-process lock file, corrupt-store quarantine, a 2000-record
-// trim and 7-day terminal retention. Only `state` is the persisted
-// lifecycle field; `status` is a computed compatibility projection.
+// Persistent background-task records in WORKING_DIR/background_tasks.json
+// with atomic writes, a cross-process lock file, corrupt-store quarantine, a
+// 2000-record trim and 7-day terminal retention. Only `state` is the
+// persisted lifecycle field; `status` is a computed compatibility projection.
 import {
   existsSync,
   mkdirSync,

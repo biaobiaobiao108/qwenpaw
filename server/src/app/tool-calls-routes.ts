@@ -1,4 +1,3 @@
-// Port of app/routers/tool_calls.py under /api/tool-calls.
 import type { ToolCallEntry } from "../tool-calls/entry.ts";
 import type { ToolCoordinator } from "../tool-calls/coordinator.ts";
 import { jsonResponse as json, readJsonBody } from "./feature-routes.ts";

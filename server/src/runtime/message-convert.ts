@@ -1,6 +1,6 @@
-// Port of runtime/message_convert.py plus the load-bearing helper
-// from _compat/message.py (_ensure_url_scheme). AgentScope Msg is
-// the TS type in agentscope/message.ts.
+// Msg is the TS type in agentscope/message.ts. ensureUrlScheme
+// prepends file:// for absolute local paths; unquote first so
+// percent-encoded names resolve.
 import { resolve } from "node:path";
 import { msgText, type ContentBlock, type Msg } from "../agentscope/message.ts";
 

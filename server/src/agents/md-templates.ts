@@ -115,8 +115,8 @@ export function copyWorkspaceMdFiles(
   return copied;
 }
 
-// Port of ensure_workspace_md_file: seed one mail md template into
-// the workspace when missing; never overwrites; failures are logged.
+// Seed one mail md template into the workspace when missing;
+// never overwrites; failures are logged.
 export function ensureWorkspaceMdFile(
   workspaceDir: string,
   language: string,

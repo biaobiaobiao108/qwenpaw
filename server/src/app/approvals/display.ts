@@ -1,4 +1,3 @@
-// Port of app/approvals/display.py.
 import type { PendingApproval } from "./service.ts";
 
 export function approvalDisplayFields(

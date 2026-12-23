@@ -1,7 +1,7 @@
 import { patchJson } from "./json-file.ts";
-// Port of routers/project_directory.py: agent-default project
-// directory management under /api/workspace/project-directory*.
-// Defaults persist on the agent profile (project_dirs list plus
+// Agent-default project directory management under
+// /api/workspace/project-directory*. Defaults persist on the
+// agent profile (project_dirs list plus
 // legacy project_dir primary mirror) in workspace/agent.json.
 // Chat-scoped overrides live in chats-routes.ts.
 import {
@@ -327,7 +327,7 @@ export async function handleProjectDirectoryRoute(
   const method = req.method;
   const url = new URL(req.url);
 
-  // GET /dirs — agent default directories snapshot. Python does not
+  // GET /dirs — agent default directories snapshot. This does not
   // resolve an agent here, but every other endpoint does; browse-dirs
   // is agent-independent too. dirs needs the agent profile.
   if (rest === "/dirs" && method === "GET") {
@@ -373,7 +373,7 @@ export async function handleProjectDirectoryRoute(
   }
 
   // GET /browse-dirs and POST /browse-dirs/create are
-  // agent-independent in Python (create only resolves the agent to
+  // agent-independent (create only resolves the agent to
   // 404 unknown/disabled agents).
   if (rest === "/browse-dirs" && method === "GET") {
     const rawPath = url.searchParams.get("path") ?? "~";

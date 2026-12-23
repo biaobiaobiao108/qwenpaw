@@ -1,9 +1,8 @@
 import { existsSync } from "node:fs";
 import { basename } from "node:path";
 
-// Port of src/qwenpaw/services/terminal.py using Bun's native PTY
-// (Bun.spawn terminal option) instead of ptyprocess/PosixPty. Buffer,
-// cursor, limits and reap semantics are unchanged.
+// Bun's native PTY (Bun.spawn terminal option). Buffer, cursor,
+// limits and reap semantics are defined here.
 
 export const TERMINAL_MAX_BUFFER = 262144;
 export const TERMINAL_MAX_CHUNK = 32768;

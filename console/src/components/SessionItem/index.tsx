@@ -33,7 +33,6 @@ const MAX_LIST_NAME_CHARS = 100;
 const MAX_INFO_NAME_CHARS = 500;
 
 export interface SessionItemProps {
-  // Data
   sessionId: string;
   name: string;
   updatedAt?: string | null;
@@ -48,7 +47,6 @@ export interface SessionItemProps {
   groupId?: string | null;
   groups?: ChatGroup[];
 
-  // State
   active?: boolean;
   opening?: boolean;
   disabled?: boolean;

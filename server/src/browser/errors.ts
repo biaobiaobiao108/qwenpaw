@@ -1,7 +1,5 @@
-// Port of browser/errors.py + governance/error_codes.py: unified
-// browser error contracts and transport-code classification.
-// Deployment is headless-only (Docker), so the Chrome-extension
-// bridge codes classify but no bridge exists to disconnect.
+// Chrome-extension bridge codes classify, but no bridge exists in
+// this headless deployment to disconnect.
 
 export const BrowserErrorCode = {
   UNKNOWN: "unknown",

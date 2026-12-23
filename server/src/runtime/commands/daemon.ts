@@ -1,6 +1,5 @@
-// Port of runtime/commands/daemon.py. Config loading and model
-// max-input lookup are injected (builder/CLI wiring), matching the
-// Python DaemonContext.load_config_fn seam.
+// Config loading and model max-input lookup are injected (builder/CLI
+// wiring), matching the Python DaemonContext.load_config_fn seam.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { packageJsonVersion } from "../../config/resource-root.ts";
@@ -70,7 +69,7 @@ export function getLastLines(
       .split("\n")
       .map((l) => (l.endsWith("\r") ? l.slice(0, -1) : l));
     if (all.length && all[all.length - 1] === "") all = all.slice(0, -1);
-    // Python splitlines drops a trailing empty segment.
+    // splitlines drops a trailing empty segment.
     const last = all.length > lines ? all.slice(all.length - lines) : all;
     const joined = last.join("\n");
     return joined === "" ? "(empty)" : joined;

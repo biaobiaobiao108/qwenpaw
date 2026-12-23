@@ -107,7 +107,6 @@ function readLastOpenToolsMode(): number {
   }
 }
 const INBOX_BADGE_POLLING_MS = 15000;
-// Types
 
 interface SidebarProps {
   /** Route id of the currently active page (e.g. "core.workspace"). */
@@ -262,7 +261,6 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
     return orderSidebarEntries(uniqueEntries, focusItemIds);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- language re-runs the memo so translated labels refresh
   }, [agentMenu, focusItemIds, routes, selectedSettingsMenu, language]);
-  // Effects
 
   useEffect(() => {
     const activeEntry = navScrollRef.current?.querySelector<HTMLElement>(
@@ -468,8 +466,6 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
   }, [location.pathname, cancelSidebarSwitch]);
   useEffect(() => cancelSidebarSwitch, [cancelSidebarSwitch]);
 
-  // Handlers
-
   /**
    * Explicit user toggle: the only path that persists the collapsed state.
    * Viewport-driven collapsing stays transient so a narrow window does not
@@ -656,8 +652,6 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
       setAccountLoading(false);
     }
   };
-
-  // Render
 
   const isChatActive = selectedKey === "core.chat";
 

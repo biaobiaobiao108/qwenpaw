@@ -1,9 +1,8 @@
 import { Database } from "bun:sqlite";
 import { dirname } from "node:path";
 
-// Port of src/qwenpaw/channel_protocol/response_receipts.py store:
-// same file (<scope>.receipts.sqlite3 under channel_state/), same
-// schema, same insert-ignore + conflict semantics.
+// File (<scope>.receipts.sqlite3 under channel_state/), schema,
+// and insert-ignore + conflict semantics are fixed.
 
 export interface ReceiptRow {
   key: string;

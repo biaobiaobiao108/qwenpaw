@@ -87,7 +87,6 @@ export interface ConfigGates {
   denied: Set<string>;
 }
 
-// Port of QwenPawLocalWorkspace._resolve_config_gates.
 export function resolveConfigGates(
   registry: ToolRegistry,
   cfg:
@@ -187,7 +186,6 @@ export function listWorkspaceTools(opts: ListWorkspaceToolsOptions): Tool[] {
   return tools;
 }
 
-// Port of AgentBuilder.apply_subagent_tool_whitelist.
 export function applySubagentToolWhitelist<T extends { name: string }>(
   tools: T[],
   whitelist: unknown,

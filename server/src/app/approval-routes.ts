@@ -1,5 +1,3 @@
-// Port of app/routers/approval.py: authenticated Console endpoints
-// for shared approval requests.
 import {
   ApprovalIdentityMismatchError,
   getApprovalService,

@@ -1,4 +1,3 @@
-// Port of modes/custom_loop/mode.py.
 import { textMsg, type Msg } from "../../agentscope/message.ts";
 import { compileLoopMode } from "../../loop/compiler.ts";
 import { StopHandler } from "../../loop/gates/index.ts";

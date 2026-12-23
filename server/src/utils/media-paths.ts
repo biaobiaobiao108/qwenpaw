@@ -1,4 +1,3 @@
-// Port of utils/media_paths.py: pure media URL/path parsing helpers.
 const REMOTE_MEDIA_SCHEMES = new Set([
   "data",
   "ftp",

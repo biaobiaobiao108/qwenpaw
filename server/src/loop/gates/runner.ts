@@ -1,8 +1,6 @@
-// Port of loop/gates/runner.py. Differences: the browser handoff
-// signal (browser.handoff_signal) is not ported yet, so
-// checkPendingGates accepts it through an optional seam and skips
-// it when absent; pending gate state lives on the agent-like object
-// fields gatePendingStop / gatePendingContinue.
+// checkPendingGates takes the browser handoff signal through an
+// optional seam and skips it when absent. Pending gate state lives
+// on the agent-like fields gatePendingStop / gatePendingContinue.
 import { textMsg, type Msg } from "../../agentscope/message.ts";
 import { QWENPAW_MESSAGE_TAG_KEY } from "../../agents/context/scroll/manager.ts";
 import { getCurrentSessionId } from "../../runtime/turn-context.ts";
@@ -119,7 +117,7 @@ export async function runStopHandlers(
       }
       continue;
     }
-    // Dict-shaped results from plain callables (Python parity).
+    // Dict-shaped results from plain callables.
     const dict = result as Record<string, unknown>;
     const action = String(dict["action"] ?? "stop");
     if (action === "stop") {

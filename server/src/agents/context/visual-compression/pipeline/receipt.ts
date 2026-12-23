@@ -1,6 +1,3 @@
-// Port of agents/context/visual_compression/pipeline/receipt.py: aggregate
-// observability for accepted visual replacements, without source text.
-
 export class CompressionReceipt {
   compressedChars = 0;
   imageCount = 0;

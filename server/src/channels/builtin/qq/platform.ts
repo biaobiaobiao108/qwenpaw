@@ -1,10 +1,6 @@
-// Port of qq/platform.py QQPlatform: native QQ HTTP API (access
-// token, message/media sends with plaintext fallbacks) and the
-// official gateway WebSocket loop (identify/resume, heartbeat,
-// replay dedupe, interaction callbacks). The Python delivery-plan
-// journal (_NativePlan/_plan ContextVar) is not ported; the
-// effected-to-side-effect upgrade is approximated by "any successful
-// chunk/media already sent" in sendParts.
+// No delivery-plan journal; the effected-to-side-effect upgrade is
+// approximated by "any successful chunk/media already sent" in
+// sendParts.
 import { randomUUID } from "node:crypto";
 import type { ContentPart } from "../../../channel-protocol/content-part.ts";
 import type { ChannelState } from "../../protocol.ts";
@@ -275,7 +271,7 @@ export class QQPlatform {
     this.identity = identity;
   }
 
-  // ---------- lifecycle ----------
+  // lifecycle
 
   async start(): Promise<void> {
     if (!this.config.app_id || !this.config.client_secret) {
@@ -648,7 +644,7 @@ export class QQPlatform {
     while (this.seenEventIds.length > 256) this.seenEventIds.shift();
   }
 
-  // ---------- HTTP ----------
+  // HTTP
 
   async request(
     method: string,
@@ -795,7 +791,7 @@ export class QQPlatform {
     return this.sequences.next(JSON.stringify(key));
   }
 
-  // ---------- inbound messages ----------
+  // inbound messages
 
   private async message(
     eventType: string,
@@ -945,7 +941,7 @@ export class QQPlatform {
     );
   }
 
-  // ---------- card interactions ----------
+  // card interactions
 
   private operatorOf(event: JsonObj): string {
     const data = asObj(event.data);
@@ -1097,7 +1093,7 @@ export class QQPlatform {
     return accepted;
   }
 
-  // ---------- sends ----------
+  // sends
 
   private async dispatchText(
     route: Record<string, string>,

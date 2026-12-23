@@ -1,5 +1,3 @@
-// Port of app/routers/loops.py: loop discovery, gate catalog, and
-// custom mode persistence APIs under /api/loops.
 import { compileLoopMode } from "../loop/compiler.ts";
 import { getGateCatalog } from "../loop/catalog.ts";
 import type { HookContext } from "../runtime/hooks.ts";

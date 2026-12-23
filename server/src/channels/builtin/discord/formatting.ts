@@ -1,6 +1,5 @@
-// Port of discord/formatting.py: pure routing, attachment
-// classification, and code-fence-aware text chunking for Discord's
-// 2000-character message limit.
+// Pure routing, attachment classification, and code-fence-aware text chunking
+// for Discord's 2000-character message limit.
 
 const FENCE_RE = /^(`{3,}|~{3,})/;
 
@@ -138,7 +137,6 @@ export interface SessionMetaLike {
   is_dm?: string | boolean | null | undefined;
 }
 
-/** Session id for a Discord inbound event. */
 export function resolveSessionId(
   senderId: string,
   meta: SessionMetaLike = {},

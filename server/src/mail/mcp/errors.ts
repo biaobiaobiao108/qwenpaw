@@ -1,4 +1,3 @@
-// Port of errors.py: user-facing error types with actionable advice.
 export class MailError extends Error {
   constructor(message: string) {
     super(message);

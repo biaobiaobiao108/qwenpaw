@@ -13,9 +13,8 @@ import {
   type CronExecutionRecord,
   type CronJobSpec,
 } from "./models.ts";
-// Port of app/crons/repo/json_repo.py: jobs.json plus per-job history
-// files under jobs_history/, history filenames URL-encoded like the
-// Python quote(job_id, safe="") mapping.
+// jobs.json plus per-job history files under jobs_history/;
+// history filenames are quote(job_id, safe="")-encoded.
 export interface JobsFileData {
   version: number;
   jobs: CronJobSpec[];

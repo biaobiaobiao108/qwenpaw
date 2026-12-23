@@ -1,6 +1,5 @@
-// Port of wechat/management.py: one bounded explicit management
-// operation (qrcode.fetch / qrcode.poll / connection.verify);
-// never reads or writes runtime authentication files.
+// One bounded explicit management operation (qrcode.fetch / qrcode.poll /
+// connection.verify); never reads or writes runtime authentication files.
 import {
   DEFAULT_BASE_URL,
   ILinkClient,

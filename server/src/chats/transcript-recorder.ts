@@ -1,8 +1,6 @@
-// Port of app/chats/transcript_recorder.py: persist one request
-// turn before acknowledging its completion. Python's thread writes
-// and ContextVar receipts become direct calls and
-// AsyncLocalStorage (see replay-persistence.ts); the degraded-on-
-// error contract is unchanged.
+// Persists one request turn before acknowledging completion.
+// Receipts travel via AsyncLocalStorage (see replay-persistence.ts);
+// the degraded-on-error contract applies.
 import { ReplayReceipt, setReplayReceipt } from "./replay-persistence.ts";
 import { TranscriptStore } from "./transcript-store.ts";
 import type { MessageDump } from "./transcript-blocks.ts";

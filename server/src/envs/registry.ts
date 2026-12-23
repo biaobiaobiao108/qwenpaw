@@ -1,7 +1,3 @@
-// Port of src/qwenpaw/envs/registry.py plus the two helpers it depends on
-// (runtime_environment.user_environment_key_allowed and
-// shell_resources.parse_shell_memory_limit) and base_path normalization.
-
 export type EnvValueType = "string" | "float" | "integer" | "boolean";
 export type EnvMutability = "hot_runtime" | "startup_only";
 export type EnvReadonlyReason = "startup" | "initial_default";

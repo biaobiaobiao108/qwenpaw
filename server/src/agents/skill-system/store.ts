@@ -1,8 +1,7 @@
-// Port of agents/skill_system/store.py: local skill storage, manifest,
-// metadata, and filesystem helpers. Python Path objects become strings;
-// the flock manifest lock becomes an O_EXCL lock file (backup
-// safe-swap precedent — a crashed holder leaves a stale lock file);
-// zip extraction reuses the backup ZIP reader.
+// Local skill storage, manifest, metadata, and filesystem helpers. Python
+// Path objects become strings; the flock manifest lock becomes an O_EXCL lock
+// file (backup safe-swap precedent — a crashed holder leaves a stale lock
+// file); zip extraction reuses the backup ZIP reader.
 import { createHash } from "node:crypto";
 import {
   chmodSync,
@@ -92,7 +91,7 @@ export function expandUser(p: string): string {
   return p.replace(/^~(?=$|\/)/, process.env.HOME ?? "");
 }
 
-// --- Path getters ---
+// Path getters
 
 export function getSkillPoolDir(
   workingDir: string = resolveWorkingDir(),
@@ -236,7 +235,7 @@ export function isPrimaryPoolSkillDir(
   }
 }
 
-// --- Frontmatter parsing (python-frontmatter semantics) ---
+// Frontmatter parsing (python-frontmatter semantics)
 
 export interface FrontmatterPost {
   metadata: JsonRecord;
@@ -525,7 +524,7 @@ export function pythonStr(value: unknown): string {
   return String(value);
 }
 
-// --- Cancel checker ---
+// Cancel checker
 
 let cancelChecker: (() => boolean) | null = null;
 
@@ -562,7 +561,7 @@ export function withCancelChecker<T>(
   }
 }
 
-// --- Skill directory copy / install ---
+// Skill directory copy / install
 
 function copyTreeChecked(src: string, dst: string): void {
   mkdirSync(dst, { recursive: true });
@@ -679,7 +678,7 @@ export function installStagedSkillDir(
   if (retiredDir !== null) reclaimRetiredTree(retiredDir);
 }
 
-// --- Cross-process JSON locking + atomic I/O ---
+// Cross-process JSON locking + atomic I/O
 // flock becomes an O_EXCL lock file with a token (backup precedent);
 // the holder writes its token so a crashed holder leaves a stale file
 // that a later cleanup must remove.
@@ -793,7 +792,7 @@ export function mutateJson<T>(
   });
 }
 
-// --- Manifest defaults + entry normalization ---
+// Manifest defaults + entry normalization
 
 export function defaultWorkspaceManifest(): JsonRecord {
   return {
@@ -1031,7 +1030,7 @@ export function classifyPoolSkillSource(
   return ["customized", false];
 }
 
-// --- Zip handling + path-safety helpers ---
+// Zip handling + path-safety helpers
 
 export function isIgnoredSkillEntry(name: string): boolean {
   return (
@@ -1167,7 +1166,7 @@ function createFilesFromTree(baseDir: string, tree: JsonRecord): void {
   }
 }
 
-// --- Skill metadata building ---
+// Skill metadata building
 
 function resolveSkillName(skillDir: string): string {
   const post = readFrontmatterSafe(skillDir);
@@ -1300,7 +1299,7 @@ export function readSkillContentAndMetadataFromDir(
   }
 }
 
-// --- Conflict-name suggestion ---
+// Conflict-name suggestion
 
 const TIMESTAMP_SUFFIX_RE = /(-\d{14})+$/;
 
@@ -1350,7 +1349,7 @@ export function buildImportConflict(
   };
 }
 
-// --- Manifest readers ---
+// Manifest readers
 // Python reads through a signature-based snapshot cache; reading the
 // file directly is observably identical (the cache only saves re-reads).
 
@@ -1391,7 +1390,7 @@ export function readSkillPoolManifest(
   return payload;
 }
 
-// --- Skill content reading, validation, and import ---
+// Skill content reading, validation, and import
 
 export function readSkillFromDir(
   skillDir: string,

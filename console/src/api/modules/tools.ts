@@ -28,26 +28,17 @@ export interface ToolInfo {
 }
 
 export const toolsApi = {
-  /**
-   * List all built-in tools
-   */
   listTools: (agentId?: string) =>
     request<ToolInfo[]>(
       "/tools",
       agentId ? { headers: { "X-Agent-Id": agentId } } : undefined,
     ),
 
-  /**
-   * Toggle tool enabled status
-   */
   toggleTool: (toolName: string) =>
     request<ToolInfo>(`/tools/${encodeURIComponent(toolName)}/toggle`, {
       method: "PATCH",
     }),
 
-  /**
-   * Update tool async_execution setting
-   */
   updateAsyncExecution: (toolName: string, asyncExecution: boolean) =>
     request<ToolInfo>(
       `/tools/${encodeURIComponent(toolName)}/async-execution`,
@@ -57,9 +48,6 @@ export const toolsApi = {
       },
     ),
 
-  /**
-   * Get tool configuration
-   */
   getToolConfig: (toolName: string, params?: Record<string, string>) => {
     const query = params ? `?${new URLSearchParams(params).toString()}` : "";
     return request<Record<string, unknown>>(
@@ -67,9 +55,6 @@ export const toolsApi = {
     );
   },
 
-  /**
-   * Update tool configuration
-   */
   updateToolConfig: (
     toolName: string,
     config: Record<string, unknown>,

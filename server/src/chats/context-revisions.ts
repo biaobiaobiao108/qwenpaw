@@ -1,5 +1,3 @@
-// Port of app/chats/context_revisions.py: content-addressed runtime
-// revisions for one conversation database.
 import type { Database } from "bun:sqlite";
 import { readAgent, writeAgent } from "./agent-revisions.ts";
 import {

@@ -1,8 +1,7 @@
-// Sync ports of drivers/storage.py (DriverCard YAML files) and
-// drivers/credentials/store.py (credentials.yaml with Fernet-sealed
-// secrets and a revision watermark). Card files live at
-// drivers/<protocol-path>/<name>.yaml exactly as Python writes
-// them; YAML goes through Bun.YAML in both directions.
+// DriverCard YAML files and credentials.yaml (Fernet-sealed
+// secrets, revision watermark). Card files live at
+// drivers/<protocol-path>/<name>.yaml; YAML goes through Bun.YAML
+// in both directions.
 import {
   existsSync,
   mkdirSync,

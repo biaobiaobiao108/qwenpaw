@@ -1,7 +1,7 @@
-// Port of app/routers/backup.py. Fixed segments (jobs, delete,
-// import, stream) are matched before the /{backup_id} routes.
-// Signature material never leaves the server: list/detail/import
-// conflict payloads strip the HMAC and keep the trust marker.
+// Fixed segments (jobs, delete, import, stream) are matched before the
+// /{backup_id} routes. Signature material never leaves the server:
+// list/detail/import conflict payloads strip the HMAC and keep the trust
+// marker.
 import {
   existsSync,
   mkdirSync,

@@ -1,7 +1,6 @@
 // Telegram platform over the Bot API with fetch (long polling).
-// Replaces python-telegram-bot for the TS server. Interactive
-// approval cards, streaming edits, and poll-reconnect planning from
-// the Python platform arrive with the agent runtime; this layer
+// Interactive approval cards, streaming edits, and poll-reconnect
+// planning arrive with the agent runtime; this layer
 // covers inbound normalize (text/photo/document/video/audio with
 // getFile downloads), HTML sending with plain-text fallback, media
 // sends, and UTF-16-safe chunking.

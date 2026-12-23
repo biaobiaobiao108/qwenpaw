@@ -12,58 +12,37 @@ import type {
 } from "../types";
 
 export const mcpApi = {
-  /**
-   * List all MCP clients
-   */
   listMCPClients: (agentId?: string) =>
     request<MCPClientInfo[]>(
       "/mcp",
       agentId ? { headers: { "X-Agent-Id": agentId } } : undefined,
     ),
 
-  /**
-   * Get details of a specific MCP client
-   */
   getMCPClient: (clientKey: string) =>
     request<MCPClientInfo>(`/mcp/${encodeURIComponent(clientKey)}`),
 
-  /**
-   * Create a new MCP client
-   */
   createMCPClient: (body: MCPClientCreateRequest) =>
     request<MCPClientInfo>("/mcp", {
       method: "POST",
       body: JSON.stringify(body),
     }),
 
-  /**
-   * Update an existing MCP client
-   */
   updateMCPClient: (clientKey: string, body: MCPClientUpdateRequest) =>
     request<MCPClientInfo>(`/mcp/${encodeURIComponent(clientKey)}`, {
       method: "PUT",
       body: JSON.stringify(body),
     }),
 
-  /**
-   * Toggle MCP client enabled status
-   */
   toggleMCPClient: (clientKey: string) =>
     request<MCPClientInfo>(`/mcp/toggle/${encodeURIComponent(clientKey)}`, {
       method: "PATCH",
     }),
 
-  /**
-   * Delete an MCP client
-   */
   deleteMCPClient: (clientKey: string) =>
     request<{ message: string }>(`/mcp/${encodeURIComponent(clientKey)}`, {
       method: "DELETE",
     }),
 
-  /**
-   * List tools from a connected MCP server
-   */
   listMCPTools: (clientKey: string) =>
     request<MCPToolInfo[]>(`/mcp/tools/${encodeURIComponent(clientKey)}`),
 
@@ -88,9 +67,6 @@ export const mcpApi = {
       body: JSON.stringify(body),
     }),
 
-  /**
-   * Update tool whitelist for an MCP client
-   */
   updateMCPToolWhitelist: (clientKey: string, tools: string[] | null) =>
     request<MCPToolInfo[]>(`/mcp/tools/${encodeURIComponent(clientKey)}`, {
       method: "PUT",
@@ -110,9 +86,6 @@ export const mcpApi = {
       },
     ),
 
-  /**
-   * Get current OAuth token status for an MCP client.
-   */
   getOAuthStatus: (clientKey: string, sessionId?: string) =>
     request<MCPOAuthStatusResponse>(
       `/mcp/oauth/status/${encodeURIComponent(clientKey)}${
@@ -120,9 +93,6 @@ export const mcpApi = {
       }`,
     ),
 
-  /**
-   * Revoke / clear OAuth tokens for an MCP client.
-   */
   revokeOAuth: (clientKey: string) =>
     request<{ message: string }>(
       `/mcp/oauth/${encodeURIComponent(clientKey)}`,

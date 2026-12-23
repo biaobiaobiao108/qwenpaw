@@ -1,7 +1,6 @@
-// Port of wechat/client.py: iLink Bot HTTP client over fetch.
-// sendmessage retries connection failures (3 attempts, 0.2s/0.5s backoff)
-// as in Python; the outbound-deadline budget checks are dropped because
-// the TS driver has no inherited send deadline.
+// ILink Bot HTTP client over fetch. sendmessage retries connection failures
+// (3 attempts, 0.2s/0.5s backoff); the outbound-deadline budget
+// checks are dropped because the TS driver has no inherited send deadline.
 import { createHash, randomBytes } from "node:crypto";
 import { ChannelError } from "../../protocol.ts";
 import { withProxyFetch } from "../../proxy.ts";

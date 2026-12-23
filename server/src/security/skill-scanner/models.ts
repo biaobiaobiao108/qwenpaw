@@ -1,6 +1,5 @@
-// Port of security/skill_scanner/models.py: scan result data models.
-// Severity/ThreatCategory are frozen string unions mirroring the Python
-// str enums (their .value is the wire string used everywhere).
+// Severity/ThreatCategory string values are the wire strings used
+// everywhere.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, relative } from "node:path";
 

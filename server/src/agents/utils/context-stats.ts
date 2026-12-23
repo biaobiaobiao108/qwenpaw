@@ -1,8 +1,7 @@
-// Port of agents/utils/context_stats.py + as_msg_handler.py +
-// as_msg_stat.py: per-message token statistics for /history.
-// Python operates on AgentScope dump blocks (tool_call/data); TS
-// messages are internal blocks (tool_use/media kinds), with the
-// legacy "data" dump shape tolerated for stored payloads.
+// Per-message token statistics for /history. Operates on AgentScope
+// dump blocks (tool_call/data); TS messages are internal blocks
+// (tool_use/media kinds), with the legacy "data" dump shape tolerated for
+// stored payloads.
 import type { ContentBlock, Msg } from "../../agentscope/message.ts";
 import { TRUNCATION_NOTICE_MARKER } from "../tools/utils.ts";
 import {
@@ -320,7 +319,7 @@ export async function formatHistoryStr(args: {
 }
 
 export function msgContentToString(msg: Msg): string {
-  // Python _process_message uses str(msg.content) (repr of the block
+  // _process_message uses str(msg.content) (repr of the block
   // list). TS equivalent: JSON of the content blocks.
   return JSON.stringify(msg.content);
 }

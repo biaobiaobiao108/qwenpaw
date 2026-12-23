@@ -1,7 +1,5 @@
-// Port of backup/models.py plus the meta serialization rules the
-// signing layer depends on. created_at stays a raw string so the
-// canonical signed bytes reproduce whatever the archive carries
-// (Python writes six-digit microseconds; TS writes the same shape).
+// created_at stays a raw string so the canonical signed bytes
+// reproduce whatever the archive carries (six-digit microseconds).
 export type BackupTrustMode = "legacy" | "foreign";
 export interface BackupScope {
   include_agents: boolean;

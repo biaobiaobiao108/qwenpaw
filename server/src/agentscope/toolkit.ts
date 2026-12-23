@@ -95,12 +95,12 @@ export interface ToolContext {
   ) => Promise<string | null>;
 }
 
-// Thrown by a tool to produce a Python ToolChunk(state=ERROR) result:
+// Thrown by a tool to produce an ERROR tool result:
 // the agent loop turns err.message into the error tool-result text.
 export class ToolResultError extends Error {}
 
 // A tool returns plain text, or a block list for multimodal results
-// (Python ToolChunk content blocks). The agent loop turns a block
+// The agent loop turns a block
 // list into a ToolResultBlock with list output and DATA_DELTA events.
 export type ToolOutput = string | ContentBlock[];
 

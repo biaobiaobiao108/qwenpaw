@@ -22,8 +22,6 @@ import { useToolCallTurnEnded } from "../shared/ToolCallTurnContext";
 import type { BuiltinCardComponent } from "../cards";
 import GenericToolCard from "../cards/GenericToolCard";
 
-// Helpers
-
 const STREAM_INPUT_PREVIEW_CHARS = 4 * 1024;
 const ERROR_STATUSES = new Set(["failed", "rejected", "canceled"]);
 const TOOL_ERROR_STATES = new Set(["error", "interrupted", "denied"]);

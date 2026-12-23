@@ -1,12 +1,9 @@
-// Port of app/workspace/workspace.py stream_query/_stream_query:
-// lease the session for one request, run the Runtime pipeline,
+// Lease the session for one request, run the Runtime pipeline,
 // record every wire item into the transcript, register the console
-// steer control for the turn, and settle recorder/steer on exit.
-// Python also finalizes turn usage and schedules auto checkpoints
-// at the terminal item (seams here), migrates legacy sessions
-// through DatabaseSession (seam; default fails explicitly while a
-// migration is incomplete), and serializes sessions through
-// TaskTracker (a per-identity promise lock here).
+// steer control, and settle recorder/steer on exit. Turn-usage
+// finalization and auto checkpoints at the terminal item are
+// seams; legacy-session migration defaults to failing explicitly.
+// Sessions serialize through a per-identity promise lock.
 import type {
   TranscriptCatalog,
   SessionIdentity,
@@ -211,9 +208,8 @@ export class WorkspaceStreamQuery {
     return this.running.has(key);
   }
 
-  /** Abort the running turn for a session, if any (Python
-   * task_tracker.request_stop). The abort lands between streamed
-   * items; returns whether a turn was running. */
+  /** Abort the running turn for a session, if any. The abort lands
+   * between streamed items; returns whether a turn was running. */
   requestStop(sessionId: string): boolean {
     const key = `${this.deps.agentId}:${sessionId}`;
     const stoppers = this.stoppers.get(key);

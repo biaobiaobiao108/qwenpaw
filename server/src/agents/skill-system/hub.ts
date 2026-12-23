@@ -1,8 +1,7 @@
-// Port of agents/skill_system/hub.py: skills hub client and install helpers.
-// Python pools one httpx AsyncClient with transport retries; TS uses the
-// global fetch (injectable for tests) with the same retry/backoff policy.
-// The shared client drain-wait in aclose_hub_client is preserved as an
-// in-flight counter.
+// Skills hub client and install helpers. Python pools one httpx AsyncClient
+// with transport retries; TS uses the global fetch (injectable for tests)
+// with the same retry/backoff policy. The shared client drain-wait in
+// aclose_hub_client is preserved as an in-flight counter.
 
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -104,7 +103,7 @@ export const RETRYABLE_HTTP_STATUS = new Set([
 export const SKILL_PACKAGE_MAX_ENTRIES = 4096;
 export const SKILL_PACKAGE_MAX_BYTES = 200 * 1024 * 1024;
 
-// --- Env-driven config ---
+// Env-driven config
 
 function envStr(name: string, fallback: string): string {
   const raw = process.env[name];
@@ -181,7 +180,7 @@ export function joinUrl(base: string, path: string): string {
   return `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
 }
 
-// --- GitHub response cache ---
+// GitHub response cache
 
 const githubCache = new Map<string, { ts: number; value: unknown }>();
 const githubInFlight = new Map<string, Promise<unknown>>();
@@ -241,7 +240,7 @@ export function clearGithubCacheForTests(): void {
   githubInFlight.clear();
 }
 
-// --- Shared client state (fetch injection + in-flight drain) ---
+// Shared client state (fetch injection + in-flight drain)
 
 export type HubFetchFn = (
   input: string | URL | Request,
@@ -276,7 +275,7 @@ async function trackRequest<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-// --- HTTP primitives ---
+// HTTP primitives
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -586,7 +585,7 @@ export async function httpTextGet(opts: {
   });
 }
 
-// --- Search response normalization ---
+// Search response normalization
 
 export function normSearchItems(data: unknown): JsonRecord[] {
   if (Array.isArray(data)) {
@@ -608,7 +607,7 @@ function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// --- Bundle tree helpers & normalization ---
+// Bundle tree helpers & normalization
 
 export function safePathParts(path: string): string[] | null {
   if (!path || path.startsWith("/")) return null;
@@ -797,7 +796,7 @@ export function normalizeBundle(data: unknown): NormalizedBundle {
   return { name, content, references, scripts, extraFiles };
 }
 
-// --- Text & name helpers ---
+// Text & name helpers
 
 export function safeFallbackName(raw: string): string {
   const out = raw.replace(/[^a-zA-Z0-9_-]/g, "-").replace(/^[-_]+|[-_]+$/g, "");
@@ -882,7 +881,7 @@ export function formatHttpErrorBody(error: HttpStatusError): string {
   return error.message;
 }
 
-// --- Provider URL parsers ---
+// Provider URL parsers
 
 function parseUrlParts(url: string): { host: string; parts: string[] } {
   try {
@@ -1027,7 +1026,7 @@ export function resolveClawhubSlug(bundleUrl: string): string {
   return extractClawhubSlugFromUrl(bundleUrl);
 }
 
-// --- Zip bundle converters ---
+// Zip bundle converters
 
 interface ZipProbeEntry {
   name: string;
@@ -1202,7 +1201,7 @@ export function modelscopeArchiveToBundle(
   });
 }
 
-// --- GitHub Contents API client ---
+// GitHub Contents API client
 
 export function githubApiUrl(
   owner: string,
@@ -1434,7 +1433,7 @@ async function resolveSkillsmpSpec(
   return [owner, repo, skillHint];
 }
 
-// --- Provider: skills.sh / GitHub / SkillsMP (GitHub-backed) ---
+// Provider: skills.sh / GitHub / SkillsMP (GitHub-backed)
 
 type BundleResult = [JsonRecord, string];
 
@@ -1617,7 +1616,7 @@ async function fetchBundleFromSkillsmpUrl(
   });
 }
 
-// --- Provider: LobeHub (zip download) ---
+// Provider: LobeHub (zip download)
 
 async function fetchBundleFromLobehubUrl(
   bundleUrl: string,
@@ -1655,7 +1654,7 @@ async function fetchBundleFromLobehubUrl(
   return [bundle, bundleUrl];
 }
 
-// --- Provider: QwenPaw / ModelScope (archive zip) ---
+// Provider: QwenPaw / ModelScope (archive zip)
 
 function quotePart(part: string, safe: string): string {
   const encoded = encodeURIComponent(part);
@@ -1698,7 +1697,7 @@ async function fetchBundleFromModelscopeUrl(
   return [bundle, bundleUrl];
 }
 
-// --- Provider: Aliyun AgentExplorer (removed with market integration) ---
+// Provider: Aliyun AgentExplorer (removed with market integration)
 
 async function fetchBundleFromAliyunUrl(
   bundleUrl: string,
@@ -1717,7 +1716,7 @@ async function fetchBundleFromAliyunUrl(
   );
 }
 
-// --- Provider: ClawHub (slug-based detail API) ---
+// Provider: ClawHub (slug-based detail API)
 
 export async function hydrateClawhubPayload(
   data: unknown,
@@ -1857,7 +1856,7 @@ async function fetchBundleFromClawhubUrl(
   return fetchBundleFromClawhubSlug(slug, requestedVersion, owner);
 }
 
-// --- Public search API ---
+// Public search API
 
 export async function searchHubSkills(
   query: string,
@@ -1910,7 +1909,7 @@ export async function searchHubSkills(
   return results;
 }
 
-// --- Provider routing ---
+// Provider routing
 
 export type ProviderFetcher = (
   bundleUrl: string,
@@ -1958,7 +1957,7 @@ async function resolveBundleFromUrl(
   return [data as JsonRecord, bundleUrl];
 }
 
-// --- Install payload ---
+// Install payload
 
 export interface InstallPayload {
   name: string;
@@ -2050,7 +2049,7 @@ export async function prepareInstallPayload(opts: {
   };
 }
 
-// --- Public install API ---
+// Public install API
 
 export async function installSkillFromHub(opts: {
   workspaceDir: string;

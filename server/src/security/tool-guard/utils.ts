@@ -1,7 +1,6 @@
-// Port of security/tool_guard/utils.py. The config-file tier is
-// supplied by the caller as a ToolGuardConfigLike (builder wiring
-// reads config.json security.tool_guard and passes it in); env and
-// defaults match Python priority exactly.
+// The config-file tier is supplied by the caller as a
+// ToolGuardConfigLike (builder wiring reads config.json
+// security.tool_guard and passes it in).
 import { pythonRepr, type ToolGuardResult } from "./models.ts";
 
 export interface ToolGuardConfigLike {

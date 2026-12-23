@@ -80,7 +80,7 @@ export function selectPrimaryModel(
   if (isCompleteSlot(opts.requestModel)) return opts.requestModel;
   const parsed = parseModelSlot(agentModel);
   if (parsed) return parsed;
-  // An incomplete saved slot stays selected in Python so callers can
+  // An incomplete saved slot stays selected so callers can
   // report the invalid configuration instead of silently switching.
   const raw = asRecord(agentModel);
   if (raw.provider_id !== undefined || raw.model !== undefined) {

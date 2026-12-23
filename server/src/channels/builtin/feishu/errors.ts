@@ -1,5 +1,3 @@
-// Port of feishu/errors.py: SDK-free delivery failure shared by the
-// driver and the messaging platform.
 import { ChannelDeliveryError } from "../../protocol.ts";
 
 export class FeishuDeliveryError extends ChannelDeliveryError {

@@ -1,12 +1,8 @@
-// Port of agents/tools/file_search.py: grep_search and glob_search.
-// All Python returns are ToolChunk(SUCCESS), including the "Error: ..."
-// texts, so these return plain strings. Divergences: the worker runs
-// synchronously with a deadline checked between files (Python used a
-// thread + cancellable_wait; a sync walk cannot be interrupted
-// mid-file either way), files are decoded from a capped snapshot
-// instead of streamed (an explicit file is read whole), and regex
-// syntax is JS RegExp rather than Python re. Glob uses Bun.Glob with
-// dot-matching on, except the "." entry Python yields for "**".
+// All returns are plain strings, including "Error: ..." texts.
+// The walk is synchronous with the deadline checked between files,
+// files are decoded from a capped snapshot, and regex syntax is JS
+// RegExp. Glob uses Bun.Glob with dot-matching on, except the "."
+// entry yielded for "**".
 import { lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join, relative, sep } from "node:path";
 import type { Tool, ToolContext } from "../../agentscope/toolkit.ts";

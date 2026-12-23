@@ -1,4 +1,3 @@
-// Port of runtime/_state_utils.py.
 export class StateProxy {
   data: Record<string, unknown> = {};
   stateDict(): Record<string, unknown> {

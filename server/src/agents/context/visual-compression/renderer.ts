@@ -1,9 +1,6 @@
-// Port of agents/context/visual_compression/rendering/renderer.py:
-// deterministic text layout and PNG rendering against the frozen
-// grayscale glyph atlases (assets/, read at runtime and lazily
-// decoded). The framebuffer, role-color masking, and PNG encoding
-// (filter 0 rows, zlib level 6) mirror Python byte-for-byte;
-// zlib output is produced by node:zlib's deflateSync.
+// Grayscale glyph atlases (assets/) are read at runtime and lazily
+// decoded. PNG encoding: filter 0 rows, zlib level 6, via
+// node:zlib deflateSync.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

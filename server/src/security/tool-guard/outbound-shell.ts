@@ -1,9 +1,6 @@
-// Port of security/tool_guard/outbound_shell.py with one deliberate
-// divergence: tree-sitter-bash parsing is replaced by a quote-aware
-// tokenizer (segments -> pipeline stages -> tokens with source
-// ranges). Command-index, wrapper, shell-script and send-detection
-// logic follow the Python. Findings still report source ranges in
-// the original command text.
+// tree-sitter-bash parsing is replaced by a quote-aware tokenizer
+// (segments -> pipeline stages -> tokens with source ranges).
+// Findings still report source ranges in the original command text.
 import { closeSync, fstatSync, openSync, readSync, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { normalizePosixLineContinuations } from "../../utils/shell-normalization.ts";
@@ -467,7 +464,7 @@ function tokenizeStages(value: string): Stage[][] {
 }
 
 function cloneSearch(pattern: RegExp): RegExp {
-  // Like Python pattern.search(value, start, end): search forward
+  // Search forward from a start offset, like pattern.search(value, start, end):
   // from start (exec with lastIndex), not anchored at start.
   return new RegExp(pattern.source, pattern.flags.replace("y", ""));
 }
@@ -631,7 +628,7 @@ export function searchRulePattern(
 ): RegExpExecArray | null {
   const depth = opts.depth ?? 0;
   const inheritedStdin = opts.inheritedStdin ?? false;
-  // Plain search first, exactly like Python: no group, no context.
+  // Plain search first: no group, no context.
   pattern.lastIndex = 0;
   const direct = pattern.exec(value);
   pattern.lastIndex = 0;

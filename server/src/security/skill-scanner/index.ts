@@ -1,11 +1,7 @@
-// Port of security/skill_scanner/__init__.py public API:
-// scan_skill_directory with config mode (env > config > "block"),
-// whitelist, mtime result cache, blocked-history persistence, and the
-// lazy scanner singleton. The app-config section
-// (security.skill_scanner) is injected via deps; the TS config port
-// has no such section yet, so env/default behavior matches Python's
-// config-absent path. The Python executor timeout is approximated by
-// a deadline checked between files/analyzers.
+// Config mode is env > config > "block". The app-config section
+// (security.skill_scanner) is injected via deps; without it,
+// env/default behavior applies. The executor timeout is a deadline
+// checked between files/analyzers.
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -119,7 +115,7 @@ export function computeSkillContentHash(skillDir: string): string {
   try {
     walk(skillDir);
   } catch {
-    // OSError: hash of what was collected so far (matches Python best-effort).
+    // OSError: hash of what was collected so far (best-effort).
   }
   files.sort();
   for (const p of files) {

@@ -1,6 +1,5 @@
 import { scheduleTime } from "./once.ts";
-// Port of app/crons/models.py validation. Normalization mirrors the
-// pydantic model validators: cron day-of-week numbers become weekday
+// Normalization: cron day-of-week numbers become weekday
 // abbreviations, once schedules drop irrelevant fields, agent tasks
 // sync request user/session with the dispatch target, and
 // save_result_to_inbox gets its product default.

@@ -1,7 +1,5 @@
-// Port of guardians/rule_guardian.py: YAML regex rules, shared
-// safety findings, and TOOL_CMD_DANGEROUS_RM workspace enhancement.
-// Python regexes compile to JS after (?P<name> -> (?<name>; rule
-// YAML ships byte-identical under ../rules/.
+// Regexes compile to JS after (?P<name> -> (?<name>; rule YAML
+// ships byte-identical under ../rules/.
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";

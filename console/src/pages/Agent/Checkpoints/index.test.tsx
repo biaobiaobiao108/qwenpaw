@@ -516,7 +516,6 @@ describe("CheckpointsPage", () => {
       screen.getByRole("button", { name: /checkpoints\.restore\.action/ }),
     ).toBeEnabled();
 
-    // Open the restore modal
     await user.click(
       screen.getByRole("button", { name: /checkpoints\.restore\.action/ }),
     );

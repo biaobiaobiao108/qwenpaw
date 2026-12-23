@@ -1,7 +1,4 @@
-// Port of sandbox/config.py (Linux scope): SandboxConfig,
-// capability probing, the create_sandbox factory, and the
-// unenforced-constraint reporting. Deployment is Linux
-// containers only: the only modes are bubblewrap (probed on
+// Linux containers only: the only modes are bubblewrap (probed on
 // PATH) and none.
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";

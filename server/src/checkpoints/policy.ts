@@ -1,8 +1,7 @@
-// Port of checkpoints/policy.py. The exclude lists are copied exactly:
-// they decide what a snapshot contains, so changing one changes what
-// restore can bring back. Config parsing covers the scalar TOML shape
-// this subsystem writes (sections of int/float/bool values); the
-// writer edits values in place like the Python implementation.
+// The exclude lists decide what a snapshot contains: changing one
+// changes what restore can bring back. Config parsing covers only
+// the scalar TOML shape this subsystem writes (sections of
+// int/float/bool); the writer edits values in place.
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -530,8 +529,7 @@ export function queryFromCommitMessage(message: string): string | null {
   return typeof query === "string" && query ? query : null;
 }
 
-// Port of policy.context_channel: resolve a channel consistently
-// from hook and control contexts.
+// Resolve a channel consistently from hook and control contexts.
 export function contextChannel(context: unknown): string {
   const candidates: unknown[] = [];
   if (context !== null && typeof context === "object") {

@@ -1,6 +1,5 @@
-// Port of security/tool_guard/safety_checks.py. Regexes and
-// classification order are preserved; pathlib operations map to
-// lexical posix splitting plus realpath resolution (resolvePath).
+// Classification order matters; pathlib operations map to lexical
+// posix splitting plus realpath resolution (resolvePath).
 import { isAbsolute } from "node:path";
 import { join } from "node:path";
 import {

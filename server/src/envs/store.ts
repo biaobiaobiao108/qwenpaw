@@ -20,10 +20,9 @@ import {
   validateUniqueEnvKeys,
 } from "./registry.ts";
 
-// Port of src/qwenpaw/envs/store.py: encrypted envs.json under the
-// secret dir, legacy migration, corrupt-file quarantine, and live
-// process.env sync (bootstrap-protected and internal keys excluded).
-// The Python build serializes the async path; writes here are atomic
+// Encrypted envs.json under the secret dir, legacy migration,
+// corrupt-file quarantine, and live process.env sync (bootstrap-
+// protected and internal keys excluded). Writes are atomic
 // tmp+rename with the same 0600 mode.
 
 export const BASE_PATH_ENV = "QWENPAW_BASE_PATH";
@@ -111,7 +110,7 @@ export class EnvStore {
 
   private legacyCandidates(): string[] {
     return [
-      // Package-dir envs.json in Python; the TS build has no package
+      // The TS build has no package
       // assets, so only the working-dir legacy location applies.
       join(this.workingDir, "envs.json"),
     ];

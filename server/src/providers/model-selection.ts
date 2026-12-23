@@ -1,5 +1,3 @@
-// Port of providers/model_selection.py. ContextVar becomes
-// AsyncLocalStorage; ModelSlotConfig becomes the plain ModelSlot.
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ModelSlot } from "./store.ts";
 
@@ -27,7 +25,7 @@ export function resolveModelSlotOverride(override: unknown): ModelSlot | null {
     const providerId = rec["provider_id"];
     const model = rec["model"];
     // ModelSlotConfig.model_validate requires string fields if present;
-    // missing fields default to "" in Python.
+    // missing fields default to "".
     if (
       (providerId === undefined || typeof providerId === "string") &&
       (model === undefined || typeof model === "string")

@@ -1,4 +1,3 @@
-// Port of checkpoints/tree_entries.py.
 import { CheckpointError } from "./models.ts";
 export const REGULAR_TREE_MODES: Record<string, number> = {
   "100644": 0o644,

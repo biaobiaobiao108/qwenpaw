@@ -2,16 +2,12 @@ import { executionPolicy } from "./execution-policy.ts";
 import { nativeSearch, searchMode } from "../providers/native-search.ts";
 import { enableDiscovery } from "../agentscope/tool-discovery.ts";
 import { preferencePrompt } from "./preferences.ts";
-// Port of runtime/builder.py AgentBuilder.build/build_prompt/
-// build_model core assembly. Python builds a QwenPawAgent (AgentScope
-// ReActAgent) with governor policy wrapping, coding-mode toolkit,
-// scroll context management, driver/memory/recall extra tools and
-// skill loading; those subsystems are not ported yet and arrive
-// through the seams in BuilderDeps (wrapTool, extraTools,
-// memoryTools, effectiveSkills, activeModes). Coding mode currently
-// warns and falls back to the normal toolkit. QwenPawAgent media
-// retry/compaction behavior also stays unported; AgentLoop covers
-// the reasoning/acting surface the runtime envelope consumes.
+// AgentBuilder.build/build_prompt/build_model core assembly.
+// Subsystems not wired here arrive through the seams in BuilderDeps
+// (wrapTool, extraTools, memoryTools, effectiveSkills,
+// activeModes). Coding mode falls back to the normal toolkit.
+// AgentLoop covers the reasoning/acting surface the runtime
+// envelope consumes.
 import { existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { AgentLoop } from "../agentscope/agent-loop.ts";
@@ -181,8 +177,8 @@ export interface BuilderDeps {
   toolCoordinator?: ToolCoordinator | null;
 }
 
-// Python AgentBuilder._get_memory_manager: manager travels on the
-// workspace object (start.ts workspaceFor builds it per agent).
+// The manager travels on the workspace object (start.ts
+// workspaceFor builds it per agent).
 export function memoryManagerFrom(ctx: HookContext): BaseMemoryManager | null {
   const workspace = ctx.workspace;
   if (typeof workspace !== "object" || workspace === null) return null;
@@ -298,8 +294,8 @@ async function resolveEffectiveSkills(
       return [];
     }
   }
-  // Python builder: ensure_skills_initialized runs unguarded, then
-  // resolve_effective_skills failures degrade to an empty skill list.
+  // ensureSkillsInitialized runs unguarded; skill resolution
+  // failures degrade to an empty skill list.
   ensureSkillsInitialized(workspaceDir);
   try {
     return resolveRegistrySkills(workspaceDir, channel);
@@ -381,8 +377,8 @@ export class AgentBuilder {
     if (typeof maxInput === "number" && maxInput > 0) {
       contextSize = maxInput;
     }
-    // Python get_model_supports_image: explicit supports_image True only,
-    // unknown metadata is not sufficient for Visual Compact.
+    // Explicit supports_image True only; unknown metadata is not
+    // sufficient for Visual Compact.
     const supportsImage =
       (found as JsonRecord | undefined)?.["supports_image"] === true;
     return {
@@ -654,10 +650,9 @@ export class AgentBuilder {
       // single run_code entry below (after toolContext exists).
     }
 
-    // ToolCoordinator hook registration (Python
-    // QwenPawAgent._register_tool_call_hooks): per-tool default
-    // timeouts; per-agent timeouts come from builtin_tools config
-    // timeout_seconds when present.
+    // ToolCoordinator hooks: per-tool default timeouts; per-agent
+    // timeouts come from builtin_tools config timeout_seconds when
+    // present.
     if (this.deps.toolCoordinator) {
       const coordinator = this.deps.toolCoordinator;
       const ownedCap = COORDINATOR_OWNED_EXEC_TIMEOUT_SECS;
@@ -693,10 +688,10 @@ export class AgentBuilder {
 
     const overrideRaw = requestModelOverrideRaw(ctx.request);
     const requestOverride = parseModelSlot(overrideRaw);
-    // Session model (Python apply_session_thinking): the console picker
-    // sends a pending selection as request_context.session_model before a
-    // chat row exists, and per-chat selections persist in chat meta.
-    // Without this, chat runs only see the agent/global defaults.
+    // The console picker sends a pending selection as
+    // request_context.session_model before a chat row exists, and
+    // per-chat selections persist in chat meta. Without this, chat
+    // runs only see the agent/global defaults.
     let sessionSlot: ModelSlot | null = null;
     let sessionChatMeta: Record<string, unknown> | null = null;
     if (!requestOverride) {
@@ -748,8 +743,8 @@ export class AgentBuilder {
         .map(String)
         .filter((name) => parent.has(name));
     }
-    // Python _build_toolkit preload split: preloaded skills go to the
-    // prompt via ctx.extras instead of the skill viewer loaders.
+    // Preloaded skills go to the prompt via ctx.extras instead of
+    // the skill viewer loaders.
     {
       const preloadNames = selectPreloadSkills(workspaceDir, effectiveSkills);
       if (preloadNames.length > 0) {
@@ -816,9 +811,9 @@ export class AgentBuilder {
       const wrap = this.deps.wrapTool ?? ((t: Tool) => t);
       scrollTools.push(wrap(scroll.recallTool));
     }
-    // Python _collect_context_recall_tools: recall_context is registered
-    // whenever visual compact is enabled, budgeted by the pruning recent
-    // byte cap, and reads the live loop state through a getter seam.
+    // recall_context is registered whenever visual compact is
+    // enabled, budgeted by the pruning recent byte cap, and reads
+    // the live loop state through a getter seam.
     const agentRef: { current: AgentLoop | null } = { current: null };
     const visualTools: Tool[] = [];
     if (lightForScroll.visualCompactEnabled) {
@@ -1223,9 +1218,9 @@ export class AgentBuilder {
         : {}),
       summarizeFn,
       ...(scroll ? { scrollManager: scroll.manager } : {}),
-      // Python always appends VisualCompressionMiddleware; its constructor
-      // validates the effort even when disabled. The TS capability cache
-      // behind rejects-media is not ported, so that gate defaults to false.
+      // The effort preset is validated even when disabled. The
+      // rejects-media capability cache is not wired, so that gate
+      // defaults to false.
       visualCompact: {
         enabled: lightSettings.visualCompactEnabled,
         effortPreset: effortPreset(lightSettings.visualCompactEffort),

@@ -1,6 +1,5 @@
-// Port of the POSIX continuation part of
-// utils/shell_normalization.py. shell_execution_path is
-// Python-interpreter specific and has no Bun equivalent.
+// shell_execution_path is Python-interpreter specific and has no
+// Bun equivalent.
 export function normalizePosixLineContinuations(command: string): string {
   if (!command.includes("\\\n") && !command.includes("\\\r\n")) {
     return command;

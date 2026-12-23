@@ -1,5 +1,5 @@
-// Port of tool_calls/_timeout_helper.py. Deadlines are
-// performance.now() epoch ms; secs arguments are durations.
+// Deadlines are performance.now() epoch ms; secs arguments are
+// durations.
 import { getCallContext, type ToolCallContext } from "./context.ts";
 
 export const OFFLOAD_TIMEOUT_RATIO = 0.5;

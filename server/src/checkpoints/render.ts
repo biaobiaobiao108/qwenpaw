@@ -1,4 +1,3 @@
-// Port of checkpoints/render.py.
 import { refDisplayName, refKind, refSessionKey } from "./policy.ts";
 import type { CheckpointEntry, GcResult, RestoreResult } from "./models.ts";
 

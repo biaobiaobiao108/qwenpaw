@@ -1,7 +1,5 @@
-// Port of app/chats/utils.py build_env_context and the environment
-// facts it embeds. Platform is always Linux (Docker-only
-// deployment); the machine name maps x64 to x86_64 to match
-// Python platform.machine().
+// Platform is always Linux (Docker-only deployment); the machine
+// name maps x64 to x86_64.
 import { arch, release } from "node:os";
 
 export interface EnvContextArgs {

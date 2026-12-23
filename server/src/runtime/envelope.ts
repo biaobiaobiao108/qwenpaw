@@ -1,7 +1,5 @@
-// Port of runtime/envelope.py: SSE envelope state machine that
-// translates AgentScope events into the frontend wire protocol.
-// Python pydantic objects become the plain wire objects from
-// ./schemas.ts; async generators mirror the Python ones.
+// SSE envelope state machine translating AgentScope events into
+// the frontend wire protocol (plain wire objects from ./schemas.ts).
 import {
   completedContent,
   dataContent,

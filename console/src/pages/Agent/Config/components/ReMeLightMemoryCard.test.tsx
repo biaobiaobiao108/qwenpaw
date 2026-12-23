@@ -1620,7 +1620,6 @@ describe("reranker validation", () => {
     );
     const form = formRef.current!;
 
-    // Trigger validation — should produce 2 errors
     const firstErrors = await form
       .validateFields([
         ["reme_light_memory_config", "reranker_config", "base_url"],

@@ -25,8 +25,6 @@ import { screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { renderWithProviders } from "@/test/common_setup";
 import dayjs from "dayjs";
 
-// Hoisted mocks
-
 const mockUseCronJobs = vi.hoisted(() => vi.fn());
 const mockApi = vi.hoisted(() => ({
   getUserTimezone: vi.fn(),
@@ -151,8 +149,6 @@ vi.mock("@agentscope-ai/design", async () => {
 
 import CronJobsPage from "./index";
 
-// Fixtures
-
 const recurringJob = {
   id: "job-1",
   name: "Daily Report",
@@ -243,8 +239,6 @@ afterEach(() => {
   setMatchMedia(false);
   vi.restoreAllMocks();
 });
-
-// Tests
 
 describe("CronJobsPage", () => {
   it("renders the list view with an empty table", async () => {
@@ -1034,7 +1028,6 @@ describe("CronJobsPage template flow", () => {
     renderWithProviders(<CronJobsPage />);
     await waitFor(() => expect(capturedTemplate.props).toBeTruthy());
 
-    // Open the picker, then use a template
     const templateBtn = screen
       .getAllByRole("button")
       .find((b) => b.textContent?.includes("cronJobs.createFromTemplate"));

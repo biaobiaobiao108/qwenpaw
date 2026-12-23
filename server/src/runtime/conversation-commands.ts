@@ -1,9 +1,6 @@
 import { preferencesCommand } from "./preferences.ts";
-// Port of the conversation-command adapter and skill fallback in
-// runtime/builtin_commands.py. Python loads AgentState from
-// workspace.session; TS loads the transcript runtime snapshot
-// through the catalog and writes it back with the resolved scroll
-// block, mirroring _resolve_scroll_block.
+// Loads the transcript runtime snapshot through the catalog and
+// writes it back with the resolved scroll block.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Msg } from "../agentscope/message.ts";

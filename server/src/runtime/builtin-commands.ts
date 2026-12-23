@@ -1,6 +1,3 @@
-// Port of the daemon-adapter portion of runtime/builtin_commands.py.
-// Control, conversation and skill adapters land with their handler
-// slices; collectDaemonCommandSpecs covers /daemon + short names.
 import { textMsg, type Msg } from "../agentscope/message.ts";
 import { ApprovalCommandHandler } from "./commands/control/approval-handler.ts";
 import type {

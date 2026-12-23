@@ -26,7 +26,6 @@ import { useStoppedTurnsStore } from "./stoppedTurns";
 import { sessionSwitch } from "@/stores/sessionSwitchStore";
 import { getDraftStorageKey } from "./chatInputDraft";
 
-// Hoisted mocks
 const {
   mockListProviders,
   mockPreviewModelInfo,
@@ -103,7 +102,6 @@ function storedUser(id: string) {
   };
 }
 
-// Module mocks
 vi.mock("../../hooks/useAppMessage", () => ({
   useAppMessage: () => ({
     message: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -602,7 +600,6 @@ vi.mock("./utils", async () => {
   };
 });
 
-// Tests
 describe("ChatPage coverage", () => {
   beforeEach(() => {
     queueFeature.MESSAGE_QUEUE_ENABLED = true;
@@ -2107,7 +2104,6 @@ describe("ChatPage coverage", () => {
     await act(async () => {});
 
     if (capturedOptions?.api?.responseParser) {
-      // Send a fallback event
       capturedOptions.api.responseParser(
         JSON.stringify({
           object: "response.delta",
@@ -2124,7 +2120,6 @@ describe("ChatPage coverage", () => {
           },
         }),
       );
-      // Complete the response
       const parsed = capturedOptions.api.responseParser(
         JSON.stringify({
           object: "response",
@@ -2139,7 +2134,6 @@ describe("ChatPage coverage", () => {
         }),
       );
       expect(parsed).toBeTruthy();
-      // Output should have fallback notice prepended
       expect(Array.isArray(parsed.output)).toBe(true);
       expect(parsed.output.length).toBeGreaterThanOrEqual(1);
     }
@@ -2161,7 +2155,6 @@ describe("ChatPage coverage", () => {
         input: [{ role: "user", content: "hello" }],
         signal: undefined,
       });
-      // Should return a buildModelError response
       expect(result).toBeTruthy();
     }
   });
@@ -2203,7 +2196,6 @@ describe("ChatPage coverage", () => {
 
     if (capturedOptions?.api?.cancel) {
       capturedOptions.api.cancel({ session_id: "test-session" });
-      // stopChat should have been called
       await waitFor(() => expect(chatApi.stopChat).toHaveBeenCalled());
     }
   });
@@ -4417,7 +4409,6 @@ describe("ChatPage coverage", () => {
     await screen.findByTestId("chat-ui");
     await act(async () => {});
 
-    // Wait for whisper to be checked
     await waitFor(() => {
       expect(screen.getByTestId("whisper-btn")).toBeInTheDocument();
     });
@@ -4550,7 +4541,6 @@ describe("ChatPage coverage", () => {
     expect(sessionApi.loadUserMessageIndexPage).toHaveBeenCalledOnce();
   });
 
-  // Trigger rate limit banner via responseParser
   it("renders rate limit banner when rate_limited payload received", async () => {
     renderWithProviders(<ChatPage />, {
       initialEntries: ["/chat/test-session"],
@@ -4559,7 +4549,6 @@ describe("ChatPage coverage", () => {
     await act(async () => {});
 
     if (capturedOptions?.api?.responseParser) {
-      // Send rate_limited payload to set rateLimitAlternatives
       capturedOptions.api.responseParser(
         JSON.stringify({
           type: "rate_limited",
@@ -4586,7 +4575,6 @@ describe("ChatPage coverage", () => {
     }
   });
 
-  // Trigger model prompt modal via customFetch
   it("renders model prompt modal when no active model", async () => {
     mockGetActiveModels.mockResolvedValueOnce({
       active_llm: { provider_id: null, model: null },

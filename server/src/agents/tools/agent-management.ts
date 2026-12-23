@@ -1,12 +1,7 @@
-// Port of agents/tools/agent_management.py tools. All returns are
-// SUCCESS text in Python and stay plain strings here, except the
-// cooperative cancellation path which throws ToolResultError (the
-// TS loop renders it as the error tool result, matching Python's
-// ERROR ToolChunk). Fork spawning goes through the fork agent API
-// plus the fork_project registry; task finalization on
-// check_agent_task runs through the ctx.forkTaskFinalizer seam.
-// Background-task server routes (/console/chat/task*) are a
-// separate slice; the client calls follow Python exactly.
+// Returns are plain strings; only cooperative cancellation throws
+// ToolResultError. Fork spawning goes through the fork agent API
+// plus the fork_project registry; check_agent_task finalization
+// runs through the ctx.forkTaskFinalizer seam.
 import { loadAgentProfile } from "../../config/agent-config.ts";
 import type { Tool, ToolContext } from "../../agentscope/toolkit.ts";
 import { ToolResultError } from "../../agentscope/toolkit.ts";

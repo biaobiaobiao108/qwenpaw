@@ -1,7 +1,6 @@
-// Port of agents/context/scroll/continuation_summary.py: plain-text
-// continuation summaries with code-managed durable provenance. The
-// model returns ordinary Markdown; parsing into this representation
-// happens locally and fails closed (null) on malformed output.
+// Plain-text continuation summaries with code-managed durable provenance. The
+// model returns ordinary Markdown; parsing into this representation happens
+// locally and fails closed (null) on malformed output.
 
 export const SUMMARY_PREFIX = `[archived task state]
 This summarizes older turns that were removed from the live context. Use it

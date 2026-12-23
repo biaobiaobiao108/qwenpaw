@@ -1,9 +1,6 @@
-// Port of thread_store.py: thread index + custom labels persisted as JSON
-// under a state directory. threads.json holds the thread index and
-// labels.json the custom labels; both are written atomically.
-// The Python process lock (flock) becomes an O_EXCL lock file with a
-// spin wait; the in-process RLock is unnecessary in the single-threaded
-// Bun server, so store methods are plain synchronous functions.
+// threads.json holds the thread index and labels.json the custom
+// labels; both are written atomically under a cross-process O_EXCL
+// lock file with spin wait. Store methods are synchronous.
 import {
   existsSync,
   mkdirSync,

@@ -23,7 +23,6 @@ export const commandsApi = {
     );
   },
 
-  /** Check if text is a system control command */
   checkCommand: async (text: string): Promise<boolean> => {
     const response = await request<CommandCheckResponse>("/commands/check", {
       method: "POST",
@@ -32,7 +31,6 @@ export const commandsApi = {
     return response.is_control_command;
   },
 
-  /** Send approval command (approve or deny) */
   sendApprovalCommand: async (
     action: "approve" | "deny",
     requestId: string,

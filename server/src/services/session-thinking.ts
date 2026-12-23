@@ -1,5 +1,3 @@
-// Port of the model-selection half of services/session_thinking.py
-// (thinking-preference application lands with the builder slice).
 import {
   resolveModelSlotOverride,
   type ProviderManagerSlotLike,

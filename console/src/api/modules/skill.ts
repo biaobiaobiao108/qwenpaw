@@ -18,7 +18,7 @@ import type {
 } from "../types";
 
 // Simple in-memory cache with TTL
-const CACHE_TTL_MS = 30000; // 30 seconds
+const CACHE_TTL_MS = 30000;
 const LIST_REQUEST_OPTIONS: RequestOptions = {
   timeout: 120_000,
   retries: 2,
@@ -45,17 +45,14 @@ export function invalidateSkillCache(options?: {
   workspaces?: boolean;
   pool?: boolean;
 }): void {
-  // Clear all skill-related cache entries
   for (const key of Array.from(apiCache.keys())) {
     if (!key.startsWith("/skills")) continue;
 
-    // If no specific options provided, clear all
     if (!options) {
       apiCache.delete(key);
       continue;
     }
 
-    // Targeted invalidation based on options
     if (
       options.pool &&
       (key === "/skills/pool" || key.startsWith("/skills/pool/"))
@@ -66,7 +63,6 @@ export function invalidateSkillCache(options?: {
     } else if (options.agentId && key === `/skills?agent=${options.agentId}`) {
       apiCache.delete(key);
     } else if (options.agentId && key === "/skills") {
-      // Also clear generic /skills cache when specific agent cache is invalidated
       apiCache.delete(key);
     }
   }

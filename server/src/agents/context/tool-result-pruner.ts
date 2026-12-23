@@ -1,11 +1,7 @@
-// Port of ToolResultPruner (agents/tools/utils.py) and the
-// ToolResultPruningMiddleware history pass
-// (agents/middlewares.py): fresh tool outputs are capped per text
-// block only when the full text was saved to the tool-results
-// cache; historical results are re-pruned by tier (recent N
-// tool-bearing messages at the recent byte limit, older ones at
-// the old limit), with read_file .md and exempt tools keeping the
-// recent limit.
+// Fresh tool outputs are capped per text block only when the full
+// text was saved to the tool-results cache; historical results are
+// re-pruned by tier, with read_file .md and exempt tools keeping
+// the recent limit.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type {

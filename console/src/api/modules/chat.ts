@@ -40,7 +40,6 @@ export const chatApi = {
     });
   },
 
-  /** Upload a file for chat attachment. Returns URL path for content. */
   uploadFile: async (file: File): Promise<ChatUploadResponse> => {
     const formData = new FormData();
     formData.append("file", file);

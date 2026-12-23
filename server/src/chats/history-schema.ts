@@ -1,8 +1,5 @@
-// Port of the schema-initialization subset of
-// agents/context/scroll/history.py (_init_schema, _migrate_schema,
-// _init_fts, _validate_history_columns). The full recall runtime
-// (append/search/purge) lands with the Scroll context slice; the
-// fork path only needs these tables to exist in the target file.
+// Schema initialization only; the fork path needs these tables to
+// exist in the target file.
 import type { Database } from "bun:sqlite";
 
 export const HISTORY_SCHEMA_VERSION = 1;

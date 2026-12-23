@@ -1,5 +1,3 @@
-// Port of channels/catalog.py builtin rows + inprocess descriptor
-// loading. Driver factories exist for all five builtin keys.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { resourceRoot } from "../config/resource-root.ts";
@@ -49,7 +47,6 @@ export interface CatalogConfigField {
   default?: unknown;
 }
 
-/** Adapt scalar schema fields to the Console's widgets (catalog.py). */
 export function configFields(
   schema: ChannelDescriptor["config_schema"],
   names?: string[],

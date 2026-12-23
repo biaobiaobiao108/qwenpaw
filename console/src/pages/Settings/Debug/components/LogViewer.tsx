@@ -5,8 +5,6 @@ import styles from "../index.module.less";
 
 const { Text } = Typography;
 
-// Helpers
-
 function escapeRegExp(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -34,8 +32,6 @@ function highlightLine(line: string, needle: string): ReactNode {
   if (lastIndex < line.length) parts.push(line.slice(lastIndex));
   return parts;
 }
-
-// Component
 
 interface LogViewerProps {
   lines: string[];

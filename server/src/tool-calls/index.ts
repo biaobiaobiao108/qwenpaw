@@ -1,5 +1,3 @@
-// Port of tool_calls/__init__.py public API. as_cancel_tool is not
-// ported (no Python callers outside tests).
 export {
   CancelReason,
   OffloadReason,

@@ -1,5 +1,3 @@
-// Port of app/chats/agent_revisions.py: immutable agent revisions
-// with shared fields and replayable deltas.
 import type { Database } from "bun:sqlite";
 import { canonicalJson, readObject, writeObject } from "./revision-objects.ts";
 

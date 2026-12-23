@@ -1,4 +1,3 @@
-// Port of modes/custom_loop/loader.py.
 import type { CustomLoopModeConfig } from "../loop-config.ts";
 import type { ModeWorkspace } from "../workspace-plugins.ts";
 import {

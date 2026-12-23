@@ -1,6 +1,4 @@
-// Port of agents/context/visual_compression/pipeline/budget.py: token
-// counting and the visual-versus-text request budget policy. Token counts
-// use the provider-independent UTF-8 byte convention of the Python code.
+// Token counts use the provider-independent UTF-8 byte convention.
 import {
   CHARS_PER_TEXT_TOKEN_FALLBACK,
   IMAGE_COST_SAFETY_MARGIN,

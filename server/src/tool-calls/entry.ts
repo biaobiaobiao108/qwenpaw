@@ -1,4 +1,3 @@
-// Port of tool_calls/_entry.py.
 import type { ContentBlock } from "../agentscope/message.ts";
 import type { ToolCallContext } from "./context.ts";
 import type { ToolStream } from "./stream.ts";
@@ -30,7 +29,7 @@ export class ToolCallEntry {
   forceCancelled = false;
   // Set when the grace period expired and the coordinator finalized
   // a cancel response; a late tool completion must not overwrite it
-  // (JS promises cannot be cancelled like asyncio tasks).
+  // (JS promises cannot be cancelled).
   forceFinalized = false;
 
   constructor(args: {

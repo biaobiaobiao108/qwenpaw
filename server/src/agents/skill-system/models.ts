@@ -1,5 +1,3 @@
-// Port of agents/skill_system/models.py: shared models and constants.
-
 export interface BuiltinSkillVariant {
   name: string;
   language: string;

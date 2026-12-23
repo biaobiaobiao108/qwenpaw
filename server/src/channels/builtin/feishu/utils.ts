@@ -1,6 +1,3 @@
-// Port of feishu/utils.py: session ids, sender display, post/card
-// text extraction, broadcast-mention detection, and the markdown
-// fence/table scanner used for rich-text posts and card chunks.
 import { FEISHU_SESSION_ID_SUFFIX_LEN } from "./constants.ts";
 
 type JsonObj = Record<string, unknown>;

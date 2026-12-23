@@ -1,6 +1,6 @@
-// Port of app/chats/models.py wire shapes. Persistence is chats.json
-// (ChatsFile) plus one sqlite transcript database per chat; this module
-// only carries types and defaults, validation lives in the store.
+// Persistence is chats.json plus one sqlite transcript database
+// per chat; this module only carries types and defaults,
+// validation lives in the store.
 export const DEFAULT_CHAT_GROUP_ID = "default";
 export const CRON_CHAT_GROUP_ID = "cron";
 export const SUBAGENT_CHAT_GROUP_ID = "subagents";

@@ -1,9 +1,6 @@
-// Port of browser/tool_entrypoint.py run_browser_tool +
-// agents/tools/browser.py binding, JS dialect: the model
-// writes async JavaScript against the pre-bound Browser SDK.
-// Error rendering, overflow relocation and handoff signaling
-// mirror Python; the Chrome bridge self-test repair text is
-// not ported (no bridge in the headless deployment).
+// The model writes async JavaScript against the pre-bound Browser
+// SDK. Error rendering, overflow relocation and handoff signaling
+// are defined here; no Chrome bridge exists in this deployment.
 import { randomUUID } from "node:crypto";
 import {
   ToolResultError,

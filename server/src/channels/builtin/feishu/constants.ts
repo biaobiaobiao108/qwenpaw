@@ -1,4 +1,3 @@
-// Port of feishu/constants.py.
 export const FEISHU_TOKEN_REFRESH_BEFORE_SECONDS = 60;
 export const FEISHU_FILE_MAX_BYTES = 30 * 1024 * 1024;
 export const FEISHU_PROCESSED_IDS_MAX = 1000;

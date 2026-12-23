@@ -1,6 +1,4 @@
-// Port of app/workspace/workspace_plugins.py: per-workspace
-// registries (slash commands, hooks, tools, prompt contributors),
-// mode table with setup/teardown rollback, stop handler table.
+// Mode table setup/teardown rolls back on failure.
 import type { StopHandlerRegistration } from "../loop/gates/index.ts";
 import { HookRegistry, type HookContext } from "../runtime/hooks.ts";
 import { PromptManager } from "../runtime/prompt-manager.ts";

@@ -1,6 +1,5 @@
-// Port of app/mail/mail_access_control.py. Synchronous file store
-// like Python; the path is injected (Python defaults to
-// WORKING_DIR/mail_access_control.json, routes pass per-workspace).
+// Synchronous file store; the path is injected (routes pass a
+// per-workspace path).
 import {
   existsSync,
   mkdirSync,

@@ -1,7 +1,3 @@
-// Port of agents/skill_system/runtime_cache.py: cached parsing of runtime
-// SKILL.md files. Python uses the file snapshot cache for signatures; TS
-//Stat-based signatures (mtimeMs/size/ino) give the same hit/miss behavior.
-
 import { readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseFrontmatter, singleLineLogValue } from "./store.ts";

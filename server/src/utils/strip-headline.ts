@@ -1,4 +1,3 @@
-// Port of strip_headline in agents/context/scroll/serialize.py.
 const OPEN = "[⟦〚]";
 const CLOSE = "[⟧〛]";
 const HEADLINE_RE = new RegExp(

@@ -1,6 +1,5 @@
-// Port of agents/tools/send_file.py. Returns a DataBlock plus a text
-// block on success; all error texts are SUCCESS strings in Python and
-// stay plain returned strings here.
+// Returns a DataBlock plus a text block on success; all error texts are
+// SUCCESS strings and stay plain returned strings here.
 import { existsSync, statSync } from "node:fs";
 import { basename, extname } from "node:path";
 import type { ContentBlock } from "../../agentscope/message.ts";

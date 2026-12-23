@@ -16,8 +16,8 @@ import {
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { randomBytes } from "node:crypto";
 
-// Port of src/qwenpaw/services/workspace_files.py: safe bounded
-// filesystem primitives for the unified Files workspace.
+// Safe bounded filesystem primitives for the unified Files
+// workspace.
 
 export const DEFAULT_PAGE_SIZE = 200;
 export const MAX_PAGE_SIZE = 500;

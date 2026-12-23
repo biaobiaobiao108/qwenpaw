@@ -1,4 +1,3 @@
-// Port of runtime/slash_command_registry.py.
 import type { Msg } from "../agentscope/message.ts";
 import { occupancyConflict } from "./occupancy.ts";
 import type { HookContext } from "./hooks.ts";

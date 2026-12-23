@@ -1,4 +1,3 @@
-// Port of security/tool_guard/execution_level.py.
 export type ToolExecutionLevel = "strict" | "smart" | "jev" | "auto" | "off";
 
 export function toolExecutionLevelFromConfig(

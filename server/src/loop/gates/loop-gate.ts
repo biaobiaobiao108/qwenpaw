@@ -1,6 +1,5 @@
-// Port of loop/gates/loop_gate.py: per-session state isolation via
-// activate()/deactivate()/_state(), keyed by the current session id
-// (AsyncLocalStorage, default "default").
+// Per-session state isolation via activate()/deactivate()/_state(), keyed by
+// the current session id (AsyncLocalStorage, default "default").
 import { getCurrentSessionId } from "../../runtime/turn-context.ts";
 import { StopGate } from "./base.ts";
 

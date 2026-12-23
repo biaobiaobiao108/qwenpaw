@@ -1,10 +1,7 @@
-// Port of agents/tools/view_media.py (view_image/view_video/view_audio).
-// PIL freezing becomes Bun.Image (see utils/image-freezing.ts); remote
-// image downloads pin DNS to a validated global IP with Host/SNI
-// preserved, mirroring Python's httpx extension approach; multimodal
+// PIL freezing becomes Bun.Image; remote image downloads pin DNS
+// to a validated global IP with Host/SNI preserved. Multimodal
 // capability probing and audio transcription are injected seams on
-// ToolContext (builder/mail slices wire them), defaulting to Python's
-// no-model-info behavior. Audio conversion uses ffmpeg when present.
+// ToolContext; audio conversion uses ffmpeg when present.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lookup } from "node:dns/promises";

@@ -1,5 +1,3 @@
-// Port of telegram/format_html.py: standard Markdown to Telegram HTML.
-
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")

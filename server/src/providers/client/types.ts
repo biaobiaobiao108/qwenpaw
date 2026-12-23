@@ -52,7 +52,7 @@ export class ModelStreamError extends Error {
   }
 }
 
-// HTTP failures carry the structured status the Python SDK exposed
+// HTTP failures carry the structured status
 // (status_code), so overflow/body-size classifiers can read it
 // without parsing the rendered message.
 export function httpError(

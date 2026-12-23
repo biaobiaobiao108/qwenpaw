@@ -1,15 +1,8 @@
-// Port of agents/memory/base_memory_manager.py (queue + lifecycle +
-// runtime status) and the QwenPaw-facing half of
-// reme_light_memory_manager.py. Python delegates search and
-// auto-memory extraction to embedded ReMe jobs over the workspace
-// Markdown vault; TS executes the same contract directly:
-// lexical search over daily/digest Markdown (the pre-existing
-// MarkdownMemoryStore), file-scan tag index over frontmatter,
-// and auto-memory as a structured LLM extraction into daily
-// notes. Embedding reindex stages and ReMe inbox result pushes
-// are not reproduced (documented divergence); the scheduled
-// dream/daily_paper/auto_fin actions report unavailable instead
-// of fabricating results.
+// Lexical search over daily/digest Markdown, file-scan tag index
+// over frontmatter, auto-memory as structured LLM extraction into
+// daily notes. Embedding reindex and ReMe inbox pushes are not
+// reproduced; scheduled dream/daily_paper/auto_fin actions report
+// unavailable instead of fabricating results.
 import { readdirSync, readFileSync, statSync, type Dirent } from "node:fs";
 import { join, relative } from "node:path";
 import type { Msg } from "../../agentscope/message.ts";

@@ -7,11 +7,11 @@ import {
 } from "../chats/store.ts";
 import { ChatsStore } from "../chats/store.ts";
 import type { TokenUsageStore } from "../token-usage/store.ts";
-// Port of src/qwenpaw/agent_stats/service.py. Message counting mirrors
+// Message counting mirrors
 // _process_session_file: role counts, tool calls from plugin_call
 // messages and tool_use/tool_call blocks, per-turn token metadata from
-// assistant messages. The Python legacy-session migration trigger is
-// not reproduced (transcript migration lands with the session port).
+// assistant messages. The legacy-session migration trigger is
+// not reproduced.
 const TURN_USAGE_META_KEY = "qwenpaw_turn_usage";
 export interface DailyStats {
   date: string;

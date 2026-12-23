@@ -1,4 +1,3 @@
-// Port of modes/base.py: AgentMode bundle and ModeGatedHook.
 import {
   HookBase,
   HookResult,

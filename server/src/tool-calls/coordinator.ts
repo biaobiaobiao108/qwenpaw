@@ -1,9 +1,7 @@
-// Port of tool_calls/_coordinator.py. Adaptations: Python
-// ToolResponse/ToolChunk streamline to ToolFinalResponse
-// {content, state, metadata}; the tool run is a caller-supplied
-// async function returning ToolOutput (string | blocks), executed
-// in a background promise raced against deadline/cancel signals.
-// Chunk streaming to subscribers emits the final blocks once.
+// The tool run is a caller-supplied async function returning
+// ToolOutput (string | blocks), executed in a background promise
+// raced against deadline/cancel signals. Chunk streaming to
+// subscribers emits the final blocks once.
 import type { ContentBlock } from "../agentscope/message.ts";
 import { ToolResultError } from "../agentscope/toolkit.ts";
 import {
@@ -661,7 +659,7 @@ export class ToolCoordinator {
       await this.applyForceCancel(entry);
       // The run promise itself is not abortable in JS; cooperative
       // tools observe cancelEvent. After grace, finalize the cancel
-      // response now (Python task.cancel() equivalent) and ignore
+      // response now and ignore
       // the late completion.
       entry.forceFinalized = true;
       entry.finalResponse = this.normalizeInterrupted(

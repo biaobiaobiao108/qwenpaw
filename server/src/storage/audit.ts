@@ -1,7 +1,5 @@
 import { Database } from "bun:sqlite";
 
-// Port of governance/audit.py schema and append semantics.
-
 export interface AuditEvent {
   ts: number;
   workspace_dir: string;

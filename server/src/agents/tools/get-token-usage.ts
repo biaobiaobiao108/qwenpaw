@@ -1,4 +1,3 @@
-// Port of agents/tools/get_token_usage.py.
 import type { Tool, ToolContext } from "../../agentscope/toolkit.ts";
 import { resolveWorkingDir } from "../../config/root-config.ts";
 import { defineToolDescriptor } from "../../runtime/tool-registry.ts";

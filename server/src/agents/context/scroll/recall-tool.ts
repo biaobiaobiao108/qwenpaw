@@ -1,15 +1,9 @@
-// Port of agents/context/scroll/recall_tool.py: the structured
-// ``recall_history`` tool. Parameterized, bound, read-only queries
-// over MemorySpace executed in-process (no sandbox, no approval).
-// Cursor pagination is bound to the request fingerprint and the
-// result snapshot fingerprint; the loop guard atomically rejects
-// duplicate pages within one real user turn.
-//
-// TS adaptations: the tool returns the TS ToolOutput contract
-// (string = success text, thrown ToolResultError = error text,
-// block list = text plus restored media). Page metadata rides on
-// the first text block's metadata and is lifted onto the live
-// tool_result block by AgentLoop (see agent-loop.ts).
+// Parameterized, bound, read-only queries over MemorySpace in-
+// process (no sandbox, no approval). Cursor pagination is bound to
+// the request and result snapshot fingerprints; the loop guard
+// rejects duplicate pages within one real user turn. Page metadata
+// rides on the first text block and is lifted onto the live
+// tool_result block by AgentLoop.
 import { createHash, randomUUID } from "node:crypto";
 import type { ContentBlock, DataBlock } from "../../../agentscope/message.ts";
 import {
@@ -28,8 +22,7 @@ import { pyRepr } from "../../tools/agent-api.ts";
 const UNSANDBOXED_ENV = "QWENPAW_ALLOW_UNSANDBOXED_RECALL";
 const UNSANDBOXED_TRUTHY = new Set(["1", "true", "yes", "on"]);
 
-// Port of scroll_unsandboxed_allowed (agents/context/__init__.py):
-// the per-agent allow_unsandboxed flag counts only when the
+// The per-agent allow_unsandboxed flag counts only when the
 // deployment-layer env var also grants it. agent.json alone can
 // never enable unsandboxed recall.
 export function scrollUnsandboxedAllowed(

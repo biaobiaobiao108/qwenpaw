@@ -1,7 +1,6 @@
-// Port of agents/utils/media_token_estimate.py: context-ring token
-// estimates for inlined media payloads. Local heuristic only, not
-// a billing formula. PIL image sizing becomes Bun.Image metadata;
-// WAV duration parses the RIFF/data chunk lengths directly.
+// Local heuristic only, not a billing formula. Image sizing comes
+// from Bun.Image metadata; WAV duration parses RIFF/data chunk
+// lengths directly.
 import { createHash } from "node:crypto";
 
 export const EMPTY_MEDIA_TOKENS = 10;

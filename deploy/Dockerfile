@@ -2,9 +2,7 @@
 # Override BUN_IMAGE to use a mirror where Docker Hub is unavailable.
 ARG BUN_IMAGE=oven/bun:1.5.0-alpine
 
-# -----------------------------------------------------------------------------
 # Stage 1: build frontend and server bundles with Bun.build.
-# -----------------------------------------------------------------------------
 FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS builder
 WORKDIR /app
 COPY package.json bun.lock ./
@@ -15,9 +13,7 @@ COPY scripts ./scripts
 COPY tsconfig.json bunfig.toml ./
 RUN bun run build
 
-# -----------------------------------------------------------------------------
 # Stage 2: runtime image.
-# -----------------------------------------------------------------------------
 FROM ${BUN_IMAGE}
 
 ENV NODE_ENV=production

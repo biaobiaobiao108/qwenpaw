@@ -283,8 +283,6 @@ export default function GitPanel({ chatId }: { chatId?: string }) {
     }
   }, [chatId, commitMsg, status, refresh, refreshLog, msgApi]);
 
-  // Render
-
   if (status === null) return null; // not a git repo
 
   const staged = status.changes.filter((f) => f.staged);

@@ -1,9 +1,5 @@
-// Port of ResourceGovernor.compile_sandbox_config's mount
-// compilation (governance/resource_governor.py) with the
-// DEFAULT_SANDBOX_DENY_PATHS table from governance/policy.py.
-// User-rule mounts are absent (the governance policy layer is
-// not ported), so mounts are workspace + project dirs, all
-// read-write, matching Python's always-granted entries.
+// No user-rule mounts (no governance policy layer), so mounts are
+// workspace + project dirs, all read-write.
 import { resolve } from "node:path";
 import { dirKey } from "../services/project-directory.ts";
 import {

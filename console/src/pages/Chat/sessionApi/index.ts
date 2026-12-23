@@ -117,29 +117,18 @@ function hydrateTurnUsageFromMessages(
 interface ExtendedSession extends IAgentScopeRuntimeWebUISession {
   /** Session identifier (channel:user_id format) */
   sessionId: string;
-  /** User identifier */
   userId: string;
-  /** Channel name */
   channel: string;
-  /** Additional metadata */
   meta: Record<string, unknown>;
   /** Real backend UUID, used when id is overridden with a local timestamp. */
   realId?: string;
-  /** Conversation status from backend. */
   status?: ChatStatus;
-  /** ISO 8601 creation timestamp from backend. */
   createdAt?: string | null;
-  /** ISO 8601 last-updated timestamp from backend. */
   updatedAt?: string | null;
-  /** ISO 8601 completion time of the most recent task. */
   lastFinishedAt?: string | null;
-  /** Whether the backend is still generating a response for this session. */
   generating?: boolean;
-  /** Whether the chat is pinned to the top. */
   pinned?: boolean;
-  /** Whether the chat is archived. */
   archived?: boolean;
-  /** ISO 8601 archive timestamp from backend. */
   archivedAt?: string | null;
   source?: ChatSpec["source"];
   groupId?: string | null;
@@ -391,7 +380,6 @@ const chatSpecToSession = (chat: ChatSpec): ExtendedSession =>
     archivedAt: chat.archived_at ?? null,
   }) as ExtendedSession;
 
-/** Returns true when id is a local session id (timestamp-random, not a backend UUID). */
 const isLocalTimestamp = (id: string): boolean => /^\d+-[a-z0-9]+$/.test(id);
 
 /** Detect if backend is still generating content for this chat.
@@ -494,10 +482,8 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
   // Prevents rapid session switching from causing infinite loops by blocking
   // all clicks until the current switch completes (data loaded + URL updated).
 
-  /** Whether a session switch is currently in progress. */
   isSessionSwitching = false;
 
-  /** AbortController for the current switch — aborted when a new switch starts. */
   private switchAbortController: AbortController | null = null;
 
   /**
@@ -505,7 +491,6 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
    * fresh AbortController whose signal should be threaded through all async ops.
    */
   startNewSwitch(): AbortController {
-    // Cancel previous in-flight switch
     this.switchAbortController?.abort();
     const controller = new AbortController();
     this.switchAbortController = controller;
@@ -526,7 +511,7 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
   // LRU cache for fully-converted sessions (avoids re-fetching on switch-back)
 
   private static readonly CONVERTED_CACHE_MAX = 10;
-  private static readonly CONVERTED_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+  private static readonly CONVERTED_CACHE_TTL = 5 * 60 * 1000;
 
   /** LRU cache: backendId → { session, timestamp, updatedAt } */
   private convertedSessionCache = new Map<
@@ -701,7 +686,6 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
       this.historyWindows.delete(backendId);
       return null;
     }
-    // LRU: move to end
     this.convertedSessionCache.delete(backendId);
     this.convertedSessionCache.set(backendId, entry);
     return entry.session;
@@ -713,7 +697,6 @@ class SessionApi implements IAgentScopeRuntimeWebUISessionAPI {
     updatedAt: string | null,
   ): void {
     if (this.convertedSessionCache.size >= SessionApi.CONVERTED_CACHE_MAX) {
-      // Evict oldest (first entry in Map iteration order)
       const oldestKey = this.convertedSessionCache.keys().next().value;
       if (oldestKey) {
         this.convertedSessionCache.delete(oldestKey);

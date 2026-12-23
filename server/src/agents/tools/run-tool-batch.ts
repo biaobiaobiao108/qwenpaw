@@ -1,13 +1,11 @@
-// Port of agents/tools/run_tool_batch.py. Python returns a ToolChunk
-// whose state mirrors the batch ok flag and whose content is the JSON
-// summary plus collected non-text blocks. The TS tool contract is a
-// plain string (success) or thrown ToolResultError (error), so this
-// port returns the JSON payload text on success and throws it on
-// failure; non-text blocks from sub-tools are not representable in
-// that contract (all ported tools return text). Sub-tools are invoked
-// through ctx.toolkit; no agent-state check exists in TS (Python also
-// required an agent state), and INTERRUPTED chunk states have no
-// counterpart.
+// The result state mirrors the batch ok flag; content is the
+// JSON summary plus collected non-text blocks. The tool contract
+// is a plain string (success) or thrown ToolResultError (error),
+// so the JSON payload text is returned on success and thrown on
+// failure. Non-text blocks from sub-tools are not representable
+// (all tools return text). Sub-tools are invoked through
+// ctx.toolkit; no agent-state check exists, and INTERRUPTED
+// chunk states have no counterpart.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -300,8 +298,8 @@ export function evaluateCondition(
 }
 
 // Restricted arithmetic: recursive descent over + - * / % parentheses
-// and unary +/-, mirroring Python ast evaluation (true division,
-// Python-sign modulo). All failures collapse to Python's messages.
+// and unary +/-, mirroring ast evaluation (true division,
+// sign modulo). All failures collapse to the same messages.
 class ArithParser {
   private pos = 0;
   private readonly src: string;
@@ -966,7 +964,7 @@ export async function runToolBatchTool(
   });
   const text = jsonStringify(payload);
   if (payload.ok === true) return text;
-  // last_only keeps the last text block in Python when it is not already
+  // last_only keeps the last text block when it is not already
   // represented in the payload; the string contract carries only the
   // JSON text, so nothing extra is appended.
   void lastTextBlock;

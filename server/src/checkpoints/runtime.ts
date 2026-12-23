@@ -1,7 +1,5 @@
-// Port of checkpoints/runtime.py: workspace service cache plus
-// debounced automatic snapshots. TS service construction is cheap
-// and synchronous, so initialization is single-flight by cache
-// insertion instead of asyncio tasks.
+// Workspace service cache plus debounced automatic snapshots.
+// Initialization is single-flight by cache insertion.
 import { existsSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { expandUser } from "../security/tool-guard/shell-words.ts";

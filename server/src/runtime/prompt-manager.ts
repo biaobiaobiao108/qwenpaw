@@ -1,4 +1,3 @@
-// Port of runtime/prompt_manager.py.
 import type { HookContext } from "./hooks.ts";
 import { occupancyConflict } from "./occupancy.ts";
 

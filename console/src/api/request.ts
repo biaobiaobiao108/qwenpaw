@@ -119,7 +119,6 @@ export async function request<T = unknown>(
     ...fetchOptions
   } = options;
 
-  // Early exit: caller's signal already aborted before we even start
   if (callerSignal?.aborted) {
     throw new DOMException("The operation was aborted", "AbortError");
   }
@@ -130,7 +129,6 @@ export async function request<T = unknown>(
     if (callerSignal?.aborted) {
       throw new DOMException("The operation was aborted", "AbortError");
     }
-    // Create AbortController for timeout handling
     const controller = new AbortController();
     let timedOut = false;
     const timeoutId = setTimeout(() => {
@@ -225,6 +223,5 @@ export async function request<T = unknown>(
     }
   }
 
-  // All retries exhausted
   throw lastError;
 }

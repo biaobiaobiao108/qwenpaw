@@ -1,6 +1,6 @@
-// Port of agents/tools/get_current_time.py. Both tools return their
-// strings as SUCCESS results in Python, including the "Error: ..."
-// texts, so this port returns strings and never throws for bad input.
+// Both tools return their strings as SUCCESS results, including the
+// "Error: ..." texts, so this port returns strings and never throws for bad
+// input.
 import type { Tool, ToolContext } from "../../agentscope/toolkit.ts";
 import {
   configPath,

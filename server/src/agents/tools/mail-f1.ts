@@ -1,7 +1,7 @@
-// Port of agents/tools/mail_f1_tool.py. Session registration goes
-// through the ctx.activateF1Exploration seam (the mail F1 registry
-// lands with the mail monitor slice); without a seam the tool returns
-// Python's failure text instead of pretending activation happened.
+// Session registration goes through the ctx.activateF1Exploration seam (the
+// mail F1 registry lands with the mail monitor slice); without a seam the
+// tool returns the failure text instead of pretending activation
+// happened.
 import type { Tool, ToolContext } from "../../agentscope/toolkit.ts";
 import { defineToolDescriptor } from "../../runtime/tool-registry.ts";
 

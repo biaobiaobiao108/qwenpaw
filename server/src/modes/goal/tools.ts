@@ -1,5 +1,5 @@
-// Port of modes/goal/tools.py. JSON key order matches Python dicts;
-// Python json.dumps uses ", " / ": " separators, mirrored here.
+// JSON key order matches Python dicts; Python json.dumps uses ", " / ": "
+// separators, mirrored here.
 import { trackSessionTokens } from "../../token-usage/counter.ts";
 import { getCurrentSessionId } from "../../runtime/turn-context.ts";
 import { GoalSession, type GoalMode } from "./goal-mode.ts";

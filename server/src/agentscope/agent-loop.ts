@@ -474,7 +474,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
           `threshold (${shown} tokens), cannot be compressed.`,
       );
     }
-    // Decision-model compaction first (Python react_agent
+    // Decision-model compaction first
     // _compress_context_impl): commit validated tool-result
     // previews when they bring the input under the trigger; a
     // committed-but-still-large result falls through to native
@@ -735,7 +735,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       }
       this.state.cur_iter += 1;
       // Pre-check: pending gate actions deferred from the previous
-      // tool-call iteration (Python _reasoning pre-check).
+      // tool-call iteration.
       if (this.stopHandlers.length > 0) {
         const pendingStop = checkPendingGates(this, {
           ...(this.takeBrowserHandoff !== undefined
@@ -770,7 +770,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
         yield* this.steerControl.apply(this);
       }
       // Inject background-tool results before each reasoning step
-      // (Python _inject_pending_hints).
+      // (see _injectPendingHints).
       if (this.toolCoordinator !== null && this.sessionId) {
         const hints = await this.toolCoordinator.popPendingHints(
           this.sessionId,
@@ -1036,7 +1036,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       if (calls.length === 0) {
         this.state.context.push(assistant);
         this.saveThroughScroll();
-        // Stop Hook: run every iteration (Python _reasoning tail).
+        // Stop hook: run every iteration.
         if (this.stopHandlers.length > 0) {
           const stopResult = await runStopHandlers(this.stopHandlers, {
             agent: this,
@@ -1122,7 +1122,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       this.state.context.push(assistant);
       this.saveThroughScroll();
       // Stop Hook (tool-call iteration): defer the decision until
-      // tool results are processed (Python apply_stop_result).
+      // tool results are processed.
       if (this.stopHandlers.length > 0) {
         const stopResult = await runStopHandlers(this.stopHandlers, {
           agent: this,
@@ -1234,7 +1234,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
               // Tools may attach page metadata to their first returned
               // block (scroll recall pages); lift it onto the result
               // block so pressure folding can read next_cursor, matching
-              // Python's ToolChunk.metadata -> block metadata flow.
+              // ToolChunk.metadata -> block metadata flow.
               if (Array.isArray(output)) {
                 for (const block of output) {
                   const meta = (block as { metadata?: unknown }).metadata;

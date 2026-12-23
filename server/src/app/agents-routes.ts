@@ -1,11 +1,9 @@
 import { patchJson } from "./json-file.ts";
-// Port of routers/agents.py (management surface): list/backends,
-// get/create/copy/update/delete agent, order, pin, toggle,
-// model-settings and backend-settings patches. Memory status,
-// tags and graph live in memory-routes.ts; reindex routes are
-// added there too. Only the builtin "qwenpaw" backend exists;
-// other stored backend values report backend_status "missing"
-// (Python _backend_metadata), and switching to one is rejected
+// List/backends, get/create/copy/update/delete agent, order, pin,
+// toggle, model-settings and backend-settings patches. Memory
+// status, tags and graph live in memory-routes.ts. Only the
+// builtin "qwenpaw" backend exists; other stored backend values
+// report backend_status "missing", and switching to one is rejected
 // with 409 backend_unavailable.
 import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -562,7 +560,7 @@ export async function handleAgentsRoute(
   const segments = rest.split("/").filter(Boolean).map(decodeURIComponent);
   const method = req.method;
 
-  // ---- GET /api/agents/backends ----
+  // GET /api/agents/backends
   if (segments.length === 1 && segments[0] === "backends" && method === "GET") {
     return json({
       backends: [
@@ -577,7 +575,7 @@ export async function handleAgentsRoute(
       ],
     });
   }
-  // ---- GET /api/agents/memory/backends ----
+  // GET /api/agents/memory/backends
   if (
     segments.length === 2 &&
     segments[0] === "memory" &&
@@ -592,7 +590,7 @@ export async function handleAgentsRoute(
   // Memory subroutes (status/tags/graph/reindex) belong to memory-routes.
   if (segments[1] === "memory") return null;
 
-  // ---- GET /api/agents ----
+  // GET /api/agents
   if (segments.length === 0 && method === "GET") {
     const root = await loadRootConfig(configPath(workingDir));
     const profiles = profilesOf(root) as Record<string, AgentProfileRef>;
@@ -638,7 +636,7 @@ export async function handleAgentsRoute(
     return json({ agents });
   }
 
-  // ---- PUT /api/agents/order ----
+  // PUT /api/agents/order
   if (segments.length === 1 && segments[0] === "order" && method === "PUT") {
     const body = await readJsonBody(req);
     const agentIds = body["agent_ids"];
@@ -673,7 +671,7 @@ export async function handleAgentsRoute(
     });
   }
 
-  // ---- POST /api/agents ----
+  // POST /api/agents
   if (segments.length === 0 && method === "POST") {
     const body = await readJsonBody(req);
     const name = typeof body["name"] === "string" ? body["name"].trim() : "";
@@ -808,7 +806,7 @@ export async function handleAgentsRoute(
   if (segments.length === 0) return null;
   const agentId = segments[0]!;
 
-  // ---- PATCH /api/agents/{id}/pin ----
+  // PATCH /api/agents/{id}/pin
   if (segments.length === 2 && segments[1] === "pin" && method === "PATCH") {
     const body = await readJsonBody(req);
     if (typeof body["pinned"] !== "boolean") {
@@ -836,7 +834,7 @@ export async function handleAgentsRoute(
     });
   }
 
-  // ---- PATCH /api/agents/{id}/toggle ----
+  // PATCH /api/agents/{id}/toggle
   if (segments.length === 2 && segments[1] === "toggle" && method === "PATCH") {
     const body = await readJsonBody(req);
     if (typeof body["enabled"] !== "boolean") {
@@ -858,7 +856,7 @@ export async function handleAgentsRoute(
     return json({ success: true, agent_id: agentId, enabled });
   }
 
-  // ---- POST /api/agents/{id}/copy ----
+  // POST /api/agents/{id}/copy
   if (segments.length === 2 && segments[1] === "copy" && method === "POST") {
     const body = await readJsonBody(req);
     const root = await loadRootConfig(configPath(workingDir));
@@ -919,7 +917,7 @@ export async function handleAgentsRoute(
     return json({ id: newId, workspace_dir: workspaceDir, enabled: true }, 201);
   }
 
-  // ---- PATCH /api/agents/{id}/backend-settings ----
+  // PATCH /api/agents/{id}/backend-settings
   if (
     segments.length === 2 &&
     segments[1] === "backend-settings" &&
@@ -945,7 +943,7 @@ export async function handleAgentsRoute(
     return json(stripMailSecrets(loaded.doc));
   }
 
-  // ---- PATCH /api/agents/{id}/model-settings ----
+  // PATCH /api/agents/{id}/model-settings
   if (
     segments.length === 2 &&
     segments[1] === "model-settings" &&
@@ -1008,14 +1006,14 @@ export async function handleAgentsRoute(
     return withAgentVersion(loaded.doc);
   }
 
-  // ---- GET /api/agents/{id} ----
+  // GET /api/agents/{id}
   if (segments.length === 1 && method === "GET") {
     const loaded = await readAgentDoc(workingDir, agentId);
     if (!loaded) return detail(`Agent '${agentId}' not found`, 404);
     return withAgentVersion(loaded.doc);
   }
 
-  // ---- PUT /api/agents/{id} ----
+  // PUT /api/agents/{id}
   if (segments.length === 1 && method === "PUT") {
     const body = await readJsonBody(req);
     const loaded = await readAgentDoc(workingDir, agentId);
@@ -1100,7 +1098,7 @@ export async function handleAgentsRoute(
     return withAgentVersion(updated);
   }
 
-  // ---- DELETE /api/agents/{id} ----
+  // DELETE /api/agents/{id}
   if (segments.length === 1 && method === "DELETE") {
     const root = await loadRootConfig(configPath(workingDir));
     if (!(agentId in profilesOf(root))) {

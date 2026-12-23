@@ -1,4 +1,3 @@
-// Port of tool_calls/_hooks.py.
 import type { ToolCallContext } from "./context.ts";
 import type { ToolFinalResponse } from "./entry.ts";
 

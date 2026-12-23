@@ -3,7 +3,7 @@
 // it with Bun. Model code runs in this process via AsyncFunction
 // with tools/text/print/image/audio/video/describe_tool/search_tools
 // in scope. Wire arguments are keyword-style objects, mirroring the
-// Python worker's kwargs.
+// Keyword arguments.
 import { createInterface } from "node:readline";
 
 const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
@@ -146,7 +146,7 @@ async function main(): Promise<void> {
   }
 }
 
-// Python worker assigns a trailing top-level expression to
+// A trailing top-level expression is assigned to
 // _code_result and echoes it; AsyncFunction already returns the
 // value of a trailing expression statement only when the whole body
 // is one expression. For statement bodies we wrap: if the code does

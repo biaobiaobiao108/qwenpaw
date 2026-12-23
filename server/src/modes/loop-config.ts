@@ -1,8 +1,5 @@
-// Port of the loop-related config models in config/config.py:
-// GateInstanceConfig, CustomLoopModeConfig, LoopConfig defaults and
-// normalize_custom_loop_mode_name. Validation raises Error with the
-// same messages as the pydantic validators where Python defines
-// custom texts.
+// Validation raises Error with messages naming the field and
+// constraint.
 import { getGateCatalog } from "../loop/catalog.ts";
 import {
   DEFAULT_DOOM_LOOP_STAGES,
@@ -16,7 +13,7 @@ function isRecord(v: unknown): v is JsonRecord {
 }
 
 export function normalizeCustomLoopModeName(name: string): string {
-  // Python: name.strip().casefold(); casefold == lowercase for the
+  // name.strip().casefold(); casefold == lowercase for the
   // names validated here.
   return name.trim().toLowerCase();
 }
@@ -139,7 +136,7 @@ export function parseCustomLoopModeConfig(raw: unknown): CustomLoopModeConfig {
   if (gatesRaw.length > 20) {
     throw new Error("gates: List should have at most 20 item(s)");
   }
-  // Name is stripped before length validation (Python field validator).
+  // Name is stripped before length validation.
   const nameRaw = raw["name"];
   if (typeof nameRaw !== "string") {
     throw new Error("name: Input should be a valid string");
@@ -291,10 +288,9 @@ function parseDoomStages(raw: unknown): DoomLoopStageConfig[] {
   return stages;
 }
 
-// Reads running.loop from an agent profile record with Python
-// defaults. Invalid custom modes are skipped individually (Python
-// _sanitize_custom_loop_modes): one stale mode must not make the
-// whole profile unavailable.
+// Reads running.loop from an agent profile record with
+// defaults. Invalid custom modes are skipped individually: one
+// stale mode must not make the whole profile unavailable.
 export function loopConfigFromProfile(profile: JsonRecord): LoopConfigValues {
   const out = defaultLoopConfig();
   const running = isRecord(profile["running"]) ? profile["running"] : {};
@@ -334,7 +330,7 @@ export function loopConfigFromProfile(profile: JsonRecord): LoopConfigValues {
         }
         valid.push(parsed);
       } catch {
-        // Skip invalid saved custom modes (Python sanitize step).
+        // Skip invalid saved custom modes.
       }
     }
     out.customModes = valid;

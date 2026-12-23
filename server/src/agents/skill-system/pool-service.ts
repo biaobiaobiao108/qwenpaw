@@ -1,6 +1,4 @@
-// Port of agents/skill_system/pool_service.py: shared skill-pool lifecycle
-// service. Python guards automation runs with a threading lock; every TS
-// path here is synchronous on one thread, so the lock is a no-op.
+// Every path here is synchronous on one thread, so no lock is needed.
 
 import { createHash } from "node:crypto";
 import {

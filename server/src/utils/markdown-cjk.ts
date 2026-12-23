@@ -1,5 +1,4 @@
-// Port of utils/markdown_cjk.py. Works on code-point arrays so
-// indices match Python string indexing.
+// Works on code-point arrays so indices stay stable.
 const CORE_PUNCTUATION = new Set([..."。！？；：，、…"]);
 const TRAILING_CLOSERS = new Set([..."”’」』】》〉）〕］"]);
 const CJK_RANGES: Array<[number, number]> = [

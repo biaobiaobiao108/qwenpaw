@@ -1,12 +1,9 @@
 import { withJsonFile, type JsonWriter } from "./json-file.ts";
-// Port of app/routers/tools.py (mounted at /api/tools and agent-scoped
-// /api/agents/{agentId}/tools). Python's load_agent_config merges
-// saved builtin_tools entries with descriptor defaults
-// (config/config.py _merge_default_tools); that merge is ported here
-// over the raw agent.json document, which the TS config layer keeps
-// opaque. Plugin owners do not exist in the TS registry yet, so
-// source_plugin_id is always null for builtins. The browser tool is
-// not ported yet; its config branch still applies when a saved
+// Mounted at /api/tools and /api/agents/{agentId}/tools. Saved
+// builtin_tools entries merge with descriptor defaults over the
+// raw agent.json document, which the config layer keeps opaque.
+// source_plugin_id is always null for builtins. The browser tool
+// config branch still applies when a saved
 // browser entry exists.
 import { nativeSearch, searchMode } from "../providers/native-search.ts";
 import { effectivePreset, selectPrimaryModel } from "../runtime/builder.ts";
@@ -109,7 +106,6 @@ function normalizeEntry(
   };
 }
 
-// Port of ToolsConfig._merge_default_tools.
 export function mergeBuiltinTools(
   saved: Record<string, unknown> | null | undefined,
   defaults: Map<string, BuiltinToolEntry>,

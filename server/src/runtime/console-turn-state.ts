@@ -1,7 +1,5 @@
-// Port of runtime/console_turn_state.py. PIL image verification
-// becomes Bun.Image decoding (full decode, like PIL verify);
-// file URL handling mirrors urllib's url2pathname for POSIX and
-// Windows drive shapes this code path receives.
+// Image verification is Bun.Image decoding (full decode). File URL
+// handling covers POSIX and Windows drive shapes.
 import { existsSync, readFileSync } from "node:fs";
 
 export const CLIENT_ID = "qwenpaw_client_message_id";

@@ -1,4 +1,4 @@
-// Port of modes/coding/prompt.py. Texts are byte-identical to the Python constants.
+// Texts are byte-identical to the Python constants.
 export const CODING_GUIDELINES =
   "## Code Mode\nUse run_code for all tool actions. Batch independent calls, chain dependent\ncalls, and filter large results inside Python before returning evidence.\nUse asyncio.gather(..., return_exceptions=True) for independent operations\nwhose successful results should survive a failure; inspect exceptions and\nretry only what failed. Await dependent operations in order. Do not parallelize\noperations that depend on each other or mutate the same files/state.\nThe run_code description lists enabled tools and their usage rules. Call\nawait tools.<name>(parameter=value); inspect describe_tool for exact arguments.\nUse the available web search tool for current facts before shell fallbacks.\nRead before editing, keep changes targeted, and run the relevant project\nchecks.\nTool media stays inside Python until explicitly shown with image(block),\naudio(block), or video(block). text/print cannot show media to the model.\nFile paths and shell cwd default to the active project.\n";
 

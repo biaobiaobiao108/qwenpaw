@@ -1,6 +1,3 @@
-// Port of loop/gates/base.py: StopGate ABC, StopAction,
-// StopHandlerResult, StopHandlerRegistration. Python mutable
-// dataclass fields become optional interface fields.
 import type { Msg } from "../../agentscope/message.ts";
 
 export const StopAction = {
@@ -16,7 +13,7 @@ export interface StopGateContext {
   iteration?: number;
   has_tool_calls?: boolean;
   // Cumulative usage for the current user turn (prompt/completion
-  // tokens). Python reads it from TokenRecordingModelWrapper; the TS
+  // tokens). The count comes from the recording wrapper; the TS
   // agent loop accumulates it per turn and passes it here.
   usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
@@ -65,7 +62,7 @@ export interface StopHandlerRegistration {
 }
 
 // A registered handler is normally a StopHandler; the runner also
-// tolerates plain callables returning dict results (Python parity).
+// tolerates plain callables returning dict results.
 export type StopHandlerLike =
   | StopHandler
   | ((
@@ -110,7 +107,7 @@ export class StopHandler {
     }
   }
 
-  // Python StopHandler.__call__: gates in priority order; first
+  // Gates run in priority order; first
   // TERMINATE wins immediately; the first INTERRUPT_AND_CONTINUE is
   // selected but later terminating gates still take precedence.
   async call(ctx: StopGateContext): Promise<StopHandlerResult> {

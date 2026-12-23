@@ -1,4 +1,4 @@
-// In-process port of backup/_ops/sqlite_snapshot.py staging. Python
+// In-process staging.
 // runs a subprocess worker so opening a database cannot release
 // the app process's POSIX locks; the TS server holds no sqlite
 // locks of its own here, and VACUUM INTO from a readonly

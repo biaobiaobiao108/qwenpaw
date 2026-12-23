@@ -1,7 +1,7 @@
-// Port of app/task_runtime.py: in-process registry of background
-// tasks that own a live runner. The persistent store is the source
-// of truth for state; this registry only remembers which runner is
-// executing in this process so cancellation can reach it.
+// In-process registry of background tasks that own a live runner. The
+// persistent store is the source of truth for state; this registry only
+// remembers which runner is executing in this process so cancellation can
+// reach it.
 export interface RunningTaskEntry {
   taskId: string;
   callerSessionId?: string | null;

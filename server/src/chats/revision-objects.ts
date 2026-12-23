@@ -1,5 +1,3 @@
-// Port of app/chats/revision_objects.py: content-addressed JSON
-// objects shared by context and agent revisions.
 import type { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { stableStringify } from "../backup/models.ts";

@@ -1,4 +1,3 @@
-// Port of providers.py: known email providers and host routing by domain.
 export interface ProviderCapabilities {
   move: boolean;
   copy: boolean;

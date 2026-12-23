@@ -1,4 +1,3 @@
-// Port of agents/context/types.py shared data types.
 export const DECISION_COMPACTED = "qwenpaw_decision_compacted";
 
 export interface DecisionCompactionResult {

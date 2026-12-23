@@ -345,11 +345,10 @@ export function startServer(opts: StartOptions = {}) {
     if (!wsRaw) return null;
     return getMailAccessControlStore(expandHomePath(wsRaw));
   };
-  // Per-agent mail monitors (Python service_factories
-  // create_mail_monitor): created and started lazily, seeded with
+  // Per-agent mail monitors: created and started lazily, seeded with
   // CONTACTS.md / MAIL_TRIAGE.md, credential hydrated from the
   // encrypted per-workspace store (skipped when decryption yields
-  // a ciphertext token, mirroring Python hydrate).
+  // a ciphertext token).
   const mailMonitors = new Map<string, MailMonitorService>();
   const mailCredentialFor = (
     workspaceDir: string,
@@ -658,15 +657,14 @@ export function startServer(opts: StartOptions = {}) {
     writeFileSync(tmp, `${JSON.stringify(doc, null, 2)}\n`, "utf8");
     renameSync(tmp, path);
   };
-  // Per-agent mode registries (Python Workspace.plugins): built-in
-  // modes register once; custom loop modes load from the saved
+  // Per-agent mode registries: built-in modes register once;
+  // custom loop modes load from the saved
   // profile. The same instance backs slash dispatch, builder tool /
   // prompt resolution, and stop handlers for the agent.
-  // Per-agent memory managers (Python Workspace.memory_manager):
-  // one cached instance per agent, started lazily on first use.
-  // Unknown non-default backends fall back to remelight with a
-  // warning (Python _effective_memory_backend_id); a missing
-  // remelight backend fails explicitly.
+  // Per-agent memory managers: one cached instance per agent,
+  // started lazily on first use. Unknown non-default backends fall
+  // back to remelight with a warning; a missing remelight backend
+  // fails explicitly.
   const memoryManagers = new Map<string, Promise<BaseMemoryManager>>();
   const memoryManagerReady = new Map<string, BaseMemoryManager>();
   const memoryManagerFor = (
@@ -735,15 +733,13 @@ export function startServer(opts: StartOptions = {}) {
   };
   const reloadModePlugins = (agentId: string): void => {
     if (!modePluginsCache.has(agentId)) return;
-    // Hot reload path (Python schedule_agent_reload): drop the mode
-    // table and the cached stream query so the persisted profile is
-    // re-read on next use.
+    // Hot reload: drop the mode table and the cached stream query
+    // so the persisted profile is re-read on next use.
     modePluginsCache.delete(agentId);
     streamQueries.delete(agentId);
   };
-  // Standalone conversation-command deps (Python builtin_commands
-  // adapter): model resolution mirrors AgentBuilder.buildModel;
-  // the memory manager seam stays null until the ReMe slice.
+  // Standalone conversation-command deps: model resolution mirrors
+  // AgentBuilder.buildModel; the memory manager seam stays null.
   const conversationDepsFor = (
     ctx: import("../runtime/hooks.ts").HookContext,
     agentId: string,
@@ -832,8 +828,8 @@ export function startServer(opts: StartOptions = {}) {
         modelSource: providerStore,
         workingDir,
       });
-    // Synchronous memory seam (Python workspace.memory_manager):
-    // kick off lazy start, then read the ready cache. First-ever
+    // Synchronous memory seam: kick off lazy start, then read the
+    // ready cache. First-ever
     // command for an agent may still resolve null while start()
     // is in flight; by completion it is cached.
     void memoryManagerFor(agentId, workspaceDir, profile).catch(
@@ -1472,7 +1468,7 @@ export function startServer(opts: StartOptions = {}) {
                 ),
             });
           } catch (exc) {
-            // Mirrors Python _heartbeat_callback: log, never crash tick.
+            // Log, never crash the tick.
             console.warn(
               `heartbeat run failed for agent ${heartbeatAgentId}: ${exc instanceof Error ? exc.message : String(exc)}`,
             );
@@ -1602,8 +1598,8 @@ export function startServer(opts: StartOptions = {}) {
     return store;
   };
   const steerRegistry = new SteerRegistry();
-  // Process-wide tool coordinator (Python AppServiceManager
-  // .tool_coordinator): offload policy loaded from settings.json.
+  // Process-wide tool coordinator: offload policy loaded from
+  // settings.json.
   const toolCoordinator = new ToolCoordinator({
     offloadOnDeadline: (() => {
       try {
@@ -1829,9 +1825,8 @@ export function startServer(opts: StartOptions = {}) {
         sandboxConfigFor: (wsDir, projectDirs) => {
           // Global switch (root config security.sandbox_enabled,
           // default false) AND platform probe must both pass.
-          // Python gates shell sandboxing on governance policy
-          // SANDBOX_FALLBACK decisions; the governance layer is
-          // not ported, so the switch applies to shell+REPL.
+          // No governance policy layer, so the switch applies to
+          // shell+REPL.
           const rootDoc = readJsonSync(configPath(workingDir));
           const security = rootDoc["security"] as
             Record<string, unknown> | undefined;
@@ -1933,8 +1928,7 @@ export function startServer(opts: StartOptions = {}) {
                 let stopped = false;
                 const chat = chats.getChat(chatId);
                 // Cancel foreground tools first so subprocess bridges
-                // observe cancellation before the producer stops
-                // (Python _stop_coordinated_chat_run).
+                // observe cancellation before the producer stops.
                 if (chat) {
                   await toolCoordinator.cancelRunningForSession(
                     chat.session_id,
@@ -2105,8 +2099,8 @@ export function startServer(opts: StartOptions = {}) {
       channelManagerFor,
       qrcodeSessions,
       channelConflictPeers: async (excludeAgentId, channelName) => {
-        // Only already-created managers count (Python iterates the
-        // live workspace registry); never create one here, that would
+        // Only already-created managers count; never create one
+        // here, that would
         // start a dormant agent's channels as a side effect.
         const peers = [];
         for (const [peerId, mgr] of channelManagers) {
@@ -2282,8 +2276,8 @@ export function startServer(opts: StartOptions = {}) {
       onAgentReload: wrappedOnAgentReload,
     }),
   });
-  // Start mail monitors for configured agents (Python workspace
-  // service startup). Failures are per-agent and never block boot.
+  // Start mail monitors for configured agents. Failures are
+  // per-agent and never block boot.
   void (async () => {
     try {
       const rootDoc = readJsonSync(configPath(workingDir));

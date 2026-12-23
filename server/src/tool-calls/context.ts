@@ -1,6 +1,5 @@
-// Port of tool_calls/_context.py. Python asyncio.Event becomes a
-// promise with a resolver; deadlines are epoch ms (performance.now()
-// based monotonic values surface through remaining()).
+// Deadlines are epoch ms (performance.now() based monotonic values
+// surface through remaining()).
 import { AsyncLocalStorage } from "node:async_hooks";
 
 export const CancelReason = {
@@ -143,7 +142,6 @@ export class ToolCallContext {
   }
 }
 
-// Port of tool_calls/_ctxvars.py: ALS slot for the in-flight call.
 const currentCallContext = new AsyncLocalStorage<ToolCallContext | null>();
 
 export function getCallContext(): ToolCallContext | null {

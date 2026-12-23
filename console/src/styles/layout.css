@@ -27,7 +27,6 @@ html.dark-mode body {
   color: var(--app-text);
 }
 
-/* Ant Design layout background in dark mode */
 html.dark-mode .ant-layout,
 html.dark-mode .qwenpaw-layout {
   background: var(--app-bg) !important;
@@ -38,7 +37,6 @@ html.dark-mode .qwenpaw-layout-content {
   background: var(--app-bg) !important;
 }
 
-/* Page content area background */
 html.dark-mode .page-content {
   background: var(--app-bg);
   border: 1px solid var(--app-border);
@@ -80,7 +78,6 @@ html.dark-mode .ant-card-body {
   background: var(--app-surface) !important;
 }
 
-/* Table components */
 html.dark-mode .qwenpaw-table,
 html.dark-mode .ant-table {
   background: var(--app-surface);
@@ -174,7 +171,6 @@ html.dark-mode .ant-has-fix-end .ant-table-container::after {
   box-shadow: inset -10px 0 8px -8px rgba(0, 0, 0, 0.45) !important;
 }
 
-/* Table pagination */
 html.dark-mode .qwenpaw-pagination .qwenpaw-pagination-item,
 html.dark-mode .ant-pagination .ant-pagination-item {
   background: var(--app-surface) !important;
@@ -206,7 +202,6 @@ html.dark-mode .ant-pagination .ant-pagination-next button {
   color: var(--app-text-secondary) !important;
 }
 
-/* Table sorter icons */
 html.dark-mode .qwenpaw-table-column-sorter,
 html.dark-mode .ant-table-column-sorter {
   color: var(--app-text-quaternary) !important;
@@ -219,7 +214,6 @@ html.dark-mode .ant-table-column-sorter-down.active {
   color: var(--app-accent) !important;
 }
 
-/* Checkbox in table */
 html.dark-mode .qwenpaw-checkbox-inner,
 html.dark-mode .ant-checkbox-inner {
   background: var(--app-surface-raised) !important;
@@ -239,7 +233,6 @@ html.dark-mode h3 {
   color: var(--app-text);
 }
 
-/* Input / Textarea */
 html.dark-mode .qwenpaw-input,
 html.dark-mode .ant-input {
   background: var(--app-surface-raised);
@@ -247,7 +240,6 @@ html.dark-mode .ant-input {
   color: var(--app-text);
 }
 
-/* Disabled input */
 html.dark-mode .qwenpaw-input[disabled],
 html.dark-mode .ant-input[disabled],
 html.dark-mode .qwenpaw-input-disabled,
@@ -258,7 +250,6 @@ html.dark-mode .ant-input-disabled {
   cursor: not-allowed;
 }
 
-/* Disabled InputNumber */
 html.dark-mode .qwenpaw-input-number-disabled,
 html.dark-mode .ant-input-number-disabled,
 html.dark-mode .qwenpaw-input-number-disabled .qwenpaw-input-number-input,
@@ -279,7 +270,6 @@ html.dark-mode .ant-input-affix-wrapper {
   border-color: var(--app-border-strong) !important;
 }
 
-/* Select */
 html.dark-mode .qwenpaw-select-selector,
 html.dark-mode .ant-select-selector {
   background: var(--app-surface-raised) !important;
@@ -297,7 +287,6 @@ html.dark-mode .ant-select-arrow {
   color: var(--app-text-quaternary) !important;
 }
 
-/* Select dropdown */
 html.dark-mode .qwenpaw-select-dropdown,
 html.dark-mode .ant-select-dropdown {
   background: var(--app-surface) !important;
@@ -325,7 +314,6 @@ html.dark-mode .ant-select-item-option-selected {
   color: var(--app-accent) !important;
 }
 
-/* Form labels */
 html.dark-mode .qwenpaw-form-item-label > label,
 html.dark-mode .ant-form-item-label > label {
   color: var(--app-text-secondary) !important;
@@ -465,13 +453,11 @@ html.dark-mode .ant-picker-cell-disabled {
   color: var(--app-text-quaternary) !important;
 }
 
-/* Today marker */
 html.dark-mode .qwenpaw-picker-cell-today .qwenpaw-picker-cell-inner::before,
 html.dark-mode .ant-picker-cell-today .ant-picker-cell-inner::before {
   border-color: var(--app-accent) !important;
 }
 
-/* Selected start/end cell */
 html.dark-mode .qwenpaw-picker-cell-selected .qwenpaw-picker-cell-inner,
 html.dark-mode .ant-picker-cell-selected .ant-picker-cell-inner,
 html.dark-mode .qwenpaw-picker-cell-range-start .qwenpaw-picker-cell-inner,
@@ -525,7 +511,6 @@ html.dark-mode .ant-picker-panel + .ant-picker-panel {
   border-left-color: var(--app-border-subtle) !important;
 }
 
-/* Modal */
 html.dark-mode .qwenpaw-modal-container,
 html.dark-mode .ant-modal-container {
   background: var(--app-surface);
@@ -568,7 +553,6 @@ html.dark-mode .ant-modal-footer {
   border-top-color: var(--app-border-subtle);
 }
 
-/* Modal.confirm — confirm dialog dark mode */
 html.dark-mode .ant-modal-confirm-content,
 html.dark-mode .qwenpaw-modal-confirm-content {
   color: var(--app-text) !important;
@@ -597,20 +581,17 @@ html.dark-mode .qwenpaw-modal-confirm-paragraph {
   margin-top: 16px;
 }
 
-/* Form labels inside modal */
 html.dark-mode .qwenpaw-modal-body .qwenpaw-form-item-label > label,
 html.dark-mode .qwenpaw-modal-body .ant-form-item-label > label,
 html.dark-mode .ant-modal-body .ant-form-item-label > label {
   color: var(--app-text-secondary) !important;
 }
 
-/* Extra description text inside modal */
 html.dark-mode .qwenpaw-modal-body .qwenpaw-form-item-extra,
 html.dark-mode .ant-modal-body .ant-form-item-extra {
   color: var(--app-text-quaternary) !important;
 }
 
-/* Drawer */
 html.dark-mode .qwenpaw-drawer-content,
 html.dark-mode .ant-drawer-content {
   background: var(--app-bg) !important;
@@ -649,7 +630,6 @@ html.dark-mode .ant-drawer-footer {
   border-top-color: var(--app-border-subtle) !important;
 }
 
-/* Form labels inside drawer */
 html.dark-mode .qwenpaw-drawer-body .qwenpaw-form-item-label > label,
 html.dark-mode .qwenpaw-drawer-body .ant-form-item-label > label,
 html.dark-mode .ant-drawer-body .ant-form-item-label > label {
@@ -666,7 +646,6 @@ html.dark-mode .ant-drawer-body .ant-form-item-label .anticon-info-circle {
   color: var(--app-text-quaternary) !important;
 }
 
-/* Slider */
 html.dark-mode .qwenpaw-slider-rail,
 html.dark-mode .ant-slider-rail {
   background-color: var(--app-fill) !important;
@@ -943,19 +922,16 @@ html.dark-mode
   background: var(--app-surface) !important;
 }
 
-/* Chat bubble list max-width override */
 .qwenpaw-chat-anywhere-message-list .qwenpaw-bubble-list {
   max-width: var(--chat-history-max-width, 960px) !important;
 }
 
-/* Chat page background in dark mode */
 html.dark-mode .qwenpaw-chat-anywhere,
 html.dark-mode .qwenpaw-chat-anywhere-message-list,
 html.dark-mode .qwenpaw-bubble-list-wrapper {
   background: var(--app-bg) !important;
 }
 
-/* Chat welcome message in dark mode */
 html.dark-mode .qwenpaw-chat-anywhere-welcome-default {
   background: var(--app-bg) !important;
 }
@@ -967,20 +943,17 @@ html.dark-mode .qwenpaw-sender-content {
   border-color: var(--app-border-strong) !important;
 }
 
-/* Menu background in light mode */
 .qwenpaw-menu,
 .ant-menu {
   background: var(--app-bg) !important;
 }
 
-/* Menu selected item in light mode */
 .qwenpaw-menu-item-selected,
 .ant-menu-item-selected {
   background: var(--app-fill) !important;
   color: inherit !important;
 }
 
-/* Hide submenu arrow in light mode */
 .qwenpaw-menu-submenu-arrow,
 .ant-menu-submenu-arrow {
   display: none !important;
@@ -1117,7 +1090,6 @@ html.dark-mode .qwenpaw-sender-content {
   box-shadow: none !important;
 }
 
-/* Dark mode - disabled primary button */
 html.dark-mode .ant-btn-primary:disabled,
 html.dark-mode .ant-btn-primary[disabled],
 html.dark-mode .ant-btn-primary.ant-btn-disabled,
@@ -1131,7 +1103,6 @@ html.dark-mode .qwenpaw-btn-primary.qwenpaw-btn-disabled {
   box-shadow: none !important;
 }
 
-/* Dark mode - default button */
 html.dark-mode .ant-btn-default,
 html.dark-mode .qwenpaw-btn-default {
   color: var(--app-text) !important;

@@ -1,6 +1,6 @@
-// Port of guardians/file_guardian.py. Windows-style paths are
-// classified with ntpath-style string handling on every host, like
-// Python; POSIX paths resolve through the injected workspace root.
+// Windows-style paths are classified with ntpath-style string handling on
+// every host, like Python; POSIX paths resolve through the injected workspace
+// root.
 import { randomUUID } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";

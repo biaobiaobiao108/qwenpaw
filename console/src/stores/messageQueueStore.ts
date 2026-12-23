@@ -4,8 +4,6 @@ import {
   extractClientMessageId,
 } from "../utils/clientMessageId";
 
-// Types
-
 export type QueueItemStatus = "pending" | "sending" | "failed" | "sent";
 
 export type QueueRunState = "idle" | "running" | "paused" | "error";
@@ -234,14 +232,10 @@ export function removeQueueFromStorage(sessionId: string) {
   }
 }
 
-// ID generator
-
 let _nextQueueId = 0;
 export function nextQueueId(): string {
   return "mq-" + Date.now().toString(36) + "-" + (++_nextQueueId).toString(36);
 }
-
-// Cross-tab synchronization
 
 type BroadcastPayload = {
   type:
@@ -410,8 +404,6 @@ export function holdOwnershipLock(
     .catch(() => undefined);
 }
 
-// Store
-
 interface MessageQueueStore {
   /** All session queues: sessionId -> items */
   queues: Record<string, QueueItem[]>;
@@ -426,7 +418,6 @@ interface MessageQueueStore {
    */
   lastMigratedTo: string | null;
 
-  // Actions
   enqueue: (sessionId: string, input: QueueItemInput) => void;
   remove: (sessionId: string, id: string) => void;
   edit: (sessionId: string, id: string, text: string) => void;

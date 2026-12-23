@@ -1,8 +1,6 @@
-// Port of modes/goal/goal_mode.py (helpers in gates/tools/contributor
-// modules). Differences: the current session comes from the
-// currentSessionId AsyncLocalStorage slot instead of the Python
-// context var; governance registration of goal tools is a no-op here
-// because TS tool governance is descriptor-based (see
+// The current session comes from the currentSessionId
+// AsyncLocalStorage slot. Governance registration of goal tools is
+// a no-op here (descriptor-based governance, see
 // runtime/tool-registry.ts DEFAULT_GOVERNANCE).
 import { textMsg, type Msg } from "../../agentscope/message.ts";
 import {

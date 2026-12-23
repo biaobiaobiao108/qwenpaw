@@ -1,5 +1,3 @@
-// Port of loop/gates/configured.py: binds one built-in gate to a
-// user-defined instance id and order.
 import {
   StopGate,
   type StopGateContext,

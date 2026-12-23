@@ -1,7 +1,6 @@
-// Port of agents/context/overflow_recovery.py: one recovery boundary
-// across model invocation and pre-output stream consumption. A
-// recovery is bounded and shared (default budget 2); once meaningful
-// output has been emitted the stream is never replayed.
+// One recovery boundary across model invocation and pre-output stream
+// consumption. A recovery is bounded and shared (default budget 2); once
+// meaningful output has been emitted the stream is never replayed.
 import type { StreamEvent } from "../../providers/client.ts";
 
 export const RECOVERY_TERMINAL_ATTRIBUTE = "recovery_terminal";

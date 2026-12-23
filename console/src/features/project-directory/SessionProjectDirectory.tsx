@@ -49,32 +49,16 @@ import {
 /** Mirrors the server's MAX_PROJECT_DIRS: the whole list is capped at 10. */
 const MAX_PROJECT_DIRS = 10;
 
-/** Last path segment, for the short display name of a directory. */
 function basenameOf(path: string): string {
   const trimmed = path.replace(/[\\/]+$/, "");
   // "/" collapses to an empty string, so keep the raw path as the label.
   return trimmed.split(/[\\/]/).pop() || trimmed || path;
 }
 
-/** Path compare for the picker — separators normalised, case never folded.
- *
- *  The console does not fold case any more. It used to, using a flag the
- *  server derived from `sys.platform`, which was wrong for a case-sensitive
- *  APFS volume, a Windows per-directory flag, or a network mount whose rule
- *  differs from its host: the picker then reported `/srv/repo` as already
- *  bound when `/srv/Repo` was, and refused a directory the user could
- *  legitimately add.
- *
- *  Every comparison left in this file is between two spellings that came
- *  from the same place, where exact text is the right test:
- *
- *  - the draft list against the saved one, asking "did the user change this
- *    slot" — and `/srv/Repo` → `/srv/repo` is a real re-bind there, not a
- *    no-op, so folding would silently drop the save;
- *  - a queued pick against the entry it was copied from, for the highlight.
- *
- *  {@link isBound} is the one place that compares a path the user typed, and
- *  it is documented there as a hint: the server decides, by inode. */
+/** Exact-text path compare for the picker (separators normalised, case
+ *  never folded). The client cannot know whether the filesystem folds
+ *  case; guessing wrong refuses a directory the user may add. The
+ *  server decides binding by inode (see isBound). */
 function exactSamePath(a: string, b: string): boolean {
   const norm = (value: string) =>
     value.trim().replace(/\\/g, "/").replace(/\/+$/, "");
@@ -452,7 +436,6 @@ export default function SessionProjectDirectory({
     void browse(browser?.current ?? draft);
   };
 
-  // List scope: the bound directory list
   /** Whether a path is already in the list — a hint, not the verdict.
    *
    *  Exact text, so a path the user typed with different case than the bound
@@ -489,7 +472,6 @@ export default function SessionProjectDirectory({
     pendingPath,
   ]);
 
-  /** Queue a single-clicked folder or a typed path as the next one to bind. */
   const selectPending = (path: string) => {
     setListError(null);
     setPendingPath(path);

@@ -1,5 +1,5 @@
-// Port of wechat/utils.py: iLink headers and AES-128-ECB media crypto.
-// Node crypto provides the ECB cipher; PKCS7 padding is manual.
+// ILink headers and AES-128-ECB media crypto. Node crypto provides the ECB
+// cipher; PKCS7 padding is manual.
 import { createCipheriv, createDecipheriv, randomInt } from "node:crypto";
 
 export function makeHeaders(botToken = ""): Record<string, string> {

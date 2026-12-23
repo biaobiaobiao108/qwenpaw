@@ -1,8 +1,6 @@
-// Port of MemoryMiddleware (agents/middlewares.py) lifecycle logic
-// for the TS AgentLoop: auto-memory search injection before model
-// calls, periodic auto-memory flush after replies, and snapshot
-// preservation around context compression. Turn state lives in
-// state.middleContext[AUTO_MEMORY_TURN_STATE_KEY], same as Python.
+// Auto-memory search injection before model calls, periodic flush
+// after replies, and snapshot preservation around compression.
+// Turn state lives in state.middleContext[AUTO_MEMORY_TURN_STATE_KEY].
 import type { Msg } from "../../agentscope/message.ts";
 import {
   EXTERNAL_USER_QUERY_MESSAGE_TAG,

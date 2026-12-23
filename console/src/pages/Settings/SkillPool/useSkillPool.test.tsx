@@ -59,7 +59,6 @@ const hoisted = vi.hoisted(() => {
   };
 });
 
-// Module mocks
 vi.mock("@agentscope-ai/design", async () => {
   const React = await import("react");
   const passThrough = ({ children, ...props }: Record<string, unknown>) =>
@@ -193,7 +192,6 @@ describe("useSkillPool — install/upload refreshes list", () => {
 
     const { result } = renderHook(() => useSkillPool());
 
-    // Wait for initial load
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     // Simulate zip file selection
@@ -2521,7 +2519,6 @@ describe("useSkillPool — computed properties", () => {
 
     expect(result.current.hasUnseenBuiltinNotice).toBe(false);
 
-    // Cleanup
     localStorage.removeItem("qwenpaw.skill-pool.builtin-notice.ack");
   });
 

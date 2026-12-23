@@ -25,8 +25,8 @@ export interface ConfigRouteDeps {
   onFileGuardReload?: () => void;
 }
 
-// Port of timezone.py alias handling: deprecated/non-standard names
-// map to canonical modern identifiers before Intl validation.
+// Deprecated/non-standard names map to canonical modern
+// identifiers before Intl validation.
 const NON_STANDARD_ALIASES: Record<string, string> = {
   "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
   "America/Godthab": "America/Nuuk",
@@ -463,7 +463,7 @@ export async function handleConfigRoute(
     pathname === "/api/config/security/sandbox/deny-paths-protection" &&
     (method === "GET" || method === "PUT")
   ) {
-    // ACL-based deny-paths protection is Windows-only (Python parity).
+    // ACL-based deny-paths protection is Windows-only.
     return json(DENY_PATHS_UNSUPPORTED);
   }
 
@@ -581,7 +581,7 @@ export async function handleConfigRoute(
 }
 
 function canonicalIp(ip: string): string {
-  // Compress IPv6 like Python ipaddress compressed form.
+  // Compress IPv6 to the compressed form.
   const version = isIP(ip);
   if (version === 4) return ip;
   let addr = ip.toLowerCase();

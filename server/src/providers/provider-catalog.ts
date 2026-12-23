@@ -3,7 +3,7 @@ import type { ModelInfo } from "./model-info.ts";
 
 // Built-in provider presets. Mirrors
 // src/qwenpaw/providers/provider_catalog.py; keep ids, base URLs and
-// variants identical until the Python tree is deleted.
+// variants identical.
 export type ProviderProtocol = "openai_chat" | "openai_responses" | "anthropic";
 
 export interface ProviderPreset {

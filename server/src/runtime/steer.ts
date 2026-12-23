@@ -1,6 +1,4 @@
-// Port of runtime/steer.py: request-bound steering at native
-// agent reasoning boundaries. The AgentScope agent is a duck-typed
-// interface over the state the control reads and mutates.
+// Request-bound steering at native agent reasoning boundaries.
 import type { Msg } from "../agentscope/message.ts";
 import type { SteerReceipt } from "../chats/transcript-store.ts";
 import type { WireMessage } from "./schemas.ts";

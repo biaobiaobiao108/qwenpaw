@@ -1,6 +1,4 @@
-// Port of runtime/tool_registry.py (plus the two governance
-// validators it calls). The Python module-prefix auto-collection
-// becomes an explicit module tag on defineToolDescriptor; the
+// Tools carry an explicit module tag on defineToolDescriptor; the
 // builtin prefix const is the TS tools directory.
 import { occupancyConflict } from "./occupancy.ts";
 import type { ToolExecutionContract } from "../agentscope/toolkit.ts";

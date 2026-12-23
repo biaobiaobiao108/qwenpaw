@@ -1,4 +1,3 @@
-// Port of runtime/commands/control/checkpoint_handler.py.
 import { CheckpointError } from "../../../checkpoints/models.ts";
 import { contextChannel } from "../../../checkpoints/policy.ts";
 import {

@@ -8,7 +8,7 @@ import siliconflowIntl from "./catalog/siliconflow-intl.json" with { type: "json
 import type { CatalogProviderFile, ModelInfo } from "./model-info.ts";
 
 // Catalog data copied verbatim from src/qwenpaw/providers/data/providers/.
-// Update both copies together until the Python tree is deleted.
+// Update both copies together.
 const FILES: Record<string, CatalogProviderFile> = {
   openai: openai as CatalogProviderFile,
   "openai-response": openaiResponse as CatalogProviderFile,

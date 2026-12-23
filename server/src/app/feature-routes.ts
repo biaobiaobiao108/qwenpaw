@@ -138,7 +138,7 @@ export async function handleFeatureRoute(
   const method = req.method;
   const url = new URL(req.url);
 
-  // ---- settings router (/api/settings/*) ----
+  // settings router (/api/settings/*)
   if (pathname === "/api/settings/language" && method === "GET") {
     const settings = await loadSettings(settingsPath(workingDir));
     const language =
@@ -190,7 +190,7 @@ export async function handleFeatureRoute(
     return json({ default_action: action });
   }
 
-  // ---- envs router (/api/envs/*) ----
+  // envs router (/api/envs/*)
   const envStore = deps.envStore;
   if (envStore && pathname === "/api/envs" && method === "GET") {
     return json(sortedEnvItems(await envStore.load()));
@@ -267,7 +267,7 @@ export async function handleFeatureRoute(
     return json(sortedEnvItems(await envStore.delete(key)));
   }
 
-  // ---- token usage router (/api/token-usage/*) ----
+  // token usage router (/api/token-usage/*)
   const tokenStore = deps.tokenUsageStore;
   if (tokenStore && pathname === "/api/token-usage" && method === "GET") {
     return json(
@@ -294,7 +294,7 @@ export async function handleFeatureRoute(
     );
   }
 
-  // ---- coding mode (/api/coding-mode, not agent-scoped) ----
+  // coding mode (/api/coding-mode, not agent-scoped)
   if (pathname === "/api/coding-mode" && method === "GET") {
     const resolved = await resolveAgent(req, workingDir);
     if (resolved instanceof Response) return resolved;
@@ -322,7 +322,7 @@ export async function handleFeatureRoute(
     return json({ enabled: body.enabled, agent_id: resolved.profile.id });
   }
 
-  // ---- agent status (agent-scoped) ----
+  // agent status (agent-scoped)
   const statusMatch = pathname.match(/^\/api\/agents\/([^/]+)\/agent-status$/);
   if (statusMatch && method === "GET") {
     const agentId = decodeURIComponent(statusMatch[1]!);
@@ -343,7 +343,7 @@ export async function handleFeatureRoute(
     return json(tracker.getGlobalStatus());
   }
 
-  // ---- files preview (/api/files/preview/{path...}) ----
+  // files preview (/api/files/preview/{path...})
   const previewMatch = pathname.match(/^\/api\/files\/preview\/(.+)$/);
   if (previewMatch && (method === "GET" || method === "HEAD")) {
     return previewFile(
@@ -354,7 +354,7 @@ export async function handleFeatureRoute(
     );
   }
 
-  // ---- avatars (/api/profile/avatars*) ----
+  // avatars (/api/profile/avatars*)
   const avatarStore = deps.avatarStore;
   if (avatarStore && pathname === "/api/profile/avatars" && method === "GET") {
     return json(avatarStore.profile("console"));

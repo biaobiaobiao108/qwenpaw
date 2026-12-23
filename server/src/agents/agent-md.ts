@@ -9,9 +9,9 @@ import {
 import { basename, join, resolve, sep } from "node:path";
 import { modifiedAt } from "../services/workspace-files.ts";
 
-// Port of AgentMdManager (working/memory markdown files) plus the
-// strict text decoding ladder. Memory section dirs come from agent
-// config running.reme_light_memory_config (daily_dir/digest_dir).
+// Working/memory markdown files plus the strict text decoding
+// ladder. Memory section dirs come from agent config
+// running.reme_light_memory_config (daily_dir/digest_dir).
 
 export function decodeTextBytes(data: Uint8Array): string {
   const hasBom =

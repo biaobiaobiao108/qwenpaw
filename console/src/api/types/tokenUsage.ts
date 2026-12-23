@@ -1,4 +1,3 @@
-/** Single token usage record (per date + agent + provider + model). */
 export interface TokenUsageRecord {
   date: string; // YYYY-MM-DD
   provider_id: string;

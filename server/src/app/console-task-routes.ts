@@ -1,11 +1,6 @@
-// Port of the background-task half of app/routers/console.py:
-// POST /console/chat/task, GET task detail/events/artifacts,
-// GET /console/chat/tasks, POST wait and cancel. Execution runs
-// through WorkspaceStreamQuery; the run also occupies the console
-// hub for the chat so foreground sends conflict exactly as with
-// Python TaskTracker. Fork worktree finalization is skipped (fork
-// support is not ported); project-dir persistence waits for the
-// ContextVars hook.
+// The run occupies the console hub for the chat, so foreground
+// sends conflict with a background task. Fork worktree
+// finalization and project-dir persistence are not wired.
 import { streamConsoleRun } from "./console-run.ts";
 import { ChatsStore } from "../chats/store.ts";
 import { pythonJsonDumps } from "../runtime/schemas.ts";

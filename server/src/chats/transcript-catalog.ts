@@ -1,10 +1,6 @@
-// Port of app/chats/transcript_catalog.py: workspace catalog over
-// per-session transcript databases. Python's condition-variable
-// leases become synchronous handle leases (bun:sqlite calls are
-// synchronous); async recording leases decrement on completion.
-// Operations that still need the Scroll history store (clone,
-// fork, checkpoint restore) throw explicitly until that slice
-// lands.
+// Workspace catalog over per-session transcript databases. Leases
+// are synchronous handle leases (bun:sqlite calls are synchronous);
+// async recording leases decrement on completion.
 import { Database } from "bun:sqlite";
 import {
   existsSync,

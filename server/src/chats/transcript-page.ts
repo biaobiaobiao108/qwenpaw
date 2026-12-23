@@ -1,10 +1,8 @@
 import type { Database } from "bun:sqlite";
-// Port of TranscriptPageBuilder in app/chats/transcript_paging.py.
-// Messages are plain JSON objects: the stored envelope merged with the
-// block payloads read from transcript_blocks. Byte budgets measure
-// JSON.stringify output; Python measures model_dump_json, whose field
-// order matches the stored payload order, so counts agree for rows the
-// Python recorder wrote.
+// Messages are plain JSON objects: the stored envelope merged
+// with the block payloads read from transcript_blocks. Byte
+// budgets measure JSON.stringify output, whose field order matches
+// the stored payload order.
 export interface TranscriptCursor {
   turnSeq: number;
   ordinal: number;

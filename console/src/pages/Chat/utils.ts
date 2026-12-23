@@ -1,4 +1,3 @@
-// Types
 import { chatApi } from "../../api/modules/chat";
 import { encodedPreviewPath } from "../../utils/filePreview";
 export type CopyableContent = {

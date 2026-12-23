@@ -1,7 +1,5 @@
-// Port of src/qwenpaw/providers/model_info.py (ModelInfo). Only fields
-// present in the packaged catalog JSON are typed strictly; the rest pass
-// through as catalog data, matching the Python model's extra-field policy
-// used by the catalog loader.
+// Only fields present in the packaged catalog JSON are typed
+// strictly; the rest pass through as catalog data.
 
 export type ModelType = "chat" | "embedding" | "rerank" | string;
 export type ModelSource = "builtin" | "discovered" | "user";

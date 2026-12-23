@@ -1,4 +1,3 @@
-// Port of loop/gates/completion.py.
 import type { Msg } from "../../agentscope/message.ts";
 import { QWENPAW_MESSAGE_TAG_KEY } from "../../agents/context/scroll/manager.ts";
 import {

@@ -1,10 +1,6 @@
-// Port of runtime/runtime.py Runtime orchestration: the 8-phase
-// lifecycle around slash dispatch, agent build and execution.
-// Agent construction is an injected seam (AgentBuilder port); the
-// cancel-save partial-response injection (envelope partial blocks,
-// dangling tool-call closure, cron context restore) is not ported
-// yet, so the default cancel-save only snapshots agent state
-// through the injected session saver.
+// Agent construction is an injected seam. Cancel-save partial-
+// response injection is not wired, so the default cancel-save only
+// snapshots agent state through the injected session saver.
 import { randomUUID } from "node:crypto";
 import { Envelope } from "./envelope.ts";
 import { AgentExecutor, type ExecutorAgentLike } from "./executor.ts";

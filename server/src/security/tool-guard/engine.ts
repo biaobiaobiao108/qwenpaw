@@ -1,7 +1,5 @@
-// Port of security/tool_guard/engine.py orchestration. Default
-// guardians are the four Python defaults (shared safety, file path,
-// rule-based, shell evasion); each is constructed defensively like
-// the Python static factory.
+// Default guardians: shared safety, file path, rule-based, shell
+// evasion; each is constructed defensively.
 import { normalizePosixLineContinuations } from "../../utils/shell-normalization.ts";
 import { ToolGuardResult, type GuardFinding } from "./models.ts";
 import { FilePathToolGuardian } from "./guardians/file-guardian.ts";

@@ -1,7 +1,6 @@
-// Port of feishu/management.py: Lark Device Flow QR onboarding
-// (qrcode.fetch / qrcode.poll). The ManagementRequest envelope is
-// the channel-protocol management packet; identity fields echo back
-// like management_result does.
+// Lark Device Flow QR onboarding (qrcode.fetch / qrcode.poll). The
+// ManagementRequest envelope is the channel-protocol management packet;
+// identity fields echo back like management_result does.
 type JsonObj = Record<string, unknown>;
 
 const ORIGINS: Record<string, string> = {

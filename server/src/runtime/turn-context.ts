@@ -1,6 +1,6 @@
-// Port of runtime/turn_context.py. Python ContextVars become
-// AsyncLocalStorage slots; detachedTurnContext returns a snapshot
-// with the submitting turn's slots cleared.
+// ContextVars become AsyncLocalStorage slots;
+// detachedTurnContext returns a snapshot with the submitting turn's
+// slots cleared.
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ProviderTurn } from "./provider-turn.ts";
 
@@ -11,7 +11,6 @@ export const currentAcpTurnTokenCounts = new AsyncLocalStorage<Record<
   string,
   number
 > | null>();
-// Port of app/agent_context.py get_current_session_id context var.
 // Loop gates key per-session state by it; defaults to "default".
 export const currentSessionId = new AsyncLocalStorage<string | null>();
 

@@ -1,4 +1,4 @@
-// Minimal ZIP reader/writer compatible with Python zipfile: DOS
+// Minimal ZIP reader/writer: DOS
 // timestamps clamped to the representable range, data-descriptor
 // local headers so entries stream, ZIP64 extras when sizes or
 // offsets pass 4 GiB, UTF-8 filename flag. Reads verify CRC32.

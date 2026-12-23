@@ -1,4 +1,3 @@
-// Port of runtime/phases.py.
 export const Phase = {
   PreDispatch: "pre_dispatch",
   PostDispatch: "post_dispatch",

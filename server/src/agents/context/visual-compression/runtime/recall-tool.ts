@@ -1,10 +1,6 @@
-// Port of agents/context/visual_compression/runtime/recall_tool.py:
-// current-context recall tool contract, message text projection and
-// ReMe retrieval (RegexTokenizer + DefaultFileChunker + BM25Index,
-// ported inline below from the ReMe components recall uses).
-// Python returns a ToolChunk with ERROR state and a JSON error body;
-// the TS contract maps that to a thrown ToolResultError carrying the
-// same JSON text, and success to the returned JSON string.
+// Errors are thrown ToolResultError carrying the JSON error body;
+// success returns the JSON string. ReMe retrieval components
+// (RegexTokenizer + DefaultFileChunker + BM25Index) are inline below.
 import type { Tool } from "../../../../agentscope/toolkit.ts";
 import { ToolResultError } from "../../../../agentscope/toolkit.ts";
 import type { ContentBlock, Msg } from "../../../../agentscope/message.ts";
@@ -76,7 +72,7 @@ export function serializeResult(
   return JSON.stringify({ status, results: rows, error });
 }
 
-// --- ReMe RegexTokenizer (filter_stopwords=False) -------------------------
+// ReMe RegexTokenizer (filter_stopwords=False)
 // Each CJK char is its own token; the rest is split into word runs of 2+
 // unicode word chars. Tokens are lowercased by the shared postprocess.
 const CJK_RE = /[\u4e00-\u9fff]/g;
@@ -88,7 +84,7 @@ export function regexTokenize(text: string): string[] {
   return [...cjk, ...words].map((t) => t.toLowerCase());
 }
 
-// --- ReMe DefaultFileChunker (parse_links=False path) ---------------------
+// ReMe DefaultFileChunker (parse_links=False path)
 // Byte-range chunks of the UTF-8 encoding with overlap; a cut inside a
 // multibyte character drops the partial sequence (Python errors="ignore").
 function decodeUtf8Ignore(bytes: Uint8Array): string {
@@ -161,7 +157,7 @@ export function chunkContent(text: string): string[] {
   return chunks;
 }
 
-// --- ReMe BM25Index (in-memory add/retrieve surface only) -----------------
+// ReMe BM25Index (in-memory add/retrieve surface only)
 // k1=1.5, b=0.75; query terms deduplicated in order; only strictly
 // positive scores returned. Python computes in float32 and picks top-k
 // via argpartition, so exact ties may rank differently here.
@@ -225,7 +221,7 @@ export class Bm25Index {
   }
 }
 
-// --- Message text projection ----------------------------------------------
+// Message text projection
 export interface TextSource {
   text: string;
   prefix: string;

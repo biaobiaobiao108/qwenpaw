@@ -1,6 +1,5 @@
-// Port of runtime/commands/control/model_handler.py. The provider
-// manager and agent-config persistence are injected seams (the TS
-// ProviderManager runtime lands with the builder slice).
+// The provider manager and agent-config persistence are injected
+// seams.
 import {
   globalDefaultModelSlot,
   requestModelOverride,

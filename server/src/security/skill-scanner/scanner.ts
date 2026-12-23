@@ -1,9 +1,5 @@
-// Port of security/skill_scanner/scanner.py: the SkillScanner
-// orchestrator — file discovery with symlink/boundary guards, analyzer
-// run with per-analyzer failure isolation, and finding de-duplication.
-// Discovery order follows the filesystem walk (readdir order), as in
-// Python's Path.rglob; the max-files cap makes order observable only
-// past the cap.
+// Discovery order follows the filesystem walk (readdir order); the
+// max-files cap makes order observable only past the cap.
 import {
   existsSync,
   lstatSync,
@@ -91,7 +87,7 @@ export class SkillScanner {
     const policyLimits = this.policy.fileLimits;
     this.maxFiles =
       opts.maxFiles ?? policyLimits.maxFileCount ?? FALLBACK_MAX_FILES;
-    // Python: explicit > policy > fallback, with falsy policy values
+    // Explicit > policy > fallback, with falsy policy values
     // falling through to the fallback.
     this.maxFiles =
       opts.maxFiles ?? (policyLimits.maxFileCount || FALLBACK_MAX_FILES);

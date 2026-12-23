@@ -112,8 +112,6 @@ interface ListSection {
   collapsed: boolean;
 }
 
-// Component
-
 /** Data passed to each virtual row */
 interface VirtualRowData {
   flatRows: FlatRow[];

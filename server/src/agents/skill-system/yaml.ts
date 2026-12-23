@@ -511,7 +511,7 @@ export function parseYaml(text: string): YamlValue {
 
 export type { YamlValue };
 
-// --- PyYAML-compatible scalar emission (for render_skill_md) ---------------
+// PyYAML-compatible scalar emission (for render_skill_md)
 // Mirrors yaml.dump(default_flow_style=False, allow_unicode=True) for a
 // single top-level string value: plain style with width-80 space breaks,
 // single-quoted when the plain style would resolve as a non-string or

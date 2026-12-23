@@ -1,5 +1,3 @@
-// Port of registration.py: username validation, random name generation,
-// and step-by-step registration instructions.
 import { randomInt } from "node:crypto";
 import { RegistrationError } from "./errors.ts";
 import { PROVIDERS, type Provider } from "./providers.ts";

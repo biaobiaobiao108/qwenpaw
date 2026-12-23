@@ -1,9 +1,7 @@
-// Port of agents/context/visual_compression/pipeline/precision.py:
-// deterministic exact-value precision lane for rendered text.
-// Python re.ASCII word semantics match JavaScript default \w / \b (both
-// ASCII-only without the u flag). len() in Python counts code points;
-// cpLen mirrors that. The flag finder pattern is the only pattern with a
-// capture group; its token is group 1 and its span key starts at group 1.
+// JS \w / \b without the u flag are ASCII-only, matching re.ASCII.
+// cpLen counts code points. The flag finder is the only pattern with
+// a capture group; its token is group 1 and its span key starts at
+// group 1.
 import {
   FACTSHEET_MAX_CHUNK_CHARS,
   FACTSHEET_MAX_DISTINCT,

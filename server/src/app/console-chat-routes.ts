@@ -1,12 +1,5 @@
-// Port of the core of app/routers/console.py POST /console/chat and
-// POST /console/chat/stop. Python routes through the console channel
-// (stream_one: headline-stream shaping, turn-usage SSE, reply
-// notifications) and TaskTracker (background runs, subscriber queues,
-// lineage tasks); the TS hub here reproduces the run/subscribe/
-// reconnect/stop surface and serializes wire items as SSE. Headline
-// shaping and turn-usage SSE stay pending with the console channel
-// port; task lineage and title generation are seams (title gen is
-// skipped until its model-backed implementation lands).
+// Headline shaping and turn-usage SSE are not wired; task lineage
+// and title generation are seams (title gen is skipped).
 import { sep } from "node:path";
 import { ChatsStore } from "../chats/store.ts";
 import { nowIso, truncateName, type ChatSpec } from "../chats/models.ts";

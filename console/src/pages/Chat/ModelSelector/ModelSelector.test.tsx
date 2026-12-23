@@ -35,8 +35,6 @@ vi.mock("./ProviderCandidatePicker", () => ({
 const agentStoreState = vi.hoisted(() => ({ selectedAgent: "default" }));
 const navigateMock = vi.hoisted(() => vi.fn());
 
-// Mocks
-
 vi.mock("@/api/modules/provider", () => ({
   providerApi: {
     listProviders: vi.fn(),
@@ -107,8 +105,6 @@ vi.mock("react-i18next", () => ({
         : key,
   }),
 }));
-
-// Helpers
 
 import { providerApi } from "@/api/modules/provider";
 import { agentsApi } from "@/api/modules/agents";
@@ -202,8 +198,6 @@ function deferred<T>() {
   });
   return { promise, resolve, reject };
 }
-
-// Tests
 
 describe("ModelSelector", () => {
   beforeEach(() => {
@@ -2358,7 +2352,6 @@ describe("ModelSelector", () => {
     renderWithProviders(<ModelSelector />);
     await screen.findAllByText("GPT-4");
 
-    // Open the dropdown
     await user.click(screen.getAllByText("GPT-4")[0]);
     const gpt35 = await screen.findByText("GPT-3.5 Turbo");
 

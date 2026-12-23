@@ -1,8 +1,6 @@
-// Port of agents/memory/proactive/*: idle-trigger loop, task
-// extraction/execution responder, and HTTP delivery through
-// /api/console/chat. Divergences from Python (documented in
-// docs/bun-migration.*.md): the screen-capture step is dropped
-// (desktop_screenshot is deleted in the Docker-only cleanup).
+// Idle-trigger loop, task extraction/responder, HTTP delivery
+// through /api/console/chat. No screen-capture step (Docker-only
+// deployment has no desktop_screenshot).
 import type { Msg } from "../../agentscope/message.ts";
 import { msgText } from "../../agentscope/message.ts";
 import { Toolkit, type Tool } from "../../agentscope/toolkit.ts";

@@ -398,10 +398,6 @@ function ComposerResponsiveItem({
 // Supports multiple concurrent sessions: each session has its own controller.
 // The controller registry lives in backgroundQueueRegistry (unit-tested).
 
-/**
- * Convert a queue item's attachments array into the content-item format
- * expected by the backend POST body.
- */
 function buildAttachmentContentItems(
   attachments: Array<{ url: string; name?: string; type?: string }> | undefined,
 ): Array<{ type: string; [key: string]: unknown }> {
@@ -484,7 +480,6 @@ async function startBackgroundQueue(
   chatIdForStatus: string,
 ) {
   if (!MESSAGE_QUEUE_ENABLED) return;
-  // Stop only THIS session's previous background sender (if any)
   stopBackgroundQueue(queueKey);
   if (useMessageQueueStore.getState().getQueue(queueKey).length === 0) return;
 
@@ -507,7 +502,6 @@ async function startBackgroundQueue(
         const current = useMessageQueueStore.getState().getQueue(queueKey);
         if (current.length === 0) return false;
 
-        // Respect pause/error state.
         const rs = useMessageQueueStore.getState().getRunState(queueKey);
         if (rs === "paused" || rs === "error") return false;
 
@@ -695,7 +689,6 @@ async function startBackgroundQueue(
         }
 
         if (fetchSucceeded) {
-          // Accepted requests leave the unsent queue, just as in the SDK path.
           useMessageQueueStore.getState().remove(queueKey, item.id);
         } else {
           // Network/HTTP failure: keep the item visible with `failed` status
@@ -731,7 +724,6 @@ function startAllBackgroundQueues(excludeSessionId?: string) {
     if (!key || !key.startsWith(STORAGE_PREFIX)) continue;
     const sessionId = key.slice(STORAGE_PREFIX.length);
     if (sessionId === excludeSessionId || isDraftQueueKey(sessionId)) continue;
-    // Skip sessions already running a background sender
     if (hasBackgroundQueue(sessionId)) continue;
     try {
       const raw = localStorage.getItem(key);
@@ -741,12 +733,10 @@ function startAllBackgroundQueues(excludeSessionId?: string) {
         ? parsed
         : parsed.items;
       if (!items || items.length === 0) continue;
-      // Only start if there are actionable items
       const hasPending = items.some(
         (it) => it.status === "pending" || it.status === "sending",
       );
       if (!hasPending) continue;
-      // Check runState: respect paused queues
       const runState = Array.isArray(parsed) ? "idle" : parsed.runState;
       if (runState === "paused") continue;
     } catch {

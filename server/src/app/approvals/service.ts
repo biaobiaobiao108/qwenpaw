@@ -1,6 +1,5 @@
-// Port of app/approvals/service.py. asyncio Future becomes a
-// deferred promise; mutation sections contain no awaits, matching
-// the Python lock-held critical sections on a single event loop.
+// Mutation sections contain no awaits; keep them await-free so
+// concurrent callers cannot interleave.
 import { randomUUID } from "node:crypto";
 import {
   formatChannelApprovalBody,
@@ -219,7 +218,6 @@ export class ApprovalService {
     }
   }
 
-  /** Snapshot of currently pending approvals (push-messages route). */
   listPending(): PendingApproval[] {
     this.gcPendingLocked();
     return [...this.pending.values()];

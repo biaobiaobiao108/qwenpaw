@@ -1,9 +1,5 @@
-// Port of feishu/platform.py LarkOapiPlatform: REST client (tenant
-// token, IM/cardkit calls), WS long-connection ownership with
-// supervisor reconnect, native message parsing/dedup, media
-// download/upload, and streaming-card effects. The lark-oapi SDK
-// thread/loop machinery collapses into one Bun WebSocket client;
-// delivery-error reason codes and side-effect flags match Python.
+// One Bun WebSocket client owns the long connection; the platform
+// supervises reconnect.
 import { randomUUID } from "node:crypto";
 import {
   existsSync,
@@ -121,7 +117,6 @@ function asStr(v: unknown): string {
   return typeof v === "string" ? v : v == null ? "" : String(v);
 }
 
-/** media_basename port (utils/media_paths.py), host-independent. */
 export function mediaBasename(path: string): string {
   let p = path;
   if (p.startsWith("file://")) {
@@ -218,7 +213,7 @@ export class LarkOapiPlatform {
         : "https://open.feishu.cn";
   }
 
-  // ---------- lifecycle ----------
+  // lifecycle
 
   async prepare(): Promise<void> {
     const appId = String(this.config.app_id ?? "");
@@ -435,7 +430,7 @@ export class LarkOapiPlatform {
     };
   }
 
-  // ---------- REST ----------
+  // REST
 
   private async tenantToken(): Promise<string> {
     const now = this.nowFn();
@@ -685,7 +680,7 @@ export class LarkOapiPlatform {
     });
   }
 
-  // ---------- inbound dispatch ----------
+  // inbound dispatch
 
   private eventMatchesInstance(payload: JsonObj): boolean {
     const appId = asStr(asObj(payload.header).app_id);
@@ -1026,7 +1021,7 @@ export class LarkOapiPlatform {
     contentParts.push(...parsed.parts);
   }
 
-  // ---------- sends ----------
+  // sends
 
   private requireOpen(): void {
     if (this.stopping) throw new Error("Feishu platform is closing");

@@ -1,4 +1,3 @@
-// Port of guardians/shell_evasion_guardian.py.
 import { randomUUID } from "node:crypto";
 import {
   GuardFinding as GuardFindingCtor,

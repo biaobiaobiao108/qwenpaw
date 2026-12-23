@@ -1,9 +1,6 @@
-// Port of ReMe's compaction step (reme/steps/compaction/*) plus the
-// host DecisionCompactor (agents/context/decision_compaction.py):
-// a decision model scores old tool results; only validated preview
-// replacements whose archived source resolves are committed, and
-// every failure leaves the live context intact for the normal
-// compaction pipeline.
+// Only validated preview replacements whose archived source resolves
+// are committed; every failure leaves the live context intact for
+// the normal compaction pipeline.
 import { pyRepr } from "../tools/agent-api.ts";
 import type { Msg, ToolResultBlock } from "../../agentscope/message.ts";
 import type { QwenPawOffloader } from "../offloader.ts";

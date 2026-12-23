@@ -332,7 +332,7 @@ export interface EnvelopeHeaders {
 }
 
 export function headersFromRaw(raw: Buffer): EnvelopeHeaders {
-  // Python email.message_from_bytes keeps folded continuation lines
+  // Folded continuation lines are kept
   // (CRLF + WSP) inside the raw header value; the auth-result
   // parsers below strip them. The mail package's parseHeaders joins
   // continuations with a plain space, which breaks wrapped addresses

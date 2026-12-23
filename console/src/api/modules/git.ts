@@ -89,7 +89,6 @@ export const gitApi = {
       headers: projectHeaders(chatId),
     }),
 
-  /** Discard unstaged working-directory changes for the given paths (or all). */
   discard: (paths: string[] = [], chatId?: string) =>
     request<{ discarded: string[] }>("/workspace/git/discard", {
       method: "POST",
@@ -97,14 +96,12 @@ export const gitApi = {
       body: JSON.stringify({ paths }),
     }),
 
-  /** Get the unified diff introduced by a specific commit hash. */
   commitDiff: (hash: string, chatId?: string) =>
     request<{ diff: string; hash: string }>(
       `/workspace/git/commit-diff?commit_hash=${encodeURIComponent(hash)}`,
       { headers: projectHeaders(chatId) },
     ),
 
-  /** Revert a commit by hash (creates a new revert commit). */
   revert: (hash: string, chatId?: string) =>
     request<{ reverted: string; output: string }>("/workspace/git/revert", {
       method: "POST",

@@ -1,9 +1,8 @@
 import { patchJson } from "./json-file.ts";
-// Port of the channel sections of routers/config.py: list/get/put
-// channel configs, schemas catalog, health, restart, single-channel
-// update and bot-conflict checks. Python mounts the router at
-// /config, so the canonical paths are /api/config/channels*; the
-// /api/channels* aliases the TS migration originally chose are kept.
+// List/get/put channel configs, schemas catalog, health,
+// restart, single-channel update and bot-conflict checks.
+// Canonical paths are /api/config/channels*; the /api/channels*
+// aliases are kept.
 // QR-code session custody lives in qrcode-sessions.ts; the routes
 // below delegate fetch/poll/cancel and QR-confirmed saves to it.
 import { existsSync, readFileSync } from "node:fs";

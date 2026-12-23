@@ -29,7 +29,6 @@ function decodeCharsetBytes(bytes: Buffer, charset: string): string {
   }
 }
 
-/** Decode an RFC 2047 encoded-word header value to plain text. */
 export function decodeMimeHeader(value: string | null | undefined): string {
   if (!value) return "";
   let result = value.replace(
@@ -56,7 +55,7 @@ export function decodeMimeHeader(value: string | null | undefined): string {
   );
   // Encoded words separated only by whitespace join without the space.
   result = result.replace(/(\S)\s+(=\?)/g, "$1$2").replace(/\?=\s+/g, "?=");
-  // Python's make_header also decodes bare 8-bit bytes as utf-8 with
+  // Bare 8-bit bytes are also decoded as utf-8 with
   // replacement; TextDecoder via Buffer round-trip approximates that.
   return result.trim();
 }
@@ -245,7 +244,6 @@ export function parseMessage(raw: Buffer): ParsedMessage {
   return { headers: root.headers, text, html, attachments };
 }
 
-/** Parse an address header value into (name, address) pairs. */
 export function parseAddressList(
   value: string,
 ): { name: string; address: string }[] {
@@ -293,7 +291,6 @@ export function parseAddress(value: string): { name: string; address: string } {
   return list[0] ?? { name: "", address: "" };
 }
 
-/** Extract lowercase email addresses from From/To style header values. */
 export function extractAddresses(
   ...values: (string | null | undefined)[]
 ): string[] {
@@ -361,7 +358,6 @@ export interface BuildMessageOpts {
   messageId?: string;
 }
 
-/** Build a plain-text (optionally multipart with one .eml attachment) message. */
 export function buildMessage(opts: BuildMessageOpts): string {
   const domain = opts.from.slice(opts.from.lastIndexOf("@") + 1);
   const messageId = opts.messageId ?? makeMessageId(domain);

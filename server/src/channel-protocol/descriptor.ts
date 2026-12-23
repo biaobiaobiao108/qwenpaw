@@ -1,7 +1,6 @@
-// Port of SharedChannelDescriptor.from_mapping validation in
-// channel_protocol/shared.py (closed field sets per schema_version,
-// constant process/dependency modes, en+zh labels, config_fields must
-// match schema properties exactly).
+// Validation: closed field sets per schema_version, constant
+// process/dependency modes, en+zh labels, config_fields must match
+// schema properties exactly.
 export class DescriptorValidationError extends Error {}
 
 export interface ChannelDescriptor {

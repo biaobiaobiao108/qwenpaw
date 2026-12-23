@@ -1,4 +1,3 @@
-// Port of runtime/commands/control/shell_handler.py.
 import { BaseControlCommandHandler, type ControlContext } from "./base.ts";
 
 function payloadChannel(payload: unknown): string {

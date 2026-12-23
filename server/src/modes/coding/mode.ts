@@ -1,6 +1,3 @@
-// Port of modes/coding/__init__.py CodingMode.is_active only.
-// The run_code worker toolkit port lives in coding/code-mode.ts and
-// is wired by the builder when coding mode is enabled.
 import type { HookContext } from "../../runtime/hooks.ts";
 import { AgentMode } from "../base.ts";
 

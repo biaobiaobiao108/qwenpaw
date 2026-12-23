@@ -1,9 +1,7 @@
-// Port of loop/gates/rubric.py. Differences: the decision-model
-// provider call goes through the injected DecisionEvaluator seam
-// (same shape as security/decision-model.ts); the 4s timeout uses
-// AbortSignal.timeout instead of asyncio task shielding, and a
-// timed-out evaluation keeps running detached but its result is
-// discarded either way.
+// The decision-model call goes through the injected
+// DecisionEvaluator seam. The 4s timeout uses AbortSignal.timeout;
+// a timed-out evaluation keeps running detached but its result is
+// discarded.
 import type { Msg } from "../../agentscope/message.ts";
 import { flattenOutput } from "../../agents/context/scroll/serialize.ts";
 import { QWENPAW_MESSAGE_TAG_KEY } from "../../agents/context/scroll/manager.ts";

@@ -67,7 +67,6 @@ export function decodeImapUtf7(raw: string | Buffer): string {
   return out;
 }
 
-/** Quote and modified-UTF-7 encode an IMAP mailbox name. */
 export function encodeFolder(name: string): string {
   return `"${encodeImapUtf7(name)}"`;
 }

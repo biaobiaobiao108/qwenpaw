@@ -1,9 +1,7 @@
-// Port of browser/runtime/engine.py + the Playwright control
-// link's locator/input verbs, headless-only: one playwright-core
-// BrowserContext per worker session, launched from the system
-// Chromium (PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, then config
-// executable_path, then PATH names). Chrome-extension and CDP
-// attach backends are not ported.
+// Headless-only: one playwright-core BrowserContext per worker
+// session, launched from the system Chromium
+// (PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, then config executable_path,
+// then PATH names). No Chrome-extension or CDP attach backend.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
@@ -939,7 +937,6 @@ export class BrowserEngine {
     };
   }
 
-  /** Release cycle-scoped pages at response-cycle end (Python parity). */
   async onResponseCycleEnd(): Promise<void> {
     this.cycle += 1;
     for (const [id, entry] of [...this.pages]) {

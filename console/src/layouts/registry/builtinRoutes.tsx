@@ -1,15 +1,9 @@
 /**
- * builtinRoutes.ts — host's built-in routes as data.
+ * Built-in routes as data. Lazy components use `lazyImportWithRetry`
+ * inline. The `/` redirect is a named route with a tiny
+ * DefaultRedirect component so the registry has a single uniform shape.
  *
- * Importing self-registers all builtins into routeRegistry. MainLayout's
- * `useRoutes()` snapshot returns them. Plugin routes are registered via
- * `QwenPaw.route.add(...)` into the same registry and treated uniformly.
- *
- * Lazy components use `lazyImportWithRetry` inline. The `/` redirect is a
- * named route with a tiny DefaultRedirect component so routeRegistry has a
- * single uniform shape.
- *
- * Naming convention mirrors builtinMenu: `core.<key>`.
+ * Naming mirrors builtinMenu: `core.<key>`.
  */
 import { Suspense } from "react";
 import { Navigate } from "react-router-dom";
@@ -25,7 +19,6 @@ import type {
   RouteScope,
 } from "./types";
 
-// Lazy pages
 const ChannelsPage = lazyImportWithRetry("../../pages/Control/Channels");
 const SessionsPage = lazyImportWithRetry("../../pages/Control/Sessions");
 const InboxPage = lazyImportWithRetry("../../pages/Inbox");

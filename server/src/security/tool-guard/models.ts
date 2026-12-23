@@ -1,5 +1,3 @@
-// Port of security/tool_guard/models.py.
-
 export type GuardSeverity =
   "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO" | "SAFE";
 

@@ -1,8 +1,4 @@
-// Port of app/channels/renderer.py MessageRenderer.message_to_parts
-// (non-semantic presented parts) plus blocks_to_semantic_parts for
-// tool outputs. Internal tools default to empty here; Python reads
-// them from cfg.tools.builtin_tools display_to_user at channel
-// construction, which lands with the channel config port.
+// Internal tools default to empty here.
 import type { ContentPart } from "../channel-protocol/content-part.ts";
 import { stripHeadline } from "../utils/strip-headline.ts";
 import { normalizeCjkEmphasis } from "../utils/markdown-cjk.ts";

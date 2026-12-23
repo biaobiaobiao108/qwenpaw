@@ -1,9 +1,5 @@
-// Port of loop/catalog.py: built-in gate catalog with pydantic-shaped
-// JSON Schema describe() output and parameter validation. Field
-// constraint violations raise Error with messages naming the field
-// and constraint; model-level validators raise the same texts as
-// Python. Defaults are applied by validateParams, matching
-// pydantic model_validate.
+// Field constraint violations raise Error naming the field and
+// constraint. Defaults are applied by validateParams.
 import {
   CompletionRubricGate,
   ConfiguredGate,
@@ -292,7 +288,7 @@ const VALIDATORS: Record<string, ParamsValidator> = {
       min: 1,
       max: 10,
     });
-    // Python model validator strips configured text after field checks.
+    // Configured text is stripped after field checks.
     const strippedPrompt = prompt.trim();
     signal = signal.trim();
     if (!strippedPrompt || !signal) {
@@ -367,7 +363,7 @@ function nullableIntProp(
 ): JsonRecord {
   const first: JsonRecord = { minimum: min, type: "integer" };
   if (max !== undefined) first["maximum"] = max;
-  // pydantic orders keys alphabetically in JSON output; object key
+  // Keys are ordered alphabetically in JSON output; object key
   // order here only matters for byte comparisons, tests compare parsed.
   return {
     anyOf: [first, { type: "null" }],

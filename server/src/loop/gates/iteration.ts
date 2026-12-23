@@ -1,4 +1,3 @@
-// Port of loop/gates/iteration.py.
 import {
   StopAction,
   type StopGateContext,

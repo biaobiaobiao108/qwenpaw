@@ -2,8 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import type { CronJobSpecOutput } from "../../../api/types";
 
-// Hoisted mocks
-
 const mockApi = vi.hoisted(() => ({
   listCronJobs: vi.fn(),
   createCronJob: vi.fn(),

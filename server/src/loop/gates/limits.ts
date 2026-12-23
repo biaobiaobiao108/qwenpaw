@@ -1,8 +1,6 @@
-// Port of loop/gates/limits.py: TokenBudgetGate, TimeoutGate,
-// ToolCallBudgetGate. Differences: session usage and latest tool
-// names come from the runner context (usage / agent state) instead
-// of Python context vars and the token wrapper registry; the
-// agent-like shape is { state: { context: Msg[] } }.
+// Session usage and latest tool names come from the runner context
+// (usage / agent state); the agent-like shape is
+// { state: { context: Msg[] } }.
 import type { Msg } from "../../agentscope/message.ts";
 import {
   StopAction,
@@ -109,7 +107,7 @@ export class TimeoutGate extends LoopGate {
     }
     const elapsed = (performance.now() - state.startedAt) / 1000;
     if (elapsed < this.maxSeconds) return bypass();
-    // Python formats with %g.
+    // Format with %g.
     return {
       action: StopAction.Terminate,
       reason: `Loop time limit reached (${formatG(this.maxSeconds)}s)`,
@@ -117,7 +115,7 @@ export class TimeoutGate extends LoopGate {
   }
 }
 
-// Python "%g" % value: up to 6 significant digits, trailing zeros cut.
+// "%g" % value: up to 6 significant digits, trailing zeros cut.
 export function formatG(value: number): string {
   return String(Number(value.toPrecision(6)));
 }

@@ -1,17 +1,9 @@
-// Port of agents/context/scroll/sync.py: import raw sessions/*.json
-// conversation files into history.db (conversation_history) during
-// an agent's first scroll startup. Non-destructive (session files
-// are read-only), idempotent (same (session_id, dedup_key) the live
-// writer uses, plus a .synced.json sha256 manifest), faithful (the
-// live path's msg_to_entries serializer).
-//
-// TS adaptations: everything is synchronous (HistoryStore is), so
-// threading.Event becomes a `stop: () => boolean` predicate and
-// CancelledError a SyncCancelledError. filelock's flock becomes an
-// O_EXCL lock file with a token (same approach as backup
-// safe-swap); a crashed holder leaves a stale lock file behind,
-// unlike flock. store paths are resolved with pythonResolve where
-// Python uses Path.expanduser (no resolve()) - expanduser only.
+// Import raw sessions/*.json into history.db on first scroll
+// startup. Session files are read-only; idempotent via the same
+// (session_id, dedup_key) as the live writer plus a .synced.json
+// sha256 manifest. flock becomes an O_EXCL lock file with a token;
+// a crashed holder leaves a stale lock file behind. Store paths use
+// expanduser only (no resolve()).
 import { createHash } from "node:crypto";
 import {
   closeSync,

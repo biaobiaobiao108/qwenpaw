@@ -1,8 +1,7 @@
-// Port of agents/offloader.py (QwenPawOffloader): compressed context
-// goes to date-grouped JSONL under the dialog path; tool results go
-// to individual text files (fresh uuid, or a deduplicated sha256
-// archive for decision compaction). Retention cleanup deletes
-// tool-result files unreferenced for the configured number of days.
+// Compressed context goes to date-grouped JSONL under the dialog
+// path; tool results go to individual text files (fresh uuid, or a
+// deduplicated sha256 archive for decision compaction). Retention
+// deletes tool-result files unreferenced for the configured days.
 import { createHash } from "node:crypto";
 import {
   appendFileSync,

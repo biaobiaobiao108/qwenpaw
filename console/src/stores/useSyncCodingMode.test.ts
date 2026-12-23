@@ -125,7 +125,6 @@ describe("useSyncCodingMode", () => {
 
     const { rerender } = renderHook(() => useSyncCodingMode());
 
-    // Wait for the first fetch to complete
     await waitFor(() => {
       expect(vi.mocked(codingModeApi.get)).toHaveBeenCalledTimes(1);
     });

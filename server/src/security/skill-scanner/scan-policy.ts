@@ -1,7 +1,6 @@
-// Port of security/skill_scanner/scan_policy.py: org-customisable
-// allowlists and rule scoping, loaded from the bundled default policy
-// YAML (assets/skill-scanner/data/default_policy.yaml, byte-identical
-// to the Python data) or a user YAML merged on top of the defaults.
+// Loaded from the bundled default policy YAML
+// (assets/skill-scanner/data/default_policy.yaml) or a user YAML
+// merged on top of the defaults.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseYaml, type YamlValue } from "../../agents/skill-system/yaml.ts";

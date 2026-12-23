@@ -19,12 +19,11 @@ import {
   type SecretStore,
 } from "../security/secret-store.ts";
 
-// Port of src/qwenpaw/app/auth.py data layer: single-user auth.json in
-// the secret dir, salted SHA-256 password hashes, HMAC-signed tokens
-// (base64url(payload).hex-signature), jti revocation list, jwt_secret
-// encrypted through the Fernet secret store. Token payloads minted by
-// the Python build verify here because the signature covers the
-// encoded payload string as transmitted.
+// Single-user auth.json in the secret dir, salted SHA-256 password
+// hashes, HMAC-signed tokens (base64url(payload).hex-signature), jti
+// revocation list, jwt_secret encrypted through the Fernet secret
+// store. Tokens minted by the previous build verify here because
+// the signature covers the encoded payload string as transmitted.
 
 export const TOKEN_EXPIRY_SECONDS = 7 * 24 * 3600;
 export const TOKEN_EXPIRY_MAX = 100 * 365 * 24 * 3600;
@@ -237,7 +236,7 @@ export class AuthStore {
       iat: now,
       jti: randomBytes(16).toString("hex"),
     });
-    // Match Python urlsafe_b64encode exactly (padding retained) so the
+    // Match the existing encoder exactly (padding retained) so the
     // payload segment is byte-identical for the same payload.
     const payloadB64 = Buffer.from(payload, "utf8")
       .toString("base64")
@@ -522,7 +521,7 @@ export function ipInNetwork(ip: string, cidr: string): boolean {
     return ipv4ToBigInt(unmappedIp) >> shift === ipv4ToBigInt(network) >> shift;
   }
   if (netVersion !== version) {
-    // Python ipaddress rejects cross-version membership.
+    // ipaddress rejects cross-version membership.
     return false;
   }
   const bits = version === 4 ? 32 : 128;

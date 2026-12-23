@@ -1,5 +1,3 @@
-// Port of qq/management.py: one-shot Portal binding operations
-// (qrcode.fetch / qrcode.poll) with AES-GCM secret decryption.
 import { createDecipheriv, randomBytes } from "node:crypto";
 
 type JsonObj = Record<string, unknown>;
@@ -104,7 +102,7 @@ function decodePollToken(token: unknown): [string, string] {
     ) {
       throw new Error("bad token");
     }
-    // Strict base64 validation for the key (Python validate=True).
+    // Strict base64 validation for the key.
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(key) || key.length % 4 !== 0) {
       throw new Error("bad token");
     }

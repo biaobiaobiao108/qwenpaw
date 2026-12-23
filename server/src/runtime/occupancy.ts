@@ -1,4 +1,3 @@
-// Port of runtime/occupancy.py.
 export function occupancyConflict(
   kind: string,
   name: string,

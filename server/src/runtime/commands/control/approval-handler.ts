@@ -1,5 +1,4 @@
-// Port of runtime/commands/control/approval_handler.py. The
-// approval-resolution display params are bounded the same way
+// The approval-resolution display params are bounded the same way
 // channel_protocol.models bounds them (256/512/1024 utf8 bytes).
 import {
   ApprovalIdentityMismatchError,

@@ -47,8 +47,6 @@ import {
   DownloadCancelledError,
 } from "../../utils/downloadFileFromUrl";
 
-// Helpers
-
 interface MockResponseOptions {
   ok?: boolean;
   status: number;
@@ -84,8 +82,6 @@ function makeSseResponse(chunks: string[]): Response {
   });
   return mockResponse({ ok: true, status: 200, body: stream });
 }
-
-// Tests
 
 describe("backupApi", () => {
   beforeEach(() => {

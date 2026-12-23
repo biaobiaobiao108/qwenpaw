@@ -1,8 +1,5 @@
-// Port of browser/sdk/facade.py Browser orchestration + Page
-// shapes, JS-dialect: camelCase Playwright-style methods
-// (getByRole, goto, goBack...). Backend is headless Chromium
-// only; identity 'user'/'avatar' raise instead of substituting,
-// and handoff raises ASK_HUMAN like Python headless sessions.
+// Backend is headless Chromium only; identity 'user'/'avatar' raise
+// instead of substituting, and handoff raises ASK_HUMAN.
 import { BrowserError } from "./errors.ts";
 import {
   BrowserEngine,
@@ -154,7 +151,7 @@ export class Browser {
 // The execution context's factory owns engine lifecycle: the
 // worker creates one engine per worker process and returns it
 // from every request context, so sessions and pages persist
-// across calls like Python's worker-owned engine.
+// across calls.
 class BrowserEngineSingleton {
   static forContext(ctx: BrowserExecutionContext | null): BrowserEngine {
     if (ctx === null) {

@@ -1,13 +1,6 @@
 /**
- * Subscribe to workspace file-change SSE stream.
- *
- * Uses a module-level singleton so that multiple React components can call
- * `useWorkspaceWatch` without opening redundant SSE connections – only one
- * persistent connection is maintained and events are fanned out to all
- * registered listeners.
- *
- * Usage:
- *   useWorkspaceWatch((events) => { ... })
+ * Subscribe to workspace file-change SSE. A module-level singleton keeps
+ * one persistent connection and fans events out to all listeners.
  */
 
 import { useEffect, useRef } from "react";
@@ -21,8 +14,6 @@ export interface FileChangeEvent {
 }
 
 type FileChangeCallback = (events: FileChangeEvent[]) => void;
-
-// Singleton SSE manager
 
 const _listeners = new Map<string, Set<FileChangeCallback>>();
 const _controllers = new Map<string, AbortController>();
@@ -142,8 +133,6 @@ function _sleep(ms: number, signal: AbortSignal): Promise<void> {
     signal.addEventListener("abort", finish, { once: true });
   });
 }
-
-// Hook
 
 export function useWorkspaceWatch(
   onFileChange: FileChangeCallback,

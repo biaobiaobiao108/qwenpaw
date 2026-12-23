@@ -1,5 +1,4 @@
-// Port of app/routers/fork.py: POST /api/fork/agent — prepare a forked
-// session + git worktree for spawn_subagent(fork=True). Localhost-only.
+// Localhost-only.
 import {
   copyFileSync,
   existsSync,

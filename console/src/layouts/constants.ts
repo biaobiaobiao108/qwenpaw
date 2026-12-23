@@ -8,8 +8,6 @@ export const GITHUB_URL = "https://github.com/agentscope-ai/QwenPaw" as const;
 
 export const ONE_HOUR_MS = 60 * 60 * 1000;
 
-// URL helpers
-
 export const getWebsiteLang = (lang: string): string =>
   lang.startsWith("zh") ? "zh" : "en";
 
@@ -26,8 +24,6 @@ export const getFeatureDemosUrl = (lang: string): string =>
   `https://qwenpaw.agentscope.io/docs/functiondemo?lang=${getWebsiteLang(
     lang,
   )}`;
-
-// Version helpers
 
 // Filter out pre-release versions; post-releases are treated as stable.
 // PEP 440 pre-release suffixes: aN / bN / rcN (or cN) / devN.

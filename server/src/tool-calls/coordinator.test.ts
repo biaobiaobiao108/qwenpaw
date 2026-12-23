@@ -128,7 +128,6 @@ describe("offload", () => {
       text: expect.stringContaining("automatically moved to the background"),
     });
     expect(coordinator.get("call-1")?.status).toBe("offloaded");
-    // Wait for background completion + hint.
     for (let i = 0; i < 50; i++) {
       if ((await coordinator.popPendingHints("s1")).length > 0) break;
       await Bun.sleep(50);

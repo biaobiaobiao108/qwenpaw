@@ -1,25 +1,11 @@
 /**
- * builtinMenu.ts — host's built-in sidebar menu entries as data.
+ * Built-in sidebar menu entries as data.
  *
- * Importing this module self-registers all builtins into menuRegistry, so the
- * Sidebar's `useMenuItems()` snapshot returns them on first render. Plugins
- * register via `QwenPaw.menu.add(...)` which lands in the same registry, so
- * Sidebar treats core + plugin items uniformly.
+ * Naming: group ids `core.<name>-group`, item ids `core.<key>`.
+ * `core.chat` is NOT here: the sticky chat button lives outside the
+ * antd <Menu> (see Sidebar.tsx).
  *
- * Naming convention
- *  Group ids: `core.<name>-group` (e.g. core.control-group)
- *  Item ids:  `core.<key>`        (e.g. core.workspace)
- *  Plugin items use their own prefix (e.g. cloudpaw.a2a) — no clash possible.
- *
- * Sticky chat button carve-out
- *  `core.chat` is NOT in this data. The sticky chat button lives outside the
- *  antd <Menu> (rendered next to AgentSelector with bespoke styling); see
- *  Sidebar.tsx. We don't model it as menu data because it has zero antd-Menu
- *  semantics in common with the rest of the sidebar entries.
- *
- * Order convention
- *  Within each group, items use order = 10/20/30/… in their natural sequence
- *  so plugins can insert with order 15/25 without colliding.
+ * Order: 10/20/30/… within each group.
  */
 import {
   Bot as SparkAgentLine,

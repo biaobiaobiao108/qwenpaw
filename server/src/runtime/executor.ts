@@ -1,6 +1,3 @@
-// Port of runtime/executor.py: drive the agent's reply stream
-// with heartbeat wrapping and translate events through the
-// Envelope. Agent is duck-typed on replyStream.
 import { Envelope } from "./envelope.ts";
 import {
   HEARTBEAT_INTERVAL_SECONDS,
@@ -75,7 +72,7 @@ export class AgentExecutor {
       try {
         await events.return(undefined as never);
       } catch (exc) {
-        // eslint-disable-next-line no-unsafe-finally -- mirrors Python: cleanup errors replace a clean/aborted exit
+        // eslint-disable-next-line no-unsafe-finally -- cleanup errors replace a clean/aborted exit
         if (!hasFailure || isAbortLike(failure)) throw exc;
         console.warn("Executor cleanup failed", exc);
       }

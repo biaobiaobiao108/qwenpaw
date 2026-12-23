@@ -1,4 +1,3 @@
-// Port of security/skill_scanner/analyzers/pattern_analyzer.py:
 // YAML-signature pattern matching with line-based matching and a
 // multiline fallback for patterns that intentionally span newlines.
 import { readFileSync, readdirSync, statSync } from "node:fs";

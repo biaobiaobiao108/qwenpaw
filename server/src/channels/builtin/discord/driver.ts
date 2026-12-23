@@ -1,8 +1,7 @@
 // Discord ChannelDriver binding: descriptor config -> DiscordPlatform,
-// and platform payloads -> ChannelInboundEvent (port of the mapping
-// in discord/driver.py _message). The Python SharedResponseDriver
-// response journal (routes/receipts/streaming cleanups) arrives with
-// the agent runtime; this binding covers the platform contract.
+// and platform payloads -> ChannelInboundEvent. The SharedResponseDriver
+// response journal (routes/receipts/streaming cleanups) is not
+// wired; this binding covers the platform contract.
 import type {
   ChannelDriver,
   ChannelInboundEvent,
@@ -22,8 +21,6 @@ import {
 export type DiscordDriverConfig = DiscordPlatformConfig;
 export type DiscordDriverDeps = DiscordPlatformDeps;
 
-/** Build the final inbound event from a platform payload
- * (discord/driver.py `_message`). */
 export function toInboundEvent(
   payload: DiscordInboundPayload,
 ): ChannelInboundEvent {

@@ -1,4 +1,3 @@
-// Port of loop/gates/file_loop_gate.py.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import {

@@ -1,5 +1,3 @@
-// Port of feishu/card_templates.py: pure card JSON builders and the
-// tool-guard action-value parser.
 import {
   FEISHU_REASONING_PANEL_ELEMENT_ID,
   FEISHU_REASONING_PANEL_ICON_TOKEN,

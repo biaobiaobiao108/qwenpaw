@@ -1,5 +1,3 @@
-// Port of qq/cards/tool_guard.py: keyboard wire builders, resolved
-// text, interaction parsing, and the in-memory card binding cache.
 type JsonObj = Record<string, unknown>;
 
 const ACTION_DATA_PREFIX = "tg_";
@@ -171,7 +169,6 @@ export class CardCache {
     CardCache.bound(this.bindings);
   }
 
-  /** Returns true when the request was already marked processed. */
   markProcessed(requestId: string, action: string): boolean {
     if (this.processedRequests.has(requestId)) return true;
     this.processedRequests.set(requestId, action);

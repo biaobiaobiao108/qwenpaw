@@ -1,6 +1,3 @@
-// Port of channels/utils.py helpers used by platform drivers:
-// split_text (fence/table aware), file_url_to_local_path, and
-// materialize_data_url for outbound media parts.
 import { mkdtempSync, writeFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 

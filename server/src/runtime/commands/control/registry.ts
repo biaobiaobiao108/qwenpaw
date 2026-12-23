@@ -1,6 +1,4 @@
-// Port of runtime/commands/control/__init__.py registry and
-// dispatch. Python registers defaults at import time; TS takes the
-// handler set explicitly so wiring decides which slices are live.
+// The handler set is explicit: wiring decides which slices are live.
 import { CheckpointError } from "../../../checkpoints/models.ts";
 import { occupancyConflict } from "../../occupancy.ts";
 import { BaseControlCommandHandler, type ControlContext } from "./base.ts";

@@ -1,10 +1,8 @@
-// Port of security/decision_model.py. The classifier provider is
-// injected as an evaluate(state, questions) function (Python's
-// TypeSafe provider.evaluate); provider resolution stays with the
-// builder. One divergence: Python code preflight uses ast/tokenize;
-// TS has no Python parser, so the disclosure check is lexical
-// (identifiers, comments, string literal contents) and stays
-// conservative: anything it cannot scan cleanly is rejected.
+// The classifier provider is injected as an evaluate(state,
+// questions) function; provider resolution stays with the builder.
+// The disclosure check is lexical (identifiers, comments, string
+// literal contents) and conservative: anything it cannot scan
+// cleanly is rejected.
 import { existsSync, statSync } from "node:fs";
 import { dirname, isAbsolute } from "node:path";
 import { shlexSplit } from "./tool-guard/shell-words.ts";

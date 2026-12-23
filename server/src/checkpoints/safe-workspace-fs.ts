@@ -1,7 +1,6 @@
-// Port of checkpoints/safe_workspace_fs.py with a bytes-based API in
-// place of Python streams. Every write goes through a temp file in
-// the target directory, then an atomic rename, after revalidating
-// that no path component became a symlink in between.
+// Every write goes through a temp file in the target directory,
+// then an atomic rename, after revalidating that no path component
+// became a symlink in between.
 import {
   closeSync,
   existsSync,

@@ -1,14 +1,8 @@
-// Port of agents/tools/shell.py (execute_shell_command). Scope: the
-// POSIX host path (temp-file redirection, process-group kill, timeout
-// and abort suffixes). Deployment is Linux containers only, so the
-// Windows host path (taskkill, cmd/PowerShell argv) is deleted.
-// Sandbox
-// execution is an injected seam (ctx.sandboxExecutor): requesting a
-// sandbox without one fails closed instead of silently running
-// unsandboxed. Python's _with_shell_guard becomes an in-function
-// wrapper with the same outcomes. shell_execution_path (venv PATH
-// injection) has no Bun equivalent and is skipped, as documented in
-// utils/shell-normalization.ts.
+// POSIX host path only (Linux containers; no Windows host path).
+// Sandbox execution is an injected seam (ctx.sandboxExecutor):
+// requesting a sandbox without one fails closed instead of
+// silently running unsandboxed. shell_execution_path (venv PATH
+// injection) has no Bun equivalent and is skipped.
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, openSync, readSync, statSync, unlinkSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";

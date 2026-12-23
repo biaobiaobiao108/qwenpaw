@@ -24,8 +24,6 @@ import type { FormInstance } from "antd";
 import type { ChannelSaveJob } from "../../../../api/modules/channel";
 import type { ChannelQrcodeConfig } from "./useChannelQrcode";
 
-// Hoisted mocks
-
 const langRef = vi.hoisted(() => ({ current: "en" }));
 const mockOpenExternalLink = vi.hoisted(() => vi.fn());
 const mockConfirm = vi.hoisted(() => vi.fn());

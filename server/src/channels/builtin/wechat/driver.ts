@@ -1,5 +1,5 @@
 // WeChat ChannelDriver binding: descriptor config -> WeChatPlatform.
-// The Python SharedResponseDriver response journal (routes/receipts/
+// The SharedResponseDriver response journal (routes/receipts/
 // cleanups) arrives with the agent runtime; this binding covers the
 // platform contract (inbound events, typing, part sends).
 import type {

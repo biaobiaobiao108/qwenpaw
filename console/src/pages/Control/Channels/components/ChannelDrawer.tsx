@@ -897,8 +897,6 @@ export function ChannelDrawer({
     </div>
   );
 
-  // Render
-
   const prepareSave = async (
     enqueue?: (save: () => Promise<boolean>) => void,
   ) => {

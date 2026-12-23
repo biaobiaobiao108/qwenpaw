@@ -1,7 +1,5 @@
-// Port of agents/utils/message_processing.py (media block
-// processing) and the download helpers in file_handling.py.
-// Remote downloads use fetch instead of Python's curl/wget
-// subprocess; the empty-file and magic-suffix rules are kept.
+// Remote downloads use fetch; the
+// empty-file and magic-suffix rules are kept.
 import { createHash, randomUUID } from "node:crypto";
 import {
   existsSync,
@@ -110,7 +108,7 @@ export function resolveLocalPath(url: string): string | null {
     !parsed ||
     (parsed.protocol !== "http:" && parsed.protocol !== "https:")
   ) {
-    // Plain path (no scheme): Python accepts existing paths.
+    // Plain path (no scheme): existing paths are accepted.
     const expanded = url.startsWith("~/")
       ? join(process.env.HOME ?? "", url.slice(2))
       : url === "~"
@@ -447,7 +445,7 @@ async function processSingleBlock(args: {
         });
         if (handled) return null;
       } else if (blockType === "file") {
-        // Python legacy writes the raw local path as the file block
+        // Legacy writes the raw local path as the file block
         // source string; TS DataBlock keeps the typed url source.
         block.source = {
           type: "url",

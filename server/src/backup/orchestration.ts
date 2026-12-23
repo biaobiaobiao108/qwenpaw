@@ -1,7 +1,6 @@
-// Port of backup/orchestration.py. Trust validation runs before
-// any agent is stopped; stopped agents preload in the background
-// after the restore gate releases. All agent-runtime hooks are
-// optional because the TS runtime hosts no live agents yet.
+// Trust validation runs before any agent is stopped; stopped agents
+// preload in the background after the restore gate releases. All
+// agent-runtime hooks are optional.
 import { expandHome } from "../config/agent-config.ts";
 import { configPath, loadRootConfig } from "../config/root-config.ts";
 import type { BackupMeta, RestoreBackupRequest } from "./models.ts";

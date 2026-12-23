@@ -1,8 +1,6 @@
-// Port of the client machinery in agents/tools/agent_management.py:
-// runtime API endpoint discovery (utils/runtime_api.py,
-// app/base_path.py normalize, config last_api record), SSE chat
-// collection, background-task calls and the text formatters the
-// tools return. The HTTP layer is fetch (ctx.fetchFn seam).
+// Runtime API endpoint discovery (last_api record), SSE chat
+// collection, background-task calls. HTTP layer is fetch
+// (ctx.fetchFn seam).
 import { isIP } from "node:net";
 import {
   configPath,
@@ -981,7 +979,7 @@ export function formatCancelMessage(
   );
 }
 
-// --- Fork agent API (agent_management._call_fork_api) ---
+// Fork agent API (agent_management._call_fork_api)
 
 export async function callForkAgent(
   ctx: ToolContext,

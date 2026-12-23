@@ -1,7 +1,6 @@
-// Port of imap_ops.py: shared, data-safe IMAP mutation primitives.
-// The source is never marked \Deleted until MOVE, COPY, or APPEND has
-// proved that a target copy exists. Cleanup is UID-scoped only; global
-// EXPUNGE is never used.
+// The source is never marked \Deleted until MOVE, COPY, or APPEND
+// has proved that a target copy exists. Cleanup is UID-scoped only;
+// global EXPUNGE is never used.
 import { CapabilityError, MailError } from "./errors.ts";
 import {
   quoteImap,

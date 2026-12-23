@@ -1,8 +1,6 @@
-// Port of backup/_ops/create.py and create_helpers.py. The session
-// manifest checks run unchanged: catalog rows, chats.json bytes,
-// and chat identities are captured before staging and re-checked
-// after, so concurrent conversation changes fail the backup
-// instead of producing a torn archive.
+// Catalog rows, chats.json bytes, and chat identities are captured
+// before staging and re-checked after, so concurrent conversation
+// changes fail the backup instead of producing a torn archive.
 import { Database } from "bun:sqlite";
 import {
   existsSync,

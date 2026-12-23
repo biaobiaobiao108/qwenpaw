@@ -1,5 +1,5 @@
-// Port of app/chats/legacy_status.py: classify a transcript
-// database's migration state without opening a writable store.
+// Classify a transcript database's migration state without opening a writable
+// store.
 import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
 import { basename, extname } from "node:path";
@@ -100,7 +100,7 @@ export function validateSourceBinding(
       .get() as { payload_json: string } | null;
     if (row !== null) {
       const payload = JSON.parse(row.payload_json) as unknown;
-      // JSON comparison, matching Python dict equality on parsed data.
+      // JSON comparison on parsed data.
       if (JSON.stringify(payload) !== JSON.stringify(binding))
         throw new Error("legacy provider binding source is missing or changed");
     }

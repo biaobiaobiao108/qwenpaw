@@ -1,5 +1,3 @@
-// Port of app/chats/query_error_dump.py: bounded diagnostic records
-// for failed queries, written atomically and pruned by count/size.
 import {
   mkdirSync,
   readdirSync,

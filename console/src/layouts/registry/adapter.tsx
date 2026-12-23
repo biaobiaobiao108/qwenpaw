@@ -1,12 +1,8 @@
 /**
- * registry/adapter.tsx — bridge MenuItem (registry shape) → antd Menu items.
- *
- * MenuItem stores neutral data: id, label-as-fn, icon-as-component-or-node,
- * route-id (logical), etc. Sidebar consumes via these helpers to:
- *   - resolve labels/icons into ReactNodes for antd
- *   - look up the URL path from route id (router-driven, no constants table)
- *   - flatten the tree for collapsed mode
- *   - apply Sidebar-local decorations (e.g. inbox unread Badge)
+ * Bridge MenuItem (registry shape) to antd Menu items: resolve labels
+ * and icons into ReactNodes, look up the URL path from the route id
+ * (router-driven), flatten for collapsed mode, apply Sidebar-local
+ * decorations (e.g. inbox unread Badge).
  */
 import type { CSSProperties, ReactNode } from "react";
 import { createElement, isValidElement } from "react";

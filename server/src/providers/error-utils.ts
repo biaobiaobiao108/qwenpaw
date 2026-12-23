@@ -1,6 +1,3 @@
-// Port of providers/error_utils.py (status extraction + body-size
-// classification) and the context-overflow classifier from
-// agents/react_agent.py QwenPawAgent._is_context_overflow_error.
 type JsonRecord = Record<string, unknown>;
 
 function asRecord(value: unknown): JsonRecord | null {

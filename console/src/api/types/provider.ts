@@ -62,13 +62,9 @@ export interface ModelInfo {
   thinking_enabled: boolean | null;
   thinking_budget: number | null;
   reasoning_effort: string | null;
-  /** Per-model override: 'budget' or 'effort'. Falls back to provider-level. */
   thinking_param_style?: "budget" | "effort" | null;
-  /** Per-model override for reasoning_effort options. */
   reasoning_effort_options?: string[] | null;
-  /** Per-model override for thinking_budget [min, max] range. */
   thinking_budget_range?: [number, number] | null;
-  /** Backend-derived support for agent-level thinking overrides. */
   supports_agent_thinking?: boolean | null;
 }
 
@@ -80,11 +76,9 @@ export interface ProviderInfo {
   name: string;
   api_key_prefix: string;
   chat_model: string;
-  /** Built-in models (for built-in providers) or all models (for custom). */
   models: ModelInfo[];
   /** User-added models (deletable). Only populated for built-in providers. */
   extra_models: ModelInfo[];
-  /** Last successful model catalog fetched from the provider API. */
   discovered_models?: ModelInfo[];
   models_last_synced_at?: string | null;
   models_last_sync_error?: string | null;
@@ -92,47 +86,32 @@ export interface ProviderInfo {
   hidden_model_ids?: string[];
   is_custom: boolean;
   is_local: boolean;
-  /** Whether this provider supports fetching available models from the provider's API. */
   support_model_discovery: boolean;
   discovery_support_reason?: string;
-  /** Whether this provider supports checking connection to the API without model configuration. */
   support_connection_check: boolean;
-  /** True when the base_url should be frozen (not editable). */
   freeze_url: boolean;
-  /** True when an API key is required for this provider. */
   require_api_key: boolean;
   api_key: string;
   base_url: string;
   generate_kwargs: Record<string, unknown>;
-  /** Custom HTTP headers sent with every request to this provider. */
   custom_headers?: Record<string, string>;
   /** Authentication mode: 'api_key' (x-api-key) or 'auth_token' (Authorization: Bearer). */
   auth_mode?: "api_key" | "auth_token";
-  /** Whether this provider supports OAuth login. */
   supports_oauth?: boolean;
-  /** Whether OAuth is currently connected. */
   oauth_connected?: boolean;
-  /** Whether this provider offers a free tier. */
   is_free_tier?: boolean;
-  /** Group key for same-brand providers (e.g. "aliyun"). */
   provider_group?: string;
-  /** Display name for the provider group (e.g. "Aliyun"). */
   provider_group_name?: string;
-  /** Variant within a group (e.g. "coding_plan_cn"). */
   provider_variant?: string;
   /** Which thinking-parameter UI to show: 'budget' or 'effort'. null = not supported. */
   thinking_param_style?: "budget" | "effort" | null;
-  /** Valid reasoning_effort values for this provider. */
   reasoning_effort_options?: string[];
-  /** [min, max] range for thinking_budget Slider. */
   thinking_budget_range?: [number, number];
-  /** Provider-specific metadata (e.g. base_url_options for region selection). */
   meta?: Record<string, unknown>;
   /** Accepted API key prefixes. When present, validation accepts any prefix in this list. */
   api_key_prefixes?: string[];
 }
 
-/** Predefined base URL option exposed via `ProviderInfo.meta.base_url_options`. */
 export interface BaseUrlOption {
   label: string;
   value: string;
@@ -142,7 +121,6 @@ export interface ProviderConfigRequest {
   enabled?: boolean;
   api_key?: string;
   base_url?: string;
-  /** New display name. Only applied to custom providers. */
   name?: string;
   chat_model?: string;
   generate_kwargs?: Record<string, unknown>;

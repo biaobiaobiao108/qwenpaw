@@ -1,7 +1,7 @@
-// Port of agents/fork_project.py: fork worktree path validation and
-// integration registry. Python pairs a thread lock with an OS file lock;
-// TS is single-threaded, so the store's O_EXCL spin lock (withFileWriteLock)
-// provides the same mutual exclusion across processes.
+// Fork worktree path validation and integration registry. Python pairs a
+// thread lock with an OS file lock; TS is single-threaded, so the store's
+// O_EXCL spin lock (withFileWriteLock) provides the same mutual exclusion
+// across processes.
 
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -424,7 +424,7 @@ export function getActiveForkScope(
   return readActiveScope(ws);
 }
 
-// --- Registry IO ---
+// Registry IO
 
 function forksOf(data: JsonRecord): JsonRecord {
   const forks = data["forks"];
@@ -497,7 +497,7 @@ function pruneTerminalUnlocked(data: JsonRecord): void {
   pruneStatusesUnlocked(data, new Set([STATUS_MERGED, STATUS_SUPERSEDED]));
 }
 
-// --- Git helpers ---
+// Git helpers
 
 function gitStdout(args: string[], cwd: string): string | null {
   try {
@@ -891,7 +891,7 @@ export function commitDirtyWorktree(
   return true;
 }
 
-// --- Finalize machinery ---
+// Finalize machinery
 
 function forkStatusUnlocked(
   projectDir: string,
@@ -1216,7 +1216,7 @@ export function finalizeForkForTask(
   return false;
 }
 
-// --- Merge gate ---
+// Merge gate
 
 function isAncestor(projectDir: string, tip: string): boolean {
   const result = gitRun(

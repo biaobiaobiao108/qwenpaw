@@ -1,5 +1,3 @@
-// Port of runtime/hooks.py: runtime-orchestration hooks executed
-// by Runtime.run() around the fixed build/execute steps.
 import {
   SESSION_SAVE_SUCCEEDED_KEY,
   TURN_COMMIT_KEY,

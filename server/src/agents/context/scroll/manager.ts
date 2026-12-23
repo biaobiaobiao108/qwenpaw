@@ -1,21 +1,10 @@
-// Port of agents/context/scroll/manager.py (ScrollContextManager):
-// write-through persistence to conversation_history plus
-// eviction-index context management. ``compress`` runs a graduated
-// pressure pipeline: persist, trigger check, pre-fold completed
-// tool results (or decision compaction), split middle/tail,
-// update the continuation summary, fold the middle into the
-// eviction index, then pressure-fold live/active results and
-// seen active thinking blocks.
-//
-// TS adaptations: the agent is an injected ScrollAgentLike seam
-// (state.context, model, contextConfig, optional prepare/count/
-// split/decision-compact hooks) instead of an AgentScope agent.
-// Model token accounting defaults to a byte/divisor estimate when
-// the agent provides no counter. Summary generation goes through
-// the model's chat seam returning plain text (no streaming delta
-// assembly). Tool-call blocks accept both AS "tool_call" and TS
-// "tool_use" spellings. SQLite writes are synchronous, so the
-// worker-thread offload collapses away.
+// Write-through persistence to conversation_history plus
+// eviction-index context management. compress runs persist,
+// trigger check, pre-fold, split middle/tail, continuation summary,
+// fold middle, then pressure-fold live results and seen thinking.
+// Token accounting falls back to a byte/divisor estimate when the
+// agent provides no counter; tool-call blocks accept both
+// "tool_call" and "tool_use" spellings.
 import type {
   Msg,
   TextBlock,

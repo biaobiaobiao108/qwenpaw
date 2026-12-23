@@ -1,5 +1,5 @@
-// Port of loop/gates/doom_loop.py. Python dict-shaped blocks with
-// type "tool_call" are accepted alongside TS "tool_use" blocks.
+// Python dict-shaped blocks with type "tool_call" are accepted alongside TS
+// "tool_use" blocks.
 import {
   StopAction,
   type StopGateContext,
@@ -192,7 +192,7 @@ export class DoomLoopGate extends LoopGate {
   }
 
   static hashArgs(rawInput: unknown): string {
-    // Only the first 2048 bytes are hashed, as in Python.
+    // Only the first 2048 bytes are hashed.
     const max = 2048;
     let data: string;
     if (typeof rawInput === "string") {
@@ -225,7 +225,7 @@ function doomFallbackId(block: unknown): string {
   return `object:${String(block)}`;
 }
 
-// Python json.dumps(sort_keys=True, default=str) with default
+// json.dumps(sort_keys=True, default=str) with default
 // separators (", ", ": ").
 export function pythonStyleJson(value: unknown): string {
   if (value === null || value === undefined) return "null";

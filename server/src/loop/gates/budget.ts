@@ -1,4 +1,3 @@
-// Port of loop/gates/budget.py.
 import {
   StopAction,
   type StopGateContext,

@@ -1,12 +1,7 @@
-// Port of app/channels/qrcode_sessions.py (scoped custody for
-// explicit QR operations on builtin channels) plus the in-process
-// management dispatch of app/channels/management.py, simplified to
-// the three builtin channels TS already implements (qq, feishu,
-// wechat). Python additionally enforces result packet validation
-// (ManagementResult.validate_for) and wechat credential custody
-// against live drivers; TS keeps the session-local claim check
-// (ACCOUNT_IN_USE when another live session holds the credential)
-// but does not cross-check running channel drivers.
+// Scoped custody for explicit QR operations on builtin channels
+// (qq, feishu, wechat). The session-local claim check returns
+// ACCOUNT_IN_USE when another live session holds the credential;
+// running channel drivers are not cross-checked.
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import QRCode from "qrcode";

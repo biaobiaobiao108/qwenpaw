@@ -1,8 +1,6 @@
 // Feishu ChannelDriver binding: descriptor config -> LarkOapiPlatform,
-// native messages/cards -> ChannelInboundEvent (port of the mapping
-// in feishu/driver.py `_message`/`_card`/`_target`). Durable response
-// routes and the admission journal arrive with the agent runtime;
-// receive-id aliases persist to the legacy workspace file instead.
+// native messages/cards -> ChannelInboundEvent. Receive-id aliases
+// persist to the legacy workspace file.
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
@@ -67,7 +65,7 @@ export class FeishuDriver implements ChannelDriver {
     const workspace = this.config.workspace_dir ?? ".";
     this.receiveFile = join(workspace, "feishu_receive_ids.json");
     this.loadLegacyTargets(this.receiveFile);
-    // Python driver strips bot_prefix from the platform config; the
+    // bot_prefix is stripped from the platform config; the
     // send path applies it from route/config instead (see sendParts).
     this.platform = new LarkOapiPlatform(
       { ...this.config, bot_prefix: "" },
@@ -155,8 +153,6 @@ export class FeishuDriver implements ChannelDriver {
     return shortSessionIdFromFullId(sender || chat);
   }
 
-  /** Resolve [receive_id_type, receive_id] from a meta/route map
-   * (feishu/driver.py `_target`, meta branch). */
   private targetFromMeta(
     meta: Record<string, string>,
   ): [string, string] | null {

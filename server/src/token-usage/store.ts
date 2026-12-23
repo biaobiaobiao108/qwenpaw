@@ -7,9 +7,8 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 
-// Port of src/qwenpaw/token_usage (buffer + manager + storage) for the
-// read and record paths the HTTP layer uses. On-disk format is the
-// same token_usage.json: { date: { key: entry } } with unit-separator
+// On-disk format is token_usage.json: { date: { key: entry } }
+// with unit-separator
 // composite keys for tracked events and legacy "provider:model" keys
 // readable on query.
 

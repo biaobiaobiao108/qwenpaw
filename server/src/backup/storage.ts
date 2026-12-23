@@ -1,4 +1,3 @@
-// Port of backup/_ops/storage.py and _utils/constants.py zip lookup.
 import {
   existsSync,
   mkdirSync,

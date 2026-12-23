@@ -1,8 +1,6 @@
-// Port of app/crons/heartbeat.py run_heartbeat_once. The agent
-// stream (workspace.stream_query) and channel send_event are
-// injected seams; until the runtime lands they fail explicitly
-// when a run actually starts. Skip paths (no file, empty file,
-// outside active hours) return without touching the seams.
+// The agent stream and channel send_event are injected seams that
+// fail explicitly when a run starts. Skip paths (no file, empty
+// file, outside active hours) return without touching the seams.
 import { randomUUID } from "node:crypto";
 import {
   inActiveHours,

@@ -1,8 +1,7 @@
-// Port of app/routers/checkpoints.py. All CheckpointError failures
-// map to 400 like the Python router; request-shape validation maps
-// to 422. The workspace service comes from an injected factory
-// keyed by agent because the TS runtime has no live workspace
-// registry yet.
+// All CheckpointError failures map to 400 like the Python router;
+// request-shape validation maps to 422. The workspace service comes from an
+// injected factory keyed by agent because the TS runtime has no live
+// workspace registry yet.
 import { ChatsStore } from "../chats/store.ts";
 import { CheckpointError } from "../checkpoints/models.ts";
 import { sessionKey } from "../checkpoints/policy.ts";

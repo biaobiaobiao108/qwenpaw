@@ -1,14 +1,9 @@
 /**
- * TabbedEditor – multi-file Monaco editor with:
- *   • File tabs (close, dirty indicator, pending-diff indicator)
- *   • Monaco model-per-path (undo history & cursor persist on tab switch)
- *   • Inline Diff view when Agent modifies the open file:
- *       - Switches to DiffEditor (renderSideBySide: false → VS Code inline style)
- *       - Per-hunk "Keep"/"Undo" widgets + global "Keep all"/"Undo all"
- *   • Preview mode for images, Markdown, HTML, PDF, CSV (toggle per tab)
- *   • Toolbar "Copy to Chat" button injects `path:line[-line]` context
- *     into the Chat composer (raw Cmd/Ctrl+C still copies plain text)
- *   • Cmd/Ctrl+S to save
+ * Multi-file Monaco editor: tabs with dirty/pending-diff indicators,
+ * model-per-path (undo and cursor persist on tab switch), inline diff
+ * (renderSideBySide: false) with per-hunk Keep/Undo, preview mode for
+ * images/Markdown/HTML/PDF/CSV, Copy to Chat (`path:line[-line]`),
+ * Cmd/Ctrl+S to save.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -104,8 +99,6 @@ function appendToChat(text: string): void {
   setTextareaValue(textarea, prev ? `${prev}\n${text}` : text);
   textarea.focus();
 }
-
-// Hunk-level Keep / Undo helpers
 
 interface Hunk {
   originalStartLineNumber: number;
@@ -255,7 +248,6 @@ export default function TabbedEditor({
     let hasChanges = false;
 
     for (const tab of tabs) {
-      // Skip if user has manually toggled this file
       if (userToggledPathsRef.current.has(tab.path)) {
         continue;
       }
@@ -271,7 +263,6 @@ export default function TabbedEditor({
   }, [tabs, previewPaths]);
 
   const togglePreview = useCallback((path: string) => {
-    // Mark this file as user-toggled so auto-preview won't override
     userToggledPathsRef.current.add(path);
     setPreviewPaths((prev) => {
       const next = new Set(prev);
@@ -294,8 +285,6 @@ export default function TabbedEditor({
       return next;
     });
   }, [activeTabPath, navigation]);
-
-  // Previewable files auto-enter preview mode; user can toggle back to Code via Eye button.
 
   /**
    * Paths currently being reverted via Undo — suppress watcher-triggered diffs
@@ -357,7 +346,6 @@ export default function TabbedEditor({
     activeTab?.source === "workspace" || activeTab?.source === "profile";
   activeDisplayPathRef.current = activeDisplayPath;
   const activeDiffRaw = activeTabPath ? pendingDiffs[activeTabPath] : undefined;
-  // Only render the diff editor once the modified side has been hydrated.
   const activeDiff = useMemo(
     () =>
       activeDiffRaw && activeDiffRaw.modified !== null
@@ -419,8 +407,6 @@ export default function TabbedEditor({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onLoadFile, scopeKey]);
-
-  // Monaco setup
 
   const handleBeforeMount = useCallback((monaco: Monaco) => {
     configureMonacoTypescript(monaco);
@@ -539,7 +525,6 @@ export default function TabbedEditor({
     if (!diffEditor) return;
     const modifiedEditor = diffEditor.getModifiedEditor();
 
-    // Tear down previous spacer zones before adding fresh ones.
     if (hunkZoneIdsRef.current.length > 0) {
       modifiedEditor.changeViewZones((accessor) => {
         for (const zoneId of hunkZoneIdsRef.current) {
@@ -555,7 +540,6 @@ export default function TabbedEditor({
       return;
     }
 
-    // Build the next overlay list in a single React state update.
     // Each zone is empty (just creates 22px of vertical space). Monaco
     // calls onDomNodeTop with the zone's pixel-top whenever it changes
     // (initial layout, scroll, content edits) — we use that to drive
@@ -626,8 +610,6 @@ export default function TabbedEditor({
     [refreshHunkWidgets, revealNavigation, scopeKey, updateDiffModified],
   );
 
-  // Save
-
   const handleSave = useCallback(async () => {
     if (
       !activeTabPath ||
@@ -674,8 +656,6 @@ export default function TabbedEditor({
     [handleSave],
   );
 
-  // Copy to Chat
-
   const handleCopyToChat = useCallback(() => {
     const editor = editorRef.current;
     if (!editor || !activeTabPath || !activeDisplayPath) return;
@@ -696,12 +676,9 @@ export default function TabbedEditor({
     );
   }, [activeDisplayPath, activeTabPath]);
 
-  // Keep the hidden button implementation available for future restoration.
   void MessageSquarePlus;
   void hasSelection;
   void handleCopyToChat;
-
-  // Diff actions
 
   /**
    * Keep: dismiss the diff and accept the new (modified) content.

@@ -1,5 +1,3 @@
-// Port of agents/context/visual_compression/config.py: code-owned
-// Visual Compact policy constants and effort presets.
 export type VisualCompressionEffort = "low" | "medium" | "high";
 
 export const CANVAS_WIDTH = 1568;

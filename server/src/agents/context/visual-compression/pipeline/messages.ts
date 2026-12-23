@@ -1,10 +1,6 @@
-// Port of agents/context/visual_compression/pipeline/messages.py: message
-// serialization and text normalization for rendered history.
-// TS adaptations: AgentScope ToolCallBlock maps to ToolUseBlock (input is an
-// object, serialized with Python-default-separator JSON here), and a
-// DataBlock's TS type is
-// the media kind itself; media_kind falls back to that type when the source
-// carries no media_type.
+// ToolCallBlock input is an object serialized with Python-default-
+// separator JSON; media_kind falls back to the block type when the
+// source carries no media_type.
 import { ROLE_MARK_ASSISTANT, ROLE_MARK_USER } from "../config.ts";
 import type { RenderedPage } from "../renderer.ts";
 import { countTextTokens } from "./budget.ts";

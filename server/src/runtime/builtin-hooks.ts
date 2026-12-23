@@ -46,7 +46,7 @@ function agentState(ctx: HookContext): AgentStateLike | null {
   return state as unknown as AgentStateLike;
 }
 
-// --- cron hooks (hooks/cron/cron_hook.py) ---
+// cron hooks
 
 export const IS_CRON_KEY = "is_cron";
 export const CRON_CONTEXT_SNAPSHOT_KEY = "_cron_context_snapshot";
@@ -137,7 +137,7 @@ export class CronMemoryRestoreHook extends HookBase {
   }
 }
 
-// --- checkpoint hooks (checkpoints/hooks.py) ---
+// checkpoint hooks
 
 function workspaceLike(ctx: HookContext): WorkspaceLike | null {
   const ws = asRecord(ctx.workspace);
@@ -255,8 +255,8 @@ export class CheckpointAutoSnapshotHook extends HookBase {
   }
 }
 
-// --- agent context capture (hooks/request_setup/agent_context_hook.py) ---
-// Python seeds ContextVars read ambiently by nested tool calls. In
+// agent context capture
+// Ambient facts are seeded for nested tool calls. In
 // TS the toolkit reaches tools through the explicit ToolContext the
 // loop builds, so this hook records the built agent's toolkit/state
 // into extras for consumers that need the ambient view.
@@ -279,7 +279,7 @@ export class AgentContextVarsSetupHook extends HookBase {
   }
 }
 
-// --- skill env pair (hooks/skill_env/skill_env_hook.py) ---
+// skill env pair
 // The apply seam is wired in app/start.ts to the registry env
 // override session; without it both hooks are no-ops.
 
@@ -345,7 +345,7 @@ export class SkillEnvCleanupHook extends HookBase {
   }
 }
 
-// --- media process (hooks/request_setup/media_hook.py) ---
+// media process
 // Seam-gated until the message-processing slice lands: when no
 // processor is injected the hook logs and continues, mirroring
 // Python's failure path (uploads may not be visible).
@@ -377,7 +377,7 @@ export class MediaProcessHook extends HookBase {
   }
 }
 
-// --- error hooks (hooks/error/error_hook.py) ---
+// error hooks
 
 function agentModelName(ctx: HookContext): string | null {
   const agent = asRecord(ctx.agent);
@@ -475,7 +475,7 @@ export class CancelCleanupHook extends HookBase {
       try {
         (interrupt as () => void).call(ctx.agent);
       } catch {
-        // interrupt is best effort, mirroring Python
+        // interrupt is best effort
       }
     }
     return continueResult();

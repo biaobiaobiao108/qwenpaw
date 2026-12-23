@@ -1,7 +1,3 @@
-// Resolvers for running.memory_manager_backend and
-// running.reme_light_memory_config with Python defaults
-// (config/config.py ReMeLightMemoryConfig).
-
 export interface MemoryModelSlot {
   provider_id: string;
   model: string;

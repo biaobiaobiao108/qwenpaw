@@ -1,4 +1,3 @@
-// Port of runtime/commands/control/skills_handler.py.
 import { BaseControlCommandHandler, type ControlContext } from "./base.ts";
 import {
   reconcileWorkspaceManifest,

@@ -1,6 +1,6 @@
-// Port of wechat/platform.py: owned iLink clients and polling tasks.
-// Python async tasks become a Bun polling loop with an AbortController;
-// token/context persistence keeps the same file names and formats.
+// Owned iLink clients and polling tasks. Async tasks become a Bun
+// polling loop with an AbortController; token/context persistence keeps the
+// same file names and formats.
 import { createHash } from "node:crypto";
 import {
   existsSync,

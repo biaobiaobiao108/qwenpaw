@@ -1,9 +1,6 @@
-// Port of app/mcp/oauth_bridge.py + drivers/adapters/mcp_builtin/
-// oauth_helpers.py discovery. Divergences: no overlay grant machinery or
-// management-token binding (callback publishes a fresh candidate record
-// through the service CAS commit and attaches it to the card), no
-// workspace-instance guard, and the attempt identity check covers
-// agent/client only (no user/channel binding).
+// The callback publishes a fresh candidate record through the
+// service CAS commit and attaches it to the card. Attempt identity
+// covers agent/client only (no user/channel binding).
 import { createHash, randomBytes } from "node:crypto";
 import type { CredentialRecord, DriverCard } from "./types";
 import { cloneCard } from "./types";
@@ -413,7 +410,7 @@ export class McpOAuthBridge {
       const currentCard = service.loadCard(session.clientKey);
       const snapshotJson = JSON.stringify(session.cardSnapshot);
       if (JSON.stringify(currentCard) !== snapshotJson) {
-        // Card equality in Python is by serialized mapping; key order in
+        // Card equality is by serialized mapping; key order in
         // the parsed objects can differ after a disk round-trip, so fall
         // back to the canonical compare via the service commit guard.
         if (!cardsCanonicallyEqual(currentCard, session.cardSnapshot)) {

@@ -28,72 +28,49 @@ import { consoleApi } from "./modules/console";
 import { accessControlApi } from "./modules/accessControl";
 
 export const api = {
-  // Root
   ...rootApi,
 
-  // Channels
   ...channelApi,
 
-  // Heartbeat
   ...heartbeatApi,
 
-  // Cron Jobs
   ...cronJobApi,
 
-  // Chats
   ...chatApi,
 
-  // Sessions（Legacy aliases）
   ...sessionApi,
 
-  // Environment Variables
   ...envApi,
 
-  // Providers
   ...providerApi,
 
-  // Agent
   ...agentApi,
 
-  // Skills
   ...skillApi,
 
-  // Workspace
   ...workspaceApi,
 
-  // Local Models
   ...localModelApi,
 
-  // MCP Clients
   ...mcpApi,
 
-  // Token Usage
   ...tokenUsageApi,
-  // Agent Statistics
   ...agentStatsApi,
-  // Tools
   ...toolsApi,
 
-  // Security
   ...securityApi,
 
-  // User Timezone
   ...userTimezoneApi,
 
-  // Language
   ...languageApi,
 
-  // Backups
   ...backupApi,
 
-  // Console
   ...consoleApi,
 
-  // Access Control
   ...accessControlApi,
 };
 
 export default api;
 
-// Export individual APIs for direct access
 export { agentsApi };

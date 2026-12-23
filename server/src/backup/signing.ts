@@ -1,9 +1,8 @@
-// Port of backup/_utils/signing/*. The signature format is a local
-// trust marker (hmac-sha256-v1), not a portable certificate: it
-// binds canonical meta fields plus every non-meta entry's name and
-// bytes to this installation's key in BACKUP_DIR/.signing_key.
-// Canonical meta reuses the raw created_at string from the archive
-// so Python-signed archives verify unchanged.
+// The signature is a local trust marker (hmac-sha256-v1), not a
+// portable certificate: it binds canonical meta fields plus every
+// non-meta entry's name and bytes to this installation's key in
+// BACKUP_DIR/.signing_key. Canonical meta reuses the raw created_at
+// string from the archive.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   chmodSync,

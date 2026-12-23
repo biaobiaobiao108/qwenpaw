@@ -63,7 +63,6 @@ const hoisted = vi.hoisted(() => {
   };
 });
 
-// Module mocks
 vi.mock("@agentscope-ai/design", async () => {
   const React = await import("react");
   const passThrough = ({ children, ...props }: Record<string, unknown>) =>

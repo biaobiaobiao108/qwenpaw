@@ -1,5 +1,4 @@
-// Port of app/chats/event_schema.py and event_store.py. Fresh
-// conversation databases keep the Python schema byte-for-byte so a
+// Fresh conversation databases keep the Python schema byte-for-byte so a
 // database written by either implementation reads in the other.
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
@@ -52,7 +51,7 @@ const REQUIRED_TABLES = [
 ];
 
 export function pythonUtcNow(): string {
-  // Python datetime.now(timezone.utc).isoformat(): six-digit
+  // datetime.now(timezone.utc).isoformat(): six-digit
   // microseconds and a +00:00 offset.
   return new Date().toISOString().replace(/(\.\d{3})Z$/, "$1000+00:00");
 }

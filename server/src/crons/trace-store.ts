@@ -1,6 +1,4 @@
-// Port of app/inbox_trace_store.py. The trace directory is
-// injected (Python uses WORKING_DIR/inbox_traces) and writes are
-// atomic with sorted keys like Python's write_json_atomic.
+// Writes are atomic with sorted keys.
 import {
   existsSync,
   mkdirSync,

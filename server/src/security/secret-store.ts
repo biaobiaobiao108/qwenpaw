@@ -16,12 +16,12 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
-// Port of src/qwenpaw/security/secret_store.py. On-disk format is the
-// Fernet token (AES-128-CBC + HMAC-SHA256, "ENC:" prefix) keyed by the
-// same 32-byte master key, so values encrypted by the Python build
-// decrypt here and vice versa. The OS keychain is reached through the
-// platform secret-tool/security CLIs because Bun has no keyring API;
-// containers/CI/headless Linux skip it, exactly like the Python path.
+// On-disk format is the Fernet token (AES-128-CBC + HMAC-SHA256,
+// "ENC:" prefix) keyed by the same 32-byte master key, so values
+// encrypted by the previous build decrypt here and vice versa. The
+// OS keychain is reached through the platform secret-tool/
+// security CLIs because Bun has no keyring API; containers/CI/
+// headless Linux skip it.
 
 export const ENC_PREFIX = "ENC:";
 export const KEYRING_ACCOUNT_ENV = "QWENPAW_KEYRING_ACCOUNT";
@@ -159,7 +159,7 @@ export class SecretStore {
         const mode = statSync(path).mode & 0o777;
         if (mode & 0o077) chmodSync(path, mode & 0o600);
       } catch {
-        // Keep using the existing key (see Python _read_key_file).
+        // Keep using the existing key.
       }
       return content;
     } catch {
@@ -174,7 +174,7 @@ export class SecretStore {
     try {
       chmodSync(this.masterKeyFile(), 0o600);
     } catch {
-      // Best effort, matching Python.
+      // Best effort.
     }
   }
 
@@ -213,7 +213,7 @@ export class SecretStore {
 
   private fernetKeys(): FernetParts {
     const raw = this.masterKey();
-    // Python: Fernet(base64.urlsafe_b64encode(raw[:32])); Fernet splits
+    // Fernet(base64.urlsafe_b64encode(raw[:32])); Fernet splits
     // the 32 bytes into signing (first 16) and encryption (last 16).
     return {
       signingKey: raw.subarray(0, 16),

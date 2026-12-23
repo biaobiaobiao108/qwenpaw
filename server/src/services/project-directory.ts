@@ -1,8 +1,7 @@
-// Port of services/project_directory.py + fs_name_rules.py:
-// normalize, dedupe (by filesystem identity), and resolve the
-// effective project-directory list for a turn. Precedence:
-// fork > mode pin > trusted request override > per-chat session
-// override > agent default > workspace fallback.
+// Normalize, dedupe by filesystem identity, and resolve the
+// effective project-directory list. Precedence: fork > mode pin >
+// trusted request override > per-chat session override > agent
+// default > workspace fallback.
 import {
   closeSync,
   existsSync,

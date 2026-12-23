@@ -1,8 +1,5 @@
-// Port of the LLM exception converter in exceptions.py
-// (convert_model_exception and helpers) plus the image pixel-limit
-// hint from utils/image_resize.py. TS provider errors carry
-// status_code (see providers/client.ts httpError), which the
-// classifier reads the same way Python read SDK attributes.
+// TS provider errors carry status_code (see providers/client.ts
+// httpError), which the classifier reads.
 type JsonRecord = Record<string, unknown>;
 
 export class AgentRuntimeErrorException extends Error {
@@ -300,7 +297,7 @@ export function convertModelException(
     });
   }
   const typeName = err instanceof Error ? err.constructor.name : "";
-  // Python also checks the defining module starts with "pydantic";
+  // Also check the defining module starts with "pydantic";
   // TS validation errors carry no module marker, so the class name
   // alone selects this path.
   if (typeName === "ValidationError") {

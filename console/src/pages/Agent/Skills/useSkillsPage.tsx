@@ -28,8 +28,6 @@ import {
 import { useSkills } from "./useSkills";
 import { useSkillFilter } from "./useSkillFilter";
 
-// Types
-
 export type DownloadConflict =
   | { skill_name: string; reason: "conflict" }
   | {
@@ -44,8 +42,6 @@ export type DownloadConflict =
       source_language: string;
       current_language: string;
     };
-
-// Hook
 
 export function useSkillsPage() {
   const { t } = useTranslation();
@@ -243,8 +239,6 @@ export function useSkillsPage() {
     sentinelRef,
   } = useProgressiveRender(renderOrderSkills, renderKey);
 
-  // Effects
-
   useEffect(() => {
     if (poolModal === "upload" || poolModal === "download") {
       void api
@@ -253,8 +247,6 @@ export function useSkillsPage() {
         .catch(() => undefined);
     }
   }, [poolModal]);
-
-  // Helpers
 
   const confirmOverwrite = (
     title: string,

@@ -1,7 +1,5 @@
-// Port of routers/mail_access_control.py. Agent/store resolution and
-// the mail monitor seams are injected; the MCP gate is a no-op in
-// current Python (builtin driver always ready), so it is not
-// reproduced here.
+// Agent/store resolution and the mail monitor seams are injected.
+// The MCP gate is a no-op (builtin driver always ready).
 import type { MailAccessControlStore } from "../mail/mail-access-control-store.ts";
 import { validateAclAddress } from "../mail/mail-access-control-store.ts";
 import { jsonResponse as json, readJsonBody } from "./feature-routes.ts";

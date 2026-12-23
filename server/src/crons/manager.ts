@@ -13,11 +13,9 @@ import {
   parseCronExpression,
 } from "./schedule.ts";
 import { JobsStore } from "./store.ts";
-// Port of app/crons/manager.py scheduling shell. Execution itself is
-// injected (executeJob), because it needs the agent runner that lands
-// with the runtime port; until then the route layer reports 501.
-// History and state handling mirror _execute_once: semaphore of 1,
-// running/success/error/cancelled states, history capped at 50.
+// Execution is injected (executeJob); without a runner the route
+// layer reports 501. History: semaphore of 1,
+// running/success/error/cancelled states, capped at 50.
 export const CRON_HISTORY_LIMIT = 50;
 export class PermissionError extends Error {
   constructor(message: string) {

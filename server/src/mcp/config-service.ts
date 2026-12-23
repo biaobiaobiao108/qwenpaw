@@ -1,8 +1,6 @@
-// Port of app/mcp/config_service.py MCPConfigService. Divergences from
-// Python: no live DriverManager (reload is an injected best-effort hook,
-// tools/list connects directly via client.ts), commit CAS is simplified
-// to expected-card equality + credential revision compare over the sync
-// stores, and workspace-instance/guard checks are dropped.
+// Reload is an injected best-effort hook; tools/list connects
+// directly via client.ts. Commit CAS is expected-card equality
+// plus credential revision compare over the sync stores.
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { ChatsStore } from "../chats/store";

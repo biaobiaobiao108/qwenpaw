@@ -1,7 +1,4 @@
-// Port of browser/sdk/contracts.py result shapes the model reads:
-// Observation, CurrentSurface, PageRef, SessionStatus and the
-// action evidence wrapper. Fields mirror the Python dataclasses;
-// the observation text is the Playwright ariaSnapshot projection.
+// The observation text is the Playwright ariaSnapshot projection.
 
 export type Coverage = "COMPLETE" | "PARTIAL" | "STALE" | "UNAVAILABLE";
 

@@ -13,19 +13,19 @@ export interface ChatGroup {
 }
 
 export interface ChatSpec {
-  id: string; // Chat UUID identifier
-  session_id: string; // Session identifier (channel:user_id format)
-  user_id: string; // User identifier
-  channel: string; // Channel name, default: "default"
-  name?: string; // Chat display name
-  created_at: string | null; // Chat creation timestamp (ISO 8601)
-  updated_at: string | null; // Chat last update timestamp (ISO 8601)
-  last_finished_at?: string | null; // Most recent task completion timestamp
-  meta?: Record<string, unknown>; // Additional metadata
-  status?: ChatStatus; // Conversation status: idle or running
-  pinned?: boolean; // Whether the chat is pinned to the top
-  archived_at?: string | null; // When the chat was archived (ISO 8601), null = active
-  archived?: boolean; // Computed: whether the chat is archived
+  id: string;
+  session_id: string;
+  user_id: string;
+  channel: string;
+  name?: string;
+  created_at: string | null;
+  updated_at: string | null;
+  last_finished_at?: string | null;
+  meta?: Record<string, unknown>;
+  status?: ChatStatus;
+  pinned?: boolean;
+  archived_at?: string | null;
+  archived?: boolean;
   source?: ChatSource;
   group_id?: string | null;
   parent_session_id?: string | null;
@@ -59,7 +59,7 @@ export interface ChatHistory {
   steer?: HistorySteer | null;
   turn_fork_capabilities?: Record<string, boolean>;
   messages: Message[];
-  status?: ChatStatus; // Conversation status: idle or running
+  status?: ChatStatus;
   history?: ChatHistoryMetadata | null;
   context_state?: ChatContextState | null;
 }

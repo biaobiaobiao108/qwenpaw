@@ -1,4 +1,3 @@
-// Port of _control_state.py: host-created control provenance.
 import type { ApprovalResolutionParamsLike } from "./commands/control/base.ts";
 
 export interface ControlRequestBinding {

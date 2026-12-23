@@ -47,7 +47,6 @@ export const projectDirectoryApi = {
     request<AgentProjectDirs>("/workspace/project-directory/dirs", {
       method: "DELETE",
     }),
-  /** Get the current Agent default project directory. */
   get: () => request<ProjectDirectoryInfo>("/workspace/project-directory"),
 
   /**
@@ -60,7 +59,6 @@ export const projectDirectoryApi = {
       body: JSON.stringify({ path }),
     }),
 
-  /** Create a new empty project directory and git init it. */
   create: (name: string) =>
     request<{ path: string; name: string }>(
       "/workspace/project-directory/create",
@@ -70,7 +68,6 @@ export const projectDirectoryApi = {
       },
     ),
 
-  /** List all project directorys under the agent's coding_projects/ directory. */
   list: () => request<ProjectListItem[]>("/workspace/project-directory/list"),
 
   /**
@@ -117,7 +114,6 @@ export const projectDirectoryApi = {
     return res.json() as Promise<{ path: string; name: string }>;
   },
 
-  /** Browse directories on the server for the file-browser UI. */
   browseDirs: (path?: string, showHidden?: boolean) =>
     request<BrowseDirsResponse>(
       `/workspace/project-directory/browse-dirs?path=${encodeURIComponent(
@@ -125,7 +121,6 @@ export const projectDirectoryApi = {
       )}${showHidden ? "&show_hidden=true" : ""}`,
     ),
 
-  /** Create a direct child in the directory currently being browsed. */
   createDirectory: (parent: string, name: string) =>
     request<{ path: string; name: string }>(
       "/workspace/project-directory/browse-dirs/create",
@@ -135,7 +130,6 @@ export const projectDirectoryApi = {
       },
     ),
 
-  /** Low-level: POST to clone endpoint and return a ReadableStream of SSE. */
   cloneStream: (url: string, name?: string): Promise<Response> =>
     fetch(getApiUrl("/workspace/project-directory/clone"), {
       method: "POST",

@@ -1,6 +1,6 @@
-// Port of app/routers/mcp.py + app/routers/mcp_oauth.py. Fixed segments
-// are matched before the /{client_key:path} catch-all; agent resolution
-// is the config-only resolveAgent (no live runtime in the TS server).
+// Fixed segments are matched before the /{client_key:path} catch-all; agent
+// resolution is the config-only resolveAgent (no live runtime in the TS
+// server).
 import { McpHttpError, type McpConfigService } from "../mcp/config-service.ts";
 import type { McpOAuthBridge } from "../mcp/oauth.ts";
 import type { McpClientData } from "../mcp/card-builder.ts";
@@ -54,7 +54,7 @@ function strArray(value: unknown, field: string): string[] {
 }
 
 // Builds an McpClientData from a request body. For partial updates only
-// keys present in the body are included (Python model_fields_set
+// keys present in the body are included
 // semantics); null values pass through and are ignored by the merge.
 function parseClientData(
   body: Record<string, unknown>,
@@ -225,7 +225,7 @@ function escapeHtml(text: string): string {
     .replace(/'/g, "&#x27;");
 }
 
-// Verbatim port of the Python popup contract (routers/mcp_oauth.py).
+// Popup contract for OAuth.
 function popupHtml(
   status: string,
   bodyHtml: string,

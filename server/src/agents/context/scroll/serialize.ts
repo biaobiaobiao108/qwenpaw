@@ -1,8 +1,5 @@
-// Port of agents/context/scroll/serialize.py, plus the
-// tool_message_utils helpers it uses (dump_block / flatten_output /
-// media_ref). Stored blocks use AgentScope dump shapes
-// (tool_call / data) so history databases stay interop-compatible
-// with the Python writer.
+// Stored blocks use AgentScope dump shapes (tool_call / data) so
+// history databases stay readable across implementations.
 import type {
   ContentBlock,
   Msg,
@@ -170,7 +167,7 @@ export function flushHeadlineDelta(state: HeadlineDeltaState): string {
   return visible;
 }
 
-// --- tool_message_utils dump helpers (AgentScope shapes) ---
+// tool_message_utils dump helpers (AgentScope shapes)
 
 function dumpSource(source: unknown): JsonRecord {
   if (typeof source === "string") {

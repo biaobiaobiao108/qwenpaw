@@ -1,6 +1,3 @@
-// Port of discord/platform.py DiscordDeliveryError: safe effect errors
-// consumed by the delivery journal. Extends the shared
-// ChannelDeliveryError shape.
 import { ChannelDeliveryError } from "../../protocol.ts";
 
 export class DiscordDeliveryError extends ChannelDeliveryError {

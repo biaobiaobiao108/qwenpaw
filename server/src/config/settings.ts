@@ -1,8 +1,7 @@
 import { join } from "node:path";
 
-// Port of the settings.json handling in routers/settings.py: global
-// UI settings persisted in WORKING_DIR/settings.json, atomic writes,
-// tolerate missing/corrupt files.
+// Global UI settings persisted in WORKING_DIR/settings.json;
+// atomic writes, tolerate missing/corrupt files.
 
 export const VALID_LANGUAGES = new Set(["en", "zh"]);
 

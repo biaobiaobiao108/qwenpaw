@@ -1,7 +1,5 @@
-// Port of sandbox/local_sandbox.py (NoneSandbox) and sandbox/
-// bubblewrap_sandbox.py, plus the create_sandbox factory from
-// sandbox/config.py. Deployment is Linux containers only; the
-// only backends are bubblewrap and none.
+// Deployment is Linux containers only; the only backends are bubblewrap and
+// none.
 import { spawn } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { constants as osConstants } from "node:os";
@@ -353,7 +351,6 @@ export function createSandbox(config: SandboxConfig): LocalSandbox {
   }
 }
 
-/** Adapt a SandboxConfig to the shell/repl SandboxExecutor seam. */
 export function createSandboxExecutor(config: SandboxConfig): SandboxExecutor {
   return async (req): Promise<SandboxExecutionResult> => {
     const sandboxEnv: Record<string, string> = { ...config.envVars };

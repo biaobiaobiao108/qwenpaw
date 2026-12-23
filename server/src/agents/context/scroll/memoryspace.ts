@@ -1,18 +1,11 @@
-// Port of agents/context/scroll/memoryspace.py (MemorySpace): the
-// model's SQLite working surface for recall. ``main`` is a scratch
-// database the model owns read/write; the durable conversation
+// ``main`` is a scratch database the model owns read/write; durable
 // history is ATTACHed as schema ``hist`` and read through bounded
-// search/expand helpers.
-//
-// TS adaptations: bun:sqlite has no authorizer, no progress handler,
-// and its ATTACH does not interpret URI filenames. The constructor
-// therefore ATTACHes a plain resolved path, and every model-facing
-// statement passes a guard (literals and quoted identifiers stripped,
-// then ATTACH/DETACH, writes to ``hist.``, and reads of
-// ``hist.event_log`` / ``hist.content_objects`` rejected). Search
-// timeouts are enforced at page boundaries instead of inside the
-// SQLite VM. ``sqlQuery`` materializes rows before applying the row
-// cap instead of streaming.
+// search/expand helpers. bun:sqlite ATTACH takes a plain resolved
+// path (no URI filenames), so every model-facing statement passes a
+// guard rejecting ATTACH/DETACH, writes to ``hist.``, and reads of
+// ``hist.event_log`` / ``hist.content_objects``. Search timeouts are
+// enforced at page boundaries; sqlQuery materializes rows before
+// applying the row cap.
 import { Database } from "bun:sqlite";
 import { closeSync, openSync, readSync, realpathSync, statSync } from "node:fs";
 import { dirname } from "node:path";

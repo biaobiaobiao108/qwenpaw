@@ -2,12 +2,9 @@ import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { dirname } from "node:path";
 
-// Port of src/qwenpaw/user_assets/avatars.py: same sqlite file and
-// schema, original bytes kept, bounded history of 12, 2 MiB limit.
-// Python validates with Pillow (format + pixel limit + verify);
-// here format and dimensions come from header parsers for
-// PNG/JPEG/WEBP/GIF. Truncated-image detection differs: Pillow's
-// verify() catches corrupt payloads this port accepts.
+// Same sqlite file and schema; original bytes kept, bounded
+// history of 12, 2 MiB limit. Format and dimensions come from
+// header parsers for PNG/JPEG/WEBP/GIF (no full decode verify).
 
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export const AVATAR_HISTORY_LIMIT = 12;

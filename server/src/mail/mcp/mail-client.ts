@@ -1,6 +1,5 @@
-// Port of mail_client.py: core IMAP/SMTP logic. Every operation opens a
-// fresh connection (NetEase server-side state), mirroring the Python
-// strategy. SMTP is RFC 5321 over implicit TLS (EHLO/AUTH LOGIN).
+// Every operation opens a fresh connection (NetEase server-side
+// state). SMTP is RFC 5321 over implicit TLS (EHLO/AUTH LOGIN).
 import { basename, resolve, sep } from "node:path";
 import { mkdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";

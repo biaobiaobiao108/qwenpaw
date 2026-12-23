@@ -1,6 +1,3 @@
-// Port of the write side of app/chats/transcript.py plus
-// steer_store.py: session/turn/message writes, steer receipts and
-// runtime-state commits. Read paths live in store.ts.
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import {

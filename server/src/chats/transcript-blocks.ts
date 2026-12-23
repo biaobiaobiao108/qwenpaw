@@ -1,5 +1,3 @@
-// Port of app/chats/transcript_blocks.py: message envelope
-// serialization and materialized block writes.
 import type { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { stableStringify } from "../backup/models.ts";

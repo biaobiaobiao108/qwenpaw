@@ -3,11 +3,9 @@ import { statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-// Port of the WORKING_DIR resolution and root config.json handling in
-// src/qwenpaw/constant.py + config/utils.py. The on-disk format is
-// unchanged: ~/.qwenpaw/config.json (or ~/.copaw legacy, or
+// On-disk format: ~/.qwenpaw/config.json (or ~/.copaw legacy, or
 // QWENPAW_WORKING_DIR). Unknown root fields are dropped on save except
-// LEGACY_ROOT_KEYS_PRESERVED_FOR_PLUGIN_MIGRATION, matching Python.
+// LEGACY_ROOT_KEYS_PRESERVED_FOR_PLUGIN_MIGRATION.
 
 export const LEGACY_ROOT_KEYS = ["powercontext_installation_id"];
 

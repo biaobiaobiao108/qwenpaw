@@ -2,9 +2,8 @@
 // agent workspace, applies the access-control gate and no-text
 // debounce at consume time (mirroring base.py `_consume_one_request`
 // order), merges drained batches per ACL identity, and dispatches
-// to the registered agent handler. The Python manager/base
-// journal, command registry, and task tracking arrive with the
-// agent runtime; dispatch registration is the seam.
+// to the registered agent handler. Dispatch registration is the
+// seam.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { ContentPart } from "../channel-protocol/content-part.ts";
@@ -400,7 +399,6 @@ export class ChannelManager {
     return this.getChannelHealth(key);
   }
 
-  /** Apply a freshly saved config: restart when enabled, stop when not. */
   async applyChannelConfig(
     key: string,
     config: Record<string, unknown>,
@@ -626,9 +624,9 @@ export class ChannelManager {
     }
   }
 
-  /** Plain-text send by (user_id, session_id), mirroring Python
-   * ChannelManager.send_text: the route carries session/user ids
-   * and drivers resolve their native target from them. */
+  /** Plain-text send by (user_id, session_id): the route carries
+   * session/user ids and drivers resolve their native target from
+   * them. */
   async sendText(args: {
     channel: string;
     userId: string;
@@ -669,8 +667,7 @@ export class ChannelManager {
     ]);
   }
 
-  /** Port of ChannelManager.send_event + BaseChannel.send_event:
-   * only completed message events are delivered, converted through
+  /** Only completed message events are delivered, converted through
    * the channel renderer, followed by at most one fallback/omission
    * notice per turn (console excluded). */
   async sendEvent(args: {
@@ -760,7 +757,6 @@ export class ChannelManager {
     }
   }
 
-  /** Direct send helper for runtime/cron paths. */
   async sendTo(
     channelKey: string,
     route: Record<string, string>,

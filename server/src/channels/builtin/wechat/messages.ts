@@ -1,5 +1,3 @@
-// Port of wechat/messages.py: iLink native message and quoted-message
-// parsing into content parts, without an Agent.
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

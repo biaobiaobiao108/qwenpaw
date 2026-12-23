@@ -4,7 +4,7 @@ import { join } from "node:path";
 // facts live as Markdown in the workspace (MEMORY.md plus dated
 // entries under memory/), search is lexical by default and uses
 // embeddings when an embedding endpoint is configured. File formats
-// match the Python workspace layout so existing workspaces open as-is.
+// match the existing workspace layout so existing workspaces open as-is.
 
 export interface MemoryEntry {
   id: string;

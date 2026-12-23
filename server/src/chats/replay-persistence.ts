@@ -1,6 +1,5 @@
-// Port of app/replay_persistence.py. The Python ContextVar becomes
-// an AsyncLocalStorage store so concurrent turns keep their own
-// receipt.
+// The Python ContextVar becomes an AsyncLocalStorage store so concurrent
+// turns keep their own receipt.
 import { AsyncLocalStorage } from "node:async_hooks";
 
 export interface ReplayStoreLike {

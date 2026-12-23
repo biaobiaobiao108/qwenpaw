@@ -1,5 +1,3 @@
-// Port of qq/formatting.py: route resolution, session ids, and the
-// URL-sanitizing text fallbacks for QQ's plain/markdown modes.
 import { QQApiError } from "./errors.ts";
 
 const URL_PATTERN = /https?:\/\/[^\s]+|www\.[^\s]+/gi;

@@ -1,7 +1,6 @@
-// Port of agents/context/scroll/eviction_index.py: the tier-capped
-// in-context odometer of evicted turns. Tier 0 holds newest
-// evictions in full; a full tier carries its oldest blocks up,
-// collapsed to endpoint lines, cascading like a digit rolling 9.
+// The tier-capped in-context odometer of evicted turns. Tier 0 holds newest
+// evictions in full; a full tier carries its oldest blocks up, collapsed to
+// endpoint lines, cascading like a digit rolling 9.
 const TIER_CAP = 10;
 const HEADLINE_VIEW_CHARS = 400;
 

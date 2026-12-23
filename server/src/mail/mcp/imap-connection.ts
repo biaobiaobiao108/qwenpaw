@@ -7,9 +7,7 @@ import { connect as tlsConnect } from "node:tls";
 import { MailError } from "./errors.ts";
 
 export interface FetchItem {
-  /** Response text before the literal (e.g. '* 1 FETCH (UID 5 BODY[] '). */
   meta: string;
-  /** Text after the literal (usually ')'). */
   suffix: string;
   literal: Buffer | null;
 }

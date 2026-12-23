@@ -1,7 +1,5 @@
-// Port of app/console_push_store.py: bounded in-memory store for
-// console channel push messages (cron text, task notifications).
 // Messages older than 60s are dropped on read; at most 500 kept.
-// Frontend dedupes by id and caps its seen set.
+// The frontend dedupes by id and caps its seen set.
 
 export interface PushMessage {
   id: string;
@@ -97,5 +95,4 @@ function stripTs(msgs: StoredPushMessage[]): PushMessage[] {
   }));
 }
 
-/** Process-wide store mirroring the Python module-global list. */
 export const consolePushStore = new ConsolePushStore();

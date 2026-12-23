@@ -8,8 +8,6 @@ import type { ToolCallContent } from "./types";
 import { mediaFilenameFromUrl } from "../../MediaDownload/utils";
 import { chatApi } from "@/api/modules/chat";
 
-// URL helpers
-
 /** Convert a backend file/image URL to a displayable URL */
 export function toDisplayUrl(url: string): string {
   if (!url) return "";

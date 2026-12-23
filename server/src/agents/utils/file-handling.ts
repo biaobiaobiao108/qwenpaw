@@ -1,5 +1,4 @@
-// Port of the decode ladder in agents/utils/file_handling.py:
-// strict utf-8-sig -> utf-8 -> gbk -> cp1252 -> latin-1.
+// Strict utf-8-sig -> utf-8 -> gbk -> cp1252 -> latin-1.
 export interface DecodedText {
   text: string;
   encoding: string;
@@ -47,7 +46,7 @@ function decodePrefix(
   data: Uint8Array,
   encoding: string,
 ): string | null {
-  // Python drops one incomplete trailing character when the snapshot
+  // One incomplete trailing character is dropped when the snapshot
   // was cut by the byte cap. Trim up to 3 trailing bytes for UTF-8
   // and 1 for a GBK lead byte; invalid bytes elsewhere still reject.
   const maxTrim = encoding === "gbk" ? 1 : 3;

@@ -11,8 +11,6 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { renderWithProviders } from "@/test/common_setup";
 
-// Hoisted mocks
-
 const mocks = vi.hoisted(() => ({
   inboxData: null as unknown,
   inboxOptions: null as unknown,
@@ -280,8 +278,6 @@ vi.mock("antd", async () => {
 import InboxPage from "./index";
 import type { PushMessage } from "./types";
 
-// Fixtures
-
 function pushMsg(
   id: string,
   overrides: Partial<PushMessage> = {},
@@ -339,8 +335,6 @@ beforeEach(() => {
   mocks.error.mockClear();
   localStorage.clear();
 });
-
-// Tests
 
 describe("InboxPage", () => {
   it.each([false, true])(

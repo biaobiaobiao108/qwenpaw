@@ -75,7 +75,7 @@ export function toolResults(msg: Msg): ToolResultParts[] {
 // OpenAI promotion of tool-result media, mirroring AgentScope's
 // formatter: image blocks become a following user message. Local
 // file:// images are inlined as base64 data URLs. Audio/video/file
-// blocks are skipped here (Python formats audio/pdf per model
+// blocks are skipped here (audio/pdf are formatted per model
 // support, which TS provider presets do not declare yet).
 export function promoteToolMedia(media: DataBlock[]): unknown[] {
   const parts: unknown[] = [];

@@ -27,7 +27,6 @@ export interface EffectiveProjectDirectory {
   exists: boolean;
 }
 
-/** One effective project-directory entry as returned by the server. */
 export interface ProjectDirEntry {
   path: string;
   label: string | null;
@@ -44,21 +43,18 @@ export interface ProjectDirEntry {
   is_workspace: boolean;
 }
 
-/** Effective project-directory list for a chat, plus provenance. */
 export interface ChatProjectDirs {
   project_dirs: ProjectDirEntry[];
   source: ChatProjectDirSource;
   agent_project_dir: string | null;
 }
 
-/** One entry as sent to the server when setting the list. */
 export interface ProjectDirPayloadEntry {
   path: string;
   label?: string | null;
 }
 
 export const chatProjectDirectoryApi = {
-  // Plural (session-scoped ordered list)
   /** Get the chat's effective project-directory list, primary first. */
   getProjectDirs: (chatId: string, agentId?: string) =>
     request<ChatProjectDirs>(

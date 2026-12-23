@@ -1,4 +1,3 @@
-// Port of loop/gates/__init__.py public API.
 export {
   StopAction,
   StopGate,

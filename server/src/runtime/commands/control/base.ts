@@ -1,5 +1,3 @@
-// Port of runtime/commands/control/base.py. Workspace services are
-// duck-typed seams matching the Python attribute access.
 import type { CheckpointError } from "../../../checkpoints/models.ts";
 
 export interface ControlChatManagerLike {

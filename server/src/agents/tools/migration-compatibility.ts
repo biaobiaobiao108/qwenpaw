@@ -1,7 +1,5 @@
-// Port of agents/tools/migration_compatibility.py. Python's
-// portability adaptation context was removed, so _context() always
-// raises and every tool returns the same JSON error payload; the
-// port preserves that behavior and registry shape exactly.
+// _context() always raises, so every tool returns the same JSON
+// error payload.
 import type { Tool } from "../../agentscope/toolkit.ts";
 import { defineToolDescriptor } from "../../runtime/tool-registry.ts";
 

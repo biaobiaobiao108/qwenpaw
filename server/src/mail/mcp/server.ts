@@ -36,7 +36,6 @@ export const SERVER_INSTRUCTIONS =
   "set_credentials. UIDs are per-folder; refresh them " +
   "with list_messages before acting on a message.";
 
-/** Leniently normalize LLM-provided input into a list of strings. */
 export function coerceStrList(value: unknown): string[] {
   if (value === null || value === undefined) return [];
   if (Array.isArray(value)) {
@@ -859,7 +858,6 @@ interface JsonRpcMessage {
   params?: Record<string, unknown>;
 }
 
-/** Serve newline-delimited JSON-RPC on stdin/stdout until EOF. */
 export async function serveStdio(server: MailMcpServer): Promise<void> {
   const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
   const write = (obj: Record<string, unknown>) => {

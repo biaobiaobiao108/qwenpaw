@@ -74,9 +74,9 @@ function serializeChat(chat: ChatSpec): Record<string, unknown> {
   return { ...chat, archived: isArchived(chat) };
 }
 
-/** Python json.dumps(value) with default separators and
- * ensure_ascii=True, for the JSON-safe subset used by shell
- * target identity hashing (null, strings, nested arrays). */
+/** json.dumps with default separators and ensure_ascii=True, for
+ * the JSON-safe subset used by shell target identity hashing
+ * (null, strings, nested arrays). */
 function pythonJsonDumpsAscii(value: unknown): string {
   if (value === null) return "null";
   if (typeof value === "string") return pythonJsonStringAscii(value);
@@ -352,8 +352,6 @@ export class ChatsStore {
       ) ?? null
     );
   }
-  /** Python ChatManager.get_chat_id_by_session: most recently
-   * updated chat matching session+channel (+user when given). */
   async getChatIdBySession(
     sessionId: string,
     channel: string,
@@ -393,7 +391,6 @@ export class ChatsStore {
     return join(this.shellTargetsDir, `${key}.json`);
   }
 
-  /** Python ChatManager.shell_backend_for. */
   async shellBackendFor(
     sessionId: string,
     userId: string,
@@ -408,7 +405,6 @@ export class ChatsStore {
     return target;
   }
 
-  /** Python ChatManager.set_shell_backend (owner check included). */
   async setShellBackend(
     sessionId: string,
     userId: string,

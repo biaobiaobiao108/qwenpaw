@@ -1,5 +1,3 @@
-// Port of app/chats/projection_rebuild.py: rebuild mutable
-// conversation projections from immutable session facts.
 import type { Database } from "bun:sqlite";
 import { stableStringify } from "../backup/models.ts";
 import { readRevisionState, revisionRetired } from "./context-revisions.ts";

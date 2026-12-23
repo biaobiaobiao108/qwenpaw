@@ -1,11 +1,7 @@
-// Port of app/mail/monitor.py MailMonitorService + wake path.
-// Python runs the IMAP loop on a worker thread and bridges async
-// work through the event loop; TS is async-native, so the loop is
-// a single promise chain with an epoch-based stop (no threads,
-// no submission futures). IDLE waits use the mail package's
-// idleWait; servers without IDLE degrade to NOOP polling, and
-// three consecutive IDLE failures degrade to polling permanently
-// for this run, matching Python.
+// Single promise chain with an epoch-based stop. IDLE waits use
+// the mail package's idleWait; servers without IDLE degrade to
+// NOOP polling, and three consecutive IDLE failures degrade to
+// polling permanently for this run.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

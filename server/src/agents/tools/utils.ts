@@ -1,6 +1,3 @@
-// Port of the file-tool helpers in agents/tools/utils.py:
-// truncation metadata/notice, capped snapshot reads on the strict
-// decode ladder, and newline-preserving find-and-replace.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { decodeTextBytes } from "../utils/file-handling.ts";
 
