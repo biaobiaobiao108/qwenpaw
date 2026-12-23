@@ -1,12 +1,17 @@
 import { createFetchHandler } from "./server.ts";
 import { resolveWorkingDir } from "../config/root-config.ts";
-import { packageJsonVersion, resourceRoot } from "../config/resource-root.ts";
-import type { HealthState } from "../health.ts";
+import {
+  createHealthState,
+  defaultStaticDir,
+  expandHomePath,
+  serverVersion,
+} from "./server-paths.ts";
+export { createHealthState, defaultStaticDir } from "./server-paths.ts";
 import { resolveSecretDir, EnvStore } from "../envs/store.ts";
 import { SecretStore } from "../security/secret-store.ts";
 import { tokenUsagePath, TokenUsageStore } from "../token-usage/store.ts";
 import { AvatarStore } from "../user-assets/avatars.ts";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { TaskTracker } from "./task-tracker.ts";
 import { AuthStore, LoginRateLimiter } from "./auth-store.ts";
 import { TerminalManager } from "../services/terminal.ts";
@@ -145,7 +150,6 @@ import {
   cleanupStaleRestoreArtifacts,
   recoverRestore,
 } from "../backup/safe-swap.ts";
-import { join as pathJoin } from "node:path";
 import { readHeartbeat } from "./config-routes.ts";
 import {
   readFileSync,
@@ -202,26 +206,6 @@ export interface StartOptions {
   staticDir?: string;
   listLoadedAgents?: () => string[];
   onAgentReload?: (agentId: string) => void;
-}
-
-export function createHealthState(
-  listLoadedAgents: () => string[] = () => [],
-): HealthState {
-  return {
-    startupReady: false,
-    startedAt: performance.now() / 1000,
-    listLoadedAgents,
-  };
-}
-
-export function defaultStaticDir(): string {
-  const envRoot = process.env.CLIENT_ROOT?.trim();
-  if (envRoot) return envRoot;
-  // resourceRoot 为 server/src（源码）或 dist/server（bundle），上两级是仓库根。
-  const repoRoot = dirname(dirname(resourceRoot()));
-  const distClient = join(repoRoot, "dist", "client");
-  if (existsSync(join(distClient, "index.html"))) return distClient;
-  return join(repoRoot, "console", "dist");
 }
 
 export function startServer(opts: StartOptions = {}) {
@@ -2358,14 +2342,4 @@ export function startServer(opts: StartOptions = {}) {
     steerRegistry,
     consoleChatHub,
   };
-}
-
-function expandHomePath(path: string): string {
-  if (path === "~") return process.env.HOME ?? path;
-  if (path.startsWith("~/"))
-    return pathJoin(process.env.HOME ?? "~", path.slice(2));
-  return path;
-}
-function serverVersion(): string {
-  return packageJsonVersion() ?? "2.3.2b1";
 }
