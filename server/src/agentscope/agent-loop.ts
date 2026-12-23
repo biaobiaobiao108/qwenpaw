@@ -79,6 +79,13 @@ import {
   COMPRESSION_INSTRUCTION,
   dataBlockMediaType,
 } from "./agent-loop-text.ts";
+import {
+  estimateTokensFor,
+  omitThinkingBlocks,
+  sanitizeToolMessagesIn,
+  splitContextForCompression,
+  type EstimateDeps,
+} from "./agent-loop-context.ts";
 
 export type AgentLoopEvent = AgentScopeEvent | SteerOutput;
 
@@ -258,83 +265,35 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
     return `${kind}-${this.blockCounter}`;
   }
 
+  private estimateDeps(): EstimateDeps {
+    return {
+      system: this.system,
+      summary: this.state.summary,
+      toolDefinitions: this.toolkitRef.definitions(),
+      divisor: this.tokenEstimateDivisor,
+    };
+  }
+
   private estimateForMessages(messages: Msg[]): number {
-    const parts: string[] = [];
-    if (this.system) parts.push(this.system);
-    if (this.state.summary) parts.push(this.state.summary);
-    for (const m of messages) parts.push(JSON.stringify(m));
-    parts.push(JSON.stringify(this.toolkitRef.definitions()));
-    const bytes = parts.reduce(
-      (sum, part) => sum + Buffer.byteLength(part, "utf8"),
-      0,
-    );
-    return Math.ceil(bytes / this.tokenEstimateDivisor);
+    return estimateTokensFor(this.estimateDeps(), messages);
   }
 
   private estimateTokens(extraMessages: Msg[] = []): number {
-    const parts: string[] = [];
-    if (this.system) parts.push(this.system);
-    if (this.state.summary) parts.push(this.state.summary);
-    for (const m of this.state.context) parts.push(JSON.stringify(m));
-    for (const m of extraMessages) parts.push(JSON.stringify(m));
-    parts.push(JSON.stringify(this.toolkitRef.definitions()));
-    const bytes = parts.reduce(
-      (sum, part) => sum + Buffer.byteLength(part, "utf8"),
-      0,
-    );
-    return Math.ceil(bytes / this.tokenEstimateDivisor);
+    return estimateTokensFor(this.estimateDeps(), [
+      ...this.state.context,
+      ...extraMessages,
+    ]);
   }
 
   private sanitizeToolMessages(): void {
-    const pending = new Map<string, number>();
-    for (const msg of this.state.context) {
-      for (const block of msg.content) {
-        if (block.type === "tool_use") {
-          pending.set(block.id, (pending.get(block.id) ?? 0) + 1);
-        }
-      }
-      msg.content = msg.content.filter((block) => {
-        if (block.type !== "tool_result") return true;
-        const count = pending.get(block.id) ?? 0;
-        if (count <= 0) return false;
-        pending.set(block.id, count - 1);
-        return true;
-      });
-    }
-    this.state.context = this.state.context.filter(
-      (msg) => msg.content.length > 0,
-    );
+    this.state.context = sanitizeToolMessagesIn(this.state.context);
   }
 
   private splitForCompression(reserveTokens: number): [Msg[], Msg[]] {
-    const baseEstimate = Math.ceil(
-      Buffer.byteLength(
-        JSON.stringify([
-          this.system ?? "",
-          this.state.summary ?? "",
-          this.toolkitRef.definitions(),
-        ]),
-        "utf8",
-      ) / this.tokenEstimateDivisor,
+    return splitContextForCompression(
+      { ...this.estimateDeps(), context: this.state.context },
+      reserveTokens,
     );
-    let msgIndex = this.state.context.length - 1;
-    while (msgIndex >= 0) {
-      const tailBytes = this.state.context
-        .slice(msgIndex)
-        .reduce(
-          (sum, m) => sum + Buffer.byteLength(JSON.stringify(m), "utf8"),
-          0,
-        );
-      const tailEstimate =
-        baseEstimate + Math.ceil(tailBytes / this.tokenEstimateDivisor);
-      if (tailEstimate >= reserveTokens) break;
-      msgIndex -= 1;
-    }
-    if (msgIndex < 0) return [[], [...this.state.context]];
-    return [
-      this.state.context.slice(0, msgIndex),
-      this.state.context.slice(msgIndex + 1),
-    ];
   }
 
   private scrollAgentLike(): ScrollAgentLike {
@@ -382,18 +341,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
   }
 
   private omitThinkingFromRequest(messages: Msg[]): Msg[] {
-    if (this.omittedThinkingIds.size === 0) return messages;
-    return messages.map((msg) => ({
-      ...msg,
-      content: msg.content.filter(
-        (b) =>
-          !(
-            b.type === "thinking" &&
-            b.id !== undefined &&
-            this.omittedThinkingIds.has(b.id)
-          ),
-      ),
-    }));
+    return omitThinkingBlocks(messages, this.omittedThinkingIds);
   }
 
   private applyVisualCompact(messages: Msg[]): Msg[] {
