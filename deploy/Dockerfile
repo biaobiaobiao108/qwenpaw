@@ -33,8 +33,11 @@ ENV QWENPAW_ENABLED_CHANNELS=${QWENPAW_ENABLED_CHANNELS}
 # bubblewrap backs the command sandbox; chromium backs the browser tool
 # (headless only); git backs checkpoint diffs; ffmpeg converts audio for
 # the view-media tool; curl serves the compose healthcheck.
-# ENGINE launches Chromium as root, where upstream refuses to run without
-# --no-sandbox; Alpine's launcher sources /etc/chromium/chromium.conf for it.
+# ENGINE launches Chromium in the image's non-root user, but Docker's
+# default seccomp profile can still block Chromium's syscall sandbox;
+# keep --no-sandbox for the headless browser tool (Alpine's launcher
+# sources /etc/chromium/chromium.conf for it). The process runs
+# unprivileged, which is the primary containment bound here.
 RUN apk add --no-cache \
     ca-certificates \
     curl \
@@ -43,18 +46,28 @@ RUN apk add --no-cache \
     ffmpeg \
     tzdata \
     chromium \
-  && printf '%s\n' 'CHROMIUM_FLAGS="--no-sandbox"' > /etc/chromium/chromium.conf
+    su-exec \
+  && printf '%s\n' 'CHROMIUM_FLAGS="--no-sandbox"' > /etc/chromium/chromium.conf \
+  && addgroup -S qwenpaw -g 10001 \
+  && adduser -S qwenpaw -u 10001 -G qwenpaw -h /app -s /bin/sh
 
 WORKDIR ${WORKSPACE_DIR}
 
 COPY package.json bun.lock ./
 COPY --from=builder /app/dist ./dist
 RUN bun install --production --frozen-lockfile \
-  && mkdir -p ${QWENPAW_WORKING_DIR} ${QWENPAW_SECRET_DIR} ${QWENPAW_BACKUP_DIR}
+  && mkdir -p ${QWENPAW_WORKING_DIR} ${QWENPAW_SECRET_DIR} ${QWENPAW_BACKUP_DIR} \
+  && chown -R qwenpaw:qwenpaw /app
 
 COPY --chmod=755 deploy/entrypoint.sh /entrypoint.sh
 
 EXPOSE 8088
+
+# Run unprivileged. Named volumes copy up ownership from the image
+# directories created above; bind-mounted host directories must be
+# writable by uid 10001. If started as root, the entrypoint fixes
+# volume ownership and drops to this user via su-exec.
+USER qwenpaw
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD curl -fsS "http://127.0.0.1:${QWENPAW_PORT}/api/healthz" || exit 1
