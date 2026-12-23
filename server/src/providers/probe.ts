@@ -965,7 +965,7 @@ async function probeToolCalling(
           signal,
           body: JSON.stringify({
             model: modelId,
-            max_tokens: 128,
+            max_tokens: 1024,
             tools: [
               {
                 name: PROBE_TOOL.name,
@@ -973,7 +973,8 @@ async function probeToolCalling(
                 input_schema: PROBE_TOOL.parameters,
               },
             ],
-            tool_choice: { type: "tool", name: PROBE_TOOL.name },
+            // No forced tool_choice: some gateways reject anything but
+            // "auto". The instruction alone passes on compliant models.
             messages: [
               {
                 role: "user",
@@ -993,7 +994,10 @@ async function probeToolCalling(
         ]);
       const json = JSON.parse(bodyText) as {
         content?: Array<{ type?: string; name?: string }>;
+        stop_reason?: string;
       };
+      if (json.stop_reason === "max_tokens")
+        return [null, "Probe inconclusive: output truncated at max_tokens"];
       const called = (json.content ?? []).some(
         (b) => b.type === "tool_use" && b.name === PROBE_TOOL.name,
       );
@@ -1030,11 +1034,10 @@ async function probeToolCalling(
               },
             },
           ],
-          tool_choice: {
-            type: "function",
-            function: { name: PROBE_TOOL.name },
-          },
-          [tokenKey]: 128,
+          // No forced tool_choice: some gateways reject anything but
+          // "auto" (verified live). The instruction alone passes on
+          // compliant models.
+          [tokenKey]: 1024,
         }),
       }),
     );
@@ -1048,9 +1051,12 @@ async function probeToolCalling(
       ]);
     const json = JSON.parse(bodyText) as {
       choices?: Array<{
+        finish_reason?: string;
         message?: { tool_calls?: Array<{ function?: { name?: string } }> };
       }>;
     };
+    if (json.choices?.[0]?.finish_reason === "length")
+      return [null, "Probe inconclusive: output truncated at max_tokens"];
     const called = (json.choices?.[0]?.message?.tool_calls ?? []).some(
       (c) => c.function?.name === PROBE_TOOL.name,
     );

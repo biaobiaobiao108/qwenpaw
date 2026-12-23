@@ -59,6 +59,20 @@ describe("probeCapabilities", () => {
     ).toBe(false);
   });
 
+  test("truncated probe output is inconclusive, not unsupported", async () => {
+    const lengths: Array<Record<string, unknown>> = [];
+    const fetchFn = (async (_url: unknown, init?: RequestInit) => {
+      lengths.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return jsonResponse({
+        choices: [{ finish_reason: "length", message: { content: null } }],
+      });
+    }) as typeof fetch;
+    const result = await probeCapabilities(settings, "gpt-4.1", fetchFn);
+    expect(result.supports_tool_calling).toBeNull();
+    expect(result.tool_message).toContain("truncated");
+    expect(lengths[0]?.max_tokens).toBe(1024);
+  });
+
   test("native search evidence requires adapter-specific markers", () => {
     expect(
       hasNativeSearchEvidence("responses", {
