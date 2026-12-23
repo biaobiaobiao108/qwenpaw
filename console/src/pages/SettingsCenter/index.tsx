@@ -326,22 +326,20 @@ const SETTINGS_ZONES: Array<{
     pageKeys: ["models", "environments"],
   },
   {
-    key: "agentZone",
-    labelKey: "settingsCenter.groups.agentZone",
-    fallback: "Agents",
-    pageKeys: ["agents", "agent-config", "cron-jobs", "heartbeat"],
-  },
-  {
-    key: "skillsMcpZone",
-    labelKey: "settingsCenter.groups.skillsMcpZone",
-    fallback: "Skills & MCP",
-    pageKeys: ["agent-skills", "skill-pool", "mcp", "tools"],
-  },
-  {
-    key: "channelsZone",
-    labelKey: "settingsCenter.groups.channelsZone",
-    fallback: "Message channels",
-    pageKeys: ["channels"],
+    key: "agentConfigurationZone",
+    labelKey: "settingsCenter.groups.agentConfiguration",
+    fallback: "Agent configuration",
+    pageKeys: [
+      "agents",
+      "agent-config",
+      "cron-jobs",
+      "heartbeat",
+      "agent-skills",
+      "skill-pool",
+      "mcp",
+      "tools",
+      "channels",
+    ],
   },
   {
     key: "securityZone",
@@ -362,11 +360,7 @@ const SETTINGS_ZONES: Array<{
     pageKeys: ["debug", "agent-stats"],
   },
 ];
-const AGENT_SCOPED_ZONE_KEYS = new Set([
-  "agentZone",
-  "skillsMcpZone",
-  "channelsZone",
-]);
+const AGENT_SCOPED_ZONE_KEYS = new Set(["agentConfigurationZone"]);
 const AGENT_SCOPED_PAGE_KEYS = new Set(
   SETTINGS_ZONES.filter((zone) => AGENT_SCOPED_ZONE_KEYS.has(zone.key)).flatMap(
     (zone) => zone.pageKeys,
@@ -817,14 +811,14 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
               setSearchTarget(null);
             }}
           />
-          {availableGroups.some((group) =>
-            AGENT_SCOPED_ZONE_KEYS.has(group.key),
-          ) && <SettingsAgentSelector />}
           <nav className={styles.navigation} aria-label={t("nav.settings")}>
             <LayoutGroup id="settings-navigation">
               {visibleGroups.map((group) => (
                 <section key={group.key} className={styles.navGroup}>
                   <h2>{t(group.labelKey, group.fallback)}</h2>
+                  {AGENT_SCOPED_ZONE_KEYS.has(group.key) && (
+                    <SettingsAgentSelector />
+                  )}
                   {group.pages.map((page) => {
                     const Icon = page.Icon;
                     return (
