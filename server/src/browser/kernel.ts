@@ -4,6 +4,7 @@
 // response-cycle page release, wire spill sweep. Workers run
 // headless Chromium in-process, so no control calls cross a wire.
 import { spawn, type ChildProcess } from "node:child_process";
+import { filterEnvForChild } from "../utils/child-env.ts";
 import { createHash, randomUUID } from "node:crypto";
 import {
   existsSync,
@@ -86,7 +87,7 @@ export class BrowserKernel {
       ],
       {
         cwd: PKG_DIR,
-        env: process.env,
+        env: filterEnvForChild(process.env),
         stdio: ["pipe", "pipe", "pipe"],
       },
     );

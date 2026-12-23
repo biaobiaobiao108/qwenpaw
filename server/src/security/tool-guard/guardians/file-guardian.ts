@@ -393,6 +393,41 @@ export class FilePathToolGuardian {
     }
   }
 
+  // Text scan for paths assembled inside interpreters (`python -c`,
+  // `node -e`, ...), where shlex tokenization never sees a path
+  // token. Only the literal sensitive roots are matched, normalized
+  // the same way, so a benign string that merely mentions a parent
+  // directory of a sensitive root does not trip it.
+  private scanCommandText(
+    toolName: string,
+    command: string,
+    findings: GuardFinding[],
+  ): void {
+    if (
+      !/\b(?:python3?|node|bun|deno|perl|ruby|php|sh|bash)\b[^|;&]*?(?:\s-c\b|\s-e\b|\s--eval\b)/.test(
+        command,
+      )
+    )
+      return;
+    const root = resolveWorkspaceRoot(this.ctx);
+    const roots = [...this.sensitiveDirs, ...this.sensitiveFiles]
+      .map((p) => p.replace(/[\\/]+$/, ""))
+      .filter(Boolean);
+    for (const candidate of roots) {
+      if (!command.includes(candidate)) continue;
+      const idx = command.indexOf(candidate);
+      const tail = command.slice(idx + candidate.length);
+      const m = tail.match(/^[\w./-]*/);
+      const full = candidate + (m ? m[0] : "");
+      const absPath = normalizeGuardianPath(full, root);
+      if (this.isSensitive(absPath)) {
+        findings.push(
+          this.makeFinding(toolName, "command", full, absPath, command),
+        );
+      }
+    }
+  }
+
   guard(toolName: string, params: Record<string, unknown>): GuardFinding[] {
     if (!this.enabled) return [];
     if (!this.sensitiveFiles.size && !this.sensitiveDirs.size) return [];
@@ -403,6 +438,7 @@ export class FilePathToolGuardian {
       for (const rawPath of extractPathsFromShellCommand(command)) {
         this.checkValue(toolName, "command", rawPath, findings, command);
       }
+      this.scanCommandText(toolName, command, findings);
       return findings;
     }
     const knownParams = TOOL_FILE_PARAMS[toolName];

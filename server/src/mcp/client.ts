@@ -4,6 +4,7 @@
 // streamable_http POST) and speaks JSON-RPC initialize + tools/list.
 import type { DriverCard } from "./types";
 import type { CredentialStore } from "./stores";
+import { filterEnvForChild } from "../utils/child-env.ts";
 
 export interface McpToolInfo {
   name: string;
@@ -115,7 +116,7 @@ async function listToolsStdio(
     typeof endpoint.cwd === "string" && endpoint.cwd ? endpoint.cwd : undefined;
   const proc = Bun.spawn([command, ...args], {
     ...(cwd ? { cwd } : {}),
-    env: { ...process.env, ...env },
+    env: filterEnvForChild(process.env, env),
     stdin: "pipe",
     stdout: "pipe",
     stderr: "ignore",

@@ -12,7 +12,7 @@ import {
   resolveAgent,
   rootConfig,
 } from "./feature-routes.ts";
-import { probeSandboxSupport } from "../sandbox/config.ts";
+import { isSandboxEnabled, probeSandboxSupport } from "../sandbox/config.ts";
 import { getGuardEngine } from "../security/tool-guard/engine.ts";
 import { loadRulesFromDirectory } from "../security/tool-guard/guardians/rule-guardian.ts";
 import { isCronExpression } from "../crons/schedule.ts";
@@ -444,7 +444,7 @@ export async function handleConfigRoute(
 
   if (pathname === "/api/config/security/sandbox" && method === "GET") {
     const root = await rootConfig(workingDir);
-    const current = securityOf(root).sandbox_enabled === true;
+    const current = isSandboxEnabled(securityOf(root));
     const proposed = new URL(req.url).searchParams.get("enabled");
     const target = proposed === null ? current : proposed === "true";
     return json(await sandboxStatus(target));

@@ -37,7 +37,7 @@ Input: {code: "JavaScript source"}, without Markdown fences inside the string.
 Top-level await and standard JavaScript are supported. No variables persist
 across calls. Use enabled tools for host files, processes and network;
 permissions and execution hooks apply. OS sandboxing follows the global
-security.sandbox_enabled setting and is disabled by default.
+security.sandbox_enabled setting and is enabled by default.
 
 Calling and discovering tools:
 - await tools.<name>(argsObject): ONE plain object argument, keyword style.

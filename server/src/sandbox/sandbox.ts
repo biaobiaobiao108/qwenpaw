@@ -12,6 +12,7 @@ import {
   type ExecutionResult,
   type SandboxConfig,
 } from "./config.ts";
+import { filterEnvForChild } from "../utils/child-env.ts";
 import type {
   SandboxExecutionResult,
   SandboxExecutor,
@@ -154,11 +155,7 @@ async function runProcess(args: {
 }
 
 function mergedEnv(config: SandboxConfig): Record<string, string> {
-  const env: Record<string, string> = {};
-  for (const [k, v] of Object.entries(process.env)) {
-    if (typeof v === "string") env[k] = v;
-  }
-  return { ...env, ...config.envVars };
+  return filterEnvForChild(process.env, config.envVars);
 }
 
 export abstract class LocalSandbox {

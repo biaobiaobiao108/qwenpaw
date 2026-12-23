@@ -137,6 +137,22 @@ describe("compileSandboxConfig", () => {
     });
     expect(c.envVars).toEqual({ AWS_SECRET_ACCESS_KEY: "" });
   });
+
+  test("secretDir 加入 denyPaths", () => {
+    const c = compileSandboxConfig({
+      workspaceDir: "/tmp/sbx/ws",
+      secretDir: "/app/working.secret",
+    });
+    expect(c.denyPaths).toContain("/app/working.secret");
+  });
+
+  test("isSandboxEnabled 默认开、显式 false 才关", async () => {
+    const { isSandboxEnabled } = await import("./config.ts");
+    expect(isSandboxEnabled(undefined)).toBe(true);
+    expect(isSandboxEnabled({})).toBe(true);
+    expect(isSandboxEnabled({ sandbox_enabled: true })).toBe(true);
+    expect(isSandboxEnabled({ sandbox_enabled: false })).toBe(false);
+  });
 });
 
 describe("probeSandboxSupport", () => {

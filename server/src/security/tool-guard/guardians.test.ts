@@ -380,6 +380,14 @@ describe("file path guardian", () => {
         command: "cat /tmp/qp-secret-zone/a.txt",
       }).length,
     ).toBeGreaterThan(0);
+    // Path assembled inside an interpreter is caught by the text scan.
+    expect(
+      g.guard("execute_shell_command", {
+        command:
+          "python3 -c \"print(open('/tmp/qp-secret-zone/' + 'a.txt').read())\"",
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(g.guard("execute_shell_command", { command: "env" })).toEqual([]);
     expect(
       g.guard("read_file", {
         file_path: "/tmp/qp-secret-zone/a.txt",

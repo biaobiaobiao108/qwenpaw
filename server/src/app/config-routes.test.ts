@@ -227,7 +227,8 @@ describe("security tool-guard and sandbox routes", () => {
     const off = await (
       await call(handler, "/api/config/security/sandbox")
     ).json();
-    expect(off).toEqual({ enabled: false, effective: false, reason: null });
+    expect(off.enabled).toBe(true);
+    expect(typeof off.effective).toBe("boolean");
     const proposed = await (
       await call(handler, "/api/config/security/sandbox?enabled=true")
     ).json();

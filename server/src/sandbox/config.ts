@@ -7,6 +7,14 @@ import { dirname, resolve } from "node:path";
 
 export type SandboxMode = "bubblewrap" | "none";
 
+// Default-on: only an explicit `sandbox_enabled: false` in the root
+// config turns the sandbox off. The capability probe still gates
+// effectiveness; callers fail closed when it is unavailable.
+export function isSandboxEnabled(security: unknown): boolean {
+  if (typeof security !== "object" || security === null) return true;
+  return (security as Record<string, unknown>)["sandbox_enabled"] !== false;
+}
+
 export interface MountSpec {
   path: string;
   writable: boolean;

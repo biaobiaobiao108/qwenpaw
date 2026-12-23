@@ -32,7 +32,7 @@ import type { ModelSlot, StoredProvider } from "../providers/store.ts";
 import { buildToolkit } from "../agents/tools/index.ts";
 import { HookContext } from "./hooks.ts";
 import { resolveAllowedForkProjectDir } from "../agents/fork-project.ts";
-import type { SandboxConfig } from "../sandbox/config.ts";
+import { isSandboxEnabled, type SandboxConfig } from "../sandbox/config.ts";
 import { createSandboxExecutor } from "../sandbox/sandbox.ts";
 import { buildEnvContext } from "./env-context.ts";
 import {
@@ -1090,7 +1090,7 @@ export class AgentBuilder {
         root_agent_id: ctx.root_agent_id || agentId,
       },
       level,
-      sandboxRequired: security.sandbox_enabled === true,
+      sandboxRequired: isSandboxEnabled(security),
       toolGuard: asRecord(security.tool_guard),
       fileGuard: asRecord(security.file_guard),
     });

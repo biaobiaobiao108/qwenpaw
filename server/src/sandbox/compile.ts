@@ -38,6 +38,7 @@ export function compileSandboxConfig(args: {
   projectDir?: string | null;
   extraProjectDirs?: string[];
   envBlacklist?: string[];
+  secretDir?: string | null;
 }): SandboxConfig {
   const ws = args.workspaceDir;
   const mounts: MountSpec[] = [{ path: ws, writable: true, executable: true }];
@@ -53,10 +54,12 @@ export function compileSandboxConfig(args: {
   for (const extra of args.extraProjectDirs ?? []) addMount(extra);
   const envVars: Record<string, string> = {};
   for (const name of args.envBlacklist ?? []) envVars[name] = "";
+  const denyPaths = [...DEFAULT_SANDBOX_DENY_PATHS];
+  if (args.secretDir) denyPaths.push(resolve(args.secretDir));
   return {
     ...defaultSandboxConfig({ mode: detectPlatformMode(), workspaceDir: ws }),
     mounts,
-    denyPaths: [...DEFAULT_SANDBOX_DENY_PATHS],
+    denyPaths,
     networkAllow: ["*"],
     timeoutSeconds: 60,
     envVars,

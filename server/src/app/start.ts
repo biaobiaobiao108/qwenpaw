@@ -1,4 +1,8 @@
 import { createFetchHandler } from "./server.ts";
+import {
+  bodyLimitForPath,
+  declaredBodyTooLarge,
+} from "./request-body-limit.ts";
 import { resolveWorkingDir } from "../config/root-config.ts";
 import {
   createHealthState,
@@ -89,7 +93,7 @@ import {
   SkillEnvHook,
   MediaProcessHook,
 } from "../runtime/builtin-hooks.ts";
-import { probeSandboxSupport } from "../sandbox/config.ts";
+import { isSandboxEnabled, probeSandboxSupport } from "../sandbox/config.ts";
 import {
   BrowserKernel,
   deriveWorkspaceId,
@@ -994,7 +998,7 @@ export function startServer(opts: StartOptions = {}) {
           level: current.approval_level ?? profile.approval_level,
           toolGuard: (security.tool_guard ?? {}) as Record<string, unknown>,
           fileGuard: (security.file_guard ?? {}) as Record<string, unknown>,
-          sandboxRequired: security.sandbox_enabled === true,
+          sandboxRequired: isSandboxEnabled(security),
         });
         const toolkit = buildProactiveToolkit(
           listWorkspaceTools({
@@ -1824,13 +1828,15 @@ export function startServer(opts: StartOptions = {}) {
           modesPluginsFor(aid, wsDir, profile),
         sandboxConfigFor: (wsDir, projectDirs) => {
           // Global switch (root config security.sandbox_enabled,
-          // default false) AND platform probe must both pass.
+          // default on) AND platform probe must both pass. When the
+          // probe fails the config stays null and executionPolicy
+          // blocks shell/run_code instead of running unsandboxed.
           // No governance policy layer, so the switch applies to
           // shell+REPL.
           const rootDoc = readJsonSync(configPath(workingDir));
           const security = rootDoc["security"] as
             Record<string, unknown> | undefined;
-          if (security?.["sandbox_enabled"] !== true) return null;
+          if (!isSandboxEnabled(security)) return null;
           // Only the bubblewrap backend exists in this Linux
           // deployment; without bwrap the probe reports
           // unsupported and sandboxing stays off.
@@ -1842,6 +1848,7 @@ export function startServer(opts: StartOptions = {}) {
             workspaceDir: wsDir,
             projectDir: projectDirs[0] ?? null,
             extraProjectDirs: projectDirs.slice(1),
+            secretDir,
           });
         },
         toolContextExtras: {
@@ -2072,209 +2079,221 @@ export function startServer(opts: StartOptions = {}) {
   // 512 MiB leaves headroom over the 200 MB skill-zip limit.
   const MAX_REQUEST_BODY_BYTES = 512 * 1024 * 1024;
 
+  const fetchHandler = createFetchHandler({
+    health,
+    version: serverVersion(),
+    staticDir,
+    workingDir,
+    envStore,
+    secretStore,
+    authStore,
+    rateLimiter,
+    avatarStore,
+    tokenUsageStore,
+    taskTrackerFor,
+    terminalManager,
+    providerStore,
+    cronManagerFor,
+    checkpointServiceFor,
+    backupManager,
+    mcpServiceFor,
+    oauthBridge,
+    channelManagerFor,
+    qrcodeSessions,
+    channelConflictPeers: async (excludeAgentId, channelName) => {
+      // Only already-created managers count; never create one
+      // here, that would
+      // start a dormant agent's channels as a side effect.
+      const peers = [];
+      for (const [peerId, mgr] of channelManagers) {
+        if (peerId === excludeAgentId) continue;
+        if (mgr.channelState(channelName) === "stopped") continue;
+        const loaded = await loadAgentProfile(workingDir, peerId).catch(
+          () => null,
+        );
+        if (!loaded) continue;
+        peers.push({
+          agentId: peerId,
+          agentName: loaded.profile.name || peerId,
+          config:
+            readAgentChannels(loaded.profile.workspace_dir)[channelName] ??
+            null,
+        });
+      }
+      return peers;
+    },
+    accessEnabledChannels,
+    transcriptCatalogFor,
+    steerControlFor: (identity) => steerRegistry.forIdentity(identity),
+    consoleChatHub,
+    consoleStreamQueryFor: streamQueryFor,
+    consoleTaskStore,
+    consoleTaskRuntime,
+    chatStatusFor: (agentId, chatId, sessionId = chatId) => {
+      const query = streamQueries.get(agentId);
+      return consoleChatHub.isRunning(chatId) ||
+        query?.isRunning(sessionId) ||
+        steerRegistry.isRunning(agentId, sessionId)
+        ? "running"
+        : "idle";
+    },
+    inboxStore,
+    notificationStore,
+    slashCommands: slashCommandList,
+    onOffloadPolicyChange: (offload) => {
+      toolCoordinator.offloadOnDeadline = offload;
+    },
+    toolCalls: { coordinator: toolCoordinator },
+    memory: {
+      workingDir,
+      memoryManagerFor: (agentId, workspaceDir, profile) =>
+        memoryManagerFor(agentId, workspaceDir, profile),
+    },
+    loops: {
+      workingDir,
+      pluginsFor: (agentId, workspaceDir, profile) =>
+        modesPluginsFor(agentId, workspaceDir, profile),
+      saveCustomModes: async (agentId, modes) => {
+        await updateAgentConfig(agentId, (doc) => {
+          const record = doc as Record<string, unknown>;
+          const running = (record["running"] ?? {}) as Record<string, unknown>;
+          const loop = (running["loop"] ?? {}) as Record<string, unknown>;
+          loop["custom_modes"] = modes.map(serializeCustomLoopModeConfig);
+          running["loop"] = loop;
+          record["running"] = running;
+        });
+      },
+      onModesChanged: (agentId) => {
+        reloadModePlugins(agentId);
+        wrappedOnAgentReload(agentId);
+      },
+      getChat: async (agentId, chatId) => {
+        const query = streamQueries.get(agentId);
+        const wsDir =
+          query !== undefined
+            ? (query as unknown as { deps?: { workspaceDir?: string } }).deps
+                ?.workspaceDir
+            : undefined;
+        if (!wsDir) return null;
+        const chat = chatsStoreFor(wsDir).getChat(chatId);
+        if (!chat) return null;
+        return {
+          id: chat.id,
+          sessionId: chat.session_id,
+          userId: chat.user_id,
+          channel: chat.channel,
+        };
+      },
+      getRunStatus: async (agentId, chatId) => {
+        const query = streamQueries.get(agentId);
+        if (query?.isRunning(chatId)) return "running";
+        return steerRegistry.isRunning(agentId, chatId) ? "running" : "idle";
+      },
+      getSessionStateDict: async (agentId, sessionId, userId, channel) => {
+        const query = streamQueries.get(agentId);
+        const wsDir = (
+          query as unknown as { deps?: { workspaceDir?: string } } | undefined
+        )?.deps?.workspaceDir;
+        if (!wsDir) return null;
+        const snapshot = transcriptCatalogFor(agentId, wsDir).readRuntimeState({
+          session_id: sessionId,
+          user_id: userId,
+          channel,
+        });
+        if (!snapshot) return null;
+        return { agent: snapshot.state };
+      },
+    },
+    skills: {
+      workingDir,
+      inboxStore,
+      onAgentReload: wrappedOnAgentReload,
+      optimizeStream: async function* (
+        system: string,
+        user: string,
+      ): AsyncGenerator<string | null> {
+        const slot = providerStore.loadActiveModel();
+        if (!slot) {
+          yield null;
+          return;
+        }
+        const builder = new AgentBuilder({
+          modelSource: providerStore,
+          workingDir,
+        });
+        const { preset, apiKey } = builder.buildModel({}, slot);
+        let accumulated = "";
+        for await (const ev of streamChat(preset, apiKey, {
+          model: slot.model,
+          messages: [textMsg("system", system), textMsg("user", user)],
+        })) {
+          if (ev.type === "text_delta" && ev.text) {
+            accumulated += ev.text;
+            yield accumulated;
+          }
+        }
+      },
+    },
+    inboxTraceStore,
+    mailAccessControl: {
+      listMailAgents: mailAccessControlAgents,
+      storeForAgent: mailStoreForAgent,
+      onApproved: (agentId) => {
+        mailMonitorById(agentId)?.scheduleApprovedReplay();
+      },
+      listProcessingPauses: async () => {
+        const out: Array<Record<string, unknown>> = [];
+        for (const [agentId, monitor] of mailMonitors.entries()) {
+          const pause = monitor.getProcessingPause();
+          if (pause !== null) out.push({ ...pause, agent_id: agentId });
+        }
+        return out;
+      },
+      resumeProcessing: async (agentId, pauseId) => {
+        const monitor = mailMonitorById(agentId);
+        if (monitor === null) return false;
+        return monitor.resumeProcessing(pauseId);
+      },
+      inboxStore,
+    },
+    onHeartbeatRun: (agentId) => {
+      const rootDoc = readJsonSync(configPath(workingDir));
+      const profiles = (rootDoc.agents as Record<string, unknown> | undefined)
+        ?.profiles as Record<string, { workspace_dir?: string }> | undefined;
+      const wsRaw = profiles?.[agentId]?.workspace_dir;
+      if (!wsRaw) return;
+      const mgr = cronManagerFor(agentId, expandHomePath(wsRaw));
+      void mgr.runHeartbeatNow().catch((exc) => {
+        console.warn(
+          `heartbeat run failed for agent ${agentId}: ${exc instanceof Error ? exc.message : String(exc)}`,
+        );
+      });
+    },
+    onAgentReload: wrappedOnAgentReload,
+  });
   const server = Bun.serve({
     hostname,
     port,
     idleTimeout: SERVER_IDLE_TIMEOUT_SECONDS,
     maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
-    fetch: createFetchHandler({
-      health,
-      version: serverVersion(),
-      staticDir,
-      workingDir,
-      envStore,
-      secretStore,
-      authStore,
-      rateLimiter,
-      avatarStore,
-      tokenUsageStore,
-      taskTrackerFor,
-      terminalManager,
-      providerStore,
-      cronManagerFor,
-      checkpointServiceFor,
-      backupManager,
-      mcpServiceFor,
-      oauthBridge,
-      channelManagerFor,
-      qrcodeSessions,
-      channelConflictPeers: async (excludeAgentId, channelName) => {
-        // Only already-created managers count; never create one
-        // here, that would
-        // start a dormant agent's channels as a side effect.
-        const peers = [];
-        for (const [peerId, mgr] of channelManagers) {
-          if (peerId === excludeAgentId) continue;
-          if (mgr.channelState(channelName) === "stopped") continue;
-          const loaded = await loadAgentProfile(workingDir, peerId).catch(
-            () => null,
-          );
-          if (!loaded) continue;
-          peers.push({
-            agentId: peerId,
-            agentName: loaded.profile.name || peerId,
-            config:
-              readAgentChannels(loaded.profile.workspace_dir)[channelName] ??
-              null,
-          });
-        }
-        return peers;
-      },
-      accessEnabledChannels,
-      transcriptCatalogFor,
-      steerControlFor: (identity) => steerRegistry.forIdentity(identity),
-      consoleChatHub,
-      consoleStreamQueryFor: streamQueryFor,
-      consoleTaskStore,
-      consoleTaskRuntime,
-      chatStatusFor: (agentId, chatId, sessionId = chatId) => {
-        const query = streamQueries.get(agentId);
-        return consoleChatHub.isRunning(chatId) ||
-          query?.isRunning(sessionId) ||
-          steerRegistry.isRunning(agentId, sessionId)
-          ? "running"
-          : "idle";
-      },
-      inboxStore,
-      notificationStore,
-      slashCommands: slashCommandList,
-      onOffloadPolicyChange: (offload) => {
-        toolCoordinator.offloadOnDeadline = offload;
-      },
-      toolCalls: { coordinator: toolCoordinator },
-      memory: {
-        workingDir,
-        memoryManagerFor: (agentId, workspaceDir, profile) =>
-          memoryManagerFor(agentId, workspaceDir, profile),
-      },
-      loops: {
-        workingDir,
-        pluginsFor: (agentId, workspaceDir, profile) =>
-          modesPluginsFor(agentId, workspaceDir, profile),
-        saveCustomModes: async (agentId, modes) => {
-          await updateAgentConfig(agentId, (doc) => {
-            const record = doc as Record<string, unknown>;
-            const running = (record["running"] ?? {}) as Record<
-              string,
-              unknown
-            >;
-            const loop = (running["loop"] ?? {}) as Record<string, unknown>;
-            loop["custom_modes"] = modes.map(serializeCustomLoopModeConfig);
-            running["loop"] = loop;
-            record["running"] = running;
-          });
-        },
-        onModesChanged: (agentId) => {
-          reloadModePlugins(agentId);
-          wrappedOnAgentReload(agentId);
-        },
-        getChat: async (agentId, chatId) => {
-          const query = streamQueries.get(agentId);
-          const wsDir =
-            query !== undefined
-              ? (query as unknown as { deps?: { workspaceDir?: string } }).deps
-                  ?.workspaceDir
-              : undefined;
-          if (!wsDir) return null;
-          const chat = chatsStoreFor(wsDir).getChat(chatId);
-          if (!chat) return null;
-          return {
-            id: chat.id,
-            sessionId: chat.session_id,
-            userId: chat.user_id,
-            channel: chat.channel,
-          };
-        },
-        getRunStatus: async (agentId, chatId) => {
-          const query = streamQueries.get(agentId);
-          if (query?.isRunning(chatId)) return "running";
-          return steerRegistry.isRunning(agentId, chatId) ? "running" : "idle";
-        },
-        getSessionStateDict: async (agentId, sessionId, userId, channel) => {
-          const query = streamQueries.get(agentId);
-          const wsDir = (
-            query as unknown as { deps?: { workspaceDir?: string } } | undefined
-          )?.deps?.workspaceDir;
-          if (!wsDir) return null;
-          const snapshot = transcriptCatalogFor(
-            agentId,
-            wsDir,
-          ).readRuntimeState({
-            session_id: sessionId,
-            user_id: userId,
-            channel,
-          });
-          if (!snapshot) return null;
-          return { agent: snapshot.state };
-        },
-      },
-      skills: {
-        workingDir,
-        inboxStore,
-        onAgentReload: wrappedOnAgentReload,
-        optimizeStream: async function* (
-          system: string,
-          user: string,
-        ): AsyncGenerator<string | null> {
-          const slot = providerStore.loadActiveModel();
-          if (!slot) {
-            yield null;
-            return;
-          }
-          const builder = new AgentBuilder({
-            modelSource: providerStore,
-            workingDir,
-          });
-          const { preset, apiKey } = builder.buildModel({}, slot);
-          let accumulated = "";
-          for await (const ev of streamChat(preset, apiKey, {
-            model: slot.model,
-            messages: [textMsg("system", system), textMsg("user", user)],
-          })) {
-            if (ev.type === "text_delta" && ev.text) {
-              accumulated += ev.text;
-              yield accumulated;
-            }
-          }
-        },
-      },
-      inboxTraceStore,
-      mailAccessControl: {
-        listMailAgents: mailAccessControlAgents,
-        storeForAgent: mailStoreForAgent,
-        onApproved: (agentId) => {
-          mailMonitorById(agentId)?.scheduleApprovedReplay();
-        },
-        listProcessingPauses: async () => {
-          const out: Array<Record<string, unknown>> = [];
-          for (const [agentId, monitor] of mailMonitors.entries()) {
-            const pause = monitor.getProcessingPause();
-            if (pause !== null) out.push({ ...pause, agent_id: agentId });
-          }
-          return out;
-        },
-        resumeProcessing: async (agentId, pauseId) => {
-          const monitor = mailMonitorById(agentId);
-          if (monitor === null) return false;
-          return monitor.resumeProcessing(pauseId);
-        },
-        inboxStore,
-      },
-      onHeartbeatRun: (agentId) => {
-        const rootDoc = readJsonSync(configPath(workingDir));
-        const profiles = (rootDoc.agents as Record<string, unknown> | undefined)
-          ?.profiles as Record<string, { workspace_dir?: string }> | undefined;
-        const wsRaw = profiles?.[agentId]?.workspace_dir;
-        if (!wsRaw) return;
-        const mgr = cronManagerFor(agentId, expandHomePath(wsRaw));
-        void mgr.runHeartbeatNow().catch((exc) => {
-          console.warn(
-            `heartbeat run failed for agent ${agentId}: ${exc instanceof Error ? exc.message : String(exc)}`,
-          );
-        });
-      },
-      onAgentReload: wrappedOnAgentReload,
-    }),
+    fetch: (req, srv) => {
+      let pathname: string;
+      try {
+        pathname = new URL(req.url).pathname;
+      } catch {
+        pathname = "";
+      }
+      if (pathname && declaredBodyTooLarge(req, bodyLimitForPath(pathname))) {
+        return new Response(
+          JSON.stringify({ detail: "Request body too large" }),
+          {
+            status: 413,
+            headers: { "content-type": "application/json" },
+          },
+        );
+      }
+      return fetchHandler(req, srv);
+    },
   });
   // Start mail monitors for configured agents. Failures are
   // per-agent and never block boot.

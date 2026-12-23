@@ -17,6 +17,7 @@ import { resolveWorkingDir } from "../../config/root-config.ts";
 import { defineToolDescriptor } from "../../runtime/tool-registry.ts";
 import { ShellGuard } from "../../utils/shell-resources.ts";
 import { normalizePosixLineContinuations } from "../../utils/shell-normalization.ts";
+import { filterEnvForChild } from "../../utils/child-env.ts";
 
 export const SHELL_OUTPUT_MAX_BYTES = 1024 * 1024;
 
@@ -446,11 +447,7 @@ async function executeShellCommandInner(
       ctx.projectDirs?.[0] ?? ctx.workspaceDir ?? resolveWorkingDir();
   }
 
-  const baseEnv: Record<string, string> = {};
-  for (const [k, v] of Object.entries(process.env)) {
-    if (v !== undefined) baseEnv[k] = v;
-  }
-  const env = ensureUserBinsOnPath(baseEnv);
+  const env = ensureUserBinsOnPath(filterEnvForChild(process.env));
 
   if (ctx.sandboxConfig !== undefined && ctx.sandboxConfig !== null) {
     if (!ctx.sandboxExecutor) {
