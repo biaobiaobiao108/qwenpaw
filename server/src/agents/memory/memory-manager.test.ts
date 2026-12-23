@@ -82,6 +82,79 @@ describe("memory manager queue", () => {
     expect(mgr.listAutoMemoryTasks()[0]!.status).toBe("completed");
     expect(mgr.listAutoMemoryTasks()[0]!.result).toBe("");
   });
+
+  test("queue rejects beyond capacity and truncates long messages before persistence", async () => {
+    const ws = tmpWorkspace();
+    const mgr = manager(ws);
+    await mgr.start();
+    const long = textMsg("user", "x".repeat(5000));
+    mgr.submitAutoMemory({
+      messages: [long],
+      trigger: "manual",
+      sessionId: "sess-0",
+    });
+    const db = (
+      mgr as unknown as {
+        index: {
+          db: {
+            query(sql: string): { get(): { payload: string } | null };
+          };
+        };
+      }
+    ).index.db;
+    const row = db.query("SELECT payload FROM pending ORDER BY id LIMIT 1").get();
+    const payload = JSON.parse(row!.payload) as {
+      messages: Array<{ content: Array<{ text?: string }> }>;
+    };
+    expect(payload.messages[0]!.content[0]!.text).toHaveLength(4000);
+    for (let i = 1; i < 100; i++)
+      mgr.submitAutoMemory({
+        messages: [long],
+        trigger: "manual",
+        sessionId: "sess-" + i,
+      });
+    expect(() =>
+      mgr.submitAutoMemory({
+        messages: [long],
+        trigger: "manual",
+        sessionId: "overflow",
+      }),
+    ).toThrow("queue is full");
+    await mgr.shutdownAutoMemoryWorker(5, 5);
+    const tasks = mgr.listAutoMemoryTasks();
+    expect(tasks.length).toBeGreaterThan(0);
+    expect(tasks.every((t) => t.status === "completed")).toBe(true);
+  });
+
+  test("shutdown does not wait beyond the running timeout for a stuck task", async () => {
+    const ws = tmpWorkspace();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const mgr = new ReMeLightMemoryManager({
+      agentId: "default",
+      workspaceDir: ws,
+      profile: {},
+      tokenEstimateDivisor: 4,
+      summarize: async () => {
+        await gate;
+        return "[]";
+      },
+    });
+    await mgr.start();
+    mgr.submitAutoMemory({
+      messages: [textMsg("user", "stuck")],
+      trigger: "manual",
+      sessionId: "sess-stuck",
+    });
+    const started = Date.now();
+    await mgr.shutdownAutoMemoryWorker(0.05, 0.2);
+    expect(Date.now() - started).toBeLessThan(5000);
+    release();
+    await gate;
+    await mgr.close().catch(() => undefined);
+  });
 });
 
 describe("memory search", () => {

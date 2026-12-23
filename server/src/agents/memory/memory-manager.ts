@@ -24,8 +24,11 @@ const MAX_AUTO_MEMORY_TASK_HISTORY = 100;
 const MAX_RUNTIME_TASK_HISTORY = 20;
 const MAX_RUNTIME_RESULT_CHARS = 4000;
 const MAX_RUNTIME_ERROR_CHARS = 240;
+export const MAX_AUTO_MEMORY_QUEUE = 100;
+const MAX_AUTO_MEMORY_MESSAGE_CHARS = 4000;
 const TERMINAL_STATUSES = new Set(["completed", "failed", "cancelled"]);
 const AUTO_MEMORY_WORKER_CLOSE_TIMEOUT_SECONDS = 5;
+const AUTO_MEMORY_RUNNING_CLOSE_TIMEOUT_SECONDS = 30;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -416,6 +419,9 @@ export abstract class BaseMemoryManager {
     if (this.workerStopping) {
       throw new Error("Auto-memory worker is shutting down");
     }
+    if (this.queue.length >= MAX_AUTO_MEMORY_QUEUE) {
+      throw new Error("Auto-memory queue is full");
+    }
     if (this.worker === null) {
       this.worker = this.runWorker();
       const clear = () => {
@@ -457,7 +463,12 @@ export abstract class BaseMemoryManager {
               b.type === "text" || (b.type === "image" && this.keepImages()),
           )
           .map((b) =>
-            b.type === "text" ? { type: b.type, text: redact(b.text) } : b,
+            b.type === "text"
+              ? {
+                  type: b.type,
+                  text: redact(b.text).slice(0, MAX_AUTO_MEMORY_MESSAGE_CHARS),
+                }
+              : b,
           ),
       }));
     const payload = JSON.stringify({ messages, kwargs });
@@ -596,6 +607,7 @@ export abstract class BaseMemoryManager {
 
   async shutdownAutoMemoryWorker(
     timeoutSeconds = AUTO_MEMORY_WORKER_CLOSE_TIMEOUT_SECONDS,
+    runningTimeoutSeconds = AUTO_MEMORY_RUNNING_CLOSE_TIMEOUT_SECONDS,
   ): Promise<boolean> {
     this.workerStopping = true;
     const worker = this.worker;
@@ -625,7 +637,20 @@ export abstract class BaseMemoryManager {
       }
       this.notifyDrain();
     }
-    await worker.catch(() => undefined);
+    const settled = await Promise.race([
+      worker.then(
+        () => true,
+        () => true,
+      ),
+      Bun.sleep(runningTimeoutSeconds * 1000).then(
+        () => false,
+      ),
+    ]);
+    if (!settled) {
+      console.warn(
+        `Auto-memory running task did not finish within ${runningTimeoutSeconds}s; continuing shutdown: agent_id=${this.agentId}`,
+      );
+    }
     this.worker = null;
     this.pruneTaskInfo();
     return true;

@@ -106,10 +106,14 @@ interface FileMeta {
   bytes: number;
   expires: string | null;
 }
+const SEMANTIC_CANDIDATE_LIMIT = 500;
+
 export class MemoryIndex {
   readonly db: Database;
   private queries = new Map<string, number[]>();
   private tail: Promise<void> = Promise.resolve();
+  private lastRefreshAt = 0;
+  private lastRefreshKey = "";
   constructor(
     private ws: string,
     private config: ReMeLightSettings,
@@ -143,7 +147,7 @@ export class MemoryIndex {
     return this.lock(async () => {
       this.queries.clear();
       this.db.query("DELETE FROM recalls WHERE path=?").run(path);
-      await this.refresh();
+      await this.refresh("incremental", false, true);
     });
   }
   traces() {
@@ -196,7 +200,9 @@ export class MemoryIndex {
     );
     return work;
   }
-  private async refresh(mode = "incremental", resources = false) {
+  private async refresh(mode = "incremental", resources = false, force = false) {
+    const key = mode + ":" + String(resources);
+    if (!force && mode === "incremental" && Date.now() - this.lastRefreshAt < 2000 && this.lastRefreshKey === key) return;
     const today = localDate(this.zone);
     const previous = new Map(
       this.db
@@ -277,7 +283,11 @@ export class MemoryIndex {
       memoryPath(this.ws, root);
       await walk(root);
     }
-    if (!previous.size && !changed.size) return;
+    if (!previous.size && !changed.size) {
+      this.lastRefreshAt = Date.now();
+      this.lastRefreshKey = key;
+      return;
+    }
     this.db.transaction(() => {
       for (const path of [...previous.keys(), ...changed.keys()]) {
         if (changed.get(path)?.metadataOnly) continue;
@@ -386,10 +396,12 @@ export class MemoryIndex {
         }
       }
     })();
+    this.lastRefreshAt = Date.now();
+    this.lastRefreshKey = key;
   }
   inventory() {
     return this.lock(async () => {
-      await this.refresh();
+      await this.refresh("incremental", false, true);
       return this.db
         .query<{ path: string; bytes: number; revision: string | null }, []>(
           "SELECT path,bytes,revision FROM files LEFT JOIN generated USING(path) ORDER BY path",
@@ -411,7 +423,7 @@ export class MemoryIndex {
   compact() {
     return this.lock(async () => {
       this.queries.clear();
-      await this.refresh();
+      await this.refresh("incremental", false, true);
       this.db.exec(
         "DELETE FROM generated WHERE path NOT IN (SELECT path FROM files); DELETE FROM recalls WHERE path NOT IN (SELECT path FROM files); PRAGMA optimize;",
       );
@@ -578,12 +590,27 @@ export class MemoryIndex {
               this.queries.set(query, vector);
             }
           }
+          const candidateIds = new Set<number>(scores.keys());
           for (const row of this.db
-            .query<Chunk, string[]>(
-              "SELECT c.* FROM chunks c JOIN files f USING(path) WHERE model=? AND " +
-                filter,
+            .query<{ id: number }, [string, string, string, string, number]>(
+              "SELECT c.id FROM chunks c JOIN files f USING(path) WHERE model=? AND " +
+                filter +
+                " ORDER BY c.id DESC LIMIT ?",
             )
-            .iterate(this.model, ...params)) {
+            .iterate(this.model, ...(params as [string, string, string]), SEMANTIC_CANDIDATE_LIMIT))
+            candidateIds.add(row.id);
+          const ids = [...candidateIds];
+          const rows = ids.length
+            ? this.db
+                .query<Chunk, (number | string)[]>(
+                  "SELECT c.* FROM chunks c JOIN files f USING(path) WHERE c.id IN (" +
+                    ids.map(() => "?").join(",") +
+                    ") AND model=? AND " +
+                    filter,
+                )
+                .all(...([...ids, this.model, ...params] as never[]))
+            : [];
+          for (const row of rows) {
             if (!row.vector) continue;
             const sim = cosine(
               vector!,
