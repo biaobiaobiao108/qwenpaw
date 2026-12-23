@@ -200,9 +200,19 @@ export class MemoryIndex {
     );
     return work;
   }
-  private async refresh(mode = "incremental", resources = false, force = false) {
+  private async refresh(
+    mode = "incremental",
+    resources = false,
+    force = false,
+  ) {
     const key = mode + ":" + String(resources);
-    if (!force && mode === "incremental" && Date.now() - this.lastRefreshAt < 2000 && this.lastRefreshKey === key) return;
+    if (
+      !force &&
+      mode === "incremental" &&
+      Date.now() - this.lastRefreshAt < 2000 &&
+      this.lastRefreshKey === key
+    )
+      return;
     const today = localDate(this.zone);
     const previous = new Map(
       this.db
@@ -597,7 +607,11 @@ export class MemoryIndex {
                 filter +
                 " ORDER BY c.id DESC LIMIT ?",
             )
-            .iterate(this.model, ...(params as [string, string, string]), SEMANTIC_CANDIDATE_LIMIT))
+            .iterate(
+              this.model,
+              ...(params as [string, string, string]),
+              SEMANTIC_CANDIDATE_LIMIT,
+            ))
             candidateIds.add(row.id);
           const ids = [...candidateIds];
           const rows = ids.length

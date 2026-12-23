@@ -130,17 +130,12 @@ describe("i18n initial language (#1604)", () => {
 });
 
 describe("locale key parity", () => {
-  function leafKeys(
-    resource: Record<string, unknown>,
-    prefix = "",
-  ): string[] {
+  function leafKeys(resource: Record<string, unknown>, prefix = ""): string[] {
     const out: string[] = [];
     for (const [key, value] of Object.entries(resource)) {
       const path = prefix ? `${prefix}.${key}` : key;
       if (value && typeof value === "object" && !Array.isArray(value))
-        out.push(
-          ...leafKeys(value as Record<string, unknown>, path),
-        );
+        out.push(...leafKeys(value as Record<string, unknown>, path));
       else out.push(path);
     }
     return out;

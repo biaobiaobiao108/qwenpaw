@@ -19,9 +19,7 @@ describe("cell-compile", () => {
     expect(scope.count).toBe(5);
     const fn = codingCell("globalThis.__cellProbe = 7", []);
     await fn();
-    expect(
-      (globalThis as Record<string, unknown>)["__cellProbe"],
-    ).toBe(7);
+    expect((globalThis as Record<string, unknown>)["__cellProbe"]).toBe(7);
     delete (globalThis as Record<string, unknown>)["__cellProbe"];
   });
 

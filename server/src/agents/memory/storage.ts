@@ -73,7 +73,9 @@ export class MemoryStorage {
     let storedPolicy: Policy = defaults;
     if (row.policy) {
       try {
-        storedPolicy = policy(JSON.parse(row.policy) as Record<string, unknown>);
+        storedPolicy = policy(
+          JSON.parse(row.policy) as Record<string, unknown>,
+        );
       } catch (e) {
         console.error(
           "Stored memory retention policy is invalid; using defaults:",
@@ -86,7 +88,9 @@ export class MemoryStorage {
       try {
         const parsed: unknown = JSON.parse(row.checks);
         if (Array.isArray(parsed))
-          checks = new Set(parsed.filter((v): v is string => typeof v === "string"));
+          checks = new Set(
+            parsed.filter((v): v is string => typeof v === "string"),
+          );
       } catch {
         console.error("Stored memory review checks are invalid; ignoring them");
       }

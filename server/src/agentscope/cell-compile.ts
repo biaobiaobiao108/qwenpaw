@@ -33,9 +33,14 @@ export function compileCell(
   return build(code);
 }
 
-export function browserCell(code: string): (...args: unknown[]) => Promise<unknown> {
+export function browserCell(
+  code: string,
+): (...args: unknown[]) => Promise<unknown> {
   const AsyncFunction = asyncFunctionConstructor();
-  return compileCell(code, (body) => new AsyncFunction("scope", `with (scope) { ${body}\n }`));
+  return compileCell(
+    code,
+    (body) => new AsyncFunction("scope", `with (scope) { ${body}\n }`),
+  );
 }
 
 export function codingCell(
@@ -43,8 +48,9 @@ export function codingCell(
   scopeNames: string[],
 ): (...args: unknown[]) => Promise<unknown> {
   const AsyncFunction = asyncFunctionConstructor();
-  return compileCell(code, (body) =>
-    new AsyncFunction(...scopeNames, `"use strict";\n${body}`),
+  return compileCell(
+    code,
+    (body) => new AsyncFunction(...scopeNames, `"use strict";\n${body}`),
   );
 }
 

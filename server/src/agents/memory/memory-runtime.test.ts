@@ -422,7 +422,9 @@ test("corrupt stored retention policy falls back to defaults and can be saved ag
   await m.autoMemory([message], session);
   const db = (
     m as unknown as {
-      index: { db: { query(sql: string): { run(...args: unknown[]): unknown } } };
+      index: {
+        db: { query(sql: string): { run(...args: unknown[]): unknown } };
+      };
     }
   ).index.db;
   db.query("UPDATE retention SET policy=?,checks=? WHERE id=1").run(
@@ -448,7 +450,9 @@ test("corrupt pending rows are dropped on restart and valid rows still recover",
   const first = await start(ws, {}, async () => fact("偏爱乌龙茶"));
   const db = (
     first as unknown as {
-      index: { db: { query(sql: string): { run(...args: unknown[]): unknown } } };
+      index: {
+        db: { query(sql: string): { run(...args: unknown[]): unknown } };
+      };
     }
   ).index.db;
   const insert = db.query("INSERT INTO pending(payload) VALUES(?)");

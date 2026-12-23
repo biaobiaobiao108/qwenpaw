@@ -84,9 +84,10 @@ const stats = {
 
 describe("MemoryCenter", () => {
   beforeEach(() => {
-    vi.mocked(memoryFacts.list).mockResolvedValue(
-      [fact({}), pendingFact] as never,
-    );
+    vi.mocked(memoryFacts.list).mockResolvedValue([
+      fact({}),
+      pendingFact,
+    ] as never);
     vi.mocked(memoryFacts.change).mockResolvedValue([
       fact({}),
       { ...pendingFact, pending: "" },

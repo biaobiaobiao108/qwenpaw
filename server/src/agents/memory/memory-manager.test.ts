@@ -102,7 +102,9 @@ describe("memory manager queue", () => {
         };
       }
     ).index.db;
-    const row = db.query("SELECT payload FROM pending ORDER BY id LIMIT 1").get();
+    const row = db
+      .query("SELECT payload FROM pending ORDER BY id LIMIT 1")
+      .get();
     const payload = JSON.parse(row!.payload) as {
       messages: Array<{ content: Array<{ text?: string }> }>;
     };

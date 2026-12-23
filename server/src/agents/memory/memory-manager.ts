@@ -642,9 +642,7 @@ export abstract class BaseMemoryManager {
         () => true,
         () => true,
       ),
-      Bun.sleep(runningTimeoutSeconds * 1000).then(
-        () => false,
-      ),
+      Bun.sleep(runningTimeoutSeconds * 1000).then(() => false),
     ]);
     if (!settled) {
       console.warn(
