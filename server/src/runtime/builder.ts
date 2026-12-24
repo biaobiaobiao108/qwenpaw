@@ -35,6 +35,7 @@ import {
 import type { ModelSlot, StoredProvider } from "../providers/store.ts";
 import { buildToolkit } from "../agents/tools/index.ts";
 import { HookContext } from "./hooks.ts";
+import type { TokenUsageStore } from "../token-usage/store.ts";
 import { resolveAllowedForkProjectDir } from "../agents/fork-project.ts";
 import { isSandboxEnabled, type SandboxConfig } from "../sandbox/config.ts";
 import { createSandboxExecutor } from "../sandbox/sandbox.ts";
@@ -166,6 +167,7 @@ export interface BuilderDeps {
   projectDirs?: string[] | (() => string[] | undefined);
   steerControl?: SteerControl | null | (() => SteerControl | null);
   toolContextExtras?: Partial<ToolContext>;
+  tokenUsageStore?: TokenUsageStore;
   sandboxConfigFor?:
     | ((
         workspaceDir: string,
@@ -978,6 +980,9 @@ export class AgentBuilder {
         };
       })(),
       ...(this.deps.toolContextExtras ?? {}),
+      ...(this.deps.tokenUsageStore
+        ? { tokenUsageStore: this.deps.tokenUsageStore }
+        : {}),
     };
 
     const lightSettings = resolveLightContextConfig(profile);

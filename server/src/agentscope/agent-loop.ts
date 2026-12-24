@@ -988,6 +988,19 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
           (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0),
         );
       }
+      if (
+        usage?.inputTokens !== undefined &&
+        usage?.outputTokens !== undefined &&
+        this.context.tokenUsageStore
+      ) {
+        this.context.tokenUsageStore.recordUsage(
+          this.preset.id,
+          this.modelId,
+          usage.inputTokens,
+          usage.outputTokens,
+          this.context.agentId ? { agentId: this.context.agentId } : {},
+        );
+      }
       for (const call of calls) {
         if (!startedCalls.has(call.id)) {
           startedCalls.add(call.id);

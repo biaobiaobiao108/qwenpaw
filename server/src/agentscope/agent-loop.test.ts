@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { BUILTIN_PROVIDERS } from "../providers/provider-catalog.ts";
+import { TokenUsageStore } from "../token-usage/store.ts";
 import { textMsg } from "./message.ts";
 import { Toolkit } from "./toolkit.ts";
 import { AgentLoop } from "./agent-loop.ts";
@@ -313,6 +314,38 @@ describe("AgentLoop scroll delegation", () => {
       expect(mgr.describeSummary()).toContain("fact one");
       mgr.close();
       history.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("records real model usage into the token usage store", async () => {
+    const { mkdtempSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "qp-loopusage-"));
+    try {
+      const store = new TokenUsageStore(join(dir, "token_usage.json"));
+      const usageSse = [
+        'data: {"choices":[{"delta":{"content":"done"}}]}',
+        'data: {"choices":[],"usage":{"prompt_tokens":11,"completion_tokens":7}}',
+        "data: [DONE]",
+        "",
+      ].join("\n\n");
+      const loop = new AgentLoop({
+        preset: openai,
+        apiKey: "sk-test",
+        model: "gpt-5",
+        toolkit: new Toolkit(),
+        fetchFn: scriptedFetch([usageSse]),
+        context: { tokenUsageStore: store, agentId: "default" },
+      });
+      await collectEvents(loop, [textMsg("user", "hi")]);
+      const summary = store.getSummary({});
+      expect(summary.total_calls).toBe(1);
+      expect(summary.total_prompt_tokens).toBe(11);
+      expect(summary.total_completion_tokens).toBe(7);
+      expect(Object.keys(summary.by_model)).toEqual(["openai:gpt-5"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

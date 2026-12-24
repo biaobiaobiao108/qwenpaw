@@ -1248,6 +1248,7 @@ export function startServer(opts: StartOptions = {}) {
             workingDir,
             browserKernel,
             browserExecutablePath: browserKernelConfig.executablePath,
+          tokenUsageStore,
           },
           agentName: "ProactiveAssistant",
         });
@@ -2055,6 +2056,7 @@ export function startServer(opts: StartOptions = {}) {
       const builder = new AgentBuilder({
         modelSource: providerStore,
         workingDir,
+        tokenUsageStore,
         mcpToolsFor: (aid, wsDir) =>
           buildMcpRuntimeTools(mcpServiceFor(aid, wsDir), aid),
 
