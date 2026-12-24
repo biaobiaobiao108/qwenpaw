@@ -15,7 +15,10 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ExecRequestPayload, ExecResultPayload } from "./worker.ts";
+import type {
+  ExecRequestPayload,
+  ExecResultPayload,
+} from "./browser-worker.ts";
 
 export interface BrowserKernelConfig {
   idleTtlSeconds: number;
@@ -82,7 +85,7 @@ export class BrowserKernel {
           PKG_DIR,
           existsSync(join(PKG_DIR, "browser-worker.js"))
             ? "browser-worker.js"
-            : "worker.ts",
+            : "browser-worker.ts",
         ),
       ],
       {

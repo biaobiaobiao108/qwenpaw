@@ -80,7 +80,7 @@ If 8088 appears in the excluded ranges, it's reserved by the system.
 **For local development:**
 
 ```bash
-bun run server/src/cli/main.ts app --port 8090
+bun run server/src/cli/cli.ts app --port 8090
 ```
 
 Then open `http://127.0.0.1:8090/` in your browser.

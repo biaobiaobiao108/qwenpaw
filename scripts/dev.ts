@@ -70,7 +70,7 @@ const serverProcess = Bun.spawn(
     "bun",
     "--hot",
     "run",
-    join(root, "server/src/cli/main.ts"),
+    join(root, "server/src/cli/cli.ts"),
     "app",
     "--host",
     host,

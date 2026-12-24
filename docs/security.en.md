@@ -968,7 +968,7 @@ QwenPaw supports optional web login authentication to protect the Console from u
    - Set `QWENPAW_AUTH_USERNAME` and `QWENPAW_AUTH_PASSWORD` environment variables
    - QwenPaw automatically creates the admin account on startup, skipping web registration
    - Useful for Docker, Kubernetes, server management panels, and other automated deployments
-5. **Localhost bypass** — Requests from localhost (`127.0.0.1` / `::1`) automatically skip authentication; CLI commands (`bun run server/src/cli/main.ts app`, `qwenpaw chat`, etc.) work without a token
+5. **Localhost bypass** — Requests from localhost (`127.0.0.1` / `::1`) automatically skip authentication; CLI commands (`bun run server/src/cli/cli.ts app`, `qwenpaw chat`, etc.) work without a token
 
 **Security features**:
 
@@ -1025,13 +1025,13 @@ Set environment variables before starting:
 ```bash
 # Basic enable (web registration)
 export QWENPAW_AUTH_ENABLED=true
-bun run server/src/cli/main.ts app
+bun run server/src/cli/cli.ts app
 
 # Or: Auto-registration mode
 export QWENPAW_AUTH_ENABLED=true
 export QWENPAW_AUTH_USERNAME=admin
 export QWENPAW_AUTH_PASSWORD=mypassword
-bun run server/src/cli/main.ts app
+bun run server/src/cli/cli.ts app
 ```
 
 To make it permanent, add the `export` lines to your `~/.bashrc`, `~/.zshrc`, or equivalent.
@@ -1043,7 +1043,7 @@ set QWENPAW_AUTH_ENABLED=true
 rem Optional: auto-registration
 rem set QWENPAW_AUTH_USERNAME=admin
 rem set QWENPAW_AUTH_PASSWORD=mypassword
-bun run server/src/cli/main.ts app
+bun run server/src/cli/cli.ts app
 ```
 
 **Windows (PowerShell):**
@@ -1053,7 +1053,7 @@ $env:QWENPAW_AUTH_ENABLED = "true"
 # Optional: auto-registration
 # $env:QWENPAW_AUTH_USERNAME = "admin"
 # $env:QWENPAW_AUTH_PASSWORD = "mypassword"
-bun run server/src/cli/main.ts app
+bun run server/src/cli/cli.ts app
 ```
 
 #### Docker
@@ -1101,7 +1101,7 @@ QWENPAW_AUTH_USERNAME=admin
 QWENPAW_AUTH_PASSWORD=mypassword
 ```
 
-Then pass it to Docker with `--env-file .env`, or source it in your shell before running `bun run server/src/cli/main.ts app`.
+Then pass it to Docker with `--env-file .env`, or source it in your shell before running `bun run server/src/cli/cli.ts app`.
 
 ### Disable authentication
 
@@ -1110,7 +1110,7 @@ Remove or unset the environment variable and restart QwenPaw:
 ```bash
 # Linux / macOS
 unset QWENPAW_AUTH_ENABLED
-bun run server/src/cli/main.ts app
+bun run server/src/cli/cli.ts app
 
 # Docker — simply remove the -e flag. The example below includes volumes for persistence.
 docker run -p 127.0.0.1:8088:8088 -v qwenpaw-data:/app/working -v qwenpaw-secrets:/app/working.secret -v qwenpaw-backups:/app/working.backups agentscope/qwenpaw:latest
@@ -1144,7 +1144,7 @@ To completely reset the authentication system:
 # Delete the auth file
 rm ~/.qwenpaw.secret/auth.json  # or $WORKING_DIR.secret/auth.json
 # Restart QwenPaw; re-register on next visit
-bun run server/src/cli/main.ts app
+bun run server/src/cli/cli.ts app
 ```
 
 ### Logout

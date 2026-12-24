@@ -8,7 +8,7 @@ import { join } from "node:path";
 function transport(stateDir: string): StdioClientTransport {
   return new StdioClientTransport({
     command: process.execPath,
-    args: ["run", join(import.meta.dir, "index.ts")],
+    args: ["run", join(import.meta.dir, "mail-mcp.ts")],
     env: {
       ...process.env,
       QWENPAWMAIL_STATE_DIR: stateDir,

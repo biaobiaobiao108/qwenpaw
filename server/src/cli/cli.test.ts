@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { main } from "./main.ts";
+import { main } from "./cli.ts";
 
 const dirs: string[] = [];
 const prevWorkdir = process.env.QWENPAW_WORKING_DIR;
