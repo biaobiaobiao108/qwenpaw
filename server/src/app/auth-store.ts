@@ -213,8 +213,19 @@ export class AuthStore {
 
   private cached: { key: string; data: AuthData } | null = null;
 
+  // Read-only view of load(): returns the cached object itself instead
+  // of a structuredClone. Hot per-request callers (token verification)
+  // must not mutate the result. Cache misses delegate to load(), which
+  // populates the cache; a missing file reads as an empty record.
+  private loadReadonly(): AuthData {
+    const cacheKey = authFileCacheKey(this.file);
+    if (cacheKey === null) return {};
+    if (this.cached?.key === cacheKey) return this.cached.data;
+    return this.load();
+  }
+
   hasLoadError(): boolean {
-    return this.load()._auth_load_error === true;
+    return this.loadReadonly()._auth_load_error === true;
   }
 
   private save(data: AuthData): void {
@@ -245,11 +256,11 @@ export class AuthStore {
   }
 
   hasRegisteredUsers(): boolean {
-    return Boolean(this.load().user);
+    return Boolean(this.loadReadonly().user);
   }
 
   registeredUsername(): string | null {
-    const data = this.load();
+    const data = this.loadReadonly();
     if (data._auth_load_error) {
       throw new Error(
         "Failed to read auth data. Check auth.json for corruption.",
@@ -275,6 +286,20 @@ export class AuthStore {
       this.save(data);
     }
     return secret;
+  }
+
+  // jwtSecret without the clone on the steady-state path: the cached
+  // secret is returned directly; only a missing secret falls back to
+  // jwtSecret(), which mints and persists one via a mutable copy.
+  private jwtSecretCached(): string {
+    const data = this.loadReadonly();
+    if (data._auth_load_error) {
+      throw new Error(
+        "Failed to read auth data. Check auth.json for corruption.",
+      );
+    }
+    const secret = typeof data.jwt_secret === "string" ? data.jwt_secret : "";
+    return secret || this.jwtSecret();
   }
 
   createToken(username: string, expirySeconds?: number | null): string {
@@ -335,7 +360,7 @@ export class AuthStore {
       if (dot < 0) return false;
       const payloadB64 = token.slice(0, dot);
       const sig = token.slice(dot + 1);
-      const expected = createHmac("sha256", this.jwtSecret())
+      const expected = createHmac("sha256", this.jwtSecretCached())
         .update(payloadB64)
         .digest("hex");
       if (sig.length !== expected.length) return false;
@@ -363,7 +388,7 @@ export class AuthStore {
       if (dot < 0) return null;
       const payloadB64 = token.slice(0, dot);
       const sig = token.slice(dot + 1);
-      const expected = createHmac("sha256", this.jwtSecret())
+      const expected = createHmac("sha256", this.jwtSecretCached())
         .update(payloadB64)
         .digest("hex");
       if (sig.length !== expected.length) return null;
@@ -392,7 +417,7 @@ export class AuthStore {
   }
 
   private isTokenRevoked(jti: string): boolean {
-    const meta = this.load().revoked_tokens_meta ?? {};
+    const meta = this.loadReadonly().revoked_tokens_meta ?? {};
     return jti in meta;
   }
 
