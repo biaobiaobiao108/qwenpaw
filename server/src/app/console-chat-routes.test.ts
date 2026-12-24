@@ -309,6 +309,77 @@ test("overflow requests a history refresh while an up-to-date reader continues",
 });
 
 describe("conversation titles", () => {
+  test("publishes the title before a slow reply, including when a provider drops system instructions", async () => {
+    const store = new ChatsStore(dir);
+    const input = "请排查首页打开很慢的原因。".repeat(12);
+    const generateTitle = createTitleGenerator(
+      {
+        loadActiveModel: () => ({ provider_id: "test", model: "test" }),
+        getById: (id) => ({ id }),
+      },
+      async (_preset, _key, req) => {
+        const block = req.messages[0]?.content[0];
+        expect(block?.type === "text" && block.text).toContain(
+          'Output only {"title"',
+        );
+        expect(block?.type === "text" && block.text).toContain(input);
+        return {
+          text: JSON.stringify({ title: "排查首页加载缓慢" }),
+          toolCalls: [],
+        };
+      },
+    );
+    const response = await handleConsoleChatRoute(
+      chatRequest({
+        ...baseBody,
+        input: [{ role: "user", content: [{ type: "text", text: input }] }],
+      }),
+      { ...makeDeps("gated"), generateTitle },
+      "/api/console/chat",
+    );
+    const reader = response!.body!.getReader();
+    try {
+      const decoder = new TextDecoder();
+      let frames = "";
+      while (!frames.includes(": chat-title-updated")) {
+        const { done, value } = await reader.read();
+        if (done) throw Error("No title notification");
+        frames += decoder.decode(value);
+      }
+      const chat = store.load().chats[0]!;
+      expect(chat.name).toBe("排查首页加载缓慢");
+      expect(chat.last_finished_at).toBeNull();
+      expect(chat.meta.console_placeholder_name).toBeUndefined();
+    } finally {
+      gate();
+      while (!(await reader.read()).done) continue;
+    }
+  });
+  test("rejects a provider answer and keeps a short placeholder for history", async () => {
+    const input = "请帮我检查这个问题。".repeat(15);
+    const generateTitle = createTitleGenerator(
+      {
+        loadActiveModel: () => ({ provider_id: "test", model: "test" }),
+        getById: (id) => ({ id }),
+      },
+      async () => ({ text: "这可能是网络问题。", toolCalls: [] }),
+    );
+    const response = await handleConsoleChatRoute(
+      chatRequest({ ...baseBody, input: [{ role: "user", content: [input] }] }),
+      { ...makeDeps("fast"), generateTitle },
+      "/api/console/chat",
+    );
+    await response!.text();
+    const store = new ChatsStore(dir);
+    const chat = store.load().chats[0]!;
+    expect(chat.name).toBe(input.slice(0, 59) + "…");
+    expect(
+      await titleChat(store, chat.id, async (_ws, _chat, text) => {
+        expect(text).toBe(input);
+        return "分析网络异常原因";
+      }),
+    ).toBe(true);
+  });
   async function send(deps: ConsoleChatDeps) {
     const response = await handleConsoleChatRoute(
       chatRequest(baseBody),
@@ -318,7 +389,7 @@ describe("conversation titles", () => {
     await response!.text();
     return new ChatsStore(dir).load().chats[0]!;
   }
-  test("only starts after completion and does not hold the stream open or overwrite manual edits", async () => {
+  test("starts before completion and does not hold the stream open or overwrite manual edits", async () => {
     let calls = 0;
     const result = Promise.withResolvers<string>();
     const deps = {
@@ -328,10 +399,15 @@ describe("conversation titles", () => {
         return result.promise;
       },
     };
-    const response = send(deps);
-    expect(calls).toBe(0);
+    const stream = await handleConsoleChatRoute(
+      chatRequest(baseBody),
+      deps,
+      "/api/console/chat",
+    );
+    expect(calls).toBe(1);
     gate();
-    const chat = await response;
+    await stream!.text();
+    const chat = new ChatsStore(dir).load().chats[0]!;
     expect(calls).toBe(1);
     const store = new ChatsStore(dir);
     expect(await titleChat(store, chat.id, deps.generateTitle)).toBe(false);
@@ -355,9 +431,9 @@ describe("conversation titles", () => {
     await store.updateExisting(chat.id, (current) => {
       current.meta.console_placeholder_name = "hi";
     });
-    expect(await titleChat(store, chat.id, async () => "bad\nreply")).toBe(
-      false,
-    );
+    await expect(
+      titleChat(store, chat.id, async () => "bad\nreply"),
+    ).rejects.toThrow("invalid_title");
     const path = "/api/chats/actions/auto-title";
     const request = async (post = false) => {
       const response = await handleChatsRoute(
@@ -403,7 +479,7 @@ describe("conversation titles", () => {
           await new Promise((_, reject) =>
             signal!.addEventListener("abort", () => reject(signal!.reason)),
           );
-        return { text: "日常问候", toolCalls: [] };
+        return { text: JSON.stringify({ title: "日常问候" }), toolCalls: [] };
       },
     );
     const configure = (enabled: boolean) =>
@@ -417,9 +493,7 @@ describe("conversation titles", () => {
     expect(await titleChat(store, chat.id, generate, "hi there")).toBe(false);
     expect(calls).toBe(0);
     configure(true);
-    await expect(
-      titleChat(store, chat.id, generate, "hi there"),
-    ).rejects.toThrow();
+    expect(await titleChat(store, chat.id, generate, "hi there")).toBe(false);
     expect(store.getChat(chat.id)?.name).toBe("hi there");
     expect(await titleChat(store, chat.id, generate, "hi there")).toBe(true);
     expect(store.getChat(chat.id)?.name).toBe("日常问候");

@@ -471,3 +471,19 @@ describe("materialized reconnect publication", () => {
     expect(onReconnectRequired).toHaveBeenCalledTimes(1);
   });
 });
+
+it("refreshes the session list without sending title notifications to the SDK", async () => {
+  const refresh = vi.fn();
+  document.addEventListener("qwenpaw:session-list-refresh", refresh);
+  try {
+    const source = makeSseResponse();
+    const stream = wrapReplayFastForward(source.response, 0);
+    source.push(": chat-title-");
+    source.push('updated\n\ndata: {"object":"message"}\n\n');
+    source.close();
+    expect(await stream.text()).toBe('data: {"object":"message"}\n\n');
+    expect(refresh).toHaveBeenCalledTimes(1);
+  } finally {
+    document.removeEventListener("qwenpaw:session-list-refresh", refresh);
+  }
+});

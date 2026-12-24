@@ -83,7 +83,7 @@ This is where you talk to QwenPaw. It is the default page when the Console opens
 
 Normal replies, manual `/compact`, `/history` context limits, and automatic chat-title generation follow this selection. Reasoning preferences are stored separately for each provider/model in the conversation. Image/video capability checks and on-demand probes follow the model executing the turn, including a configured fallback model when one is used.
 
-Turn off **Auto-generate session titles** in the agent workspace settings to disable automatic naming. By default, the Console makes one extra model call using the first message after the first successful reply. If generation fails, the original text stays in place. Click the chat title to rename it.
+Turn off **Auto-generate session titles** in the agent workspace settings to disable automatic naming. When the Console accepts the first message, it makes one extra model call in parallel with the reply. If generation fails, the title remains a message excerpt of up to 60 characters. Click the chat title to rename it.
 
 **Generate missing chat titles** shows the count before you confirm. It makes one model call per chat using the existing placeholder. Only unarchived chats with a placeholder marker for the current agent qualify. Forks and renamed chats are skipped.
 

@@ -1,4 +1,4 @@
-import { titleChat, type GenerateTitle } from "./chat-title.ts";
+import { fallbackTitle, titleChat, type GenerateTitle } from "./chat-title.ts";
 import { sep } from "node:path";
 import { ChatsStore } from "../chats/store.ts";
 import { nowIso, truncateName, type ChatSpec } from "../chats/models.ts";
@@ -225,7 +225,6 @@ async function runProducer(
   chat: ChatSpec,
   payload: ExtractedPayload,
   body: Record<string, unknown>,
-  firstText: string,
 ): Promise<void> {
   const request: RuntimeRequestLike = {
     session_id: chat.session_id,
@@ -249,10 +248,6 @@ async function runProducer(
       await markFinished(store, chat.id).catch(() =>
         console.warn("Chat finish metadata update failed", chat.id),
       );
-      if (firstText && deps.generateTitle)
-        void titleChat(store, chat.id, deps.generateTitle, firstText).catch(
-          () => console.warn("Chat title generation failed", chat.id),
-        );
     }
   } finally {
     hub.finish(run);
@@ -327,6 +322,7 @@ export async function handleConsoleChatRoute(
   }
   // Reserve before the first await, including metadata writes.
   const run = hub.start(chat.id);
+  let startTitle = false;
   try {
     await store.update((data) => {
       const current = data.chats.find((c) => c.id === chat.id);
@@ -338,8 +334,10 @@ export async function handleConsoleChatRoute(
         !current.last_finished_at &&
         current.meta["console_placeholder_name"] === current.name
       ) {
-        current.name = truncateName(name);
-        current.meta.console_placeholder_name = current.name;
+        const marker = truncateName(name);
+        current.meta.console_placeholder_name = marker;
+        current.name = fallbackTitle(marker);
+        startTitle = true;
       }
       return true;
     });
@@ -357,7 +355,13 @@ export async function handleConsoleChatRoute(
     chat,
     payload,
     body,
-    chat.last_finished_at ? "" : firstText,
   );
+  if (startTitle && deps.generateTitle) {
+    void titleChat(store, chat.id, deps.generateTitle, firstText)
+      .then((updated) => {
+        if (updated && !run.finished) hub.emit(run, ": chat-title-updated\n\n");
+      })
+      .catch(() => console.warn("Chat title lookup failed", chat.id));
+  }
   return hub.response(run);
 }

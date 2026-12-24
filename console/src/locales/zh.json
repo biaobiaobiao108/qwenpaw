@@ -3338,7 +3338,7 @@
     "customLoopTitle": "自定义循环模式",
     "customLoopDesc": "使用自定义 Gate 组合创建您自己的循环模式，即将推出。",
     "autoGenerateSessionTitle": "自动生成会话标题",
-    "autoGenerateSessionTitleTooltip": "新会话首轮回复完成后，后台调用一次模型，根据首条消息生成短标题。关闭后保留消息原文作为标题。",
+    "autoGenerateSessionTitleTooltip": "发送首条消息时，后台额外调用一次模型生成短标题。关闭后保留首条消息的开头。",
     "historyTitles": "补生成历史会话标题",
     "noTitles": "没有待命名的会话",
     "confirmTitles": "将使用已有占位标题为 {{count}} 个会话生成标题，每个会话调用一次模型。继续吗？",

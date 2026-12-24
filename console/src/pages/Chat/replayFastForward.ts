@@ -12,6 +12,7 @@
  * reports through onReconnectRequired so the host resyncs from durable
  * history once the backend run is idle.
  */
+import { SESSION_LIST_REFRESH_EVENT } from "../../stores/sessionListStore";
 import AgentScopeRuntimeResponseBuilder from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/AgentScopeRuntime/Response/Builder";
 import { AgentScopeRuntimeRunStatus } from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/AgentScopeRuntime/types";
 
@@ -39,7 +40,12 @@ function isReconnectRequired(event: string): boolean {
 function splitEvents(buf: string): { events: string[]; rest: string } {
   const parts = buf.split("\n\n");
   const rest = parts.pop() ?? "";
-  return { events: parts.filter((e) => e.length > 0), rest };
+  const events = parts.filter((event) => {
+    if (event !== ": chat-title-updated") return event.length > 0;
+    document.dispatchEvent(new Event(SESSION_LIST_REFRESH_EVENT));
+    return false;
+  });
+  return { events, rest };
 }
 
 export function wrapReplayFastForward(
