@@ -175,6 +175,7 @@ function assertPromotionWorkspaceLocal(job: CronJobSpec): void {
     );
 }
 class Semaphore {
+  revision = 0;
   private held = false;
   private waiters: Array<() => void> = [];
   async acquire(): Promise<void> {
@@ -186,9 +187,9 @@ class Semaphore {
     this.held = true;
   }
   release(): void {
-    this.held = false;
     const next = this.waiters.shift();
     if (next) next();
+    else this.held = false;
   }
 }
 interface TimerEntry {
@@ -262,6 +263,7 @@ export class CronManager {
     this.heartbeatTimer = null;
     for (const controller of this.controllers.values()) controller.abort();
     this.controllers.clear();
+    this.semaphores.clear();
   }
   rescheduleHeartbeat(): void {
     if (this.heartbeatTimer) clearTimeout(this.heartbeatTimer);
@@ -353,9 +355,14 @@ export class CronManager {
       if (this.started && previous) this.register(previous);
       throw exc;
     }
+    const sem = this.semaphores.get(jobId);
+    if (sem) sem.revision++;
     return next;
   }
   deleteJob(jobId: string): boolean {
+    if (!this.store.deleteJob(jobId)) return false;
+    this.controllers.get(jobId)?.abort();
+    this.controllers.delete(jobId);
     const entry = this.timers.get(jobId);
     if (entry?.timer) clearTimeout(entry.timer);
     this.timers.delete(jobId);
@@ -363,7 +370,7 @@ export class CronManager {
     this.historyCache.delete(jobId);
     this.store.deleteHistory(jobId);
     this.semaphores.delete(jobId);
-    return this.store.deleteJob(jobId);
+    return true;
   }
   pauseJob(jobId: string): void {
     const job = this.store.getJob(jobId);
@@ -584,7 +591,22 @@ export class CronManager {
       sem = new Semaphore();
       this.semaphores.set(jobId, sem);
     }
+    const revision = sem.revision;
     await sem.acquire();
+    try {
+      if (this.semaphores.get(jobId) !== sem || revision !== sem.revision)
+        return;
+      if (trigger === "scheduled" && !this.store.getJob(jobId)?.enabled) return;
+      await this.runAcquired(jobIn, trigger);
+    } finally {
+      sem.release();
+    }
+  }
+  private async runAcquired(
+    jobIn: CronJobSpec,
+    trigger: "scheduled" | "manual",
+  ): Promise<void> {
+    const jobId = jobIn.id!;
     const state = this.states.get(jobId) ?? emptyJobState();
     state.last_status = "running";
     this.states.set(jobId, state);
@@ -660,63 +682,68 @@ export class CronManager {
       throw exc;
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
-      this.controllers.delete(jobId);
-      state.last_run_at = this.nowInJobTimezone(jobIn);
-      this.states.set(jobId, state);
-      const record: CronExecutionRecord = {
-        run_at: state.last_run_at,
-        status: state.last_status ?? "error",
-        error: state.last_error,
-        trigger,
-      };
-      const records = this.store.appendHistory(
-        jobId,
-        record,
-        CRON_HISTORY_LIMIT,
-      );
-      this.historyCache.set(jobId, records);
-      sem.release();
-      if (executionSucceeded) {
-        if (deliveryFailed) {
-          this.deps.onInboxEvent?.({
-            agentId: this.deps.agentId,
-            sourceType: "cron",
-            sourceId: jobId,
-            eventType: "cron_delivery_failed_fallback",
-            status: "error",
-            severity: "error",
-            title: `Cron result not delivered: ${jobIn.name}`,
-            body: "Task executed successfully, but channel delivery failed.",
-            payload: {
-              job_id: jobId,
-              job_name: jobIn.name,
-              task_type: jobIn.task_type,
-              trigger,
-              delivery_error: deliveryError,
-            },
-          });
-        } else if (jobIn.save_result_to_inbox) {
-          const body =
-            jobIn.task_type === "text"
-              ? (jobIn.text ?? "").trim()
-              : "Agent cron task finished successfully.";
-          this.deps.onInboxEvent?.({
-            agentId: this.deps.agentId,
-            sourceType: "cron",
-            sourceId: jobId,
-            eventType: "cron_result",
-            status: "success",
-            severity: "info",
-            title: `Cron result: ${jobIn.name}`,
-            body,
-            payload: {
-              job_id: jobId,
-              job_name: jobIn.name,
-              task_type: jobIn.task_type,
-              trigger,
-              save_result_to_inbox: true,
-            },
-          });
+      if (this.controllers.get(jobId) === controller) {
+        this.controllers.delete(jobId);
+        state.last_run_at = this.nowInJobTimezone(jobIn);
+        this.states.set(jobId, state);
+        const record: CronExecutionRecord = {
+          run_at: state.last_run_at,
+          status: state.last_status ?? "error",
+          error: state.last_error,
+          trigger,
+        };
+        try {
+          const records = this.store.appendHistory(
+            jobId,
+            record,
+            CRON_HISTORY_LIMIT,
+          );
+          this.historyCache.set(jobId, records);
+        } catch (error) {
+          console.error(`Failed to save history for cron job ${jobId}`, error);
+        }
+        if (executionSucceeded) {
+          if (deliveryFailed) {
+            this.deps.onInboxEvent?.({
+              agentId: this.deps.agentId,
+              sourceType: "cron",
+              sourceId: jobId,
+              eventType: "cron_delivery_failed_fallback",
+              status: "error",
+              severity: "error",
+              title: `Cron result not delivered: ${jobIn.name}`,
+              body: "Task executed successfully, but channel delivery failed.",
+              payload: {
+                job_id: jobId,
+                job_name: jobIn.name,
+                task_type: jobIn.task_type,
+                trigger,
+                delivery_error: deliveryError,
+              },
+            });
+          } else if (jobIn.save_result_to_inbox) {
+            const body =
+              jobIn.task_type === "text"
+                ? (jobIn.text ?? "").trim()
+                : "Agent cron task finished successfully.";
+            this.deps.onInboxEvent?.({
+              agentId: this.deps.agentId,
+              sourceType: "cron",
+              sourceId: jobId,
+              eventType: "cron_result",
+              status: "success",
+              severity: "info",
+              title: `Cron result: ${jobIn.name}`,
+              body,
+              payload: {
+                job_id: jobId,
+                job_name: jobIn.name,
+                task_type: jobIn.task_type,
+                trigger,
+                save_result_to_inbox: true,
+              },
+            });
+          }
         }
       }
     }

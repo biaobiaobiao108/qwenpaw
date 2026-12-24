@@ -102,3 +102,50 @@ for (const mode of ["failure", "replace", "long"])
       rmSync(workspaceDir, { recursive: true, force: true });
     }
   });
+for (const action of ["delete", "edit", "history failure", "stop"])
+  test("queued cron run after " + action, async () => {
+    const workspaceDir = mkdtempSync(join(tmpdir(), "qp-queue-"));
+    const gate = Promise.withResolvers<void>();
+    const signals: AbortSignal[] = [];
+    const manager = new CronManager({
+      workspaceDir,
+      agentId: "a",
+      executeJob: async ({ signal }) => {
+        signals.push(signal);
+        await gate.promise;
+        return {};
+      },
+    });
+    const job = normalizeJob({
+      id: "a",
+      task_type: "text",
+      text: "test",
+      schedule: { type: "once", run_at: "2030-01-01T00:00:00Z" },
+    });
+    try {
+      manager.createOrReplaceJob(job);
+      await manager.runJob("a");
+      await manager.runJob("a");
+      if (action === "delete") manager.deleteJob("a");
+      if (action === "stop") manager.stop();
+      if (action === "edit")
+        manager.createOrReplaceJob({ ...job, text: "edited" });
+      if (action === "history failure")
+        spyOn(manager.store, "appendHistory").mockImplementationOnce(() => {
+          throw Error("disk full");
+        });
+      gate.resolve();
+      await Bun.sleep(0);
+      expect(signals).toHaveLength(action === "history failure" ? 2 : 1);
+      expect(signals[0]?.aborted).toBe(
+        action === "delete" || action === "stop",
+      );
+      expect(manager.store.getHistory("a")).toHaveLength(
+        action === "delete" || action === "stop" ? 0 : 1,
+      );
+    } finally {
+      gate.resolve();
+      manager.stop();
+      rmSync(workspaceDir, { recursive: true, force: true });
+    }
+  });

@@ -149,6 +149,7 @@ export class CronExecutor {
     job: CronJobSpec,
     opts: { signal?: AbortSignal | undefined } = {},
   ): Promise<CronExecuteResult> {
+    opts.signal?.throwIfAborted();
     const targetUserId = job.dispatch.target.user_id;
     const targetSessionId = job.dispatch.target.session_id;
     const targetChannel = job.dispatch.channel;
@@ -242,6 +243,7 @@ export class CronExecutor {
     };
     const deliver = async (event: unknown): Promise<void> => {
       try {
+        opts.signal?.throwIfAborted();
         const sendEvent = this.deps.channelSender.sendEvent;
         if (!sendEvent) throw new Error("channel sendEvent is not available");
         await sendEvent.call(this.deps.channelSender, {
