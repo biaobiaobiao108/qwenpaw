@@ -137,6 +137,7 @@ export interface ChannelManagementScope {
 }
 
 interface QrSession {
+  key: string;
   scope: ChannelManagementScope;
   config: JsonObj;
   expiresAt: number;
@@ -251,6 +252,10 @@ function releaseWechatAuth(claims: string[]): void {
 export class ChannelQRCodeSessions {
   private readonly deps: QrcodeSessionsDeps;
   private readonly sessions = new Map<string, QrSession>();
+  private readonly expired = new Map<
+    string,
+    { identity: string; until: number }
+  >();
   private readonly revoking = new Map<string, number>();
   private closed = false;
 
@@ -439,6 +444,18 @@ export class ChannelQRCodeSessions {
   }
 
   private async close(session: QrSession): Promise<void> {
+    if (this.sessions.delete(session.key) && session.status === "expired") {
+      // Preserve the poll response without retaining credentials or using active slots.
+      const now = Date.now();
+      for (const [key, item] of this.expired) {
+        if (item.until > now && this.expired.size < MAX_SESSIONS) break;
+        this.expired.delete(key);
+      }
+      this.expired.set(session.key, {
+        identity: this.identity(session.scope),
+        until: now + TERMINAL_TTL_MS,
+      });
+    }
     if (session.operationReject && session.operation) {
       session.operationReject(new ManagementError("MANAGEMENT_CLOSED"));
     }
@@ -687,7 +704,11 @@ export class ChannelQRCodeSessions {
     if (this.sessions.size >= MAX_SESSIONS) {
       throw new ManagementError("MANAGEMENT_BUSY");
     }
+    const token =
+      randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
+    const key = createHash("sha256").update(token).digest("hex");
     const session: QrSession = {
+      key,
       scope: clone(scope),
       config,
       expiresAt: Date.now() + SESSION_TTL_MS,
@@ -705,9 +726,6 @@ export class ChannelQRCodeSessions {
       timer: null,
       waiters: 0,
     };
-    const token =
-      randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
-    const key = createHash("sha256").update(token).digest("hex");
     this.sessions.set(key, session);
     this.armExpiry(session);
     try {
@@ -744,6 +762,15 @@ export class ChannelQRCodeSessions {
     scope: ChannelManagementScope,
     token: string,
   ): Promise<{ status: string; credentials: Record<string, string> }> {
+    const expired = this.expired.get(
+      createHash("sha256").update(token).digest("hex"),
+    );
+    if (
+      expired &&
+      expired.until > Date.now() &&
+      expired.identity === this.identity(scope)
+    )
+      return { status: "expired", credentials: {} };
     const session = this.lookup(scope, token);
     if (session.status === "expired")
       return { status: "expired", credentials: {} };

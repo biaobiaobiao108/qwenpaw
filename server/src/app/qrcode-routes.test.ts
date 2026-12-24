@@ -347,3 +347,23 @@ describe("channel qrcode routes", () => {
     });
   });
 });
+
+test("failed and cancelled QR sessions release active slots", async () => {
+  const { dir, sessions } = await setup();
+  const scope = await sessions.readScope("default", "qq");
+  let calls = 0;
+  const qr = new ChannelQRCodeSessions({
+    workingDir: dir,
+    execute: async () => {
+      calls++;
+      throw Error("offline");
+    },
+  });
+  for (let i = 0; i < 129; i++)
+    await expect(qr.fetch(scope, {})).rejects.toThrow("CHANNEL_UNAVAILABLE");
+  expect(calls).toBe(129);
+  for (let i = 0; i < 129; i++) {
+    const { pollToken } = await sessions.fetch(scope, {});
+    await sessions.cancel(scope, pollToken);
+  }
+});
