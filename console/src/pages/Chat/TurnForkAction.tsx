@@ -88,6 +88,7 @@ export function TurnForkAction({
     <IconButton
       bordered={false}
       size="small"
+      iconSize={16}
       aria-label={title}
       icon={
         <span title={title}>

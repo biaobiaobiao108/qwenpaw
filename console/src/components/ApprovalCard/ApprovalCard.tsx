@@ -259,7 +259,10 @@ export function ApprovalCard({
             : outcome === "unavailable"
               ? t("approval.unavailable", "Request already handled or expired")
               : isTimedOut
-                ? t("approval.expired", "Request expired")
+                ? t(
+                    "approval.expired",
+                    "Approval timed out and the tool was not run. Please send again",
+                  )
                 : checkFailed
                   ? t("approval.checkStatusFailed")
                   : outcome === "failed"

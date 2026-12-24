@@ -4842,7 +4842,7 @@
     "checkStatusFailed": "无法检查请求状态，请重试。",
     "submitRejected": "服务器拒绝了此决定：{{reason}}",
     "unavailable": "请求已处理或已失效",
-    "expired": "请求已过期",
+    "expired": "审批超时，工具未执行，请重新发送",
     "waiting": "等待确认",
     "dismiss": "移除提示",
     "title": "安全审批",

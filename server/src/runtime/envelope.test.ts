@@ -184,6 +184,54 @@ describe("Envelope", () => {
     expect(flushed.length).toBe(0);
   });
 
+  test("every emitted content carries the msg_id of an emitted message", async () => {
+    const env = new Envelope("s1");
+    const events: unknown[] = [
+      {
+        type: "TOOL_CALL_START",
+        tool_call_id: "c1",
+        tool_call_name: "read",
+      },
+      { type: "TOOL_CALL_DELTA", tool_call_id: "c1", delta: "{}" },
+      { type: "TOOL_CALL_END", tool_call_id: "c1" },
+      // Result deltas without a preceding TOOL_RESULT_START must still
+      // reference a message the client has already received.
+      {
+        type: "TOOL_RESULT_TEXT_DELTA",
+        tool_call_id: "c1",
+        delta: "contents",
+      },
+      { type: "TOOL_RESULT_END", tool_call_id: "c1", state: "success" },
+      {
+        type: "TOOL_RESULT_DATA_DELTA",
+        tool_call_id: "c2",
+        block_id: "d1",
+        media_type: "image/png",
+        data: "abc",
+      },
+      { type: "TOOL_RESULT_END", tool_call_id: "c2", state: "success" },
+    ];
+    const emitted: AnyObj[] = [];
+    for (const event of events) {
+      emitted.push(
+        ...((await collect(
+          env.translateEvent(event as Record<string, unknown>),
+        )) as AnyObj[]),
+      );
+    }
+    emitted.push(...((await collect(env.finalize())) as AnyObj[]));
+    const messageIds = new Set(
+      emitted
+        .filter((o) => o["object"] === "message")
+        .map((o) => o["id"] as string),
+    );
+    const contents = emitted.filter((o) => o["object"] === "content");
+    expect(contents.length).toBeGreaterThan(0);
+    for (const content of contents) {
+      expect(messageIds.has(content["msg_id"] as string)).toBe(true);
+    }
+  });
+
   test("event metadata propagates to shallow copies, host wins", async () => {
     const env = new Envelope("s1");
     const out = (await collect(

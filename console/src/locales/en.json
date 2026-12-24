@@ -4847,7 +4847,7 @@
     "checkStatusFailed": "Could not check the request status. Try again.",
     "submitRejected": "The server rejected this decision: {{reason}}",
     "unavailable": "Request already handled or expired",
-    "expired": "Request expired",
+    "expired": "Approval timed out and the tool was not run. Please send again",
     "waiting": "Waiting for confirmation",
     "dismiss": "Dismiss notice",
     "title": "Security Approval Required",

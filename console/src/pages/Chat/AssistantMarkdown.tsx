@@ -6,6 +6,7 @@ import React, { useDeferredValue, useRef, useMemo } from "react";
 import { Markdown } from "@agentscope-ai/chat";
 import { useEffectiveFontSize } from "../../contexts/FontSizeContext";
 import { RenderableCodeBlock } from "../../components/RenderableCodeBlock/RenderableCodeBlock";
+import type { ComponentProps } from "@ant-design/x-markdown";
 
 import {
   segmentMarkdown,
@@ -13,9 +14,22 @@ import {
 } from "./historyMarkdownChunks";
 import { MeasuredMessageWindow } from "./MeasuredMessageWindow";
 
+// x-markdown passes domNode/streamStatus to every component; the SDK's
+// default Link spreads them onto the DOM anchor. Strip them here.
+function ChatMarkdownLink({
+  domNode,
+  streamStatus,
+  ...props
+}: Partial<ComponentProps>) {
+  void domNode;
+  void streamStatus;
+  return <a {...props} />;
+}
+
 const chatCodeComponents = {
   table: WindowedMarkdownTable,
   tbody: WindowedMarkdownTableBody,
+  a: ChatMarkdownLink,
   code: (props: React.ComponentProps<typeof RenderableCodeBlock>) => (
     <RenderableCodeBlock {...props} virtualize />
   ),

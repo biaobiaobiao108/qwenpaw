@@ -505,6 +505,7 @@ export class Envelope {
         }),
         delta: false,
       });
+      finalContent.msg_id = (state.message as WireMessage).id;
       (state.message as WireMessage).content.push(finalContent);
       yield this.tagSeq(completedContent(finalContent));
       this.responseObj.output.push(state.message as WireMessage);
@@ -562,16 +563,12 @@ export class Envelope {
       if (!state) return;
       const delta = event.delta ?? "";
       state.output_text_fragments?.push(delta);
-      const order = state.output_order as Array<{
+      const order = (state.output_order ??= []) as Array<{
         type: string;
         fragments?: string[];
       }>;
-      if (
-        !order ||
-        order.length === 0 ||
-        order[order.length - 1]?.type !== "text"
-      ) {
-        (state.output_order as OutputOrderEntry[]).push({
+      if (order.length === 0 || order[order.length - 1]?.type !== "text") {
+        order.push({
           type: "text",
           fragments: [],
         });
@@ -580,8 +577,31 @@ export class Envelope {
         delta,
       );
       if (!Envelope.shouldEmitToolSnapshot(state, delta.length)) return;
+      if (!state.output_message) {
+        const outMessage = makeMessage({
+          id: genMsgId(),
+          type: "plugin_call_output",
+          role: "tool",
+          status: "in_progress",
+        });
+        outMessage.name = "assistant";
+        outMessage.object = "message";
+        state.output_message = outMessage;
+        const stubContent = dataContent({
+          data: functionCallOutputDump({
+            call_id: callId,
+            name: state.name,
+            output: "",
+          }),
+          delta: false,
+          index: 0,
+        });
+        stubContent.msg_id = outMessage.id;
+        yield this.tagSeq(messageInProgress(outMessage));
+        yield this.tagSeq(inProgress(stubContent));
+      }
       const deltaContent = this.buildToolResultContent(callId, state);
-      deltaContent.msg_id = state.output_message?.id ?? null;
+      deltaContent.msg_id = state.output_message.id;
       yield this.tagSeq(inProgress(deltaContent));
       return;
     }
@@ -611,7 +631,7 @@ export class Envelope {
         }
         const block: DataBlockState = { type: blockType, source };
         blocksDict[blockId] = block;
-        state.output_order?.push(block);
+        (state.output_order ??= []).push(block);
       }
       if (
         !Envelope.shouldEmitToolSnapshot(
@@ -622,8 +642,31 @@ export class Envelope {
       ) {
         return;
       }
+      if (!state.output_message) {
+        const outMessage = makeMessage({
+          id: genMsgId(),
+          type: "plugin_call_output",
+          role: "tool",
+          status: "in_progress",
+        });
+        outMessage.name = "assistant";
+        outMessage.object = "message";
+        state.output_message = outMessage;
+        const stubContent = dataContent({
+          data: functionCallOutputDump({
+            call_id: callId,
+            name: state.name,
+            output: "",
+          }),
+          delta: false,
+          index: 0,
+        });
+        stubContent.msg_id = outMessage.id;
+        yield this.tagSeq(messageInProgress(outMessage));
+        yield this.tagSeq(inProgress(stubContent));
+      }
       const deltaContent = this.buildToolResultContent(callId, state);
-      deltaContent.msg_id = state.output_message?.id ?? null;
+      deltaContent.msg_id = state.output_message.id;
       yield this.tagSeq(inProgress(deltaContent));
       return;
     }
@@ -652,7 +695,9 @@ export class Envelope {
         });
         outMessage.name = "assistant";
         outMessage.object = "message";
+        yield this.tagSeq(messageInProgress(outMessage));
       }
+      finalContent.msg_id = outMessage.id;
       outMessage.content.push(finalContent);
       yield this.tagSeq(completedContent(finalContent));
       this.responseObj.output.push(outMessage);
@@ -887,7 +932,8 @@ export class Envelope {
         continue;
       }
       const content = this.buildToolResultContent(callId, state);
-      content.msg_id = state.output_message?.id ?? null;
+      if (!state.output_message) continue;
+      content.msg_id = state.output_message.id;
       state.last_emitted_bytes = state.accumulated_bytes;
       state.last_emitted_at = now;
       yield this.tagSeq(inProgress(content));

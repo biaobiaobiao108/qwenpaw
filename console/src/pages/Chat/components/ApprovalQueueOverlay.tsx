@@ -90,14 +90,11 @@ export default function ApprovalQueueOverlay<T extends ApprovalQueueItem>({
       role="region"
       aria-label={t("approval.queue.title")}
       style={{
-        position: "fixed",
-        bottom: 80,
-        right: 24,
-        zIndex: 1000,
         display: "flex",
-        width: "calc(100vw - 48px)",
-        maxWidth: 480,
-        maxHeight: "calc(100dvh - 112px)",
+        alignSelf: "center",
+        width: "min(720px, calc(100% - 32px))",
+        margin: "8px auto",
+        maxHeight: "min(60dvh, 640px)",
         overflowY: "auto",
         flexDirection: "column",
         gap: 8,
@@ -121,6 +118,7 @@ export default function ApprovalQueueOverlay<T extends ApprovalQueueItem>({
           aria-label={t("approval.queue.previous")}
           bordered={false}
           size="small"
+          iconSize={16}
           disabled={activeIndex === 0}
           icon={<ChevronLeft size={16} aria-hidden />}
           onClick={() =>
@@ -142,6 +140,7 @@ export default function ApprovalQueueOverlay<T extends ApprovalQueueItem>({
           aria-label={t("approval.queue.next")}
           bordered={false}
           size="small"
+          iconSize={16}
           disabled={activeIndex === items.length - 1}
           icon={<ChevronRight size={16} aria-hidden />}
           onClick={() =>

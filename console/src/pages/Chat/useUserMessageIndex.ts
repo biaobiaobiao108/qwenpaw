@@ -17,7 +17,6 @@ export function useUserMessageIndex(
   const [page, setPage] = useState<IndexPage>();
   const [loading, setLoading] = useState(false);
   const current = useRef<IndexPage | undefined>(undefined);
-  const controller = useRef<AbortController | undefined>(undefined);
   const pending = useRef<Promise<IndexPage | undefined>>(undefined);
   const publish = useCallback((next: IndexPage) => {
     current.current = next;
@@ -26,15 +25,16 @@ export function useUserMessageIndex(
   }, []);
 
   useEffect(() => {
-    const abort = new AbortController();
-    controller.current = abort;
+    // No AbortSignal: a superseded request resolving normally is discarded
+    // via `cancelled`, while aborting the fetch logs ERR_ABORTED noise.
+    let cancelled = false;
     pending.current = undefined;
     setLoading(false);
     if (sessionId) {
       void sessionApi
-        .loadUserMessageIndexPage(sessionId, undefined, abort.signal)
+        .loadUserMessageIndexPage(sessionId, undefined)
         .then((latest) => {
-          if (abort.signal.aborted) return;
+          if (cancelled) return;
           const previous = current.current;
           const overlap =
             previous?.items.findIndex(
@@ -57,29 +57,20 @@ export function useUserMessageIndex(
           /* Keep the usable index; a later refresh can retry. */
         });
     }
-    return () => abort.abort();
+    return () => {
+      cancelled = true;
+    };
   }, [sessionId, usersKey, publish]);
 
   const loadOlder = useCallback((): Promise<IndexPage | undefined> => {
     if (pending.current) return pending.current;
     const previous = current.current;
-    const abort = controller.current;
-    if (
-      !previous ||
-      previous.sessionId !== sessionId ||
-      !previous.before ||
-      !abort
-    )
+    if (!previous || previous.sessionId !== sessionId || !previous.before)
       return Promise.resolve(previous);
     setLoading(true);
     const request = sessionApi
-      .loadUserMessageIndexPage(
-        previous.sessionId,
-        previous.before,
-        abort.signal,
-      )
+      .loadUserMessageIndexPage(previous.sessionId, previous.before)
       .then((older) => {
-        if (abort.signal.aborted) return undefined;
         const latest = current.current;
         if (!latest || latest.before !== previous.before) return latest;
         return publish({
