@@ -1,3 +1,4 @@
+import { modelUsage } from "./usage.ts";
 import { formatSourceLinks, sourceLink } from "../native-search.ts";
 import { toolResultText } from "../../agentscope/message.ts";
 import type { Msg } from "../../agentscope/message.ts";
@@ -212,13 +213,9 @@ export async function* streamResponses(
       if (status && status !== "completed")
         throw new ModelStreamError("incomplete", String(status));
       finished = true;
-      const usage = (json.response as { usage?: Record<string, number> })
+      const usage = (json.response as { usage?: Record<string, unknown> })
         ?.usage;
-      if (usage)
-        responseUsage = {
-          inputTokens: usage.input_tokens,
-          outputTokens: usage.output_tokens,
-        };
+      if (usage) responseUsage = modelUsage(usage, "responses");
     }
     if (type === "response.output_text.annotation.added") {
       const citation = json.annotation as Record<string, unknown> | undefined;

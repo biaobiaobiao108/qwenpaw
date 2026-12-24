@@ -22,7 +22,11 @@ import {
 } from "./turn-control.ts";
 import { executeCoordinatedTool } from "../tool-calls/dispatch.ts";
 import { textMsg } from "./message.ts";
-import { streamChat, type ChatRequest } from "../providers/client.ts";
+import {
+  streamChat,
+  type ChatRequest,
+  type StreamEvent,
+} from "../providers/client.ts";
 import type { ProviderPreset } from "../providers/provider-catalog.ts";
 import type {
   ThinkingControl,
@@ -842,12 +846,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       const calls: ToolUseBlock[] = [];
       const argFragments = new Map<string, string>();
       const startedCalls = new Set<string>();
-      let usage:
-        | {
-            inputTokens?: number | undefined;
-            outputTokens?: number | undefined;
-          }
-        | undefined;
+      let usage: StreamEvent["usage"];
       let openTextBlock: string | null = null;
       let openThinkingBlock: string | null = null;
       let firstThinkingBlockId: string | null = null;
@@ -970,6 +969,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
         type: "MODEL_CALL_END",
         input_tokens: usage?.inputTokens ?? 0,
         output_tokens: usage?.outputTokens ?? 0,
+        ...(usage?.cache ? { cache: usage.cache } : {}),
       };
       const estimatedOutput = Math.ceil(
         Buffer.byteLength(JSON.stringify([textParts, thinkingParts, calls])) /
@@ -998,7 +998,17 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
           this.modelId,
           usage.inputTokens,
           usage.outputTokens,
-          this.context.agentId ? { agentId: this.context.agentId } : {},
+          {
+            ...(this.context.agentId ? { agentId: this.context.agentId } : {}),
+            ...(usage.cache
+              ? {
+                  cacheObserved: true,
+                  cacheReadTokens: usage.cache.read,
+                  cacheWriteTokens: usage.cache.write,
+                  cacheEligibleInputTokens: usage.inputTokens,
+                }
+              : {}),
+          },
         );
       }
       for (const call of calls) {

@@ -9,6 +9,7 @@ import styles from "../index.module.less";
 
 interface SummaryCardsProps {
   totalCalls: number;
+  cacheObservedCalls: number;
   totalPromptTokens: number;
   totalCompletionTokens: number;
   totalCacheReadTokens: number;
@@ -17,6 +18,7 @@ interface SummaryCardsProps {
 
 export function SummaryCards({
   totalCalls,
+  cacheObservedCalls,
   totalPromptTokens,
   totalCompletionTokens,
   totalCacheReadTokens,
@@ -47,7 +49,7 @@ export function SummaryCards({
         },
         {
           label: t("tokenUsage.cacheRead"),
-          value: number(totalCacheReadTokens),
+          value: cacheObservedCalls > 0 ? number(totalCacheReadTokens) : "—",
         },
         { label: t("tokenUsage.cacheHitRate"), value: formatPercent(hitRate) },
         {

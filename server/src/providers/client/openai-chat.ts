@@ -1,3 +1,4 @@
+import { modelUsage } from "./usage.ts";
 import { formatSourceLinks, sourceLink } from "../native-search.ts";
 import type { ToolUseBlock } from "../../agentscope/message.ts";
 import type { ProviderPreset } from "../provider-catalog.ts";
@@ -75,6 +76,7 @@ export async function* streamOpenAIChat(
       model: req.model,
       messages,
       stream: true,
+      stream_options: { include_usage: true },
       ...(req.temperature !== undefined
         ? { temperature: req.temperature }
         : {}),
@@ -112,11 +114,7 @@ export async function* streamOpenAIChat(
   const done = yield* parseSse(res.body, (data) => {
     const json = parseFrame(data);
     if (json.usage && typeof json.usage === "object") {
-      const u = json.usage as Record<string, number>;
-      usage = {
-        inputTokens: u.prompt_tokens,
-        outputTokens: u.completion_tokens,
-      };
+      usage = modelUsage(json.usage as Record<string, unknown>, "chat");
     }
     const info = json.search_info as Record<string, unknown> | undefined;
     if (

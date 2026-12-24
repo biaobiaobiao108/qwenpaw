@@ -36,7 +36,11 @@ export interface StreamEvent {
   toolCall?: ToolUseBlock;
   finishReason?: string;
   usage?:
-    | { inputTokens?: number | undefined; outputTokens?: number | undefined }
+    | {
+        inputTokens?: number | undefined;
+        outputTokens?: number | undefined;
+        cache?: { read: number; write: number };
+      }
     | undefined;
 }
 

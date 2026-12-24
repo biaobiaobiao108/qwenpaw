@@ -1,3 +1,4 @@
+import { modelUsage } from "./usage.ts";
 import { sourceLink } from "../native-search.ts";
 import type { Msg } from "../../agentscope/message.ts";
 import type { ProviderPreset } from "../provider-catalog.ts";
@@ -147,7 +148,7 @@ export async function* streamAnthropic(
   }
   const blocks = new Map<number, { id: string; name: string; json: string }>();
   const openTools = new Set<number>();
-  let usage: StreamEvent["usage"];
+  const counters: Record<string, unknown> = {};
   let finished = false;
   const done = yield* parseSse(res.body, (data) => {
     const json = parseFrame(data);
@@ -219,18 +220,13 @@ export async function* streamAnthropic(
         !["end_turn", "tool_use", "stop_sequence"].includes(String(reason))
       )
         throw new ModelStreamError("incomplete", String(reason));
-      const u = json.usage as Record<string, number> | undefined;
-      if (u)
-        usage = {
-          inputTokens: u.input_tokens ?? usage?.inputTokens,
-          outputTokens: u.output_tokens ?? usage?.outputTokens,
-        };
+      Object.assign(counters, json.usage);
     }
     if (type === "message_start") {
-      const u = ((json.message ?? {}) as Record<string, unknown>).usage as
-        Record<string, number> | undefined;
-      if (u)
-        usage = { inputTokens: u.input_tokens, outputTokens: u.output_tokens };
+      Object.assign(
+        counters,
+        (json.message as Record<string, unknown> | undefined)?.usage,
+      );
     }
     return undefined;
   });
@@ -242,5 +238,10 @@ export async function* streamAnthropic(
       args: b.json || "{}",
     })),
   );
-  yield { type: "done", usage };
+  yield {
+    type: "done",
+    usage: Object.keys(counters).length
+      ? modelUsage(counters, "anthropic")
+      : undefined,
+  };
 }

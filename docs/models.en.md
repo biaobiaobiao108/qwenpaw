@@ -1,5 +1,7 @@
 # Models
 
+Token Usage calculates the hit rate from calls that report cache metrics. `—` indicates missing data and `0%` indicates measured zero hits. Anthropic input totals include cache reads and writes.
+
 Before using QwenPaw, you need to configure at least one available model. QwenPaw supports multiple model providers, which you can configure and manage on the **Settings -> Models** page in the left sidebar.
 
 ![Global defaults and cloud providers](https://img.alicdn.com/imgextra/i3/O1CN01HJqMiEzR7MJ3FPfU_!!6000000005835-2-tps-1600-1000.png)

@@ -11,6 +11,7 @@ interface TokenRow {
   prompt_tokens: number;
   completion_tokens: number;
   cache_read_tokens: number;
+  cache_observed_calls: number;
   cache_eligible_input_tokens: number;
   call_count: number;
 }
@@ -56,7 +57,8 @@ function tokenStatColumns<T extends TokenRow>(titles: {
       title: titles.cacheRead,
       dataIndex: "cache_read_tokens",
       key: "cache_read_tokens",
-      render: (v: number) => formatCompact(v),
+      render: (v: number, row: T) =>
+        row.cache_observed_calls > 0 ? formatCompact(v) : "—",
       sorter: (a: T, b: T) => a.cache_read_tokens - b.cache_read_tokens,
     },
     {

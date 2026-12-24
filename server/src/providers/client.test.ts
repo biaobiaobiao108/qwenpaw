@@ -46,6 +46,7 @@ describe("openai chat client", () => {
       { type: "tool_use", id: "call_1", name: "shell", input: { cmd: "ls" } },
     ]);
     expect(seenBody).toContain('"stream":true');
+    expect(JSON.parse(seenBody).stream_options.include_usage).toBe(true);
   });
 
   test("throws on http error with status", async () => {
@@ -718,6 +719,56 @@ describe("stream integrity", () => {
         collectChat(preset("openai"), "test", req, stream),
       ).rejects.toThrow("Model stream");
     }
+  });
+  test("cache counters distinguish zero from missing and merge cumulative Anthropic frames", async () => {
+    const claude = await collectChat(
+      preset("minimax"),
+      "test",
+      req,
+      frames(
+        {
+          type: "message_start",
+          message: {
+            usage: {
+              input_tokens: 2,
+              cache_read_input_tokens: 7,
+              cache_creation_input_tokens: 3,
+            },
+          },
+        },
+        {
+          type: "message_delta",
+          usage: { output_tokens: 4, cache_read_input_tokens: 7 },
+          delta: { stop_reason: "end_turn" },
+        },
+        { type: "message_stop" },
+      ),
+    );
+    expect(claude.usage).toEqual({
+      inputTokens: 12,
+      outputTokens: 4,
+      cache: { read: 7, write: 3 },
+    });
+    const response = await collectChat(
+      preset("openai-response"),
+      "test",
+      req,
+      frames({
+        type: "response.completed",
+        response: {
+          usage: {
+            input_tokens: 10,
+            output_tokens: 3,
+            input_tokens_details: { cached_tokens: 0 },
+          },
+        },
+      }),
+    );
+    expect(response.usage).toEqual({
+      inputTokens: 10,
+      outputTokens: 3,
+      cache: { read: 0, write: 0 },
+    });
   });
   test("Anthropic applies cumulative final usage and rejects truncation", async () => {
     const start = {

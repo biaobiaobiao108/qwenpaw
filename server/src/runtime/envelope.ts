@@ -57,6 +57,7 @@ export interface AgentScopeEvent {
   state?: string | { value: string } | null;
   input_tokens?: number;
   output_tokens?: number;
+  cache?: { read: number; write: number };
   name?: string;
   metadata?: Record<string, unknown> | null;
   [key: string]: unknown;
@@ -798,6 +799,14 @@ export class Envelope {
       const usage = {
         input_tokens: event.input_tokens ?? 0,
         output_tokens: event.output_tokens ?? 0,
+        ...(event.cache
+          ? {
+              cache_observed: true,
+              cache_read_tokens: event.cache.read,
+              cache_write_tokens: event.cache.write,
+              cache_eligible_input_tokens: event.input_tokens ?? 0,
+            }
+          : {}),
       };
       this.responseObj.usage = usage;
       if (this.messageStarted) this.completedMessage.usage = usage;

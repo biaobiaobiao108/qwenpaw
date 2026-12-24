@@ -328,7 +328,7 @@ describe("AgentLoop scroll delegation", () => {
       const store = new TokenUsageStore(join(dir, "token_usage.json"));
       const usageSse = [
         'data: {"choices":[{"delta":{"content":"done"}}]}',
-        'data: {"choices":[],"usage":{"prompt_tokens":11,"completion_tokens":7}}',
+        'data: {"choices":[],"usage":{"prompt_tokens":11,"completion_tokens":7,"prompt_tokens_details":{"cached_tokens":4}}}',
         "data: [DONE]",
         "",
       ].join("\n\n");
@@ -343,6 +343,11 @@ describe("AgentLoop scroll delegation", () => {
       await collectEvents(loop, [textMsg("user", "hi")]);
       const summary = store.getSummary({});
       expect(summary.total_calls).toBe(1);
+      expect(summary).toMatchObject({
+        total_cache_read_tokens: 4,
+        total_cache_eligible_input_tokens: 11,
+        cache_observed_calls: 1,
+      });
       expect(summary.total_prompt_tokens).toBe(11);
       expect(summary.total_completion_tokens).toBe(7);
       expect(Object.keys(summary.by_model)).toEqual(["openai:gpt-5"]);
