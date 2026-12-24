@@ -61,19 +61,21 @@ vi.mock("@agentscope-ai/design", () => ({
   Modal: ({
     open,
     closable,
-    maskClosable,
+    mask,
     children,
   }: {
     open?: boolean;
     closable?: boolean;
-    maskClosable?: boolean;
+    mask?: boolean | { closable?: boolean };
     children?: React.ReactNode;
   }) =>
     open ? (
       <div
         data-testid="oauth-modal"
         data-closable={String(closable)}
-        data-mask-closable={String(maskClosable)}
+        data-mask-closable={String(
+          typeof mask === "object" ? mask.closable : mask,
+        )}
       >
         {children}
       </div>

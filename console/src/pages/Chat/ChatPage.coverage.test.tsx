@@ -2754,7 +2754,7 @@ describe("ChatPage coverage", () => {
         expect.objectContaining({
           cancelButtonProps: { disabled: true },
           keyboard: false,
-          maskClosable: false,
+          mask: { closable: false },
         }),
       );
       await act(async () => rejectRefresh(new Error("sidebar unavailable")));
@@ -2807,7 +2807,7 @@ describe("ChatPage coverage", () => {
       expect.objectContaining({
         cancelButtonProps: { disabled: false },
         keyboard: true,
-        maskClosable: true,
+        mask: { closable: true },
       }),
     );
     confirm.mockRestore();

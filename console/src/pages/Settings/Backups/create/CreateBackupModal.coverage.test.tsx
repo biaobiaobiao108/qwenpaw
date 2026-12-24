@@ -214,7 +214,7 @@ vi.mock("antd", async () => {
     onCancel?: () => void;
     afterOpenChange?: (open: boolean) => void;
     closable?: boolean;
-    maskClosable?: boolean;
+    mask?: boolean | { closable?: boolean };
   }) => {
     const {
       open,
@@ -227,8 +227,9 @@ vi.mock("antd", async () => {
       onOk,
       onCancel,
       closable,
-      maskClosable,
+      mask,
     } = props;
+    const maskClosable = typeof mask === "object" ? mask.closable : mask;
     // Keep the latest handler without re-firing the effect when its identity
     // changes (see note 2).
     const handlerRef = React.useRef(props.afterOpenChange);
