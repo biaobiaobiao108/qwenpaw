@@ -672,6 +672,35 @@ describe("provider connection probes", () => {
     const againBody = (await again.json()) as JsonObj;
     expect(againBody.discovered_count).toBe(0);
   });
+  test("discover auto-selects models when none are configured yet", async () => {
+    const s = await setupWithFetch(async () =>
+      jsonResponse({
+        data: [{ id: "remote-a" }, { id: "remote-b" }],
+      }),
+    );
+    const created = await call(
+      s.handler,
+      "/api/models/custom-providers",
+      post({
+        id: "freshprov",
+        name: "Fresh",
+        default_base_url: "https://api.example.com/v1",
+        api_key: "kk-1",
+        chat_model: "OpenAIChatModel",
+      }),
+    );
+    expect(created.status).toBe(201);
+    const res = await call(
+      s.handler,
+      "/api/models/freshprov/discover?save=true",
+      post({}),
+    );
+    expect(((await res.json()) as JsonObj).success).toBe(true);
+    const pool = (await (
+      await call(s.handler, "/api/models/freshprov/pool?tab=selected")
+    ).json()) as JsonObj;
+    expect(pool.selected_count).toBe(2);
+  });
   test("discover failure keeps last good cache and records error", async () => {
     const s = await setupWithFetch(async () =>
       jsonResponse({ error: "nope" }, 401),

@@ -285,15 +285,14 @@ function ModelsPage() {
     };
   }, [providers, deferredSearchQuery]);
 
-  const configuredCloudProviderCount = useMemo(
-    () =>
-      countConfiguredProviders(
-        providers.filter(
-          (provider) => !provider.is_local && !provider.is_custom,
-        ),
-      ),
+  const configuredProviderCount = useMemo(
+    () => countConfiguredProviders(providers),
     [providers],
   );
+  const hasAnyConfiguredProvider =
+    cloudConfiguredGrouped.length > 0 ||
+    cloudConfiguredUngrouped.length > 0 ||
+    localConfigured.length > 0;
   const hasSearchQuery = deferredSearchQuery.trim().length > 0;
   const activeTabHasSearchResults =
     activeTab === "cloud"
@@ -457,13 +456,13 @@ function ModelsPage() {
                       <span className={styles.panelDotGreen} />
                       {t("models.configuredGroup")}
                       <span className={styles.panelCount}>
-                        {configuredCloudProviderCount}{" "}
-                        {t("models.configuredOnline")}
+                        {configuredProviderCount} {t("models.configuredOnline")}
                       </span>
                     </div>
 
                     {cloudConfiguredGrouped.length > 0 ||
-                    cloudConfiguredUngrouped.length > 0 ? (
+                    cloudConfiguredUngrouped.length > 0 ||
+                    hasAnyConfiguredProvider ? (
                       <div className={styles.providerCards}>
                         {cloudConfiguredGrouped.map((group) => (
                           <ProviderGroupCard

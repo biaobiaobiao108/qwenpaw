@@ -658,6 +658,10 @@ export async function handleProvidersRoute(
       let models: ModelInfo[];
       if (save) {
         models = store.applyDiscovery(providerId, fetched, syncedAt);
+        if (store.configuredIds(rec).size === 0) {
+          store.poolSelection(providerId, true);
+          models = store.discoveryCandidates(store.getById(providerId) ?? rec);
+        }
       } else {
         const current = store.getById(providerId) ?? rec;
         models = applyDiscoveryDryRun(current, fetched, syncedAt, store);

@@ -2597,7 +2597,7 @@
       "chatgpt": "ChatGPT 订阅"
     },
     "configuredGroup": "已配置",
-    "configuredOnline": "个提供商在线",
+    "configuredOnline": "个提供商已配置",
     "noConfigured": "尚未配置任何提供商，请在下方选择一个开始使用",
     "noSearchResults": "没有与“{{query}}”匹配的提供商，请尝试其他关键词。",
     "goConfigureBtn": "去配置",

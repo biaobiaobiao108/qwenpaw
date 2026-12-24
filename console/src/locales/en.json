@@ -2790,7 +2790,7 @@
       "chatgpt": "ChatGPT Subscription"
     },
     "configuredGroup": "Configured",
-    "configuredOnline": "providers online",
+    "configuredOnline": "providers configured",
     "noConfigured": "No providers configured yet. Select one below to get started.",
     "noSearchResults": "No providers match \"{{query}}\". Try another search.",
     "goConfigureBtn": "Configure a Provider",
