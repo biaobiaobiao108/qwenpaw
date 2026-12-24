@@ -8,7 +8,7 @@ volumes:
 
 services:
   qwenpaw:
-    image: agentscope/qwenpaw:latest
+    image: ${QWENPAW_IMAGE:-ghcr.io/biaobiaobiao108/qwenpaw:latest}
     container_name: qwenpaw
     restart: always
     ports:

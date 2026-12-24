@@ -12,16 +12,8 @@ bash scripts/docker_build.sh [IMAGE_TAG] [EXTRA_ARGS...]
 - Version is read from `package.json`.
 - Example: `bash scripts/docker_build.sh myreg/qwenpaw:v1 --no-cache`.
 
-## Sync latest buildx tag
+## Restore the latest GHCR tag
 
-```bash
-bash scripts/docker_sync_latest.sh
-```
+The release workflow sets `latest` for stable versions. To point it back to a published version, sign in to GHCR with write access and run `bash scripts/docker_sync_latest.sh <major.minor.patch>` with Docker Buildx installed. This changes the published tag for all users of this repository.
 
-- Installs/updates the docker buildx CLI plugin and retags the latest pre-release build as `:latest`.
-
-## Frontend SDK version test
-
-```bash
-bun scripts/tests/test_frontend_sdk_versions.mjs
-```
+For a local rollback, set `QWENPAW_IMAGE` in Compose instead. See the [deployment guide](../docs/quickstart.en.md).

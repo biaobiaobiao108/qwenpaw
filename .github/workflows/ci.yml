@@ -62,6 +62,11 @@ jobs:
       - name: Build application
         run: bun run build
 
+      - name: Check Compose image selection
+        run: |
+          test "$(docker compose config --images)" = "ghcr.io/biaobiaobiao108/qwenpaw:latest"
+          test "$(QWENPAW_IMAGE=qwenpaw:ci docker compose config --images)" = "qwenpaw:ci"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
