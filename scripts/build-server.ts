@@ -5,7 +5,6 @@
 //   cli/main.ts        -> cli.js        （Docker entrypoint 与 CLI）
 //   index.ts           -> index.js      （程序化入口）
 //   browser/worker.ts  -> browser-worker.js
-//   modes/coding/worker.ts -> code-worker.js（host 读源码写临时沙箱执行）
 //   mail/mcp/index.ts  -> mail-mcp.js   （stdio MCP 子进程）
 // playwright-core 外置：kernel 在 worker 子进程里加载，bundle 内嵌会破坏
 // 其驱动路径解析；node_modules 随镜像安装（--production）。
@@ -22,7 +21,6 @@ const entries: Array<[string, string]> = [
   ["server/src/cli/main.ts", "cli.js"],
   ["server/src/index.ts", "index.js"],
   ["server/src/browser/worker.ts", "browser-worker.js"],
-  ["server/src/modes/coding/worker.ts", "code-worker.js"],
   ["server/src/mail/mcp/index.ts", "mail-mcp.js"],
 ];
 

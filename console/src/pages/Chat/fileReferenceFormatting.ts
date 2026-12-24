@@ -139,7 +139,7 @@ const LEADING_CODE_FENCE_PATTERN =
 /**
  * Split the raw sender value into the atomic items shown by the rich composer.
  * A fenced block becomes a code chip only when it immediately follows an
- * editor line reference, matching the format produced by Coding mode.
+ * editor line reference, matching the format produced by the file workspace.
  */
 export function splitRichComposerValue(value: string): RichComposerSegment[] {
   const result: RichComposerSegment[] = [];

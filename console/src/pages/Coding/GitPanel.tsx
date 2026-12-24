@@ -1,5 +1,5 @@
 /**
- * GitPanel – Source Control panel for Coding Mode.
+ * GitPanel – Source Control panel for file workspace.
  *
  * Features:
  *   • Current branch + branch switcher (dropdown)

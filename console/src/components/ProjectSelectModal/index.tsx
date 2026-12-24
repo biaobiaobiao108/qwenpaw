@@ -1,7 +1,6 @@
 /**
  * ProjectSelectModal
  *
- * Shown when the user first enters Coding Mode (or clicks "Switch Project").
  * Five tabs:
  *   1. Project Folders    – manage the ordered Agent default directory list
  *   2. Default Workspace  – use the agent's default workspace_dir
@@ -26,7 +25,6 @@ import {
   type ProjectListItem,
 } from "../../api/modules/projectDirectory";
 import SessionProjectDirectory from "../../features/project-directory/SessionProjectDirectory";
-import { useProjectDir } from "../../stores/projectDirectoryStore";
 import { isVolumeRoot } from "../../utils/volumeRoot";
 import { confirmVolumeRootProjectDir } from "../../utils/volumeRootWarning";
 import styles from "./index.module.less";
@@ -63,13 +61,13 @@ function WorkspaceTab({
       <Alert
         type="info"
         showIcon
-        title={t("codingMode.workspaceDesc")}
+        title={t("projectDirectory.workspaceDesc")}
         className={styles.workspaceAlert}
       />
       {workspaceDir && (
         <div className={styles.currentInfo}>
           <span className={styles.currentLabel}>
-            {t("codingMode.workingDir")}:
+            {t("projectDirectory.workingDir")}:
           </span>
           <code className={styles.currentPath}>{workspaceDir}</code>
         </div>
@@ -150,17 +148,21 @@ function CloneTab({ onDone }: { onDone: (path: string) => void }) {
 
   return (
     <div className={styles.tabContent}>
-      <label className={styles.fieldLabel}>{t("codingMode.cloneUrl")}</label>
+      <label className={styles.fieldLabel}>
+        {t("projectDirectory.cloneUrl")}
+      </label>
       <Input
-        placeholder={t("codingMode.cloneUrlPlaceholder")}
+        placeholder={t("projectDirectory.cloneUrlPlaceholder")}
         value={url}
         onChange={(e) => setUrl(e.target.value)}
         disabled={cloning}
         className={styles.input}
       />
-      <label className={styles.fieldLabel}>{t("codingMode.cloneName")}</label>
+      <label className={styles.fieldLabel}>
+        {t("projectDirectory.cloneName")}
+      </label>
       <Input
-        placeholder={t("codingMode.cloneNamePlaceholder")}
+        placeholder={t("projectDirectory.cloneNamePlaceholder")}
         value={name}
         onChange={(e) => setName(e.target.value)}
         disabled={cloning}
@@ -186,7 +188,9 @@ function CloneTab({ onDone }: { onDone: (path: string) => void }) {
         disabled={!url.trim()}
         className={styles.actionBtn}
       >
-        {cloning ? t("codingMode.cloning") : t("codingMode.cloneBtn")}
+        {cloning
+          ? t("projectDirectory.cloning")
+          : t("projectDirectory.cloneBtn")}
       </Button>
     </div>
   );
@@ -307,7 +311,7 @@ function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
       const entries = await readDirFiltered(entry as FileSystemDirectoryEntry);
       setLocalSel({ name: entry.name, entries });
     } catch {
-      setError(t("codingMode.dropFailed"));
+      setError(t("projectDirectory.dropFailed"));
     }
   };
 
@@ -339,7 +343,7 @@ function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
       <Alert
         type="info"
         showIcon
-        title={t("codingMode.importCopyDesc")}
+        title={t("projectDirectory.importCopyDesc")}
         className={styles.alert}
       />
       <input
@@ -369,7 +373,7 @@ function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
           <Alert
             type="warning"
             showIcon
-            title={t("codingMode.importCopyNote")}
+            title={t("projectDirectory.importCopyNote")}
             className={styles.alert}
           />
           {error && (
@@ -386,7 +390,9 @@ function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
             loading={loading}
             onClick={() => void handleImport()}
           >
-            {loading ? t("codingMode.importing") : t("codingMode.openBtn")}
+            {loading
+              ? t("projectDirectory.importing")
+              : t("projectDirectory.openBtn")}
           </Button>
         </>
       ) : (
@@ -404,10 +410,10 @@ function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
         >
           <FolderOpen size={36} strokeWidth={1.2} className={styles.dropIcon} />
           <span className={styles.dropPrimary}>
-            {t("codingMode.dropPrimary")}
+            {t("projectDirectory.dropPrimary")}
           </span>
           <span className={styles.dropSecondary}>
-            {t("codingMode.dropSecondary")}
+            {t("projectDirectory.dropSecondary")}
           </span>
         </div>
       )}
@@ -441,9 +447,11 @@ function NewProjectTab({ onDone }: { onDone: (path: string) => void }) {
 
   return (
     <div className={styles.tabContent}>
-      <label className={styles.fieldLabel}>{t("codingMode.newName")}</label>
+      <label className={styles.fieldLabel}>
+        {t("projectDirectory.newName")}
+      </label>
       <Input
-        placeholder={t("codingMode.newNamePlaceholder")}
+        placeholder={t("projectDirectory.newNamePlaceholder")}
         value={name}
         onChange={(e) => setName(e.target.value)}
         className={styles.input}
@@ -458,7 +466,7 @@ function NewProjectTab({ onDone }: { onDone: (path: string) => void }) {
         disabled={!name.trim()}
         className={styles.actionBtn}
       >
-        {t("codingMode.createBtn")}
+        {t("projectDirectory.createBtn")}
       </Button>
     </div>
   );
@@ -507,7 +515,6 @@ export default function ProjectSelectModal({
 }: ProjectSelectModalProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
-  const { setProjectDir } = useProjectDir();
   const [projects, setProjects] = useState<ProjectListItem[]>([]);
   const [activeTab, setActiveTab] = useState("folders");
   // The agent's default workspace directory (fetched from backend)
@@ -590,7 +597,6 @@ export default function ProjectSelectModal({
           // ignore – best effort
         }
       }
-      setProjectDir(path);
       onConfirm(path);
     }
   };
@@ -602,23 +608,12 @@ export default function ProjectSelectModal({
     } catch {
       // best effort
     }
-    setProjectDir(path);
     onConfirm(path);
   };
 
-  const handleCloneDone = (path: string) => {
+  const confirmCreatedProject = (path: string) => {
     void guardVolumeRoot(path).then((ok) => {
       if (!ok) return;
-      // After clone, the server already set the active project; update store.
-      setProjectDir(path);
-      onConfirm(path);
-    });
-  };
-
-  const handleLocalDone = (path: string) => {
-    void guardVolumeRoot(path).then((ok) => {
-      if (!ok) return;
-      setProjectDir(path);
       onConfirm(path);
     });
   };
@@ -633,19 +628,10 @@ export default function ProjectSelectModal({
       // The directory has already been decided by the editor and gated by
       // its `beforeChange` hook, which runs before the write. Here we only
       // adopt what the server now holds.
-      setProjectDir(primary);
       onConfirm(primary);
     } catch {
       onClose();
     }
-  };
-
-  const handleNewDone = (path: string) => {
-    void guardVolumeRoot(path).then((ok) => {
-      if (!ok) return;
-      setProjectDir(path);
-      onConfirm(path);
-    });
   };
 
   const tabItems = [
@@ -674,7 +660,7 @@ export default function ProjectSelectModal({
       label: (
         <span className={styles.tabLabel}>
           <HardDrive size={13} />
-          {t("codingMode.tabWorkspace")}
+          {t("projectDirectory.tabWorkspace")}
         </span>
       ),
       children: (
@@ -689,37 +675,37 @@ export default function ProjectSelectModal({
       label: (
         <span className={styles.tabLabel}>
           <GitBranch size={13} />
-          {t("codingMode.tabClone")}
+          {t("projectDirectory.tabClone")}
         </span>
       ),
-      children: <CloneTab onDone={(p) => void handleCloneDone(p)} />,
+      children: <CloneTab onDone={confirmCreatedProject} />,
     },
     {
       key: "local",
       label: (
         <span className={styles.tabLabel}>
           <FolderOpen size={13} />
-          {t("codingMode.tabLocal")}
+          {t("projectDirectory.tabLocal")}
         </span>
       ),
-      children: <LocalPathTab onSelect={handleLocalDone} />,
+      children: <LocalPathTab onSelect={confirmCreatedProject} />,
     },
     {
       key: "new",
       label: (
         <span className={styles.tabLabel}>
           <PlusCircle size={13} />
-          {t("codingMode.tabNew")}
+          {t("projectDirectory.tabNew")}
         </span>
       ),
-      children: <NewProjectTab onDone={handleNewDone} />,
+      children: <NewProjectTab onDone={confirmCreatedProject} />,
     },
   ];
 
   return (
     <Modal
       open={open}
-      title={t("codingMode.selectProject")}
+      title={t("projectDirectory.selectProject")}
       onCancel={onClose}
       footer={null}
       width={920}
@@ -727,7 +713,7 @@ export default function ProjectSelectModal({
       afterOpenChange={(isOpen) => isOpen && handleOpen()}
       className={styles.modal}
     >
-      <p className={styles.desc}>{t("codingMode.selectProjectDesc")}</p>
+      <p className={styles.desc}>{t("projectDirectory.selectProjectDesc")}</p>
       <Tabs
         activeKey={activeTab}
         onChange={setActiveTab}

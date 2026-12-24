@@ -1,4 +1,3 @@
-import { patchJson } from "./json-file.ts";
 export { writeJsonAtomic } from "./json-file.ts";
 import { existsSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
@@ -292,34 +291,6 @@ export async function handleFeatureRoute(
         provider: url.searchParams.get("provider"),
       }),
     );
-  }
-
-  // coding mode (/api/coding-mode, not agent-scoped)
-  if (pathname === "/api/coding-mode" && method === "GET") {
-    const resolved = await resolveAgent(req, workingDir);
-    if (resolved instanceof Response) return resolved;
-    const cm = (resolved.profile.coding_mode ?? {}) as Record<string, unknown>;
-    return json({
-      enabled: Boolean(cm.enabled),
-      agent_id: resolved.profile.id,
-    });
-  }
-  if (pathname === "/api/coding-mode" && method === "POST") {
-    const body = await readJsonBody(req);
-    if (typeof body.enabled !== "boolean") {
-      return detail("enabled must be a boolean", 422);
-    }
-    const resolved = await resolveAgent(req, workingDir);
-    if (resolved instanceof Response) return resolved;
-    const path = await agentJsonPath(workingDir, resolved.agentId);
-    if (!path) return detail(`Agent '${resolved.agentId}' not found`, 404);
-    await patchJson(path, { ...resolved.profile }, (doc) => ({
-      ...doc,
-      id: resolved.profile.id,
-      coding_mode: { ...(doc.coding_mode as object), enabled: body.enabled },
-    }));
-    deps.onAgentReload?.(resolved.agentId);
-    return json({ enabled: body.enabled, agent_id: resolved.profile.id });
   }
 
   // agent status (agent-scoped)

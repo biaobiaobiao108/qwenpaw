@@ -21,18 +21,6 @@
   }
 }
 
-.chatNameCoding {
-  max-width: 100px;
-
-  @media (max-width: 768px) {
-    max-width: 70px;
-  }
-
-  @media (max-width: 480px) {
-    max-width: 55px;
-  }
-}
-
 // Wrapper used in JSX only when the title overflows on mobile.
 .marquee {
   display: inline-block;
@@ -239,7 +227,7 @@
   .titleEdit {
     flex: 1 1 auto;
   }
-  .chatName:not(.chatNameCoding) {
+  .chatName {
     max-width: 100%;
   }
   .switchButton {

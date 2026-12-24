@@ -27,7 +27,6 @@ import {
   type EditorTab,
   type PendingDiff,
 } from "../../stores/codingTabsStore";
-import { useCodingMode } from "../../stores/codingModeStore";
 import { downloadFileFromUrl } from "../../utils/downloadFileFromUrl";
 import FilesNavigator from "./FilesNavigator";
 import MemoryTagsNavigator from "./MemoryTagsNavigator";
@@ -78,7 +77,6 @@ export default function FilesWorkspace({
   scope,
 }: FilesWorkspaceProps) {
   const { t } = useTranslation();
-  const { codingMode } = useCodingMode();
   const scopeKey = filesWorkspaceScopeKey(scope);
   const chatId = scope.kind === "session" ? scope.chatId : undefined;
   // Primitives rather than `scope`: the object is rebuilt by the parent on
@@ -573,15 +571,15 @@ export default function FilesWorkspace({
 
   useEffect(() => {
     if (tabs.length === 0 && !memoryGraphRoot) {
-      setMobilePane(activity === "git" && codingMode ? "source" : "navigator");
+      setMobilePane(activity === "git" ? "source" : "navigator");
     }
-  }, [activity, codingMode, memoryGraphRoot, tabs.length]);
+  }, [activity, memoryGraphRoot, tabs.length]);
 
   const handleClose = (path: string) => {
     const index = tabs.findIndex((tab) => tab.path === path);
     closeTab(scopeKey, path);
     if (tabs.length === 1 && !memoryGraphRoot) {
-      setMobilePane(activity === "git" && codingMode ? "source" : "navigator");
+      setMobilePane(activity === "git" ? "source" : "navigator");
     }
     if (activeTabPath === path) {
       const nextPath = tabs[index + 1]?.path ?? tabs[index - 1]?.path ?? "";
@@ -601,7 +599,7 @@ export default function FilesWorkspace({
 
   return (
     <div className={styles.workspace} data-mobile-pane={mobilePane}>
-      {codingMode && (
+      {(chatId || !projectDirOverride) && (
         <nav className={styles.activityRail} aria-label={t("files.workspace")}>
           <button
             type="button"
@@ -614,22 +612,20 @@ export default function FilesWorkspace({
           >
             <Files size={18} />
           </button>
-          {chatId || !projectDirOverride ? (
-            <button
-              type="button"
-              className={activity === "git" ? styles.activityActive : ""}
-              aria-label={t("files.sourceControl")}
-              onClick={() => {
-                setActivity("git");
-                setMobilePane("source");
-              }}
-            >
-              <GitBranch size={18} />
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className={activity === "git" ? styles.activityActive : ""}
+            aria-label={t("files.sourceControl")}
+            onClick={() => {
+              setActivity("git");
+              setMobilePane("source");
+            }}
+          >
+            <GitBranch size={18} />
+          </button>
         </nav>
       )}
-      {activity === "files" || !codingMode ? (
+      {activity === "files" ? (
         <div className={styles.navigatorPane}>
           {hasDocument && (
             <button

@@ -3,8 +3,8 @@
 // process serves one (workspace, session) key; model code runs
 // as an async function with Browser/print in a persistent
 // namespace (variables assigned in one call are visible in the
-// next). Wire: newline-delimited JSON on stdin/stdout, matching
-// code-mode worker framing. Host-side stdout is captured here
+// next). Wire: newline-delimited JSON on stdin/stdout.
+// Host-side stdout is captured here
 // and returned in the result; oversized stdout spills to a file
 // whose path rides back in error.overflow_stdout_path.
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";

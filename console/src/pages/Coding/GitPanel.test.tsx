@@ -1,5 +1,5 @@
 /**
- * GitPanel — source control panel for Coding Mode. Covers branch switching
+ * GitPanel — source control panel for file workspace. Covers branch switching
  * and creation, stage/unstage/stage-all/discard, commit validation paths
  * (empty message, no staged files, nothing-to-commit), diff viewer, commit
  * log actions (view diff / revert) and the show-more file pagination.

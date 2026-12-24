@@ -2,7 +2,7 @@
  * RobotFramework language support for Monaco.
  *
  * Monaco does not ship a RobotFramework definition, so `.robot` and
- * `.resource` files fell back to plaintext in the Coding Mode editor.
+ * `.resource` files fell back to plaintext in the file workspace editor.
  * This module registers a Monarch tokenizer covering section headers,
  * settings, control-flow keywords, variables, tags and comments.
  *

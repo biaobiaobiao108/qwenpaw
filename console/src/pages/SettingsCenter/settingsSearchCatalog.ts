@@ -36,7 +36,6 @@ export const SETTINGS_SEARCH_GROUPS: SettingsSearchGroup[] = [
     keys: [
       "runtimeDesign.workspace",
       "agentConfig.projectDirectoryTitle",
-      "codingMode.title",
       "agentConfig.autoGenerateSessionTitle",
       "agentConfig.shellCommandTimeout",
       "agentConfig.shellCommandExecutable",

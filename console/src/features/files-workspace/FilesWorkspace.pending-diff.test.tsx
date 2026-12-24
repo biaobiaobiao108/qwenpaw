@@ -23,9 +23,6 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock("../../monacoSetup", () => ({}));
-vi.mock("../../stores/codingModeStore", () => ({
-  useCodingMode: () => ({ codingMode: true }),
-}));
 vi.mock("../../contexts/ThemeContext", () => ({
   useTheme: () => ({ isDark: false }),
 }));

@@ -1038,3 +1038,35 @@ test("the built toolkit applies the configured denied list to extra tools", asyn
   ).rejects.toThrow();
   expect(calls).toBe(0);
 });
+
+test("legacy coding flags cannot replace the standard toolkit or prompt", async () => {
+  const captured: CapturedRequest[] = [];
+  const builder = new AgentBuilder({
+    modelSource: fakeSource([openaiRecord], null),
+    workingDir: dir,
+    fetchFn: capturingFetch(captured),
+  });
+  const agent = await builder.build(
+    makeCtx({
+      agentConfig: profile({
+        coding_mode: { enabled: true },
+        tools: { dynamic_loading: true },
+      }),
+      request: {
+        channel: "console",
+        user_id: "u1",
+        request_context: { coding_mode: true },
+      },
+    }),
+  );
+  for (const name of [
+    "read_file",
+    "execute_shell_command",
+    "update_plan",
+    "tool_search",
+  ])
+    expect(agent.toolkit.get(name)).toBeDefined();
+  expect(agent.toolkit.get("run_code")).toBeUndefined();
+  await runOnce(agent);
+  expect(JSON.stringify(captured[0]?.body)).not.toContain("Use run_code");
+});

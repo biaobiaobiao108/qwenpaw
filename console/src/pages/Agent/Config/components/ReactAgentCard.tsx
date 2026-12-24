@@ -7,18 +7,12 @@ import { AppCard } from "../../../../components/ui/AppCard";
 import { FolderOpen, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import { codingModeApi } from "../../../../api/modules/codingMode";
 import { projectDirectoryApi } from "../../../../api/modules/projectDirectory";
 import ProjectSelectModal from "../../../../components/ProjectSelectModal";
 import TimezoneAtlas from "./TimezoneAtlas";
 import { AgentModelCard } from "./AgentModelCard";
 import { useMemoryBackends } from "@/utils/memoryBackends";
 import { useAgentStore } from "../../../../stores/agentStore";
-import {
-  useCodingMode,
-  useCodingModeStore,
-} from "../../../../stores/codingModeStore";
-import { useProjectDirectoryStore } from "../../../../stores/projectDirectoryStore";
 import styles from "../index.module.less";
 
 const LANGUAGE_OPTIONS = [
@@ -40,9 +34,6 @@ interface ReactAgentCardProps {
 function ProjectDirectorySetting() {
   const { t } = useTranslation();
   const selectedAgent = useAgentStore((state) => state.selectedAgent);
-  const setProjectDir = useProjectDirectoryStore(
-    (state) => state.setProjectDir,
-  );
   const [projectDirs, setProjectDirs] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -62,20 +53,14 @@ function ProjectDirectorySetting() {
         ? defaults.project_dirs.map((entry) => entry.path)
         : [defaults.workspace_dir];
       setProjectDirs(dirs);
-      setProjectDir(
-        selectedAgent,
-        defaults.source === "workspace_fallback"
-          ? null
-          : (defaults.project_dirs[0]?.path ?? null),
-      );
     } finally {
       setLoading(false);
     }
-  }, [selectedAgent, setProjectDir]);
+  }, []);
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [refresh, selectedAgent]);
 
   return (
     <>
@@ -129,64 +114,6 @@ function RuntimeSwitch({ checked, ...props }: ComponentProps<typeof Switch>) {
       </span>
       <Switch {...props} checked={checked} />
     </div>
-  );
-}
-
-function CodeModeSetting() {
-  const { t } = useTranslation();
-  const { codingMode } = useCodingMode();
-  const selectedAgent = useAgentStore((state) => state.selectedAgent);
-  const setCodingMode = useCodingModeStore((state) => state.setCodingMode);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const mode = await codingModeApi.get();
-      setCodingMode(selectedAgent, mode.enabled);
-    } catch {
-      setError(t("codingMode.loadFailed"));
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedAgent, setCodingMode, t]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  const update = async (enabled: boolean) => {
-    setError("");
-    setSaving(true);
-    try {
-      const result = await codingModeApi.toggle(enabled);
-      setCodingMode(selectedAgent, result.enabled);
-    } catch {
-      setError(t("codingMode.updateFailed"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <SettingsField
-      label={t("codingMode.title")}
-      tooltip={t("codingMode.toolPresentationHelp")}
-      valuePropName="checked"
-      className={styles.runtimeToggle}
-      validateStatus={error ? "error" : undefined}
-      help={error || undefined}
-    >
-      <RuntimeSwitch
-        aria-label={t("codingMode.title")}
-        disabled={loading || saving}
-        loading={loading || saving}
-        checked={codingMode}
-        onChange={(enabled) => void update(enabled)}
-      />
-    </SettingsField>
   );
 }
 
@@ -250,8 +177,6 @@ export function ReactAgentCard({
       </div>
 
       <AgentModelCard />
-
-      <CodeModeSetting />
 
       <SettingsField
         className={styles.runtimeToggle}

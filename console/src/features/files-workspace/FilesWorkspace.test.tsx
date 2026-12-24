@@ -19,7 +19,6 @@ const lifecycle = vi.hoisted(() => ({
   closeTab: vi.fn(),
   editorMounted: vi.fn(),
   editorUnmounted: vi.fn(),
-  codingMode: false,
   navigatorMounted: vi.fn(),
   navigatorUnmounted: vi.fn(),
   navigatorProps: null as {
@@ -55,10 +54,6 @@ const lifecycle = vi.hoisted(() => ({
     onTabClose: (path: string) => void;
     onTabSelect: (path: string) => void;
   } | null,
-}));
-
-vi.mock("../../stores/codingModeStore", () => ({
-  useCodingMode: () => ({ codingMode: lifecycle.codingMode }),
 }));
 
 vi.mock("../../stores/codingTabsStore", () => {
@@ -181,7 +176,6 @@ describe("FilesWorkspace directory changes", () => {
       configurable: true,
       value: 1024,
     });
-    lifecycle.codingMode = false;
     lifecycle.tabs = [];
     lifecycle.activeTabPath = "";
     lifecycle.editorProps = null;
@@ -1177,7 +1171,9 @@ describe("FilesWorkspace directory changes", () => {
       .closest("[data-mobile-pane]");
 
     expect(workspace).toHaveAttribute("data-mobile-pane", "document");
-    fireEvent.click(screen.getByLabelText("files.navigator"));
+    fireEvent.click(
+      within(screen.getByRole("main")).getByLabelText("files.navigator"),
+    );
     expect(workspace).toHaveAttribute("data-mobile-pane", "navigator");
     expect(screen.getByText("editor")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("files.openFilesLabel"));
@@ -1191,12 +1187,11 @@ describe("FilesWorkspace directory changes", () => {
     });
   });
 
-  it("keeps Coding Mode source control mutually exclusive at 390px", async () => {
+  it("keeps source control mutually exclusive at 390px", async () => {
     Object.defineProperty(window, "innerWidth", {
       configurable: true,
       value: 390,
     });
-    lifecycle.codingMode = true;
     lifecycle.tabs = [
       {
         path: "notes.md",
@@ -1215,6 +1210,9 @@ describe("FilesWorkspace directory changes", () => {
     );
 
     expect(workspace).toHaveAttribute("data-mobile-pane", "document");
+    fireEvent.click(
+      within(screen.getByRole("main")).getByLabelText("files.navigator"),
+    );
     fireEvent.click(
       within(
         screen.getByRole("navigation", { name: "files.workspace" }),
@@ -1235,9 +1233,7 @@ describe("FilesWorkspace directory changes", () => {
     });
 
     fireEvent.click(
-      within(
-        screen.getByRole("navigation", { name: "files.workspace" }),
-      ).getByLabelText("files.sourceControl"),
+      within(screen.getByRole("main")).getByLabelText("files.sourceControl"),
     );
     fireEvent.click(screen.getByLabelText("files.navigator"));
     expect(workspace).toHaveAttribute("data-mobile-pane", "navigator");
@@ -1259,7 +1255,9 @@ describe("FilesWorkspace directory changes", () => {
     const workspace = screen
       .getByText("navigator")
       .closest("[data-mobile-pane]");
-    fireEvent.click(screen.getByLabelText("files.navigator"));
+    fireEvent.click(
+      within(screen.getByRole("main")).getByLabelText("files.navigator"),
+    );
     await act(async () => {
       lifecycle.navigatorProps?.onSelect({
         source: "workspace",

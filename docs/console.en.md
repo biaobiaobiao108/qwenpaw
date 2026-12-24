@@ -224,6 +224,8 @@ Click **Save** to apply. See [Heartbeat](./heartbeat) for wording and semantics.
 
 > Sidebar: **Workspace → Files**
 
+Open the Git panel directly in the file workspace. Agents now use standard tool calls and ignore the former Code Mode setting. Previous chats still show executed code and results.
+
 Edit files that define QwenPaw's persona and behavior — `SOUL.md`, `AGENTS.md`, `HEARTBEAT.md`, etc. — directly in the browser.
 
 > **Multi-agent:** Starting from **v0.1.0**, QwenPaw supports **multi-agent** mode. You can run multiple independent agents in one QwenPaw instance, each with its own workspace, configuration, memory, and history. Agents can collaborate. Use the switcher at the top of the Console to change the active agent. See [Multi-Agent](./multi-agent).

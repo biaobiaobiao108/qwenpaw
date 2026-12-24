@@ -315,7 +315,7 @@ export const workspaceApi = {
       },
     ),
 
-  // Coding Mode – full file tree (all file types)
+  // file workspace – full file tree (all file types)
   listCodeFiles: () =>
     request<MdFileInfo[]>("/workspace/code-files").then((files) =>
       files.map((file) => ({

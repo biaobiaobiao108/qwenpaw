@@ -26,7 +26,7 @@
  *      silently render two workspaces or none.
  *
  * FilesWorkspace is replaced with a prop-capture stub because the
- * real one pulls in the file API, coding-mode store and preview pipeline; it
+ * real one pulls in the file API and preview pipeline; it
  * has its own coverage. The stub re-publishes the received props as data-*
  * attributes so assertions read the DOM rather than the stub's internals.
  * The agent store is stubbed to keep selectedAgent under test control.

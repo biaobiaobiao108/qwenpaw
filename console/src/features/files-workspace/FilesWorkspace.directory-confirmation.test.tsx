@@ -23,10 +23,6 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("../../stores/codingModeStore", () => ({
-  useCodingMode: () => ({ codingMode: false }),
-}));
-
 vi.mock("./useMemoryTagSupport", () => ({
   useMemoryFileConfig: () => ({ config: null }),
 }));

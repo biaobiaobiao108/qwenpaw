@@ -2,7 +2,6 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { decodeTextBytes } from "../agents/agent-md.ts";
 import { buildScrollSystemPrompt } from "../agents/context/scroll/prompt.ts";
-import { CODING_GUIDELINES } from "../modes/coding/prompt.ts";
 import type { HookContext } from "./hooks.ts";
 import { PromptManager, SyncPromptContributor } from "./prompt-manager.ts";
 import { PROTECTED_EXECUTION_CONTRACT_PROMPT } from "./protected-prompt.ts";
@@ -240,20 +239,6 @@ export class DirectoryContextContributor extends SyncPromptContributor {
   }
 }
 
-export class CodingModeContributor extends SyncPromptContributor {
-  readonly name = "coding_mode";
-  override priority = 85;
-  contributeSync(ctx: HookContext): string | null {
-    const agentConfig = extrasOf(ctx)["agent_config"] as
-      Record<string, unknown> | null | undefined;
-    if (!agentConfig) return null;
-    const cm = agentConfig["coding_mode"] as
-      Record<string, unknown> | null | undefined;
-    if (!cm || !cm["enabled"]) return null;
-    return CODING_GUIDELINES;
-  }
-}
-
 export class ScrollContextContributor extends SyncPromptContributor {
   readonly name = "scroll_context";
   override priority = 86;
@@ -340,7 +325,6 @@ export function buildDefaultPromptManager(): PromptManager {
     new MemoryPromptContributor(),
     new MultimodalHintContributor(),
     new DirectoryContextContributor(),
-    new CodingModeContributor(),
     new ScrollContextContributor(),
     new DriverPolicyHintContributor(),
     new EnvContextContributor(),

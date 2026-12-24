@@ -13,7 +13,6 @@ import {
 } from "./service.ts";
 import {
   assessToolCall,
-  codePreflight,
   interpretDecisionResponse,
   isReadOnlyShellListing,
   type ClassifierResponseLike,
@@ -341,15 +340,6 @@ describe("decision model", () => {
     expect(() => interpretDecisionResponse({ content: {} })).toThrow();
   });
 
-  test("code preflight rejects credentials and sensitive literals", () => {
-    expect(codePreflight("x = 1 + 2\nprint(x)")).toBe(null);
-    expect(codePreflight("api_key = 'abc'")).toContain("credential");
-    expect(codePreflight("token_count = 3")).toBe(null);
-    expect(codePreflight("path = '/home/u/.env'")).not.toBe(null);
-    expect(codePreflight("print('unterminated)")).not.toBe(null);
-    expect(codePreflight("x = " + "1".repeat(17_000))).toContain("exceeds");
-  });
-
   test("read-only shell listing narrow recognition", () => {
     expect(isReadOnlyShellListing("Bash", "ls -la /tmp")).toBe(true);
     expect(isReadOnlyShellListing("Bash", "ls | grep foo")).toBe(true);
@@ -406,26 +396,5 @@ describe("decision model", () => {
     );
     expect(bad.needsApproval).toBe(true);
     expect(bad.errorType).toBe("invalid_response");
-  });
-
-  test("assess code mode sends python_script state", async () => {
-    let seen: Record<string, unknown> | null = null;
-    const result = await assessToolCall(
-      { toolName: "RunCode", target: "print(1)" },
-      {
-        evaluate: async (state) => {
-          seen = state;
-          return response();
-        },
-      },
-    );
-    expect(result.needsApproval).toBe(false);
-    expect((seen as Record<string, unknown> | null)?.["input_kind"]).toBe(
-      "python_script",
-    );
-    expect((seen as Record<string, unknown> | null)?.["code"]).toBe("print(1)");
-    expect((seen as Record<string, unknown> | null)?.["target"]).toBe(
-      undefined,
-    );
   });
 });

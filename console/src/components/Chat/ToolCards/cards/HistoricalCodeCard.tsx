@@ -42,7 +42,7 @@ function outputBlocks(result: unknown): OutputBlock[] {
   return text ? [{ type: "text", text }] : [];
 }
 
-export default function CodeModeCard({
+export default function HistoricalCodeCard({
   content,
   isStreaming,
 }: BuiltinCardProps) {
@@ -56,24 +56,20 @@ export default function CodeModeCard({
       content={content}
       isStreaming={isStreaming}
       icon={<Code2 size={16} strokeWidth={1.75} />}
-      title={t("codingMode.runCode")}
+      title={t("historicalCode.runCode")}
       defaultExpanded={
         content.status === "error" || blocks.some((b) => b.type !== "text")
       }
     >
       {code && (
-        <DefaultBlock
-          title={t("codingMode.script")}
-          content={code}
-          language="python"
-        />
+        <DefaultBlock title={t("historicalCode.script")} content={code} />
       )}
       {blocks.map((block, index) => {
         if (block.type === "text") {
           return (
             <DefaultBlock
               key={index}
-              title={t("codingMode.output")}
+              title={t("historicalCode.output")}
               content={block.text || ""}
             />
           );

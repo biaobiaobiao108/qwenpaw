@@ -128,12 +128,7 @@ export function findActiveExplicitMode(ctx: HookContext): string | null {
   if (!plugins) return null;
   for (const mode of plugins.modes) {
     const name = mode.name;
-    if (
-      !name ||
-      name === "default" ||
-      name === "custom-loop-control" ||
-      name === "coding"
-    ) {
+    if (!name || name === "default" || name === "custom-loop-control") {
       continue;
     }
     try {

@@ -66,7 +66,6 @@ export interface ToolContext {
   executeChild?: (
     tool: Tool,
     args: Record<string, unknown>,
-    childSignal?: AbortSignal,
   ) => Promise<ToolOutput>;
   shellExecutable?: string;
   shellCommandTimeout?: number | null;

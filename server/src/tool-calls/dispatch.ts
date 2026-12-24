@@ -27,9 +27,8 @@ export async function executeCoordinatedTool(
     toolCallId: parent.toolCallId,
     executionId: parent.executionId,
     signal,
-    executeChild: async (child, args, scope) => {
-      const active = scope ? AbortSignal.any([scope, signal]) : signal;
-      active.throwIfAborted();
+    executeChild: async (child, args) => {
+      signal.throwIfAborted();
       const response = await coordinator.execute({
         toolCallId: crypto.randomUUID(),
         toolName: child.name,
@@ -46,10 +45,10 @@ export async function executeCoordinatedTool(
             child,
             values,
             context,
-            active,
+            signal,
           ),
       });
-      active.throwIfAborted();
+      signal.throwIfAborted();
       if (response.state !== "success")
         throw new ToolResultError(toolResultText(response.content));
       return response.content;

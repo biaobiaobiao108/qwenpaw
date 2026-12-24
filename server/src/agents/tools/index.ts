@@ -1,7 +1,7 @@
 // Builtin tool catalog and toolkit assembly: port of the list_tools /
 // build_toolkit filtering in app/workspace/local_workspace.py and
 // runtime/builder.py, minus the governor wrapping (PolicyGuardedTool),
-// coding-mode toolkit, memory tools and skills loading, which land
+// memory tools and skills loading, which land
 // with the builder slice. wrapTool is the injection seam for the
 // governor wrap; extras and memory tools are appended unwrapped here.
 import type { Tool } from "../../agentscope/toolkit.ts";

@@ -21,10 +21,6 @@ const harness = vi.hoisted(() => ({
   saveFileContent: vi.fn(),
 }));
 
-vi.mock("../../stores/codingModeStore", () => ({
-  useCodingMode: () => ({ codingMode: false }),
-}));
-
 vi.mock("../../api/modules/workspace", () => ({
   workspaceApi: {
     getFileMetadata: harness.getFileMetadata,

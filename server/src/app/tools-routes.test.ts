@@ -223,18 +223,11 @@ test("concurrent changes preserve separate fields and reject stale versions", as
   ].map((name) =>
     call(h, "/api/tools/" + name + "/toggle", { method: "PATCH" }),
   );
-  requests.push(
-    call(h, "/api/coding-mode", {
-      method: "POST",
-      body: JSON.stringify({ enabled: true }),
-    }),
-  );
   const responses = await Promise.all(requests);
   expect(responses.every((response) => response.ok)).toBe(true);
   const doc = await Bun.file(join(workspace, "agent.json")).json();
-  expect(doc.coding_mode.enabled).toBe(true);
   expect(doc.tools.builtin_tools.read_file.timeout_seconds).toBe(42);
-  for (const response of responses.slice(0, 6)) {
+  for (const response of responses) {
     const { name, enabled } = (await response.json()) as {
       name: string;
       enabled: boolean;

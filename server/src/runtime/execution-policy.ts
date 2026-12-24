@@ -45,7 +45,7 @@ export function executionPolicy(opts: {
         if (
           opts.sandboxRequired &&
           !ctx.sandboxConfig &&
-          ["execute_shell_command", "run_code"].includes(tool.name)
+          tool.name === "execute_shell_command"
         )
           throw new ToolResultError(
             "Sandbox required but unavailable. Execution blocked.",

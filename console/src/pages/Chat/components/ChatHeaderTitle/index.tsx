@@ -3,7 +3,6 @@ import { Dropdown } from "antd";
 import { useChatAnywhereSessionsState } from "@agentscope-ai/chat";
 import { Check, ChevronDown, Pencil, X, Clock3 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useCodingMode } from "../../../../stores/codingModeStore";
 import type { ExtendedSession } from "../../../../stores/sessionListStore";
 import { buildChatPath } from "../../../../utils/sessionRoute";
 import sessionApi from "../../sessionApi";
@@ -42,7 +41,6 @@ const ChatHeaderTitle: React.FC<{ actions?: React.ReactNode }> = ({
     const timer = window.setInterval(() => setNow(Date.now()), 60000);
     return () => window.clearInterval(timer);
   }, []);
-  const { codingMode } = useCodingMode();
   const currentSession = sessions.find(
     (s) =>
       !!currentSessionId &&
@@ -101,10 +99,6 @@ const ChatHeaderTitle: React.FC<{ actions?: React.ReactNode }> = ({
       onClick: () => handleSessionClick(session.id),
     };
   });
-
-  const className = codingMode
-    ? `${styles.chatName} ${styles.chatNameCoding}`
-    : styles.chatName;
 
   const extended = currentSession as ExtendedSession | undefined;
   const backendId = extended
@@ -209,7 +203,7 @@ const ChatHeaderTitle: React.FC<{ actions?: React.ReactNode }> = ({
                 setEditing(true);
               }}
             >
-              <span className={className}>{chatName}</span>
+              <span className={styles.chatName}>{chatName}</span>
               {backendId && <Pencil size={13} className={styles.editIcon} />}
             </button>
             {sessions.length > 1 && (

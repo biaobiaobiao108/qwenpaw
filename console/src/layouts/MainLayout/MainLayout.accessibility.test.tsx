@@ -27,9 +27,6 @@ vi.mock("../../components/ConsolePollService", () => ({
 vi.mock("../../components/AgentStatusPollingController", () => ({
   AgentStatusPollingController: () => null,
 }));
-vi.mock("../../stores/useSyncCodingMode", () => ({
-  useSyncCodingMode: () => undefined,
-}));
 vi.mock("../../layouts/registry/hooks", async () => {
   return {
     useMenuItems: () => [],

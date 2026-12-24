@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 /**
  * ProjectSelectModal render tests — regression family: settings
- * round-trip (selected project must survive the confirm flow) and
- * coding-mode entry paths.
+ * round-trip and workspace selection.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
@@ -18,7 +17,6 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   getDirs: vi.fn(),
   set: vi.fn(),
-  setProjectDir: vi.fn(),
   sessionProjectDirectory: vi.fn(),
   confirmVolumeRoot: vi.fn(),
 }));
@@ -74,10 +72,6 @@ vi.mock("../../features/project-directory/SessionProjectDirectory", () => ({
       "multi-folder-editor",
     );
   },
-}));
-
-vi.mock("../../stores/projectDirectoryStore", () => ({
-  useProjectDir: () => ({ setProjectDir: mocks.setProjectDir }),
 }));
 
 // antd's Modal fires afterOpenChange only after the open animation runs,
@@ -229,7 +223,6 @@ beforeEach(() => {
     project_dirs: [{ path: "/default-primary" }],
   });
   mocks.set.mockReset().mockResolvedValue({});
-  mocks.setProjectDir.mockClear();
   mocks.sessionProjectDirectory.mockClear();
   mocks.confirmVolumeRoot.mockReset().mockResolvedValue(true);
 });
@@ -238,23 +231,23 @@ describe("ProjectSelectModal", () => {
   it("renders the modal with tabs when open", async () => {
     renderModal();
     await waitFor(() => {
-      expect(screen.getByText("codingMode.selectProject")).toBeTruthy();
+      expect(screen.getByText("projectDirectory.selectProject")).toBeTruthy();
     });
     const tabs = screen.getAllByRole("tab");
     expect(tabs[0]).toHaveTextContent("agentConfig.manageDefaultFolders");
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("codingMode.tabWorkspace")).toBeTruthy();
-    expect(screen.getByText("codingMode.tabClone")).toBeTruthy();
+    expect(screen.getByText("projectDirectory.tabWorkspace")).toBeTruthy();
+    expect(screen.getByText("projectDirectory.tabClone")).toBeTruthy();
   });
 
   it("does not render content when closed", () => {
     renderModal(false);
-    expect(screen.queryByText("codingMode.selectProject")).toBeNull();
+    expect(screen.queryByText("projectDirectory.selectProject")).toBeNull();
   });
 
   it("confirms the default workspace with a null path", async () => {
     const { onConfirm } = renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabWorkspace"));
+    fireEvent.click(screen.getByText("projectDirectory.tabWorkspace"));
     await waitFor(() => {
       expect(screen.getByText("common.apply")).toBeTruthy();
     });
@@ -262,13 +255,12 @@ describe("ProjectSelectModal", () => {
     await waitFor(() => {
       expect(mocks.set).toHaveBeenCalledWith(null);
       expect(onConfirm).toHaveBeenCalledWith(null);
-      expect(mocks.setProjectDir).toHaveBeenCalledWith(null);
     });
   });
 
   it("shows the workspace directory when available", async () => {
     renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabWorkspace"));
+    fireEvent.click(screen.getByText("projectDirectory.tabWorkspace"));
     await waitFor(() => {
       expect(screen.getByText("/ws")).toBeTruthy();
     });
@@ -277,16 +269,16 @@ describe("ProjectSelectModal", () => {
   it("switches to the clone tab and clones via SSE", async () => {
     const { onConfirm } = renderModal();
     await waitFor(() => {
-      expect(screen.getByText("codingMode.tabClone")).toBeTruthy();
+      expect(screen.getByText("projectDirectory.tabClone")).toBeTruthy();
     });
-    fireEvent.click(screen.getByText("codingMode.tabClone"));
+    fireEvent.click(screen.getByText("projectDirectory.tabClone"));
     const urlInput = screen.getByPlaceholderText(
-      "codingMode.cloneUrlPlaceholder",
+      "projectDirectory.cloneUrlPlaceholder",
     );
     fireEvent.change(urlInput, {
       target: { value: "https://github.com/org/repo.git" },
     });
-    fireEvent.click(screen.getByText("codingMode.cloneBtn"));
+    fireEvent.click(screen.getByText("projectDirectory.cloneBtn"));
     await waitFor(() => {
       expect(mocks.cloneStream).toHaveBeenCalledWith(
         "https://github.com/org/repo.git",
@@ -305,12 +297,12 @@ describe("ProjectSelectModal", () => {
       ]),
     );
     renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabClone"));
+    fireEvent.click(screen.getByText("projectDirectory.tabClone"));
     const urlInput = screen.getByPlaceholderText(
-      "codingMode.cloneUrlPlaceholder",
+      "projectDirectory.cloneUrlPlaceholder",
     );
     fireEvent.change(urlInput, { target: { value: "https://x.com/a.git" } });
-    fireEvent.click(screen.getByText("codingMode.cloneBtn"));
+    fireEvent.click(screen.getByText("projectDirectory.cloneBtn"));
     await waitFor(() => {
       expect(screen.getByText("Cloning into repo...")).toBeTruthy();
       expect(screen.getByText("Resolving deltas")).toBeTruthy();
@@ -322,14 +314,14 @@ describe("ProjectSelectModal", () => {
       sseResponse([{ type: "error", detail: "auth required" }]),
     );
     renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabClone"));
+    fireEvent.click(screen.getByText("projectDirectory.tabClone"));
     fireEvent.change(
-      screen.getByPlaceholderText("codingMode.cloneUrlPlaceholder"),
+      screen.getByPlaceholderText("projectDirectory.cloneUrlPlaceholder"),
       {
         target: { value: "https://x.com/a.git" },
       },
     );
-    fireEvent.click(screen.getByText("codingMode.cloneBtn"));
+    fireEvent.click(screen.getByText("projectDirectory.cloneBtn"));
     await waitFor(() => {
       expect(screen.getByText("auth required")).toBeTruthy();
     });
@@ -337,8 +329,8 @@ describe("ProjectSelectModal", () => {
 
   it("disables the clone button without a URL", async () => {
     renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabClone"));
-    const btn = screen.getByText("codingMode.cloneBtn").closest("button");
+    fireEvent.click(screen.getByText("projectDirectory.tabClone"));
+    const btn = screen.getByText("projectDirectory.cloneBtn").closest("button");
     expect(btn?.disabled).toBe(true);
   });
 
@@ -363,7 +355,6 @@ describe("ProjectSelectModal", () => {
     fireEvent.click(await screen.findByTestId("multi-folder-editor"));
     await waitFor(() => {
       expect(mocks.getDirs).toHaveBeenCalled();
-      expect(mocks.setProjectDir).toHaveBeenCalledWith("/default-primary");
       expect(onConfirm).toHaveBeenCalledWith("/default-primary");
     });
   });
@@ -378,17 +369,18 @@ describe("ProjectSelectModal", () => {
     fireEvent.click(screen.getByText("agentConfig.manageDefaultFolders"));
     fireEvent.click(await screen.findByTestId("multi-folder-editor"));
     await waitFor(() => {
-      expect(mocks.setProjectDir).toHaveBeenCalledWith(null);
       expect(onConfirm).toHaveBeenCalledWith(null);
     });
   });
 
   it("creates a new project from the new-project tab", async () => {
     const { onConfirm } = renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabNew"));
-    const input = screen.getByPlaceholderText("codingMode.newNamePlaceholder");
+    fireEvent.click(screen.getByText("projectDirectory.tabNew"));
+    const input = screen.getByPlaceholderText(
+      "projectDirectory.newNamePlaceholder",
+    );
     fireEvent.change(input, { target: { value: "my-app" } });
-    fireEvent.click(screen.getByText("codingMode.createBtn"));
+    fireEvent.click(screen.getByText("projectDirectory.createBtn"));
     await waitFor(() => {
       expect(mocks.create).toHaveBeenCalledWith("my-app");
       expect(onConfirm).toHaveBeenCalledWith("/new/project");
@@ -398,14 +390,14 @@ describe("ProjectSelectModal", () => {
   it("surfaces create errors", async () => {
     mocks.create.mockRejectedValue(new Error("name already exists"));
     renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabNew"));
+    fireEvent.click(screen.getByText("projectDirectory.tabNew"));
     fireEvent.change(
-      screen.getByPlaceholderText("codingMode.newNamePlaceholder"),
+      screen.getByPlaceholderText("projectDirectory.newNamePlaceholder"),
       {
         target: { value: "dup" },
       },
     );
-    fireEvent.click(screen.getByText("codingMode.createBtn"));
+    fireEvent.click(screen.getByText("projectDirectory.createBtn"));
     await waitFor(() => {
       expect(screen.getByText("name already exists")).toBeTruthy();
     });
@@ -413,14 +405,16 @@ describe("ProjectSelectModal", () => {
 
   it("disables the create button without a name", async () => {
     renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabNew"));
-    const btn = screen.getByText("codingMode.createBtn").closest("button");
+    fireEvent.click(screen.getByText("projectDirectory.tabNew"));
+    const btn = screen
+      .getByText("projectDirectory.createBtn")
+      .closest("button");
     expect(btn?.disabled).toBe(true);
   });
 
   it("lists recent projects and selects one on click", async () => {
     const { onConfirm } = renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabWorkspace"));
+    fireEvent.click(screen.getByText("projectDirectory.tabWorkspace"));
     await waitFor(() => {
       expect(screen.getByText("proj-a")).toBeTruthy();
     });
@@ -444,7 +438,7 @@ describe("ProjectSelectModal", () => {
     ]);
 
     const { onConfirm } = renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabWorkspace"));
+    fireEvent.click(screen.getByText("projectDirectory.tabWorkspace"));
     fireEvent.click(await screen.findByText("root"));
 
     await waitFor(() => {
@@ -469,7 +463,7 @@ describe("ProjectSelectModal", () => {
     ]);
 
     const { onConfirm } = renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabWorkspace"));
+    fireEvent.click(screen.getByText("projectDirectory.tabWorkspace"));
     fireEvent.click(await screen.findByText("root"));
 
     await waitFor(() => {
@@ -511,7 +505,7 @@ describe("ProjectSelectModal", () => {
   it("refuses the default workspace while its directory is unknown", async () => {
     mocks.get.mockRejectedValue(new Error("workspace lookup failed"));
     const { onConfirm } = renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabWorkspace"));
+    fireEvent.click(screen.getByText("projectDirectory.tabWorkspace"));
     await waitFor(() => {
       expect(mocks.get).toHaveBeenCalled();
     });
@@ -533,7 +527,7 @@ describe("ProjectSelectModal", () => {
     mocks.get.mockResolvedValue({ workspace_dir: "C:\\" });
 
     const { onConfirm } = renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabWorkspace"));
+    fireEvent.click(screen.getByText("projectDirectory.tabWorkspace"));
     await screen.findByText("C:\\");
     fireEvent.click(screen.getByText("common.apply"));
 
@@ -547,7 +541,7 @@ describe("ProjectSelectModal", () => {
 
   it("does not warn for an ordinary project directory", async () => {
     const { onConfirm } = renderModal();
-    fireEvent.click(screen.getByText("codingMode.tabWorkspace"));
+    fireEvent.click(screen.getByText("projectDirectory.tabWorkspace"));
     fireEvent.click(await screen.findByText("proj-b"));
 
     await waitFor(() => {

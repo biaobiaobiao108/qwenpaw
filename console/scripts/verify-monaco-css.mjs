@@ -8,7 +8,7 @@
  * loses its input-layer positioning, so clicks no longer land on the caret
  * (issue #6547). That is exactly what happens when node_modules CSS is
  * stubbed out during a real build, so fail loudly instead of shipping a
- * broken Coding Mode editor.
+ * broken workspace editor.
  *
  * Monaco styles now ship as a JS-injected <style> module in the Coding
  * chunk (see bun-less-plugin), so markers are searched in JS too.
@@ -53,7 +53,7 @@ if (styleFiles.length === 0 || missing.length > 0) {
   console.error(
     `[verify-monaco-css] Monaco stylesheet missing from ${outDir}: ` +
       `${missing.join(", ") || "no CSS/JS emitted at all"}.\n` +
-      "The Coding Mode editor will show a floating white textarea and " +
+      "The workspace editor will show a floating white textarea and " +
       "misplaced cursor. Check that no plugin stubs node_modules CSS " +
       "during builds (console/vite.config.ts).",
   );

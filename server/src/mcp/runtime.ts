@@ -545,6 +545,7 @@ export async function buildMcpRuntimeTools(
     "memory_search",
     "memory_get",
     "tool_search",
+    // Keep MCP tool names distinct from historical run_code transcript cards.
     "run_code",
   ]);
   const cards = service.runtimeCards();

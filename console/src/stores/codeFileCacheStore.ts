@@ -1,5 +1,5 @@
 /**
- * In-memory cache for Coding Mode file contents.
+ * In-memory cache for file workspace file contents.
  *
  *   • Keyed by relative file path (the same path the backend uses).
  *   • LRU-bounded so a marathon session doesn't bloat heap.

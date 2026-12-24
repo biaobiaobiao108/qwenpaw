@@ -332,7 +332,7 @@ describe("SessionProjectDirectory", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "codingMode.openDirHiddenFolders",
+        name: "projectDirectory.openDirHiddenFolders",
       }),
     );
 
@@ -378,7 +378,7 @@ describe("SessionProjectDirectory", () => {
     // Toggle hidden ON → second request (show_hidden=true).
     await user.click(
       screen.getByRole("button", {
-        name: "codingMode.openDirHiddenFolders",
+        name: "projectDirectory.openDirHiddenFolders",
       }),
     );
 
@@ -418,7 +418,9 @@ describe("SessionProjectDirectory", () => {
     // The stale response must NOT overwrite the newer result.
     // The toggle button should still show pressed=true and .secret should remain.
     expect(
-      screen.getByRole("button", { name: "codingMode.openDirHiddenFolders" }),
+      screen.getByRole("button", {
+        name: "projectDirectory.openDirHiddenFolders",
+      }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText(".secret")).toBeInTheDocument();
   });

@@ -1,7 +1,7 @@
 /**
  * Module-scoped record of the most recent copy-from-editor action.
  *
- * Cmd/Ctrl+C in the Coding-mode editor writes plain text to the system
+ * Cmd/Ctrl+C in the file workspace editor writes plain text to the system
  * clipboard (default Monaco behavior) and ALSO stashes the copied text
  * + source coordinates here. The Chat composer's paste handler reads
  * this back: if the pasted text matches `text` exactly, the textarea

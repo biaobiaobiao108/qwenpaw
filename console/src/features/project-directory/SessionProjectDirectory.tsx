@@ -28,7 +28,6 @@ import {
 } from "../../api/modules/chatProjectDirectory";
 import { projectDirectoryApi } from "../../api/modules/projectDirectory";
 import { useIsMobile } from "../../hooks/useIsMobile";
-import { useProjectDirectoryStore } from "../../stores/projectDirectoryStore";
 import type {
   BrowseDirsResponse,
   ProjectListItem,
@@ -578,9 +577,6 @@ export default function SessionProjectDirectory({
           source: saved.source,
           agent_project_dir: saved.project_dirs[0]?.path ?? null,
         });
-        useProjectDirectoryStore
-          .getState()
-          .setProjectDir(selectedAgent, saved.project_dirs[0]?.path ?? null);
         setPendingPath("");
         setOpen(false);
         announceChanged();
@@ -596,10 +592,7 @@ export default function SessionProjectDirectory({
       setListError(null);
       try {
         if (syncAsAgentDefaultRef.current) {
-          const next = await projectDirectoryApi.setDirs(payload);
-          useProjectDirectoryStore
-            .getState()
-            .setProjectDir(selectedAgent, next.project_dirs[0]?.path ?? null);
+          await projectDirectoryApi.setDirs(payload);
         }
         setPendingProjectDirectory(
           selectedAgent,
@@ -625,10 +618,7 @@ export default function SessionProjectDirectory({
     setListError(null);
     try {
       if (syncAsAgentDefaultRef.current) {
-        const next = await projectDirectoryApi.setDirs(payload);
-        useProjectDirectoryStore
-          .getState()
-          .setProjectDir(selectedAgent, next.project_dirs[0]?.path ?? null);
+        await projectDirectoryApi.setDirs(payload);
       }
       const saved = await chatProjectDirectoryApi.setProjectDirs(
         chatId,
@@ -711,9 +701,6 @@ export default function SessionProjectDirectory({
     setSaving(true);
     try {
       const next = await projectDirectoryApi.set(draft.trim());
-      useProjectDirectoryStore
-        .getState()
-        .setProjectDir(selectedAgent, next.path);
       setInfo({
         project_dir: next.path,
         source: next.is_workspace_default ? "workspace_fallback" : "agent",
@@ -735,7 +722,6 @@ export default function SessionProjectDirectory({
       setListError(null);
       try {
         await projectDirectoryApi.clearDirs();
-        useProjectDirectoryStore.getState().setProjectDir(selectedAgent, null);
         await refresh();
         setOpen(false);
         announceChanged();
@@ -750,7 +736,6 @@ export default function SessionProjectDirectory({
       setSaving(true);
       try {
         await projectDirectoryApi.set(null);
-        useProjectDirectoryStore.getState().setProjectDir(selectedAgent, null);
         await refresh();
         setOpen(false);
         announceChanged();
@@ -1077,7 +1062,7 @@ export default function SessionProjectDirectory({
               <Button
                 type={showHidden ? "primary" : "text"}
                 size="small"
-                aria-label={t("codingMode.openDirHiddenFolders")}
+                aria-label={t("projectDirectory.openDirHiddenFolders")}
                 aria-pressed={showHidden}
                 icon={showHidden ? <Eye size={14} /> : <EyeOff size={14} />}
                 onClick={toggleHidden}
@@ -1197,7 +1182,7 @@ export default function SessionProjectDirectory({
             })}
             {browser && browser.dirs.length === 0 && (
               <small className={styles.emptyState}>
-                {t("codingMode.openDirEmpty")}
+                {t("projectDirectory.openDirEmpty")}
               </small>
             )}
           </div>

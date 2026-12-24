@@ -10,7 +10,6 @@ import { AgentStatusPollingController } from "../../components/AgentStatusPollin
 import { SessionListPollingController } from "../../components/SessionListPollingController";
 import { ChunkErrorBoundary } from "../../components/ChunkErrorBoundary";
 import { ChunkRecoverySuspense } from "../../components/ChunkRecoverySuspense";
-import { useSyncCodingMode } from "../../stores/useSyncCodingMode";
 import styles from "../index.module.less";
 import { useRoutes } from "../registry/hooks";
 import { PageShell } from "../../components/PageShell";
@@ -43,9 +42,6 @@ export default function MainLayout() {
   );
   const currentPath = location.pathname;
   const routes = useRoutes();
-  // Backend is the source of truth for Coding Mode state — refill the
-  // in-memory store every time the selected agent changes.
-  useSyncCodingMode();
 
   const selectedKey = useMemo(
     () => pickSelectedKey(currentPath, routes),

@@ -198,7 +198,6 @@ import {
 } from "../modes/workspace-plugins.ts";
 import { DefaultMode } from "../modes/default/mode.ts";
 import { GoalMode } from "../modes/goal/goal-mode.ts";
-import { CodingMode } from "../modes/coding/mode.ts";
 import { loadCustomLoopModes } from "../modes/custom-loop/loader.ts";
 import {
   loopConfigFromProfile,
@@ -930,7 +929,6 @@ export function startServer(opts: StartOptions = {}) {
       workspace_dir: workspaceDir,
     };
     plugins.registerMode(new DefaultMode(), workspace);
-    plugins.registerMode(new CodingMode(), workspace);
     plugins.registerMode(new GoalMode(), workspace);
     loadCustomLoopModes(workspace, loopConfigFromProfile(profile).customModes);
     return plugins;
@@ -2068,9 +2066,7 @@ export function startServer(opts: StartOptions = {}) {
           // Global switch (root config security.sandbox_enabled,
           // default on) AND platform probe must both pass. When the
           // probe fails the config stays null and executionPolicy
-          // blocks shell/run_code instead of running unsandboxed.
-          // No governance policy layer, so the switch applies to
-          // shell+REPL.
+          // blocks shell commands instead of running unsandboxed.
           const rootDoc = readJsonSync(configPath(workingDir));
           const security = rootDoc["security"] as
             Record<string, unknown> | undefined;

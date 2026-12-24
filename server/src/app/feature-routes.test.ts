@@ -249,32 +249,9 @@ describe("token usage routes", () => {
   });
 });
 
-describe("coding mode and agent status", () => {
-  test("coding mode get/post persists to agent.json", async () => {
-    const { handler, dir } = await setup();
-    const before = (await (
-      await call(handler, "/api/coding-mode")
-    ).json()) as Record<string, unknown>;
-    expect(before).toEqual({ enabled: false, agent_id: "default" });
-    const post = await call(handler, "/api/coding-mode", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ enabled: true }),
-    });
-    expect(post.status).toBe(200);
-    const saved = (await Bun.file(
-      join(dir, "workspaces", "default", "agent.json"),
-    ).json()) as Record<string, unknown>;
-    expect(saved.name).toBe("Main");
-    expect((saved.coding_mode as Record<string, unknown>).enabled).toBe(true);
-  });
-
-  test("disabled agent is 403 for coding-mode and disabled for status", async () => {
+describe("agent status", () => {
+  test("disabled agent reports disabled status", async () => {
     const { handler } = await setup();
-    const res = await call(handler, "/api/coding-mode", {
-      headers: { "X-Agent-Id": "off" },
-    });
-    expect(res.status).toBe(403);
     const status = (await (
       await call(handler, "/api/agents/off/agent-status")
     ).json()) as Record<string, unknown>;
@@ -392,4 +369,18 @@ describe("avatars", () => {
     );
     expect(missingSelect.status).toBe(404);
   });
+});
+
+test("removed coding mode routes cannot modify the workspace", async () => {
+  const { handler, dir } = await setup();
+  const file = Bun.file(join(dir, "workspaces", "default", "agent.json"));
+  const before = await file.text();
+  for (const method of ["GET", "POST"]) {
+    const response = await call(handler, "/api/coding-mode", {
+      method,
+      ...(method === "POST" ? { body: JSON.stringify({ enabled: true }) } : {}),
+    });
+    expect(response.status).toBe(404);
+  }
+  expect(await file.text()).toBe(before);
 });
