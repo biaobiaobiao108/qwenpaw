@@ -1,7 +1,7 @@
 import { Button, Input } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 const wrapText = (text: string) =>
   JSON.stringify(

@@ -1,7 +1,7 @@
 import { Input } from "antd";
 import { useTranslation } from "react-i18next";
 import type { SkillRequirements } from "../api/types/skill";
-import styles from "./SkillConfigEditor.module.less";
+import styles from "./SkillConfigEditor.module.css";
 
 interface SkillConfigEditorProps {
   value: string;

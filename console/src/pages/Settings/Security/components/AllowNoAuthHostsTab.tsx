@@ -5,8 +5,8 @@ import { Space, Spin, Tag, Button, Input, Popconfirm, Alert } from "antd";
 import { Network, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import api from "../../../../api";
-import styles from "../index.module.less";
-import entries from "./SecurityEntries.module.less";
+import styles from "../index.module.css";
+import entries from "./SecurityEntries.module.css";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 

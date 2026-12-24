@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import styles from "./charts.module.less";
+import styles from "./charts.module.css";
 
 export interface PieSlice {
   label: string;

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
 
-import styles from "./AgentModelCard.module.less";
+import styles from "./AgentModelCard.module.css";
 
 export function AgentModelCard() {
   const { t } = useTranslation();

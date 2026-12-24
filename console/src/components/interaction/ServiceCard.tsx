@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "motion/react";
 import InlineHelp from "@/components/InlineHelp";
 import { InteractiveCard } from "./InteractiveCard";
-import styles from "./ServiceCard.module.less";
+import styles from "./ServiceCard.module.css";
 
 export function ServiceCard({
   name,

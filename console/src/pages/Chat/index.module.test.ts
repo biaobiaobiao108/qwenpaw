@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const stylesSource = readFileSync(
-  join(process.cwd(), "src/pages/Chat/index.module.less"),
+  join(process.cwd(), "src/pages/Chat/index.module.css"),
   "utf8",
 );
 const chatSource = readFileSync(

@@ -17,7 +17,7 @@ import {
   useNotificationPreferences,
   type ConversationNotificationMode,
 } from "./preferences";
-import styles from "./NotificationSettings.module.less";
+import styles from "./NotificationSettings.module.css";
 
 function SettingRow({
   icon,

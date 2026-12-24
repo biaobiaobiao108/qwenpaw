@@ -10,7 +10,7 @@ import { MCPClientCard } from "./components";
 import { useMCP } from "./useMCP";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/PageHeader";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 type MCPTransport = "stdio" | "streamable_http";
 

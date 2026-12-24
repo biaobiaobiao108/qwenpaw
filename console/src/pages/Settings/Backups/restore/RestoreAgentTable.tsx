@@ -14,7 +14,7 @@ import {
   ChevronRight as RightOutlined,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import styles from "./RestoreAgentTable.module.less";
+import styles from "./RestoreAgentTable.module.css";
 
 const { Text } = Typography;
 

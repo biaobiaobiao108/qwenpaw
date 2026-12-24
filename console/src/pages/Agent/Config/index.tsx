@@ -23,7 +23,7 @@ import {
 import api from "@/api";
 import type { AgentsRunningConfig } from "@/api/types";
 import { useAgentStore } from "@/stores/agentStore";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { MemoryMaintenanceContext } from "./memoryMaintenanceContext";
 import { useReMeRuntimeStatus } from "./useReMeRuntimeStatus";
 import { getEmbeddingConfigFingerprint } from "./components/embeddingUtils";

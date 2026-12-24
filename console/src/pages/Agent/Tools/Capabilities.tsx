@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { request } from "../../../api/request";
 import { toolsApi, type ToolInfo } from "../../../api/modules/tools";
 import { TOOL_GROUPS, toolGroup } from "./toolPresentation";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 type Settings = {
   native_search: "off" | "auto" | "native";

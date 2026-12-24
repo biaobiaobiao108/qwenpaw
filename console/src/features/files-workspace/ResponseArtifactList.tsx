@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { chatApi } from "../../api/modules/chat";
 import FileGlyph from "./FileGlyph";
 import type { FileTarget } from "./types";
-import styles from "./ResponseArtifactList.module.less";
+import styles from "./ResponseArtifactList.module.css";
 
 interface ResponseArtifactListProps {
   messages: unknown;

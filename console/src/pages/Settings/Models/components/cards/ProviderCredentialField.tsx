@@ -5,7 +5,7 @@ import type { ProviderInfo } from "@/api/types";
 import { useAppMessage } from "@/hooks/useAppMessage";
 import { ProviderApiKeyLink } from "../ProviderApiKeyLink";
 import { getValidApiKeyPrefixes, validateApiKey } from "../../apiKeyValidation";
-import styles from "../../index.module.less";
+import styles from "../../index.module.css";
 
 export function ProviderCredentialField({
   provider,

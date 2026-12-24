@@ -1,7 +1,7 @@
 import { Button, Tooltip, type ButtonProps } from "antd";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import styles from "./IconButton.module.less";
+import styles from "./IconButton.module.css";
 
 type IconButtonProps = Omit<ButtonProps, "aria-label" | "children" | "icon"> & {
   icon: LucideIcon;

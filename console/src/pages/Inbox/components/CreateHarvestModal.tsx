@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Modal, Form, Input, Select, Button, Card } from "antd";
 import { Sparkles, Rocket, ChartNoAxesCombined, Building2 } from "lucide-react";
 import type { HarvestTemplate } from "../types";
-import styles from "./CreateHarvestModal.module.less";
+import styles from "./CreateHarvestModal.module.css";
 
 interface CreateHarvestModalProps {
   open: boolean;

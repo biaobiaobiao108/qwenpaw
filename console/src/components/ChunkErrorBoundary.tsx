@@ -22,7 +22,7 @@ import type { ChunkDiagnostic } from "../utils/chunkDiagnostics";
 import { waitForChunkServerReady } from "../utils/chunkServerReadiness";
 import { copyText } from "../utils/clipboard";
 import { redactConsoleGrant, reloadConsole } from "../utils/chunkRecovery";
-import styles from "./ChunkErrorBoundary.module.less";
+import styles from "./ChunkErrorBoundary.module.css";
 
 interface Props {
   children: ReactNode;

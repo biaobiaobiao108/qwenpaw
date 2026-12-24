@@ -2,7 +2,7 @@ import { Tabs } from "antd";
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
-import styles from "./RuntimeWorkbench.module.less";
+import styles from "./RuntimeWorkbench.module.css";
 
 const groups = [
   { id: "workspace", keys: ["reactAgent"] },

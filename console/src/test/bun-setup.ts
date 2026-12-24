@@ -6,7 +6,7 @@ import { afterEach, mock } from "bun:test";
 // the suite relied on under the previous Vitest setup.
 
 // CSS modules identity plugin: bun returns the file path for
-// .module.less imports (styles.<class> === undefined), while
+// .module.css imports (styles.<class> === undefined), while
 // vitest (css: true) supplies class-name mappings. Register an
 // identity proxy so styles.drawerFullscreen === "drawerFullscreen".
 function cssModuleHiddenRules(source: string, suffix: string): string {
@@ -82,7 +82,7 @@ function cssModuleHiddenRules(source: string, suffix: string): string {
 Bun.plugin({
   name: "test-css-modules",
   setup(build) {
-    build.onLoad({ filter: /\.module\.(less|css)$/ }, async (args) => {
+    build.onLoad({ filter: /\.module\.css$/ }, async (args) => {
       // Scoped token per file, like vitest css:true hashing: the
       // class name stays a substring (toContain("drawerFullscreen")
       // still matches) but different files never collide on the

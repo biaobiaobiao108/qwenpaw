@@ -72,7 +72,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 import { SkillConfigEditor } from "./SkillConfigEditor";
-import styles from "./SkillConfigEditor.module.less";
+import styles from "./SkillConfigEditor.module.css";
 
 /** The same derivation the product performs, kept in one place. */
 function expectedPlaceholder(requireEnvs: string[]): string {

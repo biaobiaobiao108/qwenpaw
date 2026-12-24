@@ -27,7 +27,7 @@ import { useAppMessage } from "@/hooks/useAppMessage";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useSettingsSearchRequest } from "@/pages/SettingsCenter/SettingsSearchRequest";
 
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 interface SettingsProvider {
   id: string;

@@ -72,7 +72,7 @@ vi.mock("react-i18next", () => ({
 
 import { CheckpointGraph } from "./CheckpointGraph";
 import { buildGraphRows, type GraphRow } from "./graphLayout";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const ROW_HEIGHT = 58;
 const CENTER = ROW_HEIGHT / 2;

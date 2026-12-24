@@ -1,0 +1,394 @@
+.toolsPage {
+  :global(.qwenpaw-form-item .qwenpaw-form-item-label > label) {
+    font-size: var(--app-font-secondary);
+    line-height: calc(20px * var(--app-font-scale));
+    height: auto;
+  }
+
+  :global(.qwenpaw-btn-sm),
+  :global(.qwenpaw-alert-message),
+  :global(.qwenpaw-alert-description) {
+    font-size: var(--app-font-caption);
+    line-height: calc(20px * var(--app-font-scale));
+  }
+
+  min-width: 0;
+  font-size: var(--app-font-body);
+  color: var(--app-text);
+}
+
+.toolsContainer {
+  margin-inline: 16px;
+  padding-bottom: 24px;
+}
+
+.loadError {
+  padding: 32px 16px;
+
+  :global(.ant-alert),
+  :global(.qwenpaw-alert) {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+}
+
+.refreshError {
+  margin-bottom: 16px;
+}
+
+.toolbar,
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.toolbar {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--app-border-subtle);
+}
+
+.search {
+  width: min(320px, 100%);
+  min-height: 40px;
+}
+
+.summary {
+  margin: 8px 0 24px;
+  color: var(--app-text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.batchActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  > button {
+    min-height: 40px;
+    border-radius: 10px;
+  }
+}
+
+.section {
+  margin-bottom: 32px;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.count {
+  color: var(--app-text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.toolList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.toolCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  background: var(--app-surface);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.toolIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--app-surface-subtle);
+  color: var(--app-text-secondary);
+}
+
+.toolName {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.description {
+  margin: 8px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--app-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  min-height: 40px;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.helpButton {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--app-text-secondary);
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+
+  &:hover {
+    background: var(--app-fill);
+    color: var(--app-text);
+  }
+}
+
+.switchTarget {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.toggleButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  color: var(--app-text-secondary);
+  background: transparent;
+  border-color: var(--app-border);
+
+  &[aria-pressed="true"] {
+    color: var(--app-accent-text);
+    background: var(--app-accent-soft);
+    border-color: var(--app-accent-border);
+  }
+}
+
+.extraActions {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border-subtle);
+}
+
+.pluginSource {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pluginSource,
+.notConfigured,
+.pending {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--app-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 24px;
+  color: var(--app-text-secondary);
+  font-size: 0.875rem;
+}
+
+.toolsPage :is(button, input):focus-visible {
+  outline: 2px solid var(--app-focus-ring);
+  outline-offset: 3px;
+}
+
+.helpContent {
+  max-width: min(320px, calc(100vw - 64px));
+  color: var(--app-text);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  code {
+    color: var(--app-text-secondary);
+  }
+
+  p {
+    margin: 8px 0 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .toolsContainer {
+    margin-inline: 0;
+  }
+
+  .toolsPage > [data-page-header] {
+    margin-inline: -16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .search {
+    width: 100%;
+  }
+
+  .summary {
+    gap: 4px;
+  }
+}
+
+@media (pointer: coarse) {
+  .helpButton,
+  .toggleButton,
+  .batchActions > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .helpButton {
+    transition: none;
+  }
+}
+
+.toolsPage .toolCard {
+  height: 100%;
+  --reflection-highlight: var(--app-accent-faint);
+  --reflection-silver: transparent;
+  --reflection-edge: var(--app-accent-border);
+  --reflection-shadow: var(--app-border-subtle);
+
+  &:focus-within {
+    border-color: var(--app-accent-border);
+  }
+}
+
+.toolsPage button[data-press]:active:not(:disabled) {
+  box-shadow: inset 0 2px 4px var(--app-fill);
+}
+
+.switchTarget :global(.qwenpaw-switch:not(.qwenpaw-switch-checked)) {
+  background: var(--app-fill-strong);
+}
+
+.rowActions > .toggleButton {
+  border-radius: 20px;
+}
+
+@media (max-width: 768px) {
+  .batchActions > button,
+  .helpButton,
+  .toggleButton {
+    min-height: var(--app-hit-touch);
+  }
+
+  .helpButton {
+    width: var(--app-hit-touch);
+    min-width: var(--app-hit-touch);
+  }
+}
+
+.capabilities:not(:empty) {
+  margin-bottom: 20px;
+}
+.capRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--app-border-subtle);
+  > div:first-child {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  p {
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--app-text-secondary);
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+  }
+  select {
+    padding: 8px;
+    min-height: 40px;
+    border-radius: 8px;
+    border: 1px solid var(--app-border-subtle);
+    background: var(--app-bg);
+    color: var(--app-text);
+    font: inherit;
+  }
+}
+.advanced {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+}
+
+.related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 16px 0 0;
+  a {
+    color: var(--app-text-secondary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    &:hover {
+      color: var(--app-text);
+    }
+  }
+}

@@ -34,7 +34,7 @@ import { AgentStatusIndicator } from "@/components/AgentStatusIndicator";
 import { resolveAgentStatus } from "@/components/AgentStatusIndicator/status";
 import { getAgentDisplayName } from "@/utils/agentDisplayName";
 import type { AgentSummary } from "@/api/types/agents";
-import styles from "./AgentGallery.module.less";
+import styles from "./AgentGallery.module.css";
 
 interface AgentGalleryProps {
   agents: AgentSummary[];

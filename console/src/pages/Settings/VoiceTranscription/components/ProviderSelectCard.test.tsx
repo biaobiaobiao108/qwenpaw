@@ -56,7 +56,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import type { TranscriptionProvider } from "../useVoiceTranscription";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 vi.mock("react-i18next", () => {
   // Built once per factory call so `t` keeps a stable identity across renders.

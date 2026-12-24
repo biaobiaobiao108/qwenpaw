@@ -15,7 +15,7 @@ import {
   getEmbeddingConfigFingerprint,
   isEmbeddingEnabled,
 } from "./embeddingUtils";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 import { useMemoryMaintenance } from "../memoryMaintenanceContext";
 import { useEmbeddingVerification } from "./useEmbeddingVerification";
 

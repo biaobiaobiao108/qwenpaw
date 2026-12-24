@@ -3,7 +3,7 @@ import NumberFlow from "@number-flow/react";
 import { useTheme } from "../../contexts/ThemeContext";
 import { useTranslation } from "react-i18next";
 import { TrendLine, type TrendPoint } from "../charts/TrendLine";
-import styles from "./SnapTrend.module.less";
+import styles from "./SnapTrend.module.css";
 
 export interface SnapTrendDataPoint {
   date: string;

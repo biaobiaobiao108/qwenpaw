@@ -57,7 +57,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import type { ChatDateGroup } from "../../utils/chatGroups";
 import SessionDateHeader from "./index";
-import styles from "./SessionDateHeader.module.less";
+import styles from "./SessionDateHeader.module.css";
 
 function renderHeader(props: {
   dateGroup?: ChatDateGroup;

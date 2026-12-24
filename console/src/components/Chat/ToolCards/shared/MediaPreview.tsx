@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import type { MediaInfo } from "./utils";
 import { filePathFromPreviewUrl } from "../../../../features/files-workspace/internalFileLinks";
 import { AudioDownload } from "../../MediaDownload";
-import styles from "./toolCards.module.less";
+import styles from "./toolCards.module.css";
 
 export interface MediaPreviewProps {
   media: MediaInfo;

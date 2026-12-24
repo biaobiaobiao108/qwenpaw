@@ -25,7 +25,7 @@ import { useSkillPool } from "./useSkillPool";
 import { useProgressiveRender } from "../../../hooks/useProgressiveRender";
 import { PageHeader } from "@/components/PageHeader";
 import type { PoolSkillSpec } from "../../../api/types";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 function SkillPoolPage() {
   const { t } = useTranslation();

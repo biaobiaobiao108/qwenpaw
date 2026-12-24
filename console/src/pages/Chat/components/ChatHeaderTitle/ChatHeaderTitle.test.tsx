@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/common_setup";
 import ChatHeaderTitle from "./index";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const {
   mockUseChatAnywhereSessionsState,

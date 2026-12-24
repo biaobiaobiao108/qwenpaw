@@ -2,7 +2,7 @@ import { SettingsField } from "@/components/interaction/SettingsField";
 import { Segmented, Typography, Switch } from "antd";
 import { AppForm } from "../../../../components/ui/AppForm";
 import { useTranslation } from "react-i18next";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 type VisualCompactEffort = "low" | "medium" | "high";
 

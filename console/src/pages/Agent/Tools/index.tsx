@@ -26,7 +26,7 @@ import type { TFunction } from "i18next";
 import type { ToolInfo } from "../../../api/modules/tools";
 import { PageHeader } from "@/components/PageHeader";
 import { ConfigFields } from "@/components/ConfigFields";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import { Cascade } from "@/components/interaction/Cascade";
 import { TOOL_GROUPS, TOOL_PRESENTATION, toolGroup } from "./toolPresentation";

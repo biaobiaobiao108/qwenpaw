@@ -21,7 +21,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { openExternalLink } from "../utils/openExternalLink";
 import { getConsoleAssetUrl } from "../utils/runtimeBasePath";
 import { getReleaseNotesUrl, UPDATE_MD } from "./constants";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 function UpdateCodeBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);

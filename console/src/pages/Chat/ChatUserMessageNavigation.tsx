@@ -24,7 +24,7 @@ import {
 } from "./userMessageNavigation";
 import { useUserMessageIndex } from "./useUserMessageIndex";
 import { revealCachedMessage } from "./MeasuredMessageWindow";
-import styles from "./HistoryMessageWindow.module.less";
+import styles from "./HistoryMessageWindow.module.css";
 
 export function ChatUserMessageNavigation({
   sessionId,

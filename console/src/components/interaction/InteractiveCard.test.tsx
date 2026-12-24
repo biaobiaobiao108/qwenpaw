@@ -7,7 +7,7 @@ import { InteractiveCard } from "./InteractiveCard";
 
 const preferences = vi.hoisted(() => ({ reducedMotion: false }));
 const stylesSource = readFileSync(
-  join(process.cwd(), "src/components/interaction/InteractiveCard.module.less"),
+  join(process.cwd(), "src/components/interaction/InteractiveCard.module.css"),
   "utf8",
 );
 vi.mock("motion/react", async (importOriginal) => ({

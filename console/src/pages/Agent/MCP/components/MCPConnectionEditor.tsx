@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { Alert, Button, Input, Segmented } from "antd";
 import { Code2, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import styles from "./MCPConnectionEditor.module.less";
+import styles from "./MCPConnectionEditor.module.css";
 
 import {
   readConnection,

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import styles from "../../index.module.less";
+import styles from "../../index.module.css";
 
 export function ProviderCardStatus({
   configured,

@@ -3,7 +3,7 @@ import { Modal, Button, Card } from "antd";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { HarvestInstance } from "../types";
 import { generateMockHistory } from "../hooks/useMockHarvestContent";
-import styles from "./MagazineStackViewer.module.less";
+import styles from "./MagazineStackViewer.module.css";
 
 interface MagazineStackViewerProps {
   open: boolean;

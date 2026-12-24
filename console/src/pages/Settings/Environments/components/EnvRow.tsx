@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 export interface Row {
   key: string;

@@ -88,7 +88,7 @@ vi.mock("./VisualCompactSettings", () => ({
   VisualCompactSettings: () => React.createElement("div"),
 }));
 
-vi.mock("../index.module.less", () => ({
+vi.mock("../index.module.css", () => ({
   default: new Proxy({}, { get: (_t, prop) => String(prop) }),
 }));
 

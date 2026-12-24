@@ -3,7 +3,7 @@ import { Brain } from "lucide-react";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { ThinkingControlSpec, ThinkingPreference } from "./types";
-import styles from "./thinking.module.less";
+import styles from "./thinking.module.css";
 
 const wave = "M-24 0Q-18-.8-12 0T0 0T12 0T24 0T36 0T48 0V30H-24Z";
 

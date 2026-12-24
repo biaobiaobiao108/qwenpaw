@@ -4,7 +4,7 @@ import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
 import type { TerminalApi, TerminalInfo } from "./terminalApi";
-import styles from "./TerminalDock.module.less";
+import styles from "./TerminalDock.module.css";
 import { terminalInputChunks } from "./terminalInput";
 
 export default function TerminalView({

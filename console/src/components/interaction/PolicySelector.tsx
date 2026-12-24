@@ -5,7 +5,7 @@ import {
   motion,
   useReducedMotion,
 } from "motion/react";
-import styles from "./PolicySelector.module.less";
+import styles from "./PolicySelector.module.css";
 
 type Option<T extends string> = {
   value: T;

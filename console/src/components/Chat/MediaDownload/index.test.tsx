@@ -47,7 +47,7 @@ vi.mock("react-i18next", () => ({
 import { AudioDownload, DownloadableAudios } from ".";
 import { DownloadCancelledError } from "../../../utils/downloadFileFromUrl";
 import { mediaFilenameFromUrl } from "./utils";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 describe("mediaFilenameFromUrl", () => {
   it("extracts and decodes the filename without query parameters", () => {

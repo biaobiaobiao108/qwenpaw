@@ -29,7 +29,7 @@ import {
   upsertToolRule,
   validateMCPAccessPolicy,
 } from "../accessPolicy";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 import { MCPAccessClientPanel } from "./MCPAccessClientPanel";
 import { MCPAccessToolPanel } from "./MCPAccessToolPanel";
 

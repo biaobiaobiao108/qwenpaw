@@ -11,7 +11,7 @@ import api from "../../../../../api";
 import { useTranslation } from "react-i18next";
 import { useAppMessage } from "../../../../../hooks/useAppMessage";
 import { getIsConfigured } from "../../utils";
-import styles from "../../index.module.less";
+import styles from "../../index.module.css";
 import { ProviderIcon } from "../ProviderIconComponent";
 import { OAuthConfirmModal } from "../../../../Chat/ModelSelector/OAuthConfirmModal";
 

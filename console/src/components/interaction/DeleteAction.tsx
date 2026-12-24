@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Popover } from "antd";
 import { LoaderCircle, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import styles from "./DeleteAction.module.less";
+import styles from "./DeleteAction.module.css";
 
 /** Inline confirmation that closes only after the operation resolves. */
 export function DeleteAction({

@@ -31,7 +31,7 @@ import { useAppMessage } from "../../hooks/useAppMessage";
 import type { FileMetadata, FilesDrawerEvent, FilesDrawerState } from "./types";
 import type { FilesWorkspaceScope } from "./filesWorkspaceScope";
 import { useMemoryTagSupport } from "./useMemoryTagSupport";
-import styles from "./FilesWorkspace.module.less";
+import styles from "./FilesWorkspace.module.css";
 
 const PREVIEW_WIDTH_STORAGE_KEY = "qwenpaw-files-preview-width";
 const WORKSPACE_WIDTH_STORAGE_KEY = "qwenpaw-files-workspace-width";

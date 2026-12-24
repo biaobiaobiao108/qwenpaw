@@ -1,7 +1,7 @@
 import { useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import styles from "./DurationWheel.module.less";
+import styles from "./DurationWheel.module.css";
 
 const ROW_HEIGHT = 72;
 

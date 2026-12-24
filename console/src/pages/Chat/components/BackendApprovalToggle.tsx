@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next";
 
 import type { HarnessApprovalPreset } from "@/api/modules/harness";
 import { useIsMobile } from "../../../hooks/useIsMobile";
-import drawerStyles from "./ApprovalToggle.module.less";
-import styles from "./BackendApprovalToggle.module.less";
+import drawerStyles from "./ApprovalToggle.module.css";
+import styles from "./BackendApprovalToggle.module.css";
 
 interface BackendApprovalToggleProps {
   backend: string;

@@ -1,6 +1,6 @@
 import InlineHelp from "@/components/InlineHelp";
 import { PolicySelector } from "@/components/interaction/PolicySelector";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { useEffect, useState, useRef } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Card, Space, Spin } from "antd";

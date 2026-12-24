@@ -11,7 +11,7 @@ import NumberFlow from "@number-flow/react";
 import { LockKeyhole, RotateCcw, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ThinkingControlSpec, ThinkingPreference } from "./types";
-import styles from "./thinking.module.less";
+import styles from "./thinking.module.css";
 
 export function ThinkingControl({
   control,

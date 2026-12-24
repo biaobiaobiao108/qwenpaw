@@ -9,7 +9,7 @@ import type {
   MCPAccessRule,
 } from "../../../../api/types";
 import { accessRuleIdentityKey } from "../accessPolicy";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 import { MCPAccessPolicySegmented } from "./MCPAccessPolicySegmented";
 import { MCPAccessRuleRows } from "./MCPAccessRuleRows";
 

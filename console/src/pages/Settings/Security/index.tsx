@@ -11,7 +11,7 @@ import {
   AllowNoAuthHostsTab,
 } from "./components";
 import { PageHeader } from "@/components/PageHeader";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 function SecurityPage() {
   const { t } = useTranslation();

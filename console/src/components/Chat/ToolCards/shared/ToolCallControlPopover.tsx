@@ -14,7 +14,7 @@ import { message } from "antd";
 import { Clock3, Hourglass, Moon, RefreshCw, X } from "lucide-react";
 import { toolCallsApi } from "../../../../api/modules/toolCalls";
 import { registerBackgroundTask } from "../../../../hooks/useBackgroundTaskWatcher";
-import styles from "./offloadBanner.module.less";
+import styles from "./offloadBanner.module.css";
 
 function controlActionErrorMessage(
   err: unknown,

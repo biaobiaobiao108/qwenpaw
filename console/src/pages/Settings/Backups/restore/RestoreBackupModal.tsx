@@ -41,7 +41,7 @@ import {
   type BackupTrustMode,
 } from "../trust/trustErrors";
 import RestoreAgentTable from "./RestoreAgentTable";
-import styles from "./RestoreBackupModal.module.less";
+import styles from "./RestoreBackupModal.module.css";
 
 const { Text } = Typography;
 

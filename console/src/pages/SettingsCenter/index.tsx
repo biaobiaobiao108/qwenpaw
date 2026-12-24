@@ -53,7 +53,7 @@ import { useAgentStore } from "@/stores/agentStore";
 import { openExternalLink } from "@/utils/openExternalLink";
 import GeneralSettings from "./GeneralSettings";
 import SettingsAgentSelector from "./SettingsAgentSelector";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import {
   matchesSettingsSearch,
   searchSettingsItems,

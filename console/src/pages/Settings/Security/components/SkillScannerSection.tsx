@@ -24,7 +24,7 @@ import type {
 } from "../../../../api/modules/security";
 import { skillApi } from "../../../../api/modules/skill";
 import { useTheme } from "../../../../contexts/ThemeContext";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 function FindingsModal({
   findings,

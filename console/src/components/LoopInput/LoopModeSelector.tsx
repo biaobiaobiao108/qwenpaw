@@ -26,7 +26,7 @@ import {
   resolveLoopModeDescriptionMarkdown,
   resolveLoopModeName,
 } from "../../utils/loopModeDescription";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 function ModeIcon({ mode, size = 14 }: { mode: LoopModeInfo; size?: number }) {
   if (mode.id === "goal") return <Target size={size} />;

@@ -2,7 +2,7 @@ import { Modal as AntdModal, type ModalProps } from "antd";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import styles from "./AppModal.module.less";
+import styles from "./AppModal.module.css";
 
 export type AppModalProps = Omit<ModalProps, "title" | "closable"> & {
   title?: ReactNode;

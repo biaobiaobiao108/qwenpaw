@@ -56,7 +56,7 @@ import {
 import type { CandidateModel, EligibleProvider } from "./modelSelectorModels";
 import { useModelSelectorData } from "./useModelSelectorData";
 import type { ProviderCatalog } from "./useEligibleProviders";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const ProviderCandidatePicker = lazy(() => import("./ProviderCandidatePicker"));
 

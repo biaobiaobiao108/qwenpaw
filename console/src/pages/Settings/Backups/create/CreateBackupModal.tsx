@@ -14,7 +14,7 @@ import { buildScope, defaultCreateScope } from "../shared/scope";
 import BackupProgress from "./BackupProgress";
 import BackupScopeForm from "./BackupScopeForm";
 import type { ScopeFormValue } from "./BackupScopeForm";
-import styles from "./CreateBackupModal.module.less";
+import styles from "./CreateBackupModal.module.css";
 
 interface Props {
   open: boolean;

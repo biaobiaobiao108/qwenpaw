@@ -27,7 +27,7 @@ import {
 import SessionProjectDirectory from "../../features/project-directory/SessionProjectDirectory";
 import { isVolumeRoot } from "../../utils/volumeRoot";
 import { confirmVolumeRootProjectDir } from "../../utils/volumeRootWarning";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 interface ProjectSelectModalProps {
   agentId: string;

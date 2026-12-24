@@ -34,7 +34,7 @@ import {
   parseMemoryTags,
 } from "../../utils/markdown";
 import { resolveMarkdownFilePath } from "./markdownFileReferences";
-import styles from "./FilePreview.module.less";
+import styles from "./FilePreview.module.css";
 
 // Type detection
 

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { KeyboardEvent, ReactNode, UIEvent } from "react";
-import styles from "../../index.module.less";
+import styles from "../../index.module.css";
 
 function highlightJson(text: string): ReactNode[] {
   const tokens: ReactNode[] = [];

@@ -25,7 +25,7 @@ import SilentBackupModal from "./create/SilentBackupModal";
 import PreRestoreConfirmModal from "./restore/PreRestoreConfirmModal";
 import RestoreBackupModal from "./restore/RestoreBackupModal";
 import { useRestoreFlow } from "./restore/useRestoreFlow";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 export default function BackupsPage() {
   const { t } = useTranslation();

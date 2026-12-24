@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 type PageShellMode = "standard" | "compat";
 

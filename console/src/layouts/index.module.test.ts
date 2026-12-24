@@ -3,11 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const stylesSource = readFileSync(
-  join(process.cwd(), "src/layouts/index.module.less"),
+  join(process.cwd(), "src/layouts/index.module.css"),
   "utf8",
 );
 const sidebarAStylesSource = readFileSync(
-  join(process.cwd(), "src/layouts/sidebarA.module.less"),
+  join(process.cwd(), "src/layouts/sidebarA.module.css"),
   "utf8",
 );
 const sidebarSource = readFileSync(
@@ -27,7 +27,7 @@ const mainLayoutSource = readFileSync(
   "utf8",
 );
 const sessionListStylesSource = readFileSync(
-  join(process.cwd(), "src/layouts/sidebarSessionList.module.less"),
+  join(process.cwd(), "src/layouts/sidebarSessionList.module.css"),
   "utf8",
 );
 
@@ -212,7 +212,7 @@ describe("Sidebar overflow layout", () => {
     const darkStart = stylesSource.indexOf(":global(.dark-mode) {");
     const darkRule = stylesSource.slice(
       darkStart,
-      stylesSource.indexOf("// Primary navigation", darkStart),
+      stylesSource.indexOf("/* Primary navigation", darkStart),
     );
     expect(darkRule).not.toContain(".brandCollapseToggle");
     expect(darkRule).not.toContain(".collapseToggle {");
@@ -325,7 +325,7 @@ describe("Sidebar quick menu motion", () => {
     "utf8",
   );
   const panelStyles = readFileSync(
-    join(process.cwd(), "src/layouts/sidebarSettingsPanel.module.less"),
+    join(process.cwd(), "src/layouts/sidebarSettingsPanel.module.css"),
     "utf8",
   );
 

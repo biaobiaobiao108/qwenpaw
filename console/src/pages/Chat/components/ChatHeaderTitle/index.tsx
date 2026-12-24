@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import type { ExtendedSession } from "../../../../stores/sessionListStore";
 import { buildChatPath } from "../../../../utils/sessionRoute";
 import sessionApi from "../../sessionApi";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { useTranslation } from "react-i18next";
 import { chatApi } from "../../../../api/modules/chat";
 import { syncSessionsGlobal } from "../../../../stores/sessionListStore";

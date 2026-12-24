@@ -61,7 +61,7 @@ import {
   formatToolInput,
   formatToolBlockContent,
 } from "./utils/traceUtils";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 type TabKey = "approvals" | "messages";
 const INBOX_TAB_STORAGE_KEY = "qwenpaw.inbox.activeTab";

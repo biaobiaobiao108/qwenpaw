@@ -2,7 +2,7 @@ import { AppCard } from "../../../../components/ui/AppCard";
 import type { TrendConfig } from "../hooks/trendChrome";
 import { useTranslation } from "react-i18next";
 import { SnapTrend } from "@/components/interaction/SnapTrend";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface ModelTrendChartProps {
   chartConfig: TrendConfig | null;

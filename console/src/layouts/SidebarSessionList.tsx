@@ -66,7 +66,7 @@ import { useAppMessage } from "../hooks/useAppMessage";
 import { useSessionAttention } from "../hooks/useSessionAttention";
 import { useAgentStore } from "../stores/agentStore";
 import sessionApi from "../pages/Chat/sessionApi";
-import styles from "./sidebarSessionList.module.less";
+import styles from "./sidebarSessionList.module.css";
 
 /**
  * Fixed row metrics of the virtualized session list. The CSS in

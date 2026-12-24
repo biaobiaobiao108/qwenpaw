@@ -18,7 +18,7 @@ import oneDark from "react-syntax-highlighter/dist/esm/styles/prism/one-dark";
 import { copyText } from "@/utils/clipboard";
 import { useEffectiveFontSize } from "@/contexts/FontSizeContext";
 import { looksLikeMarkdown } from "./utils";
-import styles from "./toolCards.module.less";
+import styles from "./toolCards.module.css";
 
 export interface DefaultBlockProps {
   title: string;

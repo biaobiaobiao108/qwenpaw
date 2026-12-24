@@ -3,7 +3,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Flex, Tooltip, message, Button } from "antd";
 import { Files, Terminal } from "lucide-react";
-import styles from "./ChatActionGroup.module.less";
+import styles from "./ChatActionGroup.module.css";
 
 interface ChatActionGroupProps {
   onToggleTerminal?: () => void;

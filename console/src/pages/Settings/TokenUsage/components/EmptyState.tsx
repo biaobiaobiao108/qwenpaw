@@ -1,5 +1,5 @@
 import { ChartNoAxesCombined } from "lucide-react";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface EmptyStateProps {
   message: string;

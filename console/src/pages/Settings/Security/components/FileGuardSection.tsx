@@ -19,8 +19,8 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import api from "../../../../api";
-import styles from "../index.module.less";
-import local from "./SecurityEntries.module.less";
+import styles from "../index.module.css";
+import local from "./SecurityEntries.module.css";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 

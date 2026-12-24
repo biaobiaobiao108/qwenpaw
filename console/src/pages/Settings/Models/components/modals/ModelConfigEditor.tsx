@@ -1,5 +1,5 @@
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
-import styles from "./ModelConfigEditor.module.less";
+import styles from "./ModelConfigEditor.module.css";
 import InlineHelp from "../../../../../components/InlineHelp";
 import { ThinkingControl } from "@/features/thinking/ThinkingControl";
 import type { ThinkingLevel } from "@/features/thinking/types";

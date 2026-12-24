@@ -7,7 +7,7 @@ import { Cascade } from "@/components/interaction/Cascade";
 import { useTranslation } from "react-i18next";
 import type { CronTemplateCategory, CronTemplateDefinition } from "./templates";
 import { CRON_TEMPLATES } from "./templates";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface TemplatePickerModalProps {
   open: boolean;

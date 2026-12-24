@@ -11,7 +11,7 @@ import {
 } from "@/api/modules/harness";
 import { useAppMessage } from "@/hooks/useAppMessage";
 import { useAgentStore } from "@/stores/agentStore";
-import styles from "./BackendModelSelector.module.less";
+import styles from "./BackendModelSelector.module.css";
 
 interface BackendModelSelectorProps {
   backendId: string;

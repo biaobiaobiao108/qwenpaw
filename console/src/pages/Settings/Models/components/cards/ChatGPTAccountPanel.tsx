@@ -19,7 +19,7 @@ import {
 } from "@/utils/openExternalLink";
 import { OAuthConfirmModal } from "@/pages/Chat/ModelSelector/OAuthConfirmModal";
 import { IconButton } from "@/components/interaction/IconButton";
-import styles from "./ChatGPTAccountPanel.module.less";
+import styles from "./ChatGPTAccountPanel.module.css";
 
 export interface ChatGPTSession {
   active: string | null;

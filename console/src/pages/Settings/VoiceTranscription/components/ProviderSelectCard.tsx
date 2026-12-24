@@ -1,7 +1,7 @@
 import { Card, Select, Alert } from "antd";
 import { useTranslation } from "react-i18next";
 import type { TranscriptionProvider } from "../useVoiceTranscription";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface ProviderSelectCardProps {
   availableProviders: TranscriptionProvider[];

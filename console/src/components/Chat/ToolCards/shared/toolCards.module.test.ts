@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const stylesSource = readFileSync(
   join(
     process.cwd(),
-    "src/components/Chat/ToolCards/shared/toolCards.module.less",
+    "src/components/Chat/ToolCards/shared/toolCards.module.css",
   ),
   "utf8",
 );

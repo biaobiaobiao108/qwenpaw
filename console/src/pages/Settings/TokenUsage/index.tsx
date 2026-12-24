@@ -28,7 +28,7 @@ import { buildByDateRows } from "./tokenUsageRows";
 import { ChartNoAxesCombined, CalendarDays } from "lucide-react";
 import { UsageActivity } from "./components/UsageActivity";
 import { motion, useReducedMotion } from "motion/react";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 function TokenUsagePage() {
   const { t } = useTranslation();

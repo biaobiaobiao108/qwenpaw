@@ -9,7 +9,7 @@ import type { MergedRule } from "../useToolGuard";
 import type { ToolGuardConfig } from "../../../../api/modules/security";
 import type { FormInstance } from "antd";
 import { RuleTable, ShellEvasionSection } from "./index";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface ToolGuardTabProps {
   onValuesChange?: () => void;

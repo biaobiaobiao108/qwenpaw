@@ -1,7 +1,7 @@
 import { Tooltip } from "antd";
 import { AppCard } from "../../../components/ui/AppCard";
 import { formatCompact } from "../../../utils/formatNumber";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 interface SummaryCardProps {
   value: number | null | undefined;

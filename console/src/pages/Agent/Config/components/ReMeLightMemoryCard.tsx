@@ -21,7 +21,7 @@ import { agentsApi } from "@/api";
 import type { ReMeLightMemoryConfig } from "@/api/types/agent";
 import { useAppMessage } from "@/hooks/useAppMessage";
 import { useAgentStore } from "@/stores/agentStore";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 import { useMemoryMaintenance } from "../memoryMaintenanceContext";
 import { ReMeStatusModal } from "./ReMeStatusModal";
 import { MemoryModelChoice } from "./MemoryModelChoice";

@@ -35,8 +35,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render } from "@testing-library/react";
 
 import FilesPage from "./index";
-import styles from "./index.module.less";
-import workspaceStyles from "../../features/files-workspace/FilesWorkspace.module.less";
+import styles from "./index.module.css";
+import workspaceStyles from "../../features/files-workspace/FilesWorkspace.module.css";
 
 const storeState = vi.hoisted(() => ({ selectedAgent: "agent-alpha" }));
 const capturedScopes = vi.hoisted(() => [] as unknown[]);

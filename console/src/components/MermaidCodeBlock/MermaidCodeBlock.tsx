@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { RefObject } from "react";
 import { CircleAlert } from "lucide-react";
 import { sanitizeSvg } from "../../utils/sanitizeHtml";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { readDiagramTheme, type RenderedDiagram } from "./exportDiagram";
 
 interface MermaidCodeBlockProps {

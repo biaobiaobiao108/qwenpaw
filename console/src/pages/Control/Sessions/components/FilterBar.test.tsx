@@ -132,7 +132,7 @@ vi.mock("antd", async () => {
 });
 
 import { FilterBar } from "./FilterBar";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 type Props = React.ComponentProps<typeof FilterBar>;
 

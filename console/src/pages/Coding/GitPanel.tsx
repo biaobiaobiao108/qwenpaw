@@ -41,7 +41,7 @@ import type {
   CommitInfo,
   GitChangedFile,
 } from "../../api/modules/git";
-import styles from "./GitPanel.module.less";
+import styles from "./GitPanel.module.css";
 
 const STATUS_LABELS: Record<string, { label: string; className: string }> = {
   M: { label: "M", className: styles.statusModified },

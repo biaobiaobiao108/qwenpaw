@@ -13,7 +13,7 @@ import { MAIL_DOMAIN_WHITELIST } from "./components/mailDomains";
 import { PageHeader } from "@/components/PageHeader";
 import { MCPFeatureStatus } from "@/components/MCPFeatureStatus";
 import { reorderAgents } from "./reorder";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 export default function AgentsPage() {
   const { t, i18n } = useTranslation();

@@ -4,7 +4,7 @@ import type { SkillSpec } from "../../../../api/types";
 import { isSkillBuiltin, normalizeSkillChannels } from "@/utils/skill";
 import InlineHelp from "@/components/InlineHelp";
 import { motion, useReducedMotion } from "motion/react";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface SkillListItemProps {
   skill: SkillSpec;

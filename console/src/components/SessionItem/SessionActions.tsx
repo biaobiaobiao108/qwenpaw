@@ -13,7 +13,7 @@ import { ArrowLeft, Check, ChevronRight, Folder } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { InteractiveCard } from "../interaction/InteractiveCard";
-import styles from "./sessionActions.module.less";
+import styles from "./sessionActions.module.css";
 
 const BottomSheet = lazy(() => import("../interaction/BottomSheet"));
 type Action = {

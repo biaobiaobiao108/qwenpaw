@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { DatePicker } from "antd";
 import dayjs from "dayjs";
 import { describe, expect, it } from "vitest";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 describe("TokenUsage mobile range picker", () => {
   it("targets the real AntD preset layout with its route-local popup", async () => {

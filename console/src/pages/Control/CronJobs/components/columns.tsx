@@ -9,7 +9,7 @@ import { Ellipsis as MoreOutlined, Play, History } from "lucide-react";
 import dayjs from "dayjs";
 import { TFunction } from "i18next";
 import { parseCron } from "./parseCron";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 type CronJob = CronJobSpecOutput;
 

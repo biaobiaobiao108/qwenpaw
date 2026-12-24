@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 export type PageHeaderBreadcrumbItem = {
   title: ReactNode;

@@ -14,7 +14,7 @@ import {
   ruleHasAmbiguousUserSource,
   ruleHasUnknownUserValue,
 } from "../accessPolicy";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface RuleTextInputProps {
   value: string;

@@ -5,7 +5,7 @@ import type { ChatHistory, Message } from "../../api/types";
 import { externalLinkMarkdownComponents } from "../../components/Markdown/externalLinkComponents";
 import { groupPreviewTurns } from "./chatHistoryPreviewModel";
 import { latestHistoryMarkdownChunk } from "./historyMarkdownChunks";
-import styles from "./ChatHistoryPreview.module.less";
+import styles from "./ChatHistoryPreview.module.css";
 
 const messageType = (message: Message): string =>
   typeof message.type === "string" ? message.type : "message";

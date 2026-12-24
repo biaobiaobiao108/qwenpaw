@@ -18,7 +18,7 @@ import {
   type TerminalInfo,
   type TerminalScope,
 } from "./terminalApi";
-import styles from "./TerminalDock.module.less";
+import styles from "./TerminalDock.module.css";
 
 const TerminalView = lazy(() => import("./TerminalView"));
 

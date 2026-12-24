@@ -6,7 +6,7 @@ import { ApiError } from "../../api/request";
 import { commandsApi } from "../../api/modules/commands";
 import en from "../../locales/en.json";
 import zh from "../../locales/zh.json";
-import styles from "./ApprovalCard.module.less";
+import styles from "./ApprovalCard.module.css";
 import { ApprovalCard, type ApprovalCardProps } from "./ApprovalCard";
 
 let language: "en" | "zh" = "en";

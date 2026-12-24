@@ -14,7 +14,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { setTextareaValue } from "./utils";
-import styles from "./LongTextPaste.module.less";
+import styles from "./LongTextPaste.module.css";
 
 type PasteChoice = "text" | "file" | "cancel" | undefined;
 type PasteRequest = {

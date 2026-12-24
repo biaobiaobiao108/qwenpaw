@@ -7,7 +7,7 @@ import {
 import { useTheme, type ThemeMode } from "../../contexts/ThemeContext";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const ICONS: Record<ThemeMode, ReactNode> = {
   light: <SparkSunLine size="1em" />,

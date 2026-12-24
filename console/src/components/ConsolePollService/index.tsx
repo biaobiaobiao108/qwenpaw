@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MessageCircle, X } from "lucide-react";
 import { consoleApi, type PushMessage } from "../../api/modules/console";
 import { useApprovalContext } from "../../contexts/ApprovalContext";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { useApprovalNotifications } from "../../notifications/useApprovalNotifications";
 import type { ApprovalNotificationTarget } from "../../notifications/approvalNavigation";
 import { useAgentStore } from "../../stores/agentStore";

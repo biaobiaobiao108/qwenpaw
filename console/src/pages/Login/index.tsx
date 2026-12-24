@@ -17,7 +17,7 @@ import { applyFileAccessResponse } from "../../auth/gate";
 import { useTheme } from "../../contexts/ThemeContext";
 import { getPostLoginHref } from "../../utils/navigationMode";
 import { getConsoleAssetUrl } from "../../utils/runtimeBasePath";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 export default function LoginPage() {
   const { t, i18n } = useTranslation();

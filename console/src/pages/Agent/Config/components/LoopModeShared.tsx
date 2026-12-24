@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Tag } from "antd";
 import { ChevronDown, ChevronRight, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import loopStyles from "./AgentLoopCard.module.less";
+import loopStyles from "./AgentLoopCard.module.css";
 
 /**
  * One stage of a built-in loop template: a locked, collapsible card with

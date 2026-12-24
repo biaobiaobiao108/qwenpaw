@@ -7,7 +7,7 @@ import {
   useReducedMotion,
 } from "motion/react";
 import NumberFlow from "@number-flow/react";
-import styles from "./NotificationBell.module.less";
+import styles from "./NotificationBell.module.css";
 
 /** Decorative icon inside the existing accessible inbox navigation button. */
 export function NotificationBell({

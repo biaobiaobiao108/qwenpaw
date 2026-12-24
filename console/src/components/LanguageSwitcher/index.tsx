@@ -3,7 +3,7 @@ import { Button, message, type MenuProps } from "antd";
 import { Dropdown } from "antd";
 import { LANGUAGE_LIST } from "../../constants/languageList";
 import { applyLanguagePreference } from "../../utils/languagePreference";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 export { LANGUAGE_LIST };
 
 const KNOWN_LANG_KEYS = new Set(LANGUAGE_LIST.map((lang) => lang.key));

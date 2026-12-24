@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { TurnProgressFrame } from "./chatTransport";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 export function TurnProgress({ progress }: { progress: TurnProgressFrame }) {
   const { t } = useTranslation();

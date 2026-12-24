@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { ArrowDown } from "lucide-react";
 import { attachBottomFollow } from "./bottomFollow";
 import { getMessageScroller } from "./messageScroll";
-import styles from "./HistoryMessageWindow.module.less";
+import styles from "./HistoryMessageWindow.module.css";
 
 export function ChatBottomFollow({
   rootRef,

@@ -17,7 +17,7 @@ import { MAX_TAGS, MAX_TAG_LENGTH } from "../../../Agent/Skills/components";
 import { MarkdownCopy } from "../../../../components/MarkdownCopy/MarkdownCopy";
 import { SkillConfigEditor } from "../../../../components/SkillConfigEditor";
 import type { PoolMode } from "../useSkillPool";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 type FormInstance = ReturnType<typeof AppForm.useForm>[0];
 

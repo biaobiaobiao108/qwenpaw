@@ -9,7 +9,7 @@ import {
   CircleX as CloseCircleOutlined,
 } from "lucide-react";
 import { skillMarkets, type SkillMarket } from "./index";
-import styles from "./ImportHubModal.module.less";
+import styles from "./ImportHubModal.module.css";
 
 interface ImportHubModalProps {
   open: boolean;

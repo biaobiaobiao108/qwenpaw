@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const stylesSource = readFileSync(
-  join(process.cwd(), "src/pages/SettingsCenter/index.module.less"),
+  join(process.cwd(), "src/pages/SettingsCenter/index.module.css"),
   "utf8",
 );
 describe("SettingsCenter responsive layout", () => {

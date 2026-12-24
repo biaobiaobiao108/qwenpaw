@@ -1,6 +1,6 @@
 import { Progress } from "antd";
 import { useTranslation } from "react-i18next";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 type BackendReadyStatus = "checking" | "ready" | "timeout" | "error";
 
 interface BackendLoadingPageProps {

@@ -4,7 +4,7 @@ import { AudioLines, Mic } from "lucide-react";
 import { Card, Alert } from "antd";
 import { useTranslation } from "react-i18next";
 import type { LocalWhisperStatus } from "../useVoiceTranscription";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface AudioModeCardProps {
   audioMode: string;

@@ -35,7 +35,7 @@ import {
   normalizeChannelSubmitValues,
 } from "./components/channelConfig";
 import type { ChannelSaveJob } from "../../../api/modules/channel";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { useSettingsSearchRequest } from "@/pages/SettingsCenter/SettingsSearchRequest";
 
 type FilterType = "all" | "builtin" | "custom";

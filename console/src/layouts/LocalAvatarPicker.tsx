@@ -4,8 +4,8 @@ import { Check, ImagePlus, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_AVATAR, useLocalAvatar } from "../stores/localAvatarStore";
 import { SharedModal } from "../components/interaction/SharedModal";
-import menu from "./sidebarSettingsPanel.module.less";
-import styles from "./localAvatarPicker.module.less";
+import menu from "./sidebarSettingsPanel.module.css";
+import styles from "./localAvatarPicker.module.css";
 
 export default function LocalAvatarPicker() {
   const { t } = useTranslation();

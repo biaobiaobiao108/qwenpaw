@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import api from "../../../../../api";
 import { useTranslation } from "react-i18next";
 import { useAppMessage } from "../../../../../hooks/useAppMessage";
-import styles from "../../index.module.less";
+import styles from "../../index.module.css";
 
 interface CustomProviderModalProps {
   open: boolean;

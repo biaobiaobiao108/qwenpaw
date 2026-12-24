@@ -13,7 +13,7 @@ import TimezoneAtlas from "./TimezoneAtlas";
 import { AgentModelCard } from "./AgentModelCard";
 import { useMemoryBackends } from "@/utils/memoryBackends";
 import { useAgentStore } from "../../../../stores/agentStore";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 const LANGUAGE_OPTIONS = [
   { value: "zh", label: "中文" },

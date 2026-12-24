@@ -2,7 +2,7 @@ import { Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
 import type { AgentStartupStatus } from "@/api/types/agents";
 import { resolveAgentStatus } from "./status";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 interface AgentStatusIndicatorProps {
   status?: AgentStartupStatus;

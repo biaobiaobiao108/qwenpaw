@@ -18,7 +18,7 @@ import { useSessions } from "./useSessions";
 import api from "../../../api";
 import { PageHeader } from "@/components/PageHeader";
 import { ChannelIcon } from "../Channels/components";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const MOBILE_PAGE_SIZE = 20;
 const COMPACT_LAYOUT_QUERY = "(max-width: 1024px)";

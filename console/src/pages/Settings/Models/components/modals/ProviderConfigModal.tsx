@@ -22,7 +22,7 @@ import api from "../../../../../api";
 import { useTranslation } from "react-i18next";
 import { getLocalizedTestConnectionMessage } from "./testConnectionMessage";
 import { getValidApiKeyPrefixes } from "../../apiKeyValidation";
-import styles from "../../index.module.less";
+import styles from "../../index.module.css";
 import { ProviderConnectionFields } from "./ProviderConnectionFields";
 import { ProviderApiKeyLink } from "../ProviderApiKeyLink";
 

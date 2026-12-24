@@ -6,7 +6,7 @@ import type {
   ReMeMemoryRuntimeStatus,
   ReMeMemoryStatusResponse,
 } from "@/api/modules/agents";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface ReMeStatusModalProps {
   view: "tasks" | "diagnostics" | null;

@@ -8,7 +8,7 @@
 import { Button, Modal } from "antd";
 import { useTranslation } from "react-i18next";
 import type { BackupMeta } from "@/api/types/backup";
-import styles from "./PreRestoreConfirmModal.module.less";
+import styles from "./PreRestoreConfirmModal.module.css";
 
 interface Props {
   target: BackupMeta | null;

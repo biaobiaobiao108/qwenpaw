@@ -15,7 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ChatGroup } from "../../api/types/chat";
-import styles from "./SessionGroupHeader.module.less";
+import styles from "./SessionGroupHeader.module.css";
 
 interface SessionGroupHeaderProps {
   group: ChatGroup;

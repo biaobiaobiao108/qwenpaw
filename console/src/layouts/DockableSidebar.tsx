@@ -9,7 +9,7 @@ import {
 import { GripVertical, PanelLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { constrainSidebar } from "./sidebarPlacement";
-import styles from "./dockableSidebar.module.less";
+import styles from "./dockableSidebar.module.css";
 
 const MARGIN = 12;
 const DOCK_EDGE = 64;

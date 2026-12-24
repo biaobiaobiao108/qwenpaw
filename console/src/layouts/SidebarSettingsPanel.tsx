@@ -60,7 +60,7 @@ import {
   getFaqUrl,
   getReleaseNotesUrl,
 } from "./constants";
-import styles from "./sidebarSettingsPanel.module.less";
+import styles from "./sidebarSettingsPanel.module.css";
 import LocalAvatarPicker from "./LocalAvatarPicker";
 
 type ContentWidth = "standard" | "wide";

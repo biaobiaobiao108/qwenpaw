@@ -11,7 +11,7 @@ import {
 } from "@/utils/skill";
 import { SkillVisual } from "@/components/SkillVisual";
 import { SkillTagChips } from "./SkillMeta";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 dayjs.extend(relativeTime);
 
 interface PoolSkillListItemProps {

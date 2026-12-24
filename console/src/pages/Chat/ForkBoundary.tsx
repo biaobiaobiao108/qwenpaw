@@ -1,6 +1,6 @@
 import { Tooltip } from "antd";
 import { GitFork } from "lucide-react";
-import styles from "./ForkBoundary.module.less";
+import styles from "./ForkBoundary.module.css";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useChatAnywhereOptions } from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Context/ChatAnywhereOptionsContext";

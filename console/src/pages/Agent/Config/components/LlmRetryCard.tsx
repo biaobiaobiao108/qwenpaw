@@ -5,7 +5,7 @@ import { RetryTimeline } from "./RuntimeVisuals";
 import { NumberStepper as InputNumber } from "@/components/interaction/NumberStepper";
 import { SettingsField } from "@/components/interaction/SettingsField";
 import { useTranslation } from "react-i18next";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface LlmRetryCardProps {
   llmRetryEnabled?: boolean;

@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
 import { useAppMessage } from "../../hooks/useAppMessage";
 import { stripFrontmatter } from "../../utils/markdown";
 import { renderableCodeComponents } from "../RenderableCodeBlock";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 interface MarkdownCopyProps {
   content: string;

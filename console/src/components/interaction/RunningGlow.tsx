@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "motion/react";
-import styles from "./RunningGlow.module.less";
+import styles from "./RunningGlow.module.css";
 
 /** A decorative reflection of a real running state, paused when unseen. */
 export function RunningGlow({ active }: { active: boolean }) {

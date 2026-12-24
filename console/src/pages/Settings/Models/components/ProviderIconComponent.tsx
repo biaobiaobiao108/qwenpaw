@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { PawPrint } from "lucide-react";
-import styles from "./ProviderIconComponent.module.less";
+import styles from "./ProviderIconComponent.module.css";
 import { providerIcon } from "./providerIcon";
 import {
   getProviderLetterColor,

@@ -1,6 +1,6 @@
 import { MessageSquare } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import styles from "./ChatRouteNotFoundState.module.less";
+import styles from "./ChatRouteNotFoundState.module.css";
 
 export default function ChatRouteNotFoundState({
   onNewChat,

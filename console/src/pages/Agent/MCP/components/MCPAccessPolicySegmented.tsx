@@ -1,7 +1,7 @@
 import React from "react";
 import { Segmented } from "antd";
 import type { MCPAccessEffect } from "../../../../api/types";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 const POLICY_SEGMENT_COLORS: Record<
   MCPAccessEffect,

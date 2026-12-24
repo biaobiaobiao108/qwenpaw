@@ -7,9 +7,9 @@ import type {
   BuiltinImportSpec,
   BuiltinUpdateNotice,
 } from "../../../../api/types";
-import skillStyles from "../../../Agent/Skills/index.module.less";
+import skillStyles from "../../../Agent/Skills/index.module.css";
 import { getBuiltinNoticeLines } from "../builtinNotice";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 type LanguageChoice = "en" | "zh" | "default";
 

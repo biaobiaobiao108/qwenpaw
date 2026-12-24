@@ -8,7 +8,7 @@ import {
   type HTMLMotionProps,
   type MotionStyle,
 } from "motion/react";
-import styles from "./InteractiveCard.module.less";
+import styles from "./InteractiveCard.module.css";
 
 const spring = { stiffness: 240, damping: 23, mass: 0.8 };
 const editingControls =

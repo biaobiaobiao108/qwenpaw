@@ -32,8 +32,8 @@ import {
   subscribeChatDisplayPreference,
 } from "@/utils/chatDisplayPreference";
 import { OffloadBanner } from "./ToolCallControlPopover";
-import styles from "./toolCards.module.less";
-import bannerStyles from "./offloadBanner.module.less";
+import styles from "./toolCards.module.css";
+import bannerStyles from "./offloadBanner.module.css";
 
 export interface ToolCardShellProps {
   /** Full ToolCallContent (name, params, result, status). */

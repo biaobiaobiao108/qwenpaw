@@ -1,6 +1,6 @@
 import ReactMarkdown from "react-markdown";
 
-import styles from "./InlineMarkdown.module.less";
+import styles from "./InlineMarkdown.module.css";
 
 /** Inline-only tags safe for compact menu / suggestion rows. */
 const INLINE_ELEMENTS = ["p", "strong", "em", "code", "del"] as const;

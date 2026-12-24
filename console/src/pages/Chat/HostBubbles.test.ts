@@ -7,7 +7,7 @@ import { HostRequestCard, HostResponseCard } from "./HostBubbles";
 import { isToolLikeResponseMessageType } from "./responseMessageTypes";
 
 const stylesSource = readFileSync(
-  join(process.cwd(), "src/pages/Chat/HostBubbles.module.less"),
+  join(process.cwd(), "src/pages/Chat/HostBubbles.module.css"),
   "utf8",
 );
 

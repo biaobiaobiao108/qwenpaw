@@ -26,7 +26,7 @@ import {
   type ReactNode,
 } from "react";
 import { CSS } from "@dnd-kit/utilities";
-import styles from "./SessionGroupDnd.module.less";
+import styles from "./SessionGroupDnd.module.css";
 
 interface DragData {
   sessionId: string;

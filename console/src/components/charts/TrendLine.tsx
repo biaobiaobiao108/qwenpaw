@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { usePlotSize } from "./usePlotSize";
-import styles from "./charts.module.less";
+import styles from "./charts.module.css";
 
 export interface TrendPoint {
   date: string;

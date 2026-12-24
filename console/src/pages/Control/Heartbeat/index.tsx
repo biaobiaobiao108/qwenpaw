@@ -14,7 +14,7 @@ import { parseEvery, serializeEvery } from "./parseEvery";
 import { DurationWheel } from "@/components/interaction/DurationWheel";
 import { PageHeader } from "@/components/PageHeader";
 import { HeartbeatInstructions } from "./HeartbeatInstructions";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 dayjs.extend(customParseFormat);
 

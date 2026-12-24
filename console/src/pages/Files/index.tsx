@@ -2,8 +2,8 @@ import { FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import FilesWorkspace from "../../features/files-workspace/FilesWorkspace";
 import { useAgentStore } from "../../stores/agentStore";
-import workspaceStyles from "../../features/files-workspace/FilesWorkspace.module.less";
-import styles from "./index.module.less";
+import workspaceStyles from "../../features/files-workspace/FilesWorkspace.module.css";
+import styles from "./index.module.css";
 
 export default function FilesPage() {
   const { t } = useTranslation();

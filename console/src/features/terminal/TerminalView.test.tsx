@@ -2,7 +2,7 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TerminalView from "./TerminalView";
 import type { TerminalApi } from "./terminalApi";
-import styles from "./TerminalDock.module.less";
+import styles from "./TerminalDock.module.css";
 
 const state = vi.hoisted(() => ({
   input: undefined as ((data: string) => void) | undefined,

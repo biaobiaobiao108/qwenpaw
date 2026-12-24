@@ -124,7 +124,7 @@ vi.mock("./components/ProviderIconComponent", () => ({
 }));
 
 import ModelsPage from "./index";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 function makeProvider(overrides: Partial<ProviderInfo> = {}): ProviderInfo {
   return {

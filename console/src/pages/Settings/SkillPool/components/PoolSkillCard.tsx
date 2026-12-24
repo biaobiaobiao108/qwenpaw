@@ -3,7 +3,7 @@ import InlineHelp from "@/components/InlineHelp";
 import { Dropdown, Tooltip, Button, Checkbox } from "antd";
 import { Check, MoreHorizontal, RefreshCw, Send, Trash2 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import cardStyles from "./PoolSkillCard.module.less";
+import cardStyles from "./PoolSkillCard.module.css";
 import { useTranslation } from "react-i18next";
 import dayjs from "dayjs";
 import type { PoolSkillSpec } from "../../../../api/types";
@@ -12,7 +12,7 @@ import {
   getPoolBuiltinStatusTone,
   isSkillBuiltin,
 } from "@/utils/skill";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface PoolSkillCardProps {
   skill: PoolSkillSpec;

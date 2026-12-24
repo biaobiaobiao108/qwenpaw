@@ -41,7 +41,7 @@ import { buildChatPath } from "@/utils/sessionRoute";
 import { buildGraphRows, graphLaneCount } from "./graphLayout";
 import { CheckpointGraph } from "./CheckpointGraph";
 import { RestoreModal } from "./RestoreModal";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const EMPTY_SUMMARY: CheckpointGraphResponse["summary"] = {
   total: 0,

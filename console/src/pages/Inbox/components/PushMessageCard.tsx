@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PushMessage } from "../types";
-import styles from "./PushMessageCard.module.less";
+import styles from "./PushMessageCard.module.css";
 
 interface PushMessageCardProps {
   message: PushMessage;

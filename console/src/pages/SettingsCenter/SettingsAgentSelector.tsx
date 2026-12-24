@@ -7,7 +7,7 @@ import { AgentStatusIndicator } from "@/components/AgentStatusIndicator";
 import { useAgentStore } from "@/stores/agentStore";
 import { getAgentDisplayName } from "@/utils/agentDisplayName";
 import { isAgentAvailableInChat } from "@/utils/agentVisibility";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 export default function SettingsAgentSelector() {
   const { t } = useTranslation();

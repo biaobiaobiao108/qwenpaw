@@ -13,7 +13,7 @@ import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 import { locations } from "./locations";
 import { offsetLabel } from "./timezones";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const projection = geoEquirectangular().fitExtent(
   [

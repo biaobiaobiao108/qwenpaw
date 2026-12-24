@@ -2,8 +2,8 @@ import InlineHelp from "@/components/InlineHelp";
 import { useTranslation } from "react-i18next";
 import type { ProviderInfo } from "@/api/types";
 import type { ChatGPTSession } from "./ChatGPTAccountPanel";
-import styles from "../../index.module.less";
-import accountStyles from "./ChatGPTAccountPanel.module.less";
+import styles from "../../index.module.css";
+import accountStyles from "./ChatGPTAccountPanel.module.css";
 
 export function ChatGPTCredentialField({
   provider,

@@ -16,7 +16,7 @@ import dayjs from "dayjs";
 import { PageHeader } from "@/components/PageHeader";
 import { useDebugLogs, backendLevelColor } from "./useDebugLogs";
 import { LogViewer } from "./components";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const { Text } = Typography;
 

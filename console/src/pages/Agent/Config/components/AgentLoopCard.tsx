@@ -59,8 +59,8 @@ import type {
   GateInstanceConfig,
 } from "@/api/types";
 import { BuiltInIntro, LockedGateCard } from "./LoopModeShared";
-import styles from "../index.module.less";
-import loopStyles from "./AgentLoopCard.module.less";
+import styles from "../index.module.css";
+import loopStyles from "./AgentLoopCard.module.css";
 
 function IterationSection() {
   const { t } = useTranslation();

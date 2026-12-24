@@ -12,7 +12,7 @@ import {
 } from "./toolResultSettings";
 import { DecisionCompactSettings } from "./DecisionCompactSettings";
 import { VisualCompactSettings } from "./VisualCompactSettings";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface LightContextCardProps {
   maxInputLength: number;

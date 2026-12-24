@@ -4,7 +4,7 @@ import { Search as SearchOutlined } from "lucide-react";
 import type { ToolCallContent } from "../shared/types";
 import { ToolCardShell, DefaultBlock } from "../shared";
 import { countLines, stringifyResult } from "../shared/utils";
-import styles from "../shared/toolCards.module.less";
+import styles from "../shared/toolCards.module.css";
 
 export interface GrepSearchCardProps {
   content: ToolCallContent;

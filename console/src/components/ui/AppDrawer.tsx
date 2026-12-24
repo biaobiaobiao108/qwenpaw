@@ -1,6 +1,6 @@
 import { Drawer as AntdDrawer, type DrawerProps } from "antd";
 import { X } from "lucide-react";
-import styles from "./AppDrawer.module.less";
+import styles from "./AppDrawer.module.css";
 
 export type AppDrawerProps = DrawerProps & {
   showDivider?: boolean;

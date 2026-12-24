@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { Form } from "antd";
 import { useTranslation } from "react-i18next";
-import styles from "./RuntimeVisuals.module.less";
+import styles from "./RuntimeVisuals.module.css";
 
 export function ContextBudgetOverview({
   capacity,

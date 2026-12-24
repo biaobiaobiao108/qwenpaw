@@ -8,7 +8,7 @@ import { motion, useReducedMotion } from "motion/react";
 import type { SkillSpec } from "../../../../api/types";
 import { useTranslation } from "react-i18next";
 import { normalizeSkillChannels } from "../../../../utils/skill";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface SkillCardProps {
   skill: SkillSpec;

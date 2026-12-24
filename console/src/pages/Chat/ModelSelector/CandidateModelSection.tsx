@@ -10,7 +10,7 @@ import type { TFunction } from "i18next";
 import { ProviderIcon } from "../../Settings/Models/components/ProviderIconComponent";
 import type { CandidateModel } from "./modelSelectorModels";
 import { modelKey } from "./modelSelectorModels";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 interface CandidateModelSectionProps {
   candidates: CandidateModel[];

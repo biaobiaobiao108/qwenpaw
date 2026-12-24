@@ -10,7 +10,7 @@ import { AgentStatusPollingController } from "../../components/AgentStatusPollin
 import { SessionListPollingController } from "../../components/SessionListPollingController";
 import { ChunkErrorBoundary } from "../../components/ChunkErrorBoundary";
 import { ChunkRecoverySuspense } from "../../components/ChunkRecoverySuspense";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 import { useRoutes } from "../registry/hooks";
 import { PageShell } from "../../components/PageShell";
 import { pickSelectedKey } from "./routeSelection";

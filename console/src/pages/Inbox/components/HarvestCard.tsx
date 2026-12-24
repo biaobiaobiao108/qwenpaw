@@ -10,7 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { HarvestInstance } from "../types";
 import { useHarvestCountdown } from "../hooks/useHarvestCountdown";
-import styles from "./HarvestCard.module.less";
+import styles from "./HarvestCard.module.css";
 
 interface HarvestCardProps {
   harvest: HarvestInstance;

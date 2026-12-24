@@ -31,86 +31,81 @@ function readRule(source: string, selector: string): string {
   return "";
 }
 
-const previewStyles = readSource("src/pages/Coding/FilePreview.module.less");
+const previewStyles = readSource("src/pages/Coding/FilePreview.module.css");
 const artifactStyles = readSource(
-  "src/features/files-workspace/ResponseArtifactList.module.less",
+  "src/features/files-workspace/ResponseArtifactList.module.css",
 );
-const layoutStyles = readSource("src/layouts/index.module.less");
-const chatStyles = readSource("src/pages/Chat/index.module.less");
+const layoutStyles = readSource("src/layouts/index.module.css");
+const chatStyles = readSource("src/pages/Chat/index.module.css");
 const chatSource = readSource("src/pages/Chat/index.tsx");
 const filesWorkspaceStyles = readSource(
-  "src/features/files-workspace/FilesWorkspace.module.less",
+  "src/features/files-workspace/FilesWorkspace.module.css",
 );
 const sessionItemStyles = readSource(
-  "src/components/SessionItem/sessionItem.module.less",
+  "src/components/SessionItem/sessionItem.module.css",
 );
 const sidebarSessionStyles = readSource(
-  "src/layouts/sidebarSessionList.module.less",
+  "src/layouts/sidebarSessionList.module.css",
 );
 const sidebarSettingsStyles = readSource(
-  "src/layouts/sidebarSettingsPanel.module.less",
+  "src/layouts/sidebarSettingsPanel.module.css",
 );
-const loopStyles = readSource("src/components/LoopInput/index.module.less");
+const loopStyles = readSource("src/components/LoopInput/index.module.css");
 const projectDirectoryStyles = readSource(
-  "src/features/project-directory/SessionProjectDirectory.module.less",
+  "src/features/project-directory/SessionProjectDirectory.module.css",
 );
 const toolCardStyles = readSource(
-  "src/components/Chat/ToolCards/shared/toolCards.module.less",
+  "src/components/Chat/ToolCards/shared/toolCards.module.css",
 );
 const offloadStyles = readSource(
-  "src/components/Chat/ToolCards/shared/offloadBanner.module.less",
+  "src/components/Chat/ToolCards/shared/offloadBanner.module.css",
 );
-const loginStyles = readSource("src/pages/Login/index.module.less");
+const loginStyles = readSource("src/pages/Login/index.module.css");
 const loginSource = readSource("src/pages/Login/index.tsx");
 const tokensSource = readSource("src/styles/tokens.css");
 const settingsCenterStyles = readSource(
-  "src/pages/SettingsCenter/index.module.less",
+  "src/pages/SettingsCenter/index.module.css",
 );
 const generalSettingsSource = readSource(
   "src/pages/SettingsCenter/GeneralSettings.tsx",
 );
-const hostBubbleStyles = readSource("src/pages/Chat/HostBubbles.module.less");
+const hostBubbleStyles = readSource("src/pages/Chat/HostBubbles.module.css");
 const approvalStyles = readSource(
-  "src/pages/Chat/components/ApprovalToggle.module.less",
+  "src/pages/Chat/components/ApprovalToggle.module.css",
 );
 const harnessModelStyles = readSource(
-  "src/pages/Chat/components/BackendModelSelector.module.less",
+  "src/pages/Chat/components/BackendModelSelector.module.css",
 );
 const agentStatusStyles = readSource(
-  "src/components/AgentStatusIndicator/index.module.less",
+  "src/components/AgentStatusIndicator/index.module.css",
 );
 const chatActionStyles = readSource(
-  "src/pages/Chat/components/ChatActionGroup/ChatActionGroup.module.less",
+  "src/pages/Chat/components/ChatActionGroup/ChatActionGroup.module.css",
 );
 const modelSelectorStyles = readSource(
-  "src/pages/Chat/ModelSelector/index.module.less",
+  "src/pages/Chat/ModelSelector/index.module.css",
 );
-const thinkingStyles = readSource("src/features/thinking/thinking.module.less");
-const agentConfigStyles = readSource(
-  "src/pages/Agent/Config/index.module.less",
-);
-const modelsStyles = readSource("src/pages/Settings/Models/index.module.less");
-const inboxStyles = readSource("src/pages/Inbox/index.module.less");
+const thinkingStyles = readSource("src/features/thinking/thinking.module.css");
+const agentConfigStyles = readSource("src/pages/Agent/Config/index.module.css");
+const modelsStyles = readSource("src/pages/Settings/Models/index.module.css");
+const inboxStyles = readSource("src/pages/Inbox/index.module.css");
 const pushMessageStyles = readSource(
-  "src/pages/Inbox/components/PushMessageCard.module.less",
+  "src/pages/Inbox/components/PushMessageCard.module.css",
 );
-const channelStyles = readSource(
-  "src/pages/Control/Channels/index.module.less",
-);
+const channelStyles = readSource("src/pages/Control/Channels/index.module.css");
 const channelSource = readSource("src/pages/Control/Channels/index.tsx");
-const skillPresentationStyles = readSource("src/styles/skillPresentation.less");
-const skillStyles = readSource("src/pages/Agent/Skills/index.module.less");
-const toolStyles = readSource("src/pages/Agent/Tools/index.module.less");
+const skillStyles = readSource("src/pages/Agent/Skills/index.module.css");
+const toolStyles = readSource("src/pages/Agent/Tools/index.module.css");
 const skillPoolStyles = readSource(
-  "src/pages/Settings/SkillPool/index.module.less",
+  "src/pages/Settings/SkillPool/index.module.css",
 );
-const mcpStyles = readSource("src/pages/Agent/MCP/index.module.less");
+const mcpStyles = readSource("src/pages/Agent/MCP/index.module.css");
 const mcpSource = readSource("src/pages/Agent/MCP/index.tsx");
 const tabbedEditorStyles = readSource(
-  "src/pages/Coding/TabbedEditor.module.less",
+  "src/pages/Coding/TabbedEditor.module.css",
 );
 const settingsDrawerStyles = readSource(
-  "src/components/interaction/SettingsDrawer.module.less",
+  "src/components/interaction/SettingsDrawer.module.css",
 );
 const modelsModalSources = [
   "ProviderConfigModal",
@@ -184,11 +179,15 @@ describe("console font-size coverage", () => {
 
   it("scales the requested business page typography at its boundaries", () => {
     expect(agentConfigStyles).toContain(
-      '@import (reference) "../../../styles/scaledTypography.less"',
+      "line-height: calc(20px * var(--app-font-scale))",
     );
     expect(agentConfigStyles).toContain("font-size: var(--app-font-body)");
-    expect(modelsStyles).toContain(".scaled-control-typography();");
-    expect(inboxStyles).toContain(".scaled-control-typography();");
+    expect(modelsStyles).toContain(
+      "line-height: calc(20px * var(--app-font-scale))",
+    );
+    expect(inboxStyles).toContain(
+      "line-height: calc(20px * var(--app-font-scale))",
+    );
     expect(pushMessageStyles).toContain(
       "min-height: max(142px, calc(142px * var(--app-font-scale)))",
     );
@@ -205,10 +204,12 @@ describe("console font-size coverage", () => {
 
   it("scales channel page typography and cards", () => {
     expect(channelStyles).toContain(
-      '@import (reference) "../../../styles/scaledTypography.less"',
+      "line-height: calc(20px * var(--app-font-scale))",
     );
     const pageRule = readRule(channelStyles, ".channelsPage");
-    expect(pageRule).toContain(".scaled-control-typography();");
+    expect(pageRule).toContain(
+      "line-height: calc(20px * var(--app-font-scale))",
+    );
     expect(pageRule).toContain("font-size: var(--app-font-body)");
     expect(channelSource).toContain("<PageHeader");
     expect(readRule(channelStyles, ".breadcrumbHeader")).toBe("");
@@ -229,13 +230,17 @@ describe("console font-size coverage", () => {
 
   it("scales skill page typography, controls, and cards", () => {
     expect(skillStyles).toContain(
-      '@import (reference) "../../../styles/scaledTypography.less"',
+      "line-height: calc(20px * var(--app-font-scale))",
     );
     const pageRule = readRule(skillStyles, ".skillsPage");
-    expect(pageRule).toContain(".scaled-control-typography();");
+    expect(pageRule).toContain(
+      "line-height: calc(20px * var(--app-font-scale))",
+    );
     expect(pageRule).toContain("font-size: var(--app-font-body)");
-    expect(readRule(skillStyles, ".skillTitle")).toContain(".skill-title();");
-    expect(skillPresentationStyles).toContain(
+    expect(readRule(skillStyles, ".skillTitle")).toContain(
+      "font-size: var(--app-font-subtitle)",
+    );
+    expect(readRule(skillStyles, ".skillTitle")).toContain(
       "font-size: var(--app-font-subtitle)",
     );
     expect(readRule(skillStyles, ".descriptionText")).toContain(
@@ -259,10 +264,12 @@ describe("console font-size coverage", () => {
 
   it("scales tool page typography and controls", () => {
     expect(toolStyles).toContain(
-      '@import (reference) "../../../styles/scaledTypography.less"',
+      "line-height: calc(20px * var(--app-font-scale))",
     );
     const pageRule = readRule(toolStyles, ".toolsPage");
-    expect(pageRule).toContain(".scaled-control-typography();");
+    expect(pageRule).toContain(
+      "line-height: calc(20px * var(--app-font-scale))",
+    );
     expect(pageRule).toContain("font-size: var(--app-font-body)");
     expect(readRule(toolStyles, ".sectionTitle")).toContain("font-size: 1rem");
     expect(readRule(toolStyles, ".toolName")).toContain("font-size: 0.9375rem");
@@ -276,15 +283,17 @@ describe("console font-size coverage", () => {
 
   it("scales skill-pool typography, controls, and cards", () => {
     expect(skillPoolStyles).toContain(
-      '@import (reference) "../../../styles/scaledTypography.less"',
+      "line-height: calc(20px * var(--app-font-scale))",
     );
     const pageRule = readRule(skillPoolStyles, ".skillsPage");
-    expect(pageRule).toContain(".scaled-control-typography();");
+    expect(pageRule).toContain(
+      "line-height: calc(20px * var(--app-font-scale))",
+    );
     expect(pageRule).toContain("font-size: var(--app-font-body)");
     expect(readRule(skillPoolStyles, ".skillTitle")).toContain(
-      ".skill-title();",
+      "font-size: var(--app-font-subtitle)",
     );
-    expect(skillPresentationStyles).toContain(
+    expect(readRule(skillStyles, ".skillTitle")).toContain(
       "font-size: var(--app-font-subtitle)",
     );
     expect(readRule(skillPoolStyles, ".descriptionText")).toContain(
@@ -304,10 +313,12 @@ describe("console font-size coverage", () => {
 
   it("scales MCP page copy, controls, and access dialogs", () => {
     expect(mcpStyles).toContain(
-      '@import (reference) "../../../styles/scaledTypography.less"',
+      "line-height: calc(20px * var(--app-font-scale))",
     );
     const pageRule = readRule(mcpStyles, ".mcpPage");
-    expect(pageRule).toContain(".scaled-control-typography();");
+    expect(pageRule).toContain(
+      "line-height: calc(20px * var(--app-font-scale))",
+    );
     expect(pageRule).toContain("font-size: var(--app-font-body)");
     expect(readRule(mcpStyles, ".mcpTitle")).toContain(
       "font-size: var(--app-font-body)",
@@ -555,7 +566,7 @@ describe("console font-size coverage", () => {
 
   it("scales the missing-conversation empty state and its recovery action", () => {
     const source = readSource(
-      "src/pages/Chat/components/ChatRouteNotFoundState.module.less",
+      "src/pages/Chat/components/ChatRouteNotFoundState.module.css",
     );
     expect(readRule(source, ".title")).toContain(
       "font-size: var(--app-font-title)",

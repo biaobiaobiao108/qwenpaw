@@ -10,7 +10,7 @@ import type { ProviderInfo } from "../../../../../api/types";
 import type { ProviderGroup } from "../../utils";
 import { getIsConfigured } from "../../utils";
 import { ProviderIcon } from "../ProviderIconComponent";
-import styles from "../../index.module.less";
+import styles from "../../index.module.css";
 
 interface ProviderGroupCardProps {
   group: ProviderGroup;

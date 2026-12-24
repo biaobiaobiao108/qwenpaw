@@ -6,7 +6,7 @@
 import { Input } from "antd";
 import { Search as SearchOutlined } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import styles from "./BackupToolbar.module.less";
+import styles from "./BackupToolbar.module.css";
 
 interface Props {
   searchQuery: string;

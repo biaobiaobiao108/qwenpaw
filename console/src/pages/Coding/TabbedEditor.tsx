@@ -55,7 +55,7 @@ import {
   getEditorLanguage,
   visibleEditorPath,
 } from "./editorCopyFormatting";
-import styles from "./TabbedEditor.module.less";
+import styles from "./TabbedEditor.module.css";
 
 // Types
 

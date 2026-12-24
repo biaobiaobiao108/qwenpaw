@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { IconButton } from "@/components/interaction/IconButton";
 import { providerApi } from "@/api/modules/provider";
 import { useAppMessage } from "@/hooks/useAppMessage";
-import styles from "../../index.module.less";
+import styles from "../../index.module.css";
 
 export function ProviderCloseButton({
   ids,

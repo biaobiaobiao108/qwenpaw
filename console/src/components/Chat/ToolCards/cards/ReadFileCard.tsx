@@ -9,7 +9,7 @@ import {
   FilePreviewLink,
 } from "../shared";
 import { shortFileName, countLines, stringifyResult } from "../shared/utils";
-import styles from "../shared/toolCards.module.less";
+import styles from "../shared/toolCards.module.css";
 
 export interface ReadFileCardProps {
   content: ToolCallContent;

@@ -47,7 +47,7 @@ import {
 } from "./components/parseCron";
 import { getCalendarDays } from "./calendar";
 import { PageHeader } from "@/components/PageHeader";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 type CronJob = CronJobSpecOutput;
 type JobFormValues = CronJob & {

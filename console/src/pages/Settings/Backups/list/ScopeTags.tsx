@@ -6,7 +6,7 @@
 import { Tag } from "antd";
 import { useTranslation } from "react-i18next";
 import type { BackupMeta } from "@/api/types/backup";
-import styles from "./ScopeTags.module.less";
+import styles from "./ScopeTags.module.css";
 
 interface Props {
   scope: BackupMeta["scope"];

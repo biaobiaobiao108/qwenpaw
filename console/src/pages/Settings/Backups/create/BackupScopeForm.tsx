@@ -12,7 +12,7 @@ import { PolicySelector } from "@/components/interaction/PolicySelector";
 import { useTranslation } from "react-i18next";
 import type { AgentSummary } from "@/api/types/agents";
 import AgentMultiSelect from "./AgentMultiSelect";
-import styles from "./BackupScopeForm.module.less";
+import styles from "./BackupScopeForm.module.css";
 
 export interface ScopeFormValue {
   backupMode: "full" | "partial";

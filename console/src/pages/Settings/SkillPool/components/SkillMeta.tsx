@@ -1,5 +1,5 @@
 import { FolderOpen, Tag } from "lucide-react";
-import defaultStyles from "../index.module.less";
+import defaultStyles from "../index.module.css";
 
 interface SkillCategoryTagsProps {
   categories?: string[];

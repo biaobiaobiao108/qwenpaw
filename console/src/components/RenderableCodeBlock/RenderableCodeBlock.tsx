@@ -18,7 +18,7 @@ import {
   type RenderedDiagram,
 } from "../MermaidCodeBlock/exportDiagram";
 import { sanitizeMathHtml } from "../../utils/sanitizeHtml";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 type ViewMode = "preview" | "raw";
 type RenderableLanguage = "latex" | "mermaid";

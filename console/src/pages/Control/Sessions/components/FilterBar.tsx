@@ -1,6 +1,6 @@
 import { Input, Select } from "antd";
 import { useTranslation } from "react-i18next";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface FilterBarProps {
   isMobile?: boolean;

@@ -12,7 +12,7 @@ import {
   Shield,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import styles from "./ComposerToolsMenu.module.less";
+import styles from "./ComposerToolsMenu.module.css";
 
 const toolIcons = {
   speech: Mic,

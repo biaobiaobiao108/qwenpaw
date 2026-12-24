@@ -5,7 +5,7 @@ import React from "react";
 import { ArrowUpRight } from "lucide-react";
 import { ChannelIcon } from "./ChannelIcon";
 import { getChannelLabel, type ChannelKey } from "./constants";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface ChannelCardProps {
   channelKey: ChannelKey;

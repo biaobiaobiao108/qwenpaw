@@ -32,7 +32,7 @@ import { BillingTag, CapabilityTags } from "./ModelCapabilityTags";
 import { ModelPoolFilters } from "./ModelPoolFilters";
 import { emptyPoolFilters } from "./modelPool";
 import { getLocalizedTestConnectionMessage } from "./testConnectionMessage";
-import styles from "./ModelPool.module.less";
+import styles from "./ModelPool.module.css";
 
 interface RemoteModelManageModalProps {
   provider: ProviderInfo;

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { providerApi } from "../../../api/modules/provider";
 import { useAppMessage } from "../../../hooks/useAppMessage";
 import { openExternalLink } from "../../../utils/openExternalLink";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 export interface OAuthFlow {
   start: () => Promise<{ authorize_url: string; state: string }>;

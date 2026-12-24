@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SkillFilterDropdown } from "./SkillFilterDropdown";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface SkillsToolbarProps {
   searchQuery: string;

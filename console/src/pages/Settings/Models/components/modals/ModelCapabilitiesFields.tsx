@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ModelInfo } from "../../../../../api/types";
-import styles from "./ModelCapabilitiesFields.module.less";
+import styles from "./ModelCapabilitiesFields.module.css";
 
 const fields = [
   "supports_image",

@@ -44,7 +44,7 @@ import {
   historyMessageWindow,
   type HistoryUserMessage,
 } from "./historyMessageWindowStore";
-import styles from "./HistoryMessageWindow.module.less";
+import styles from "./HistoryMessageWindow.module.css";
 import {
   historyPagingId,
   projectLiveHistoryResponse,

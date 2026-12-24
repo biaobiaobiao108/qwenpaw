@@ -12,8 +12,8 @@ import type {
 import { getAgentDisplayName } from "../../../../utils/agentDisplayName";
 import { useSkillFilter } from "../../../Agent/Skills/useSkillFilter";
 import { SkillFilterDropdown } from "../../../Agent/Skills/components/SkillFilterDropdown";
-import transferStyles from "./BroadcastModal.module.less";
-import styles from "../../../Agent/Skills/index.module.less";
+import transferStyles from "./BroadcastModal.module.css";
+import styles from "../../../Agent/Skills/index.module.css";
 
 interface BroadcastModalProps {
   open: boolean;

@@ -1,6 +1,6 @@
 import { PackageOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface EmptyStateProps {
   className?: string;

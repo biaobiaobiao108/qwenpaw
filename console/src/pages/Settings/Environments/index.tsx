@@ -20,7 +20,7 @@ import api from "../../../api";
 import { PageHeader } from "@/components/PageHeader";
 import { useAppMessage } from "../../../hooks/useAppMessage";
 import { useEnvVars } from "./useEnvVars";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { SettingsDrawer } from "@/components/interaction/SettingsDrawer";
 import { useAutoSave } from "@/hooks/useAutoSave";
 

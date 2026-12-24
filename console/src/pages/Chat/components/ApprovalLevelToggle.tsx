@@ -23,7 +23,7 @@ import {
   type ToolExecutionLevel,
 } from "../../../utils/approval";
 import { useIsMobile } from "../../../hooks/useIsMobile";
-import drawerStyles from "./ApprovalToggle.module.less";
+import drawerStyles from "./ApprovalToggle.module.css";
 
 const LEVEL_META: Record<
   ToolExecutionLevel,

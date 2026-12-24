@@ -4,7 +4,7 @@ import { AppForm } from "../../../../components/ui/AppForm";
 import { useTranslation } from "react-i18next";
 import type { FormInstance } from "antd";
 import type { Session } from "./constants";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface SessionDrawerProps {
   open: boolean;

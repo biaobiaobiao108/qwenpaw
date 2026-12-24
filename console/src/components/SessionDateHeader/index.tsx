@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 
 import type { ChatDateGroup } from "../../utils/chatGroups";
-import styles from "./SessionDateHeader.module.less";
+import styles from "./SessionDateHeader.module.css";
 
 interface SessionDateHeaderProps {
   dateGroup: ChatDateGroup;

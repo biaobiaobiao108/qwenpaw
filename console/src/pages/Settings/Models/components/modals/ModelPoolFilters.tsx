@@ -6,7 +6,7 @@ import {
   emptyPoolFilters,
   type ModelPoolFilters as Filters,
 } from "./modelPool";
-import styles from "./ModelPool.module.less";
+import styles from "./ModelPool.module.css";
 
 export function ModelPoolFilters({
   value,

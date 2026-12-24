@@ -7,7 +7,7 @@ import NumberFlow from "@number-flow/react";
 import { SharedModal } from "@/components/interaction/SharedModal";
 import InlineHelp from "@/components/InlineHelp";
 import type { MergedRule } from "../useToolGuard";
-import styles from "./RuleTable.module.less";
+import styles from "./RuleTable.module.css";
 
 interface RuleTableProps {
   rules: MergedRule[];

@@ -25,7 +25,7 @@ import { useAppMessage } from "../../hooks/useAppMessage";
 import { AgentStatusIndicator } from "../AgentStatusIndicator";
 import { useAgentLongPress } from "./useAgentLongPress";
 import { isAgentAvailableInChat } from "../../utils/agentVisibility";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 interface AgentSelectorProps {
   collapsed?: boolean;

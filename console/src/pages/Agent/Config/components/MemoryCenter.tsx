@@ -12,7 +12,7 @@ import {
   type Change,
   type MemoryFact,
 } from "@/api/modules/memoryFacts";
-import styles from "./MemoryCenter.module.less";
+import styles from "./MemoryCenter.module.css";
 
 export function MemoryCenterButton({ agent }: { agent: string }) {
   const [open, setOpen] = useState(false);

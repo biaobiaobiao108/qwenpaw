@@ -25,7 +25,7 @@ import {
   sessionThinkingScope,
   waitForSessionThinkingWrites,
 } from "./sessionThinkingWrites";
-import styles from "./thinking.module.less";
+import styles from "./thinking.module.css";
 
 export function SessionThinking({
   agentId,

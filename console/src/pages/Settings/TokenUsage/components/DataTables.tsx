@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatCompact } from "../../../../utils/formatNumber";
 import { cacheHitRate, formatPercent } from "../../../../utils/cacheUsage";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface TokenRow {
   prompt_tokens: number;

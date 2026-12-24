@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const styles = readFileSync(
-  join(process.cwd(), "src/features/terminal/TerminalDock.module.less"),
+  join(process.cwd(), "src/features/terminal/TerminalDock.module.css"),
   "utf8",
 );
 

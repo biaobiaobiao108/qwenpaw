@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import { ArrowUpRight, Sparkles } from "lucide-react";
-import styles from "./ChatWelcome.module.less";
+import styles from "./ChatWelcome.module.css";
 
 export function ChatWelcome({
   greeting,

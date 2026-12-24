@@ -4,7 +4,7 @@ import { lazy, Suspense, useState } from "react";
 import { Button, Spin } from "antd";
 import { ChevronRight } from "lucide-react";
 import type { ModelSlotConfig, ModelType } from "@/api/types";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import type { ProviderCatalog } from "./useEligibleProviders";
 const ModelSelector = lazy(() => import("./index"));
 export function ModelChoice({

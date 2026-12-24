@@ -32,7 +32,7 @@ import type {
   BrowseDirsResponse,
   ProjectListItem,
 } from "../../api/modules/projectDirectory";
-import styles from "./SessionProjectDirectory.module.less";
+import styles from "./SessionProjectDirectory.module.css";
 import InlineHelp from "../../components/InlineHelp";
 import { setPendingProjectDirectory } from "./pendingProjectDirectory";
 import { loadSessionProjectDirs } from "./loadSessionProjectDirs";

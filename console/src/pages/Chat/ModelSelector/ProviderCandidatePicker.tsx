@@ -9,7 +9,7 @@ import {
   BillingTag,
   CapabilityTags,
 } from "../../Settings/Models/components/modals/ModelCapabilityTags";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 export default function ProviderCandidatePicker({
   providerId,

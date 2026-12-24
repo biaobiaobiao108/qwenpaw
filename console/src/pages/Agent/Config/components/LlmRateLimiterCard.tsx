@@ -3,7 +3,7 @@ import { AppForm } from "../../../../components/ui/AppForm";
 import { NumberStepper as InputNumber } from "@/components/interaction/NumberStepper";
 import { SettingsField } from "@/components/interaction/SettingsField";
 import { useTranslation } from "react-i18next";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 const RL_PAUSE_FIELD = "llm_rate_limit_pause";
 const RL_JITTER_FIELD = "llm_rate_limit_jitter";

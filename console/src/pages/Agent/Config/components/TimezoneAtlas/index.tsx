@@ -5,7 +5,7 @@ import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { useTranslation } from "react-i18next";
 import { SharedModal } from "@/components/interaction/SharedModal";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import {
   fixedTimezone,
   timezoneOffset,

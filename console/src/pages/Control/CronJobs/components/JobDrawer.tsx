@@ -31,7 +31,7 @@ import { DEFAULT_FORM_VALUES } from "./constants";
 import { ExecutionModelSelect } from "./ExecutionModelSelect";
 import { RequestInput } from "./RequestInput";
 import { useTimezoneOptions } from "../../../../hooks/useTimezoneOptions";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 import { useSettingsSearchSurface } from "@/pages/SettingsCenter/SettingsSearchRequest";
 
 function ScheduleTime({

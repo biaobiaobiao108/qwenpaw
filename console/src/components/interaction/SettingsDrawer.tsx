@@ -1,7 +1,7 @@
 import { ConfigProvider, Grid, type DrawerProps } from "antd";
 import BottomSheet from "./BottomSheet";
 import { SharedModal } from "./SharedModal";
-import styles from "./SettingsDrawer.module.less";
+import styles from "./SettingsDrawer.module.css";
 
 /** One editor: centered on desktop, gesture-driven sheet on touch screens. */
 export function SettingsDrawer({

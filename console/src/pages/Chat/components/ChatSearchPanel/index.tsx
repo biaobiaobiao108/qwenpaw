@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { chatApi } from "../../../../api/modules/chat";
 import { buildChatPath } from "../../../../utils/sessionRoute";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 interface ChatSearchPanelProps {
   open: boolean;

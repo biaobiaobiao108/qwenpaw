@@ -122,7 +122,7 @@ import { InlineMarkdown } from "../../components/Markdown/InlineMarkdown";
 import { LoopModeSelector } from "../../components/LoopInput";
 import { useChatAnywhereInput } from "@agentscope-ai/chat";
 import { useChatAnywhereI18n } from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Context/ChatAnywhereI18nContext";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import {
   CHAT_WIDE_MODE_CHANGE_EVENT,
   getChatWideModePreference,

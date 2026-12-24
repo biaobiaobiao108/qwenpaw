@@ -64,8 +64,8 @@ import {
 } from "./themePresets";
 import { NumberStepper } from "@/components/interaction/NumberStepper";
 import NavigationSettings from "./NavigationSettings";
-import baseStyles from "./index.module.less";
-import polish from "./GeneralSettings.module.less";
+import baseStyles from "./index.module.css";
+import polish from "./GeneralSettings.module.css";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import { RunningGlow } from "@/components/interaction/RunningGlow";

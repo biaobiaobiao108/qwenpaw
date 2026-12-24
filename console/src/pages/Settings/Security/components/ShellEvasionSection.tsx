@@ -1,7 +1,7 @@
 import { Switch } from "antd";
 import InlineHelp from "@/components/InlineHelp";
 import { useTranslation } from "react-i18next";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 /**
  * The 7 shell evasion check types defined in

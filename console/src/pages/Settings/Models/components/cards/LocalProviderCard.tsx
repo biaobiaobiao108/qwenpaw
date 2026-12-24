@@ -3,7 +3,7 @@ import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import React from "react";
 import type { ProviderInfo } from "../../../../../api/types";
 import { useTranslation } from "react-i18next";
-import styles from "../../index.module.less";
+import styles from "../../index.module.css";
 import { ProviderIcon } from "../ProviderIconComponent";
 
 interface LocalProviderCardProps {

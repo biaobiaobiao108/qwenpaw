@@ -49,7 +49,7 @@ import {
   type ParsedFileReference,
 } from "./fileReferenceFormatting";
 import { setTextareaValue } from "./utils";
-import styles from "./RichFileReferenceInput.module.less";
+import styles from "./RichFileReferenceInput.module.css";
 
 type TextAreaProps = ComponentProps<typeof Input.TextArea>;
 

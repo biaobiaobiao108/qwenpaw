@@ -18,7 +18,7 @@ import {
   DownloadCancelledError,
   downloadFileFromUrl,
 } from "../../../utils/downloadFileFromUrl";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { mediaFilenameFromUrl } from "./utils";
 
 function mediaDownloadHeaders(url: string): Record<string, string> {

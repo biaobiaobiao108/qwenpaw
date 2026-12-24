@@ -39,7 +39,7 @@ import { agentsApi } from "../../api/modules/agents";
 import type { MemoryGraphNode, MemoryGraphSnapshot } from "../../api/types";
 import type { MemorySection } from "../../api/types/workspace";
 import type { MemoryGraphRoot } from "./types";
-import styles from "./MemoryGraphView.module.less";
+import styles from "./MemoryGraphView.module.css";
 
 interface GraphNode extends NodeObject {
   degree: number;

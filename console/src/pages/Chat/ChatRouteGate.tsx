@@ -16,7 +16,7 @@ import { CHAT_BASE_PATH, getSessionIdFromPath } from "../../utils/sessionRoute";
 import { lazyWithRetry } from "../../utils/lazyWithRetry";
 import { prefetchChatHistory } from "./chatRoutePrefetch";
 import ChatRouteNotFoundState from "./components/ChatRouteNotFoundState";
-import styles from "./ChatRouteGate.module.less";
+import styles from "./ChatRouteGate.module.css";
 
 const loadChatPage = () => import("./index");
 const ChatPage = lazyWithRetry(loadChatPage, "Chat/index");

@@ -1,0 +1,930 @@
+.cronJobsPage {
+  min-width: 0;
+  color: var(--app-text);
+  :global {
+    .qwenpaw-spark-card-wrapper {
+      padding: 0 !important;
+    }
+    .qwenpaw-table-wrapper
+      .qwenpaw-table-container
+      .qwenpaw-table-thead
+      > tr
+      > th {
+      background: var(--app-surface-sunken) !important;
+    }
+  }
+}
+
+.pageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  padding: 20px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.description {
+  color: var(--app-text-tertiary);
+  font-size: 14px;
+  margin: 0;
+  display: none;
+}
+
+.tableCard {
+  :global(.ant-card-body) {
+    padding: 0;
+  }
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 16px 24px;
+}
+.calendarScope {
+  color: var(--app-text-secondary);
+  font-size: 0.8125rem;
+}
+.viewToggle {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--app-fill);
+}
+.viewToggleBtn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--app-text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    color 150ms,
+    background-color 150ms;
+  &[aria-pressed="true"] {
+    color: var(--app-accent-text);
+    background: var(--app-surface);
+  }
+  &:hover {
+    color: var(--app-text);
+  }
+}
+.tableCard,
+.calendarCard {
+  margin-inline: 16px;
+  overflow: hidden;
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+  background: var(--app-surface);
+}
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 40px 16px;
+  font-size: 0.875rem;
+  color: var(--app-text-secondary);
+}
+
+.calendarCard {
+  :global(.ant-card-body) {
+    padding: 0;
+  }
+}
+
+.calendarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 8px;
+  border-bottom: 1px solid var(--app-border-subtle);
+}
+
+.calendarTitle {
+  min-width: 120px;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text);
+}
+
+.calendarEmptyHint {
+  padding: 8px 16px;
+  color: var(--app-text-tertiary);
+  border-bottom: 1px solid var(--app-border-subtle);
+  font-size: 12px;
+}
+
+.calendarWeekHeader {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--app-border-subtle);
+}
+
+.calendarWeekCell {
+  padding: 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--app-text-tertiary);
+  border-right: 1px solid var(--app-border-subtle);
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.calendarCell {
+  min-height: 108px;
+  padding: 8px;
+  border-right: 1px solid var(--app-border-subtle);
+  border-bottom: 1px solid var(--app-border-subtle);
+  background: var(--app-surface);
+}
+
+.calendarCellMuted {
+  background: var(--app-surface-subtle);
+}
+
+.calendarCellToday {
+  box-shadow: inset 0 0 0 1px var(--app-accent-border);
+}
+
+.calendarCellDate {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--app-text);
+  margin-bottom: 6px;
+}
+
+.calendarEvents {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.calendarEvent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--app-text-secondary);
+
+  &:hover {
+    color: var(--app-text);
+  }
+}
+
+.calendarEventDisabled {
+  color: var(--app-text-secondary);
+
+  .calendarEventDot {
+    background: var(--app-text-quaternary);
+  }
+}
+
+.calendarEventDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--app-success);
+  flex-shrink: 0;
+}
+
+.calendarEventText {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendarMoreBtn {
+  border: none;
+  background: transparent;
+  color: var(--app-accent-text);
+  padding: 0;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--app-selected-border);
+  }
+}
+
+.dayJobList {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.dayJobPopover {
+  width: min(380px, calc(100vw - 64px));
+}
+
+.dayJobPopoverOverlay {
+  :global(.ant-popover-container) {
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+}
+
+.dayJobPopoverHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dayJobPopoverDay {
+  font-size: 1.5rem;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--app-accent-text);
+}
+
+.dayJobPopoverWeek {
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--app-accent-text);
+  font-weight: 600;
+}
+
+.dayJobItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--app-surface-subtle);
+  transition: background 0.2s;
+
+  &:hover {
+    background: var(--app-accent-soft);
+  }
+}
+
+.dayJobItemDisabled {
+  opacity: 1;
+
+  .dayJobItemTime,
+  .dayJobItemName {
+    color: var(--app-text-secondary);
+  }
+}
+
+.dayJobItemTime {
+  font-size: 12px;
+  color: var(--app-text-tertiary);
+  min-width: 42px;
+}
+
+.dayJobItemName {
+  font-size: 13px;
+  color: var(--app-text);
+}
+
+.templateModalHeader {
+  flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.templateModalDesc {
+  color: var(--app-text-secondary);
+  font-size: 13px;
+}
+
+.templateGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.templateCard {
+  height: 100%;
+  min-width: 0;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--app-surface-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.templateTitle {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.templateDesc {
+  font-size: 12px;
+  color: var(--app-text-secondary);
+}
+
+.templateMeta {
+  font-size: 12px;
+  color: var(--app-text-tertiary);
+}
+
+.templateTags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.templateTag {
+  font-size: 11px;
+  color: var(--app-text-secondary);
+  background: var(--app-fill-subtle);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.templateTagRecommended {
+  font-size: 11px;
+  color: var(--app-accent-text);
+  background: var(--app-accent-soft);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.templateActions {
+  margin-top: auto;
+  padding-top: 8px;
+  button {
+    min-height: 40px;
+  }
+}
+
+.historyList {
+  max-height: 420px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.historyEmpty {
+  padding: 20px 0;
+  text-align: center;
+  color: var(--app-text-tertiary);
+}
+
+.historyItem {
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--app-surface-subtle);
+}
+
+.historyItemMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.historyItemTime {
+  font-size: 13px;
+  color: var(--app-text);
+}
+
+.historyItemStatus {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.historyItemStatusSuccess {
+  color: var(--app-success-text);
+}
+
+.historyItemStatusError {
+  color: var(--app-error-text);
+}
+
+.historyItemMeta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--app-text-tertiary);
+}
+
+.historyItemError {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--app-error-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.historyItemErrorCollapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+}
+
+.historyItemErrorToggle {
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--app-accent-text);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--app-selected-border);
+  }
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Status indicator styling */
+.statusIndicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+
+  &.enabled {
+    background-color: var(--app-success);
+  }
+
+  &.disabled {
+    background-color: var(--app-status-idle);
+  }
+}
+
+/* Table text styles */
+.tableText {
+  font-size: 12px;
+}
+
+.cronText {
+  min-height: 40px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: start;
+  cursor: pointer;
+  text-decoration: underline dotted var(--app-border);
+  text-underline-offset: 4px;
+}
+
+.codeText {
+  font-size: 12px;
+}
+
+.codeLink {
+  font-size: 12px;
+  cursor: help;
+  text-decoration: underline dotted;
+}
+
+/* Tooltip content */
+.tooltipContent {
+  position: relative;
+}
+
+.tooltipJsonContent {
+  max-width: 400px;
+  max-height: 300px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  font-family: monospace;
+  padding-right: 30px;
+}
+
+.copyButton {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--app-accent-text);
+  z-index: 10;
+}
+
+/* Form extra text */
+.formExtraText {
+  font-size: 12px;
+  color: var(--app-text-tertiary);
+}
+
+.formHelperLink {
+  color: var(--app-accent-text);
+}
+
+/* Action column */
+.actionColumn {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Mobile card list */
+.mobileCardList {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mobileJobCard {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--app-surface-raised);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow-sm);
+  transition:
+    background-color 0.2s ease-in-out,
+    color 0.2s ease-in-out,
+    border-color 0.2s ease-in-out,
+    box-shadow 0.2s ease-in-out,
+    opacity 0.2s ease-in-out,
+    transform 0.2s ease-in-out;
+
+  &:hover {
+    border-color: var(--app-border-hover);
+    box-shadow: var(--app-shadow-md);
+  }
+}
+
+.mobileJobHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 18px;
+  gap: 12px;
+}
+
+.mobileJobName {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--app-text);
+  white-space: normal;
+  flex: 1;
+  min-width: 0;
+  line-height: 26px;
+}
+
+.mobileJobStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--app-text-tertiary);
+  flex-shrink: 0;
+  line-height: 26px;
+
+  &.enabled {
+    color: var(--app-success-text);
+  }
+
+  &.importReview {
+    color: #d97706;
+    font-weight: 500;
+  }
+}
+
+.mobileJobSchedule {
+  font-size: 14px;
+  color: var(--app-text-secondary);
+  margin-bottom: 22px;
+  line-height: 22px;
+}
+
+.mobileJobActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--app-border-subtle);
+
+  .mobileActionBtn {
+    font-size: 13px;
+    height: 28px;
+    padding: 0 10px;
+    color: var(--app-text-secondary);
+    background: transparent;
+    border: 1px solid var(--app-border-strong);
+    border-radius: 7px;
+
+    &:hover:not(:disabled) {
+      color: var(--app-text);
+      border-color: var(--app-border-hover);
+    }
+
+    &:disabled {
+      color: var(--app-text-quaternary);
+      border-color: var(--app-border-subtle);
+      cursor: not-allowed;
+    }
+  }
+
+  .mobileMoreBtn {
+    font-size: 13px;
+    width: 28px;
+    height: 28px;
+    color: var(--app-text-secondary);
+    background: transparent;
+    border: 1px solid var(--app-border-strong);
+    border-radius: 7px;
+
+    &:hover:not(:disabled) {
+      color: var(--app-text);
+      border-color: var(--app-border-hover);
+      background: var(--app-fill-subtle);
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .cronJobsPage :global(.ant-btn),
+  .cronJobsPage :global(.qwenpaw-btn),
+  .viewToggleBtn,
+  .mobileJobName {
+    min-height: var(--app-hit-touch);
+  }
+
+  .cronJobsPage :global(.ant-btn-icon-only),
+  .cronJobsPage :global(.qwenpaw-btn-icon-only),
+  .viewToggleBtn,
+  .mobileMoreBtn {
+    min-width: var(--app-hit-touch);
+  }
+
+  .cronJobsPage {
+    padding-bottom: 16px;
+  }
+  .toolbar {
+    margin-inline: 0;
+  }
+  .tableCard,
+  .calendarCard {
+    margin-inline: 0;
+  }
+  .templateGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .headerActions {
+    gap: 6px;
+    flex-wrap: wrap;
+
+    :global(.ant-select) {
+      flex: 1;
+      min-width: 120px;
+      max-width: 150px;
+    }
+
+    :global(.ant-btn) {
+      flex-shrink: 0;
+    }
+  }
+
+  .calendarCard {
+    overflow-x: auto;
+  }
+  .calendarGrid,
+  .calendarWeekHeader {
+    min-width: 560px;
+  }
+}
+
+/* antd's popover surface is rendered outside the module root. */
+:global(.dark-mode) {
+  .dayJobPopoverOverlay {
+    :global(.ant-popover-container) {
+      background: var(--app-surface);
+    }
+  }
+}
+.requestInputMode {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.jobEditor {
+  :global(.ant-segmented),
+  :global(.qwenpaw-segmented) {
+    border-radius: 14px;
+  }
+  :global(.ant-tabs-nav),
+  :global(.qwenpaw-tabs-nav) {
+    margin-bottom: 24px;
+  }
+  :global(.ant-form-item),
+  :global(.qwenpaw-form-item) {
+    margin-bottom: 20px;
+  }
+  :global(.ant-form-item:has(button[role="switch"])),
+  :global(.qwenpaw-form-item:has(button[role="switch"])) {
+    > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    :global(.ant-form-item-label),
+    :global(.qwenpaw-form-item-label) {
+      padding: 0;
+    }
+    :global(.ant-form-item-control),
+    :global(.qwenpaw-form-item-control) {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+.taskName {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 0;
+  text-align: left;
+  color: var(--app-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  strong {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  span {
+    color: var(--app-text-tertiary);
+    font-size: 12px;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover strong {
+    color: var(--app-accent-text);
+  }
+}
+
+.jobEditor {
+  :global(
+    .qwenpaw-form-item:has(button[role="switch"]) > .qwenpaw-form-item-row
+  ),
+  :global(.ant-form-item:has(button[role="switch"]) > .ant-form-item-row) {
+    flex-flow: row nowrap !important;
+    align-items: center;
+    > :first-child {
+      flex: 1;
+      width: auto;
+      text-align: left;
+    }
+    > :last-child {
+      flex: 0 0 auto;
+      width: auto;
+    }
+  }
+  :global(.qwenpaw-form-item-required-mark),
+  :global(.qwenpaw-form-item-required::before) {
+    display: none !important;
+  }
+}
+
+.cronJobsPage :is(button, input):focus-visible {
+  outline: 2px solid var(--app-focus-ring);
+  outline-offset: 2px;
+}
+.calendarEvent,
+.dayJobItem {
+  width: 100%;
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: start;
+}
+.mobileJobName {
+  border: 0;
+  padding: 0;
+  color: var(--app-text);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.actionColumn button,
+.headerActions button,
+.calendarHeader button {
+  min-width: 40px;
+  min-height: 40px;
+}
+.mobileJobActions button {
+  min-height: 40px;
+}
+.historyItemTime,
+.cronText {
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .viewToggleBtn,
+  .headerActions button,
+  .mobileJobActions button,
+  .calendarHeader button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewToggleBtn {
+    transition: none;
+  }
+}
+
+.templateGrid .templateCard {
+  --reflection-highlight: var(--app-accent-faint);
+  --reflection-silver: transparent;
+  --reflection-edge: var(--app-accent-border);
+  --reflection-shadow: var(--app-border-subtle);
+}
+
+.frequencyChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  :global(.ant-radio-button-wrapper),
+  :global(.qwenpaw-radio-button-wrapper) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--app-border);
+    border-radius: 12px;
+    text-align: center;
+    line-height: 1.4;
+    &::before {
+      display: none;
+    }
+  }
+  @media (max-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

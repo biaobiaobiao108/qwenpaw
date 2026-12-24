@@ -4,7 +4,7 @@ import InlineHelp from "@/components/InlineHelp";
 import { useTranslation } from "react-i18next";
 import api from "@/api";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 export function HeartbeatInstructions({ agentId }: { agentId: string }) {
   const { t } = useTranslation();

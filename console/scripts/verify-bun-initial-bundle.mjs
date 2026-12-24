@@ -11,7 +11,7 @@ const outputDirectory =
 const MiB = 1024 * 1024;
 // Budgets set from the measured post-split baseline (initial raw
 // 0.322 MiB / Brotli 0.082 MiB): entry-graph styles only in the linked
-// stylesheet; lazy page styles ride JS injection (bun-less-plugin).
+// stylesheet; lazy page styles ride JS injection (bun-css-plugin).
 // ~50% headroom so ordinary shell growth does not trip the gate.
 const budgets = {
   rawBytes: 0.5 * MiB,

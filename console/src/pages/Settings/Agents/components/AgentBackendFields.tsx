@@ -3,7 +3,7 @@ import { Form, Input } from "antd";
 import { PawPrint } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import styles from "./AgentBackendFields.module.less";
+import styles from "./AgentBackendFields.module.css";
 
 interface AgentBackendFieldsProps {
   form: ReturnType<typeof Form.useForm>[0];

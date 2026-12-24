@@ -37,7 +37,7 @@ import { useSidebarStore } from "@/stores/sidebarStore";
 import { orderSidebarEntries } from "@/layouts/registry/sidebarEntries";
 import type { FlatMenuEntry } from "@/layouts/registry/adapter";
 import { useSidebarEntryGroups } from "./useSidebarEntryGroups";
-import styles from "./NavigationSettings.module.less";
+import styles from "./NavigationSettings.module.css";
 
 function DropZone({
   id,

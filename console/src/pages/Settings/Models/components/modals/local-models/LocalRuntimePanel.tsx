@@ -7,7 +7,7 @@ import type {
   LocalDownloadProgress,
   LocalServerStatus,
 } from "../../../../../../api/types";
-import styles from "../../../index.module.less";
+import styles from "../../../index.module.css";
 import {
   formatProgressText,
   getProgressPercent,

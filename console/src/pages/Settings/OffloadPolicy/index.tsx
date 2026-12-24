@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/PageHeader";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { OffloadPolicyCard } from "./OffloadPolicyCard";
 
 export default function OffloadPolicyPage() {

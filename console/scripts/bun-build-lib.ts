@@ -1,7 +1,7 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cssPlugin, lessPlugin, rawPlugin } from "./bun-less-plugin";
+import { cssModulesPlugin, cssPlugin, rawPlugin } from "./bun-css-plugin";
 import { sdkPatchPlugin } from "./bun-sdk-patch-plugin";
 import { buildStartupMonitorScript } from "./startup-monitor-plugin";
 
@@ -202,7 +202,7 @@ export async function buildConsole(opts: ConsoleBuildOptions) {
     },
     plugins: [
       rawPlugin() as never,
-      lessPlugin() as never,
+      cssModulesPlugin() as never,
       cssPlugin() as never,
       sdkPatchPlugin() as never,
     ],

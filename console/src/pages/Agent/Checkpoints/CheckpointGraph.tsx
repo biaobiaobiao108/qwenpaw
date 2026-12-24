@@ -5,7 +5,7 @@ import { List, type RowComponentProps } from "react-window";
 import { useTranslation } from "react-i18next";
 import type { CheckpointNode } from "@/api/types/checkpoints";
 import type { GraphRow } from "./graphLayout";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const ROW_HEIGHT = 58;
 const LANE_GAP = 18;

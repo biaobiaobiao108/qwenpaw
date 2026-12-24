@@ -2,7 +2,7 @@ import { InputNumber, type InputNumberProps } from "antd";
 import { Minus, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "motion/react";
-import styles from "./NumberStepper.module.less";
+import styles from "./NumberStepper.module.css";
 
 /** A bounded stepper that retains direct numeric entry and Form semantics. */
 export function NumberStepper({

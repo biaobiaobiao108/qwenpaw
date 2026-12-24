@@ -2,7 +2,7 @@ import { Card, Button, Tag } from "antd";
 import { Terminal, FileText, Settings, Check, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ApprovalItem } from "../types";
-import styles from "./ApprovalCard.module.less";
+import styles from "./ApprovalCard.module.css";
 
 interface ApprovalCardProps {
   approval: ApprovalItem;

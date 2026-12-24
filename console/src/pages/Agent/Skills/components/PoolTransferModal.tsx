@@ -7,7 +7,7 @@ import type { PoolSkillSpec, SkillSpec } from "../../../../api/types";
 import { isSkillBuiltin } from "@/utils/skill";
 import { useSkillFilter } from "../useSkillFilter";
 import { SkillFilterDropdown } from "./SkillFilterDropdown";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface PoolTransferModalProps {
   mode: "upload" | "download" | null;

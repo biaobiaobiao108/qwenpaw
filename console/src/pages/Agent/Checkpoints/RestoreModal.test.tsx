@@ -87,7 +87,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 import { RestoreModal } from "./RestoreModal";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const COMMIT = "abc1234";
 

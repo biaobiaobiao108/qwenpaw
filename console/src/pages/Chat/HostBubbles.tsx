@@ -72,7 +72,7 @@ import {
   getResponseMessageDisplayMode,
   groupResponseMessages,
 } from "./messageDisplay";
-import styles from "./HostBubbles.module.less";
+import styles from "./HostBubbles.module.css";
 import LazyAccordion from "./LazyAccordion";
 import {
   getAssistantMessageDisplayPreference,

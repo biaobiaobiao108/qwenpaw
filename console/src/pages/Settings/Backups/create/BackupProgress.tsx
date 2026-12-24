@@ -4,7 +4,7 @@
  * user waits after confirming) and SilentBackupModal (pre-restore snapshot).
  */
 import { Progress, Typography } from "antd";
-import styles from "./BackupProgress.module.less";
+import styles from "./BackupProgress.module.css";
 
 interface Props {
   progress: number;

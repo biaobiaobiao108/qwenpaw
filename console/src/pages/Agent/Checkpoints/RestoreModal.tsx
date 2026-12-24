@@ -8,7 +8,7 @@ import type {
   RestoreResult,
 } from "@/api/types/checkpoints";
 import { useAppMessage } from "@/hooks/useAppMessage";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 interface RestoreModalProps {
   open: boolean;

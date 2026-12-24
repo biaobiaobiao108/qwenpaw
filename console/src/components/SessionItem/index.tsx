@@ -26,7 +26,7 @@ import type { ChatStatus } from "../../api/types/chat";
 import type { ChatGroup } from "../../api/types/chat";
 import { useAppMessage } from "../../hooks/useAppMessage";
 import { copyText } from "../../utils/clipboard";
-import styles from "./sessionItem.module.less";
+import styles from "./sessionItem.module.css";
 import SessionActions from "./SessionActions";
 
 const MAX_LIST_NAME_CHARS = 100;

@@ -1,5 +1,5 @@
 import { AppForm } from "../ui/AppForm";
-import styles from "./SettingsField.module.less";
+import styles from "./SettingsField.module.css";
 import type { ComponentProps, ReactNode } from "react";
 import InlineHelp from "@/components/InlineHelp";
 

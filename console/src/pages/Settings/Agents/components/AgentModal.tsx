@@ -19,7 +19,7 @@ import type { AgentSummary } from "@/api/types/agents";
 import { getAgentDisplayName } from "@/utils/agentDisplayName";
 import type { PoolSkillSpec } from "@/api/types/skill";
 import { skillApi } from "@/api/modules/skill";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 import { AgentBackendFields } from "./AgentBackendFields";
 import {
   MAIL_DOMAIN_PICKER_DOMAINS,

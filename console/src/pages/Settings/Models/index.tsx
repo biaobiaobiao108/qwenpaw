@@ -38,7 +38,7 @@ import {
   groupProviders,
 } from "./utils";
 import { ProviderIcon } from "./components/ProviderIconComponent";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 /* Main Page */
 

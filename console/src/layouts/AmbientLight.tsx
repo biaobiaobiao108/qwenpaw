@@ -1,4 +1,4 @@
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 // Static glow: an infinitely pulsing full-viewport radial gradient keeps
 // the compositor repainting on every frame for a barely visible effect.

@@ -31,7 +31,7 @@ import {
   type ChannelAuthProvenance,
   type ChannelSaveJob,
 } from "../../../../api/modules/channel";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 import { useAgentStore } from "../../../../stores/agentStore";
 import { openExternalLink } from "../../../../utils/openExternalLink";
 import { useSettingsSearchSurface } from "@/pages/SettingsCenter/SettingsSearchRequest";

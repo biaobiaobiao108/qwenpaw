@@ -17,7 +17,7 @@ import type { SkillSpec } from "../../../api/types";
 import type { HarnessDiscoveredSkill } from "../../../api/modules/harness";
 import { PageHeader } from "@/components/PageHeader";
 import { useSkillsPage } from "./useSkillsPage";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { useMemo, useCallback, useState } from "react";
 import { LockKeyhole, Sparkles } from "lucide-react";
 

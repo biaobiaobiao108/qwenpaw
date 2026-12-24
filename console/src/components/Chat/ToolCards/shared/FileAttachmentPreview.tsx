@@ -8,7 +8,7 @@ import type { FileTarget } from "../../../../features/files-workspace/types";
 import MediaPreview from "./MediaPreview";
 import type { ToolCallContent } from "./types";
 import { getFileOperationPath, getMediaInfo, shortFileName } from "./utils";
-import styles from "./toolCards.module.less";
+import styles from "./toolCards.module.css";
 
 interface FileAttachmentPreviewProps {
   content: ToolCallContent;

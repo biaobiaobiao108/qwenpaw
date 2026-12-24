@@ -13,7 +13,7 @@ import { parseErrorDetail } from "../../utils/error";
 import type { FileSource, FileTarget, WorkspaceRoot } from "./types";
 import { workspacePath } from "./fileIdentity";
 import type { MemoryFileConfig } from "./useMemoryTagSupport";
-import styles from "./FilesWorkspace.module.less";
+import styles from "./FilesWorkspace.module.css";
 
 type MemoryTagsViewState = "loading" | "ready" | "failed" | "unavailable";
 

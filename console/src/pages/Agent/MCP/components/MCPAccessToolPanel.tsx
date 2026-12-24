@@ -10,7 +10,7 @@ import type {
 } from "../../../../api/types";
 import type { MCPAccessToolGroup } from "../accessPolicy";
 import { toolRuleIdentityKey } from "../accessPolicy";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 import { MCPAccessPolicySegmented } from "./MCPAccessPolicySegmented";
 import { MCPAccessRuleRows } from "./MCPAccessRuleRows";
 

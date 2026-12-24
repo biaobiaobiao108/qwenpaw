@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import switchStyles from "../pages/Chat/components/ChatSessionTransition.module.less";
+import switchStyles from "../pages/Chat/components/ChatSessionTransition.module.css";
 import { useTranslation } from "react-i18next";
 import {
   Check,
@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import SidebarSessionList from "./SidebarSessionList";
 import DockableSidebar from "./DockableSidebar";
-import skin from "./sidebarA.module.less";
+import skin from "./sidebarA.module.css";
 import SidebarUsage from "./SidebarUsage";
 import { DEFAULT_AVATAR, useLocalAvatar } from "../stores/localAvatarStore";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -57,7 +57,7 @@ import {
 import { useAgentStore } from "../stores/agentStore";
 import sessionApi from "../pages/Chat/sessionApi";
 import { useInboxWobble } from "../hooks/useInboxWobble";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 import { useTheme } from "../contexts/ThemeContext";
 import { useApprovalContext } from "../contexts/ApprovalContext";
 import { useMenuItems, useRoutes } from "./registry/hooks";

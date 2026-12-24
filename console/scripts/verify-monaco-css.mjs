@@ -11,7 +11,7 @@
  * broken workspace editor.
  *
  * Monaco styles now ship as a JS-injected <style> module in the Coding
- * chunk (see bun-less-plugin), so markers are searched in JS too.
+ * chunk (see bun-css-plugin), so markers are searched in JS too.
  *
  * Usage: node scripts/verify-monaco-css.mjs [outDir]   (default: dist)
  */

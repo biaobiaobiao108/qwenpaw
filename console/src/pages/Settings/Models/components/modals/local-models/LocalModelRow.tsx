@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { LocalModelInfo } from "../../../../../../api/types";
-import styles from "../../../index.module.less";
+import styles from "../../../index.module.css";
 import prettyBytes from "pretty-bytes";
 
 interface LocalModelRowProps {

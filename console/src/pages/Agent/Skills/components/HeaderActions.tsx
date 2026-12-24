@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AddSkillDropdown } from "./AddSkillDropdown";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface HeaderActionsProps {
   batchModeEnabled: boolean;

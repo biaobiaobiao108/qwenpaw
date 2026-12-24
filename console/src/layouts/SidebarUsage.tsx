@@ -7,7 +7,7 @@ import { InteractiveCard } from "../components/interaction/InteractiveCard";
 import SidebarUsageDialog from "./SidebarUsageDialog";
 import { tokenUsageApi } from "../api/modules/tokenUsage";
 import type { TokenUsageSummary } from "../api/types/tokenUsage";
-import styles from "./sidebarA.module.less";
+import styles from "./sidebarA.module.css";
 
 const BottomSheet = lazy(() => import("../components/interaction/BottomSheet"));
 const Trend = lazy(() => import("./SidebarUsageTrend"));

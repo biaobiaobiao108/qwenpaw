@@ -8,7 +8,7 @@ import { getAgentDisplayName } from "../../utils/agentDisplayName";
 import { ApiError } from "../../api/request";
 import type { PendingApproval } from "../../api/modules/console";
 import { parseErrorDetail } from "../../utils/error";
-import styles from "./ApprovalCard.module.less";
+import styles from "./ApprovalCard.module.css";
 
 const { Text } = Typography;
 

@@ -16,7 +16,7 @@ import { formatPercent } from "../../../utils/cacheUsage";
 import { useAgentStore } from "../../../stores/agentStore";
 import { getAgentDisplayName } from "../../../utils/agentDisplayName";
 import { SummaryCard } from "./SummaryCard";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 type ChartDataItem = {
   date: string;

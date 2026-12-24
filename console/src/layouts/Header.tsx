@@ -23,7 +23,7 @@ import {
   getFeatureDemosUrl,
   getReleaseNotesUrl,
 } from "./constants";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 const { Header: AntHeader } = Layout;
 

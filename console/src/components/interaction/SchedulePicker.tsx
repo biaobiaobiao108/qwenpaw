@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { DurationWheel } from "./DurationWheel";
 import { SharedModal } from "./SharedModal";
 import { readSchedule, writeSchedule, scheduleDays } from "./scheduleValue";
-import styles from "./SchedulePicker.module.less";
+import styles from "./SchedulePicker.module.css";
 
 /** Edit common schedules directly; retain the original expression for advanced patterns. */
 export function SchedulePicker({

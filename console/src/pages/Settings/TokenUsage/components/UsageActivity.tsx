@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { formatCompact } from "@/utils/formatNumber";
 import type { TokenUsageRecord } from "@/api/types/tokenUsage";
 import { buildActivity } from "../usageActivityData";
-import styles from "./UsageActivity.module.less";
+import styles from "./UsageActivity.module.css";
 
 export function UsageActivity({
   records,

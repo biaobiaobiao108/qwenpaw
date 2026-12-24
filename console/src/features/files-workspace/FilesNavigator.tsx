@@ -57,7 +57,7 @@ import type {
   MemoryGraphRoot,
   WorkspaceRoot,
 } from "./types";
-import styles from "./FilesWorkspace.module.less";
+import styles from "./FilesWorkspace.module.css";
 
 interface DirectoryNodeProps {
   entry: DirectoryEntry;

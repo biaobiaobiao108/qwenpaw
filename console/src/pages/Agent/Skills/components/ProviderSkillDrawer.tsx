@@ -3,7 +3,7 @@ import { SettingsDrawer as Drawer } from "@/components/interaction/SettingsDrawe
 import { LockKeyhole } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { HarnessDiscoveredSkill } from "../../../../api/modules/harness";
-import styles from "./ProviderSkillDrawer.module.less";
+import styles from "./ProviderSkillDrawer.module.css";
 
 interface ProviderSkillDrawerProps {
   open: boolean;

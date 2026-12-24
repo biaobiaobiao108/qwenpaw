@@ -5,7 +5,7 @@ import NumberFlow from "@number-flow/react";
 import { useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { cacheHitRate, formatPercent } from "../../../../utils/cacheUsage";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface SummaryCardsProps {
   totalCalls: number;

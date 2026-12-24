@@ -2,7 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { ChannelIcon } from "./ChannelIcon";
 import { getChannelLabel, type ChannelKey } from "./constants";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface ChannelAvailableItemProps {
   channelKey: ChannelKey;

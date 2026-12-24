@@ -39,7 +39,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FormInstance } from "antd";
 import type { Session } from "./constants";
 import { SessionDrawer } from "./SessionDrawer";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 const h = vi.hoisted(() => ({
   stableT: (key: string, arg?: unknown) => {

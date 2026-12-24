@@ -1,6 +1,6 @@
 import { Card as AntdCard, type CardProps } from "antd";
 import type { ReactNode } from "react";
-import styles from "./AppCard.module.less";
+import styles from "./AppCard.module.css";
 
 export type AppCardProps = Omit<CardProps, "title"> & {
   title?: ReactNode;

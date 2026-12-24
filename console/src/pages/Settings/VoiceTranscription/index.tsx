@@ -11,7 +11,7 @@ import {
   ProviderSelectCard,
   TranscriptionModelCard,
 } from "./components";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 function VoiceTranscriptionPage() {
   const { t } = useTranslation();

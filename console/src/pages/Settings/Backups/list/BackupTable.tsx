@@ -27,7 +27,7 @@ import { useAppMessage } from "@/hooks/useAppMessage";
 import type { BackupMeta } from "@/api/types/backup";
 import { DeleteAction } from "@/components/interaction/DeleteAction";
 import ScopeTags from "./ScopeTags";
-import styles from "./BackupTable.module.less";
+import styles from "./BackupTable.module.css";
 
 dayjs.extend(relativeTime);
 

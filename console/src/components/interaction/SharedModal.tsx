@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Modal, type ModalProps } from "antd";
-import styles from "./SharedModal.module.less";
+import styles from "./SharedModal.module.css";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 /** Keep the accessible modal mounted until its shared surface returns home. */

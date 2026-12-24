@@ -42,7 +42,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { MCPAccessEffect } from "../../../../api/types";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 import { MCPAccessPolicySegmented } from "./MCPAccessPolicySegmented";
 
 /** The three effects, in the order the component lists them. */

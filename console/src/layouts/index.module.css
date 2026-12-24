@@ -1,0 +1,1605 @@
+/* MainLayout */
+/* Fix #8796: full-screen mobile containers (PWA standalone, home-screen
+ * shortcuts, edge-to-edge WebViews) extend the layout viewport under the
+ * status bar via viewport-fit=cover. The bottom edge already reserves
+ * env(safe-area-inset-bottom); reserve the remaining edges on the root
+ * layout so the header and sidebar start below the status bar while the
+ * page background keeps bleeding behind the notch. env() resolves to 0px
+ * in desktop windows and normal mobile browser tabs, so this is a no-op
+ * outside full-screen containers. */
+.mainLayout {
+  height: 100vh;
+  min-height: 100vh;
+  flex-direction: row;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.skipLink {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--app-surface-raised);
+  color: var(--app-text);
+  box-shadow: var(--app-shadow-md);
+  transform: translateY(calc(-100% - 16px));
+
+  &:focus-visible {
+    outline: 2px solid var(--app-focus-ring);
+    outline-offset: 2px;
+    transform: translateY(0);
+  }
+}
+
+.mainContentLayout {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@supports (height: 100dvh) {
+  @media (max-width: 768px) {
+    .mainLayout {
+      height: 100dvh;
+      min-height: 100dvh;
+    }
+  }
+}
+
+/* Header */
+.header {
+  height: 56px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--app-glass);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-bottom-color: var(--app-border-subtle);
+  color: var(--app-text);
+
+  :global {
+    .qwenpaw-space-item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+
+  .showOnMobile {
+    display: none;
+  }
+}
+
+.headerPluginLeft {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+
+  > .appBrand {
+    flex-basis: auto;
+    margin-left: -12px;
+    margin-right: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .header {
+    padding: 0 12px;
+
+    .headerDivider {
+      display: none;
+    }
+
+    .hideOnMobile {
+      display: none !important;
+    }
+
+    .showOnMobile {
+      display: inline-flex !important;
+    }
+  }
+}
+
+/* Sidebar */
+.sider {
+  background: var(--app-shell-bg) !important;
+  border-right-color: var(--app-border-subtle) !important;
+  overflow: auto;
+  height: 100vh !important;
+  padding: 0 16px;
+
+  button[aria-expanded="true"] {
+    color: var(--app-accent-text) !important;
+
+    &:hover:not(:disabled):not([aria-disabled="true"]),
+    &:active:not(:disabled):not([aria-disabled="true"]) {
+      background: var(--app-accent-soft-hover) !important;
+    }
+  }
+
+  /* Hide scrollbar in browser */
+  &::-webkit-scrollbar {
+    display: none;
+    /* Safari and Chrome */
+  }
+
+  &::-moz-scrollbar {
+    display: none;
+    /* Firefox */
+  }
+
+  &::-ms-scrollbar {
+    display: none;
+    /* IE/Edge */
+  }
+
+  scrollbar-width: none;
+  /* Firefox */
+  -ms-overflow-style: none;
+  /* IE and Edge */
+
+  /* Agent-scoped section: selector + Chat + Control + Workspace */
+  .agentScopedSection {
+    flex-shrink: 0;
+    background: var(--app-shell-bg);
+    border-radius: 12px;
+    border: 1px solid var(--app-border-subtle);
+    padding: 4px;
+
+    :global {
+      .qwenpaw-menu {
+        background: transparent !important;
+      }
+    }
+  }
+  /* AgentSelector + Chat container - sticky at top */
+  .agentSelectorContainer {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin-bottom: 4px;
+    /* Opaque background so scrolled content is hidden behind */
+    background: var(--app-shell-bg);
+    border-radius: 12px 12px 0 0;
+  }
+
+  &.siderExpanded {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    /* The children wrapper must itself be a flex column so that */
+    /* agentScopedSection / sessionArea / collapseToggleContainer become flex */
+    /* items and only the session area scrolls. */
+    :global {
+      .qwenpaw-layout-sider-children {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+      }
+    }
+  }
+
+  &.siderCollapsed {
+    display: flex;
+    flex-direction: column;
+    padding: 0 8px;
+
+    :global(.qwenpaw-layout-sider-children) {
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .agentSelectorContainer {
+      display: flex;
+      justify-content: center;
+    }
+
+    .collapseToggleContainer {
+      /* Gear + expand toggle stack vertically — the narrow rail */
+      /* (56/72px) cannot fit two buttons side by side. */
+      flex-direction: column;
+      justify-content: center;
+      width: calc(100% + 16px);
+      margin: 0 -8px;
+      padding: 8px 0;
+    }
+
+    :global {
+      /* Center icon in collapsed menu items */
+      .qwenpaw-menu-item,
+      .qwenpaw-menu-submenu .qwenpaw-menu-item {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        overflow: visible !important;
+      }
+
+      /* Ensure icon container allows badge overflow */
+      .qwenpaw-menu-item-icon,
+      .qwenpaw-menu-item :is(.anticon, .lucide) {
+        overflow: visible !important;
+      }
+
+      /* Hide label text in collapsed mode */
+      .qwenpaw-menu-title-content,
+      .qwenpaw-menu-item > span:not([role]):not(.qwenpaw-badge),
+      .qwenpaw-menu-item-only-child > span:not(.qwenpaw-badge) {
+        display: none !important;
+      }
+
+      /* Hide group labels */
+      .qwenpaw-menu-submenu-title {
+        display: none !important;
+      }
+    }
+  }
+
+  :global {
+    .qwenpaw-menu {
+      border-inline-end: 0 !important;
+    }
+
+    .qwenpaw-menu-submenu-title {
+      font-family: "PingFang SC", sans-serif !important;
+      font-size: 12px !important;
+      font-weight: 500 !important;
+      line-height: 32px !important;
+      letter-spacing: normal !important;
+      color: var(--app-text-quaternary) !important;
+      padding-left: 8px !important;
+
+      /* No hover effect for group titles */
+      &:hover {
+        background: transparent !important;
+        color: var(--app-text-quaternary) !important;
+      }
+    }
+
+    .qwenpaw-menu-submenu-arrow {
+      display: none !important;
+    }
+
+    /* Always expand submenus */
+    .qwenpaw-menu-submenu {
+      > .qwenpaw-menu {
+        display: block !important;
+      }
+    }
+
+    /* Menu item padding - align all items */
+    .qwenpaw-menu-item {
+      padding-left: 8px !important;
+    }
+
+    /* Remove submenu indent - align with parent */
+    .qwenpaw-menu-submenu .qwenpaw-menu-item {
+      padding-left: 8px !important;
+    }
+
+    .qwenpaw-menu-item-selected {
+      background: var(--app-nav-selected-bg) !important;
+      color: var(--app-nav-selected-text) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+
+      .qwenpaw-menu-title-content {
+        display: flex !important;
+        align-items: center !important;
+      }
+
+      &:hover {
+        background: var(--app-nav-selected-bg-hover) !important;
+        color: var(--app-nav-selected-text) !important;
+      }
+    }
+
+    /* Selected submenu item - keep text color unchanged */
+    .qwenpaw-menu-submenu .qwenpaw-menu-item-selected {
+      color: var(--app-nav-selected-text) !important;
+    }
+  }
+}
+
+.siderDark {
+  background: var(--app-shell-bg) !important;
+  border-right-color: rgba(255, 255, 255, 0.08) !important;
+
+  /* Agent-scoped section (dark mode) */
+  .agentScopedSection {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Sticky container background (dark mode) */
+  .agentSelectorContainer {
+    background: var(--app-surface-subtle);
+  }
+
+  /* Sticky bottom bar background (dark mode) */
+  .collapseToggleContainer {
+    background: var(--app-shell-bg);
+  }
+
+  :global {
+    .qwenpaw-menu {
+      background: var(--app-shell-bg) !important;
+      border-inline-end: 0 !important;
+    }
+
+    /* Group title (sub-menu label) */
+    .qwenpaw-menu-submenu-title {
+      color: rgba(255, 255, 255, 0.45) !important;
+
+      /* No hover effect for group titles in dark mode */
+      &:hover {
+        background: transparent !important;
+        color: rgba(255, 255, 255, 0.45) !important;
+      }
+    }
+
+    .qwenpaw-menu-item {
+      color: rgba(255, 255, 255, 0.75) !important;
+    }
+
+    /* Hover state - only for menu items, not group titles */
+    .qwenpaw-menu-item:hover {
+      background: rgba(255, 255, 255, 0.1) !important;
+      color: rgba(255, 255, 255, 0.95) !important;
+    }
+
+    .qwenpaw-menu-item-selected {
+      background: color-mix(
+        in srgb,
+        var(--app-accent) 50%,
+        transparent
+      ) !important;
+      color: var(--app-accent-text) !important;
+    }
+  }
+}
+
+.appBrand {
+  display: flex;
+  height: 56px;
+  flex: 0 0 56px;
+  min-width: 0;
+  align-items: center;
+  padding: 0 4px;
+  overflow: hidden;
+  cursor: default;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.appBrandLogo {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  overflow: hidden;
+
+  > * {
+    max-width: 100%;
+  }
+}
+
+.appBrandVersionArea {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.appBrandAction {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: auto;
+}
+
+.brandCollapseToggle {
+  width: max(
+    var(--app-hit-desktop),
+    calc(var(--app-hit-desktop) * var(--app-font-scale))
+  ) !important;
+  min-width: max(
+    var(--app-hit-desktop),
+    calc(var(--app-hit-desktop) * var(--app-font-scale))
+  ) !important;
+  height: max(
+    var(--app-hit-desktop),
+    calc(var(--app-hit-desktop) * var(--app-font-scale))
+  ) !important;
+  padding: 0 !important;
+
+  > svg {
+    width: var(--app-icon-lg);
+    height: var(--app-icon-lg);
+  }
+
+  [data-spark-icon] {
+    font-size: var(--app-icon-lg) !important;
+  }
+
+  border-radius: 7px !important;
+  color: var(--app-text-secondary) !important;
+
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    color: var(--app-text) !important;
+    background: var(--app-fill-subtle) !important;
+  }
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-fill-strong) !important;
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    color: var(--app-disabled-text);
+    opacity: var(--app-disabled-opacity);
+    cursor: not-allowed;
+  }
+}
+
+.appBrandUpdateIcon,
+.appBrandReadyIcon,
+.appBrandFailedIcon {
+  font-size: 13px;
+  color: var(--app-accent);
+}
+
+.appBrandFailedIcon {
+  color: var(--app-error);
+  cursor: pointer;
+}
+
+.logoImg {
+  height: 18px;
+  width: auto;
+  max-width: 128px;
+}
+
+.logoDivider {
+  width: 16px;
+  height: 0px;
+  transform: rotate(90deg);
+  border-top: 1px solid var(--app-border);
+  margin: 0 8px;
+}
+
+.headerDivider {
+  width: 16px;
+  height: 0px;
+  transform: rotate(90deg);
+  z-index: 4;
+  border-top: 1px solid var(--app-border);
+}
+
+.versionBadge {
+  font-size: 12px;
+  color: #1a171673;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.versionBadgeClickable {
+  cursor: pointer;
+}
+
+/* Hub administration */
+.authActions {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.authBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
+  color: rgba(0, 0, 0, 0.65);
+
+  &:hover {
+    color: rgba(0, 0, 0, 0.88) !important;
+    background: rgba(0, 0, 0, 0.04) !important;
+  }
+}
+
+.authBtn + .authBtn {
+  margin-top: 4px;
+}
+
+.accountIdentity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid rgba(26, 23, 22, 0.08);
+  border-radius: 10px;
+  background: rgba(26, 23, 22, 0.025);
+
+  span {
+    color: rgba(26, 23, 22, 0.52);
+  }
+
+  strong {
+    overflow: hidden;
+    color: rgba(26, 23, 22, 0.88);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.runtimeRecovery {
+  strong {
+    display: block;
+    margin-bottom: 6px;
+    color: rgba(26, 23, 22, 0.88);
+  }
+
+  p {
+    margin: 0 0 14px;
+    color: rgba(26, 23, 22, 0.52);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+/* Collapse Toggle Button */
+.collapseToggleContainer {
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  width: calc(100% + 32px);
+  margin: 0 -16px;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  background: #f9f8f4; /* match sider background so scrolled content is hidden */
+}
+
+.sidebarUser {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding-left: 2px;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sidebarUserAvatar {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(26, 23, 22, 0.1);
+  border-radius: 50%;
+  background: rgba(26, 23, 22, 0.045);
+  color: rgba(26, 23, 22, 0.72);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.sidebarUserText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.25;
+
+  strong,
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    color: rgba(26, 23, 22, 0.86);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  span {
+    margin-top: 2px;
+    color: rgba(26, 23, 22, 0.4);
+    font-size: 10px;
+  }
+}
+
+.collapseToggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  color: var(--app-text-secondary);
+  border-radius: 8px;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s,
+    opacity 0.2s,
+    transform 0.2s;
+
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-fill-subtle) !important;
+    color: var(--app-text) !important;
+  }
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-fill-strong) !important;
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    color: var(--app-disabled-text);
+    opacity: var(--app-disabled-opacity);
+    cursor: not-allowed;
+  }
+}
+
+.quickSettingsPopover {
+  :global(.ant-popover-container),
+  :global(.qwenpaw-popover-container) {
+    padding: 0 !important;
+    overflow: hidden;
+    border: 0;
+    border-radius: 13px;
+    background: transparent !important;
+    box-shadow: none;
+  }
+
+  :global(.ant-popover-content),
+  :global(.qwenpaw-popover-content) {
+    overflow: hidden;
+    border-radius: inherit;
+  }
+
+  :global(.ant-popover-arrow),
+  :global(.qwenpaw-popover-arrow) {
+    display: none;
+  }
+}
+
+.collapsedHistoryPopover,
+.collapsedAgentPopover {
+  :global(.ant-popover-container),
+  :global(.qwenpaw-popover-container) {
+    padding: 0 !important;
+    overflow: hidden;
+    border: 1px solid rgba(26, 23, 22, 0.08);
+    border-radius: 12px;
+    background: #f9f8f4 !important;
+    box-shadow: 0 12px 32px rgba(26, 23, 22, 0.14);
+  }
+
+  :global(.ant-popover-content),
+  :global(.qwenpaw-popover-content) {
+    height: 100%;
+  }
+}
+
+.collapsedHistoryPanel {
+  display: flex;
+  width: 320px;
+  height: min(680px, calc(100vh - 32px));
+  min-height: 320px;
+  padding: 8px;
+  overflow: hidden;
+}
+
+.collapsedAgentPanel {
+  width: 268px;
+  padding: 8px;
+}
+
+.collapsedPanelTitle {
+  padding: 6px 10px 8px;
+  color: rgba(26, 23, 22, 0.45);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.collapsedAgentList {
+  display: flex;
+  max-height: min(480px, calc(100vh - 80px));
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.collapsedAgentOption {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  color: rgba(26, 23, 22, 0.75);
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+
+  &:hover {
+    color: rgba(26, 23, 22, 0.92);
+    background: rgba(26, 23, 22, 0.06);
+  }
+}
+
+.collapsedAgentName {
+  overflow: hidden;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collapsedAgentOptionActive {
+  color: var(--app-accent-text);
+  background: var(--app-accent-soft);
+}
+
+/* Expanded sidebar: flat nav + session list */
+
+.expandedAgentPanel {
+  flex-shrink: 0;
+
+  .agentSelectorContainer {
+    position: static;
+    margin-bottom: 0;
+  }
+
+  > .agentSelectorContainer > :first-child {
+    margin-bottom: 4px;
+  }
+}
+
+.navigationScroll {
+  max-height: min(198px, 30vh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 2px 4px 0;
+  scrollbar-color: rgba(43, 18, 0, 0.18) transparent;
+  scrollbar-width: thin;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(43, 18, 0, 0.18);
+  }
+
+  > .navigationItem {
+    flex: 0 0 36px;
+  }
+}
+
+.moreSettings {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: max(36px, calc(36px * var(--app-font-scale)));
+  margin-top: 4px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid rgba(26, 23, 22, 0.07);
+  border-radius: 0 0 8px 8px;
+  color: rgba(0, 0, 0, 0.62);
+  font-size: var(--app-font-secondary);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+
+  > svg {
+    width: var(--app-icon-md);
+    height: var(--app-icon-md);
+  }
+
+  &:hover {
+    color: rgba(0, 0, 0, 0.82);
+    background: rgba(0, 0, 0, 0.045);
+  }
+}
+
+.sessionArea {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+}
+
+.inboxItem {
+  margin-bottom: 1px;
+}
+
+.inboxIcon {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.inboxUnreadDot {
+  position: absolute;
+  top: -1px;
+  right: -3px;
+  width: calc(6px * var(--app-font-scale));
+  height: calc(6px * var(--app-font-scale));
+  border-radius: 50%;
+}
+
+.newTask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  min-height: max(36px, calc(36px * var(--app-font-scale)));
+  padding: 0 12px;
+  margin: 4px 0 2px;
+  border: none;
+  border-radius: 8px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent-text);
+  font-size: var(--app-font-body);
+
+  > svg {
+    width: var(--app-icon-lg);
+    height: var(--app-icon-lg);
+  }
+
+  > [data-spark-icon] {
+    font-size: var(--app-icon-lg) !important;
+  }
+
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: var(--app-accent-soft-hover);
+  }
+}
+
+.navigationItems {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+.navigationItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: max(36px, calc(36px * var(--app-font-scale)));
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--app-text-secondary);
+  font-size: var(--app-font-body);
+
+  > svg,
+  .inboxIcon > svg {
+    width: var(--app-icon-md);
+    height: var(--app-icon-md);
+  }
+
+  > [data-spark-icon],
+  .inboxIcon > [data-spark-icon] {
+    font-size: var(--app-icon-md) !important;
+  }
+
+  line-height: 1.35;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  text-align: left;
+
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-fill-subtle);
+    color: var(--app-text);
+  }
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-fill-strong);
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.navigationItemActive {
+  background: var(--app-nav-selected-bg);
+  color: var(--app-nav-selected-text);
+
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-nav-selected-bg-hover);
+    color: var(--app-nav-selected-text);
+  }
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-nav-selected-bg-hover);
+    box-shadow: inset 0 0 0 1px var(--app-accent-border);
+  }
+}
+
+/* Collapsed nav (icon-only group list) */
+.collapsedNav {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  overflow: hidden;
+}
+
+.collapsedNavPinned {
+  width: 100%;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.collapsedNavScroll {
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y pinch-zoom;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.collapsedNavItem {
+  width: max(40px, var(--app-icon-button));
+  height: max(40px, var(--app-icon-button));
+  min-width: var(--app-icon-button);
+  min-height: var(--app-icon-button);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--app-text-secondary);
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s,
+    opacity 0.15s,
+    transform 0.15s;
+
+  > svg {
+    width: var(--app-icon-lg);
+    height: var(--app-icon-lg);
+  }
+
+  > [data-spark-icon] {
+    font-size: var(--app-icon-lg) !important;
+  }
+
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-fill-subtle);
+    color: var(--app-text);
+  }
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-fill-strong);
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.collapsedNavItemActive {
+  background: var(--app-nav-selected-bg) !important;
+  color: var(--app-nav-selected-text) !important;
+
+  &:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-nav-selected-bg-hover) !important;
+    color: var(--app-nav-selected-text) !important;
+  }
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--app-nav-selected-bg-hover) !important;
+    box-shadow: inset 0 0 0 1px var(--app-accent-border);
+  }
+}
+
+@media (max-width: 768px) {
+  .sider {
+    height: 100vh !important;
+    padding: 0 8px;
+    flex: 0 0 auto !important;
+    max-width: 240px !important;
+
+    &.siderCollapsed {
+      padding: 0 6px;
+
+      .collapseToggleContainer {
+        width: calc(100% + 12px);
+        margin: 0 -6px;
+        gap: 8px;
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+        border-top: 1px solid var(--app-border-subtle);
+      }
+    }
+  }
+
+  .collapsedNav {
+    gap: 8px;
+    padding: 4px 0 8px;
+  }
+
+  .collapsedNavScroll {
+    gap: 8px;
+  }
+
+  .collapsedNavItem {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+  }
+
+  .collapseToggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .collapseToggleContainer {
+    width: calc(100% + 16px);
+    margin: 0 -8px;
+    padding: 8px 0;
+    justify-content: center;
+  }
+}
+
+@supports (height: 100dvh) {
+  @media (max-width: 768px) {
+    .sider {
+      height: 100dvh !important;
+    }
+  }
+}
+
+/* Update Modal */
+.updateModal {
+  :global(.qwenpaw-modal-container) {
+    padding: 0 !important;
+    border-radius: 12px !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  :global(.qwenpaw-modal-body) {
+    padding: 0 !important;
+  }
+
+  :global(.qwenpaw-modal-footer) {
+    padding: 12px 24px;
+    margin-top: 0;
+  }
+
+  :global(.qwenpaw-modal-header) {
+    display: none !important;
+  }
+
+  :global(.qwenpaw-modal-close) {
+    display: none !important;
+  }
+}
+
+.updateModalBanner {
+  background: url("/public/qwenpawBack.png") no-repeat center top;
+  background-size: contain;
+  padding: 48px 28px 0px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 100px;
+  position: relative;
+  transform: translateY(-48px);
+}
+
+.updateModalBannerLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.updateModalVersionTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border: 1px solid rgba(43, 18, 0, 0.12);
+  border-radius: 20px;
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(26, 23, 22, 0.65);
+  width: fit-content;
+}
+
+.updateModalBannerTitle {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 64.78px;
+  letter-spacing: normal;
+  color: var(--app-accent);
+}
+
+.updateModalBody {
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 16px 24px 8px;
+  min-height: 120px;
+  margin-top: -40px;
+}
+
+.updateModalSpinWrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 120px;
+}
+
+.updateViewReleasesBtn {
+  background: var(--app-accent) !important;
+  border-color: var(--app-accent) !important;
+  color: var(--app-text-inverse) !important;
+
+  &:hover {
+    background: var(--app-accent-hover) !important;
+    border-color: var(--app-accent-hover) !important;
+  }
+}
+
+/* Code block inside update modal */
+.codeBlock {
+  position: relative;
+  background: #f5f5f5;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  padding: 12px 40px 12px 16px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+.codeBlockInner {
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.codeInline {
+  background: #f5f5f5;
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-family: monospace;
+  font-size: 13px;
+}
+
+/* CopyButton */
+.copyBtn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  transition: color 0.2s;
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  cursor: pointer;
+  line-height: 1;
+  border-radius: 4px;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.06);
+  }
+}
+
+.copyBtnCopied {
+  color: var(--app-success);
+}
+
+.copyBtnDefault {
+  color: #999;
+}
+
+:global(.dark-mode) {
+  .header {
+    background: var(--app-shell-bg) !important;
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+    color: rgba(255, 255, 255, 0.85);
+
+    /* Text buttons (Docs / FAQ / GitHub / Changelog) */
+    :global(.qwenpaw-btn-text),
+    :global(.ant-btn-text) {
+      color: rgba(255, 255, 255, 0.75) !important;
+
+      &:hover {
+        color: var(--app-text-inverse) !important;
+        background: rgba(255, 255, 255, 0.08) !important;
+      }
+
+      :is(.anticon, .lucide),
+      svg {
+        color: inherit !important;
+      }
+    }
+
+    /* Fallback: any icon or text directly inside header */
+    :global(:is(.anticon, .lucide)) {
+      color: rgba(255, 255, 255, 0.75);
+    }
+  }
+
+  .sider {
+    background: var(--app-shell-bg) !important;
+    border-right-color: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .collapsedHistoryPopover,
+  .collapsedAgentPopover {
+    :global(.ant-popover-container),
+    :global(.qwenpaw-popover-container) {
+      border-color: rgba(255, 255, 255, 0.1);
+      background: var(--app-surface) !important;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+  }
+
+  .collapsedPanelTitle {
+    color: rgba(255, 255, 255, 0.45);
+  }
+
+  .collapsedAgentOption {
+    color: rgba(255, 255, 255, 0.75);
+
+    &:hover {
+      color: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  .collapsedAgentOptionActive {
+    color: var(--app-accent-text);
+    background: var(--app-accent-soft);
+  }
+
+  .versionBadge {
+    color: var(--app-accent-text);
+  }
+
+  .authActions {
+    border-top-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .authBtn {
+    color: rgba(255, 255, 255, 0.75);
+
+    &:hover {
+      color: rgba(255, 255, 255, 0.9) !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+    }
+  }
+
+  .accountIdentity {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+
+    span {
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    strong {
+      color: rgba(255, 255, 255, 0.9);
+    }
+  }
+
+  .runtimeRecovery {
+    strong {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    p {
+      color: rgba(255, 255, 255, 0.5);
+    }
+  }
+
+  .sidebarUserAvatar {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .sidebarUserText {
+    strong {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    span {
+      color: rgba(255, 255, 255, 0.42);
+    }
+  }
+
+  .codeBlock {
+    background: var(--app-surface-raised);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .codeInline {
+    background: var(--app-surface-raised);
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .copyBtnDefault {
+    color: rgba(255, 255, 255, 0.3);
+  }
+}
+
+/* Expanded sidebar dark overrides */
+
+.siderExpanded {
+  :global(.dark-mode) & {
+    .navigationScroll {
+      scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+
+      &::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2);
+      }
+    }
+
+    .newTask {
+      background: var(--app-accent-soft);
+      color: var(--app-accent-text);
+
+      &:hover {
+        background: var(--app-accent-soft-hover);
+      }
+    }
+
+    .moreSettings {
+      border-top-color: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.52);
+
+      &:hover {
+        color: rgba(255, 255, 255, 0.9);
+        background: rgba(255, 255, 255, 0.08);
+      }
+    }
+  }
+}
+
+/* Primary navigation stays visible; conversation history owns the scroll area. */
+.navigationScroll {
+  max-height: none;
+  overflow: visible;
+}
+.secondaryNav > .navigationItem {
+  height: 34px;
+}
+.navMore {
+  display: none;
+}
+.overflowNav {
+  min-width: 180px;
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+@media (max-height: 800px) {
+  .secondaryNav {
+    display: none;
+  }
+  .navMore {
+    display: flex;
+  }
+  .navigationItems {
+    gap: 0;
+  }
+  .navigationItem {
+    height: 32px;
+  }
+}
+
+/* Full-bleed workspace surface: the sidebar ends at a 1px divider and */
+/* the content runs edge to edge, so the two panes share one height */
+/* and reading/terminal widths are not boxed in by a floating panel. */
+.mainContentLayout.mainContentLayout {
+  margin: 0;
+  height: 100%;
+  background: var(--app-surface);
+  border: 0;
+  border-radius: 0;
+  > :global(.page-container) {
+    padding: 0;
+  }
+  :global(.page-content) {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .header {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 16px;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 0;
+  }
+}
+.mainContentLayout.mainContentLayout .headerWithBrand {
+  height: 56px;
+  min-height: 56px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header .utilityGroup {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 12px;
+  background: var(--app-fill-subtle);
+
+  > span {
+    display: flex;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--app-hit-desktop) !important;
+    min-width: var(--app-hit-desktop) !important;
+    height: var(--app-hit-desktop) !important;
+    padding: 0 !important;
+    border-radius: 9px;
+    color: var(--app-text-secondary);
+    font-size: 17px !important;
+    svg {
+      width: 17px !important;
+      height: 17px !important;
+      stroke-width: 1.75;
+    }
+  }
+  .headerDivider {
+    height: 14px;
+    margin: 0 5px;
+  }
+}
+@media (any-pointer: coarse) {
+  .brandCollapseToggle,
+  .header .utilityGroup button {
+    width: var(--app-hit-touch) !important;
+    min-width: var(--app-hit-touch) !important;
+    height: var(--app-hit-touch) !important;
+  }
+}
+@media (max-width: 768px) {
+  .header .utilityGroup {
+    display: none;
+  }
+}
+
+.mainLayout {
+  position: relative;
+  isolation: isolate;
+}
+.ambientLight {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.6;
+  background:
+    radial-gradient(
+      ellipse at 0% 18%,
+      color-mix(in srgb, var(--app-accent) 12%, transparent),
+      transparent 36%
+    ),
+    radial-gradient(
+      ellipse at 100% 100%,
+      color-mix(in srgb, var(--app-accent) 7%, transparent),
+      transparent 42%
+    );
+}
+:global(.dark-mode) .ambientLight {
+  background:
+    radial-gradient(ellipse at 0% 18%, rgb(255 127 22 / 13%), transparent 38%),
+    radial-gradient(ellipse at 100% 100%, rgb(255 157 77 / 7%), transparent 42%);
+}
+.mainContentLayout .headerPluginOnly {
+  height: auto !important;
+  min-height: 0 !important;
+  &:has(.headerPluginLeft:empty):has(.headerActions:empty) {
+    display: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .ambientLight {
+    display: none;
+  }
+}

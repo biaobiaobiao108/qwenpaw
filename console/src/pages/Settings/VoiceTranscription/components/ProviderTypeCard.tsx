@@ -5,7 +5,7 @@ import { Card } from "antd";
 import { LocalWhisperCard } from "./LocalWhisperCard";
 import { useTranslation } from "react-i18next";
 import type { LocalWhisperStatus } from "../../../../api/modules/agent";
-import styles from "../index.module.less";
+import styles from "../index.module.css";
 
 interface ProviderTypeCardProps {
   providerType: string;

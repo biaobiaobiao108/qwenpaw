@@ -8,7 +8,7 @@ import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../../api/request";
 import type { createSdkSessionAdapter } from "../sdkSessionAdapter";
-import styles from "./ChatSessionTransition.module.less";
+import styles from "./ChatSessionTransition.module.css";
 import { useSessionSwitchStore } from "../../../stores/sessionSwitchStore";
 import ChatRouteNotFoundState from "./ChatRouteNotFoundState";
 

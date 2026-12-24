@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
-import styles from "./index.module.less";
+import styles from "./index.module.css";
 
 export interface ContextMenuItem {
   key: string;

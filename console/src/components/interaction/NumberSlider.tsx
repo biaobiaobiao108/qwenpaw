@@ -1,7 +1,7 @@
 import { InputNumber, Slider } from "antd";
 import { useState } from "react";
 import NumberFlow from "@number-flow/react";
-import styles from "./NumberSlider.module.less";
+import styles from "./NumberSlider.module.css";
 
 /** A direct control with a precise value for keyboard users. */
 export function NumberSlider({
