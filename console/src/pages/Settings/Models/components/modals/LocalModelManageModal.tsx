@@ -636,7 +636,7 @@ export function LocalModelManageModal({
       okText: t("models.localCancelDownloadAction"),
       okButtonProps: { danger: true },
       cancelText: t("confirmation.keepDownloading"),
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       onOk: async () => {
         try {
           setLlamacppDownload((prev) =>
@@ -728,7 +728,7 @@ export function LocalModelManageModal({
         okText: t("models.localCancelDownloadAction"),
         okButtonProps: { danger: true },
         cancelText: t("confirmation.keepDownloading"),
-        autoFocusButton: "cancel",
+        focusable: { autoFocusButton: "cancel" },
         onOk: async () => {
           try {
             setModelDownloadState((prev) =>
@@ -834,7 +834,7 @@ export function LocalModelManageModal({
         content: t("models.localDeleteConfirm", { name: model.name }),
         okText: t("models.localDeleteModel"),
         okButtonProps: { danger: true },
-        autoFocusButton: "cancel",
+        focusable: { autoFocusButton: "cancel" },
         cancelText: t("common.cancel"),
         onOk: async () => {
           setDeletingModelName(model.id);

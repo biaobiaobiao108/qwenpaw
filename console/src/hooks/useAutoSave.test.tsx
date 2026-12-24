@@ -133,7 +133,7 @@ describe("settings autosave", () => {
     });
     expect(feedback.confirm).toHaveBeenCalledOnce();
     const confirmation = feedback.confirm.mock.calls[0][0] as ModalFuncProps;
-    expect(confirmation.autoFocusButton).toBe("cancel");
+    expect(confirmation.focusable?.autoFocusButton).toBe("cancel");
     await act(async () => {
       confirmation.onCancel?.();
       await closing;

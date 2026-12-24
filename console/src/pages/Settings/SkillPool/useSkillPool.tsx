@@ -233,7 +233,7 @@ export function useSkillPool() {
           content,
           okText,
           okButtonProps: { danger: true },
-          autoFocusButton: "cancel",
+          focusable: { autoFocusButton: "cancel" },
           cancelText: t("common.cancel"),
           onOk: () => resolve(true),
           onCancel: () => resolve(false),
@@ -830,7 +830,7 @@ export function useSkillPool() {
           ),
           okText: t("confirmation.useSourceVersion"),
           okButtonProps: { danger: true },
-          autoFocusButton: "cancel",
+          focusable: { autoFocusButton: "cancel" },
           cancelText: t("common.cancel"),
           onOk: async () => {
             await handleImportBuiltins(selections, true);
@@ -1155,7 +1155,7 @@ export function useSkillPool() {
           ? t("skillPool.deleteBuiltinConfirm")
           : t("skillPool.deleteConfirm"),
       okText: t("confirmation.deletePoolSkill"),
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       cancelText: t("common.cancel"),
       okType: "danger",
       onOk: async () => {
@@ -1315,7 +1315,7 @@ export function useSkillPool() {
         ),
         okText: t("confirmation.deleteSelectedSkills"),
         okType: "danger",
-        autoFocusButton: "cancel",
+        focusable: { autoFocusButton: "cancel" },
         cancelText: t("common.cancel"),
         onOk: () => resolve(true),
         onCancel: () => resolve(false),

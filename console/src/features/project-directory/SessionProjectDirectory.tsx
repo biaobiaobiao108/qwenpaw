@@ -1330,14 +1330,14 @@ export default function SessionProjectDirectory({
       )}
       open={open}
       placement="bottom"
-      height="min(72dvh, 620px)"
+      size="min(72dvh, 620px)"
       closable={false}
       destroyOnHidden
       rootClassName={styles.mobileDrawer}
       onClose={() => handleOpenChange(false)}
       styles={{
         body: { padding: 0, overflow: "hidden" },
-        content: {
+        section: {
           borderRadius: "14px 14px 0 0",
           overflow: "hidden",
         },

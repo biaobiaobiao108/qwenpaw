@@ -152,7 +152,7 @@ export function SkillScannerSection() {
         title: t("security.skillScanner.whitelist.removeConfirm"),
         content: t("security.skillScanner.whitelist.removeWillDisable"),
         okText: t("confirmation.removeAndDisable"),
-        autoFocusButton: "cancel",
+        focusable: { autoFocusButton: "cancel" },
         onOk: async () => {
           const ok = await removeFromWhitelist(skillName);
           if (!ok) {
@@ -178,7 +178,7 @@ export function SkillScannerSection() {
       title: t("security.skillScanner.scanAlerts.clearConfirm"),
       okText: t("confirmation.clearScanHistory"),
       okButtonProps: { danger: true },
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       onOk: async () => {
         if (!(await clearBlockedHistory())) {
           const error = t("confirmation.clearScanHistoryFailed");

@@ -124,7 +124,7 @@ export function useAutoSave(save: Save, delay = 1000, enabled = true) {
               okText: t("common.discardAndClose"),
               okButtonProps: { danger: true },
               cancelText: t("common.keepEditing"),
-              autoFocusButton: "cancel",
+              focusable: { autoFocusButton: "cancel" },
               onOk: () => resolve(true),
               onCancel: () => resolve(false),
               afterClose: () => resolve(false),

@@ -119,7 +119,7 @@ export default function BackupTable({
       okText: t("confirmation.exportBackup"),
       cancelText: t("common.cancel"),
       okButtonProps: { danger: true },
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       centered: true,
       onOk: async () => {
         try {

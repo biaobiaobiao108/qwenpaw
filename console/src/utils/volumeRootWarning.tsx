@@ -36,7 +36,7 @@ export function confirmVolumeRootProjectDir({
       title: t("projectDirectory.volumeRootWarningTitle"),
       content: t("projectDirectory.volumeRootWarningMessage", { path }),
       okText: t("confirmation.useDirectory"),
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       cancelText: t("common.cancel"),
       onOk: () => settle(true),
       onCancel: () => settle(false),

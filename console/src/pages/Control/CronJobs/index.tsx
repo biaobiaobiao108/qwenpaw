@@ -323,7 +323,7 @@ function CronJobsPage() {
       content: t("cronJobs.deleteConfirm"),
       okText: t("confirmation.deleteJob"),
       okType: "danger",
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       cancelText: t("cronJobs.cancelText"),
       onOk: async () => {
         await deleteJob(jobId);

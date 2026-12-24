@@ -238,7 +238,7 @@ export default function CheckpointsPage() {
         okText: t(confirmKey),
         cancelText: t("common.cancel"),
         okButtonProps: { danger: true },
-        autoFocusButton: "cancel",
+        focusable: { autoFocusButton: "cancel" },
         onOk: async () => {
           if (useAgentStore.getState().selectedAgent !== selectedAgent) return;
           const result = await checkpointsApi.gc(body);

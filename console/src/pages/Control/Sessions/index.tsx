@@ -150,7 +150,7 @@ function SessionsPage() {
       content: t("sessions.deleteConfirm"),
       okText: t("confirmation.deleteSession"),
       okType: "danger",
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       cancelText: t("cronJobs.cancelText"),
       onOk: async () => {
         await deleteSession(sessionId, ownerAgentId);
@@ -183,7 +183,7 @@ function SessionsPage() {
       }),
       okText: t("confirmation.deleteSelectedSessions"),
       okType: "danger",
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       cancelText: t("cronJobs.cancelText"),
       onOk: async () => {
         const success = await batchDeleteSessions(

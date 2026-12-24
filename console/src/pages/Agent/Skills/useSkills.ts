@@ -527,7 +527,7 @@ export function useSkills() {
         title: `${t("confirmation.deleteSkill")} · ${skill.name}`,
         content: t("skills.deleteConfirm"),
         okText: t("confirmation.deleteSkill"),
-        autoFocusButton: "cancel",
+        focusable: { autoFocusButton: "cancel" },
         okType: "danger",
         cancelText: t("common.cancel"),
         onOk: () => resolve(ownsMutationOwner(owner)),

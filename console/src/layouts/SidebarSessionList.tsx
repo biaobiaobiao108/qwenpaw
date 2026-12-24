@@ -411,7 +411,7 @@ export default function SidebarSessionList({
         okText: t("confirmation.deleteSession"),
         cancelText: t("common.cancel"),
         okButtonProps: { danger: true },
-        autoFocusButton: "cancel",
+        focusable: { autoFocusButton: "cancel" },
         onOk: async () => {
           if (!sessionApi.isActiveOwner(owner)) return;
           try {
@@ -488,7 +488,7 @@ export default function SidebarSessionList({
         ),
         okText: t("confirmation.deleteGroup"),
         okButtonProps: { danger: true },
-        autoFocusButton: "cancel",
+        focusable: { autoFocusButton: "cancel" },
         onOk: async () => {
           await deleteGroup(groupId);
           await refreshSessions();

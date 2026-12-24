@@ -621,7 +621,7 @@ export function ProviderConfigModal({
       content: confirmContent,
       okText: t("confirmation.clearLocalKey"),
       okButtonProps: { danger: true },
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       cancelText: t("models.cancel"),
       onOk: async () => {
         try {

@@ -358,7 +358,7 @@ describe("SidebarSessionList", () => {
     expect(handleDelete).not.toHaveBeenCalled();
     const stale = mockDeleteConfirmation.mock.calls[0][0];
     expect(stale).toMatchObject({
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       okText: "confirmation.deleteSession",
       okButtonProps: { danger: true },
     });

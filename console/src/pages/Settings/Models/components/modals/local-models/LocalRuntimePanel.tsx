@@ -86,7 +86,7 @@ export const LocalRuntimePanel = memo(function LocalRuntimePanel({
           })
         : t("models.localRuntimeUpdateConfirmContent"),
       okText: t("confirmation.updateEngine"),
-      autoFocusButton: "cancel",
+      focusable: { autoFocusButton: "cancel" },
       cancelText: t("common.cancel"),
       onOk: onStart,
     });

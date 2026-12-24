@@ -523,7 +523,7 @@ export default function FilesNavigator({
         content: t("files.changeDirectoryWarning"),
         okText: t("confirmation.discardAndSwitch"),
         cancelText: t("common.keepEditing"),
-        autoFocusButton: "cancel",
+        focusable: { autoFocusButton: "cancel" },
         okButtonProps: { danger: true },
         onOk: () => resolve(true),
         onCancel: () => resolve(false),

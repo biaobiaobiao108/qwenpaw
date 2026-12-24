@@ -242,14 +242,14 @@ export function LoopModeSelector({
           aria-label={t("loop.selectorTitle")}
           open={open}
           placement="bottom"
-          height="auto"
+          size="auto"
           closable={false}
           destroyOnHidden
           rootClassName={styles.modeDrawer}
           onClose={() => setOpen(false)}
           styles={{
             body: { padding: 0, overflow: "hidden" },
-            content: {
+            section: {
               borderRadius: "14px 14px 0 0",
               overflow: "hidden",
             },
