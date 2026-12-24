@@ -2,10 +2,7 @@ import {
   parseChatFrame,
   rejectionKey,
   rejectedChatResponse,
-  turnProgressFromFrame,
-  type TurnProgressFrame,
 } from "./chatTransport";
-import { TurnProgress } from "./TurnProgress";
 import { TurnForkAction } from "./TurnForkAction";
 import {
   sessionSwitch,
@@ -1361,11 +1358,6 @@ export default function ChatPage() {
       model_name: string;
     }>
   >([]);
-  const [turnProgress, setTurnProgress] = useState<TurnProgressFrame | null>(
-    null,
-  );
-  const turnProgressSeqRef = useRef(0);
-  const turnProgressSessionRef = useRef<string | undefined>(undefined);
   const selectedAgentInfo = agents.find((agent) => agent.id === selectedAgent);
   const selectedAgentBackend = selectedAgentInfo?.backend ?? "qwenpaw";
   const backendCapabilities = useBackendCapabilities(selectedAgentInfo);
@@ -5347,25 +5339,6 @@ export default function ChatPage() {
         responseParser: (chunk: string) => {
           const payload = parseChatFrame(chunk, (key) => t(key));
           markLoopModeRunning();
-          const progress = turnProgressFromFrame(
-            payload as unknown as Record<string, unknown>,
-          );
-          if (progress) {
-            const frameSession = payload.session_id as string | undefined;
-            const foreignSession =
-              frameSession !== undefined &&
-              chatId !== undefined &&
-              frameSession !== chatId;
-            if (
-              !foreignSession &&
-              (turnProgressSessionRef.current !== frameSession ||
-                progress.seq > turnProgressSeqRef.current)
-            ) {
-              turnProgressSessionRef.current = frameSession;
-              turnProgressSeqRef.current = progress.seq;
-              setTurnProgress(progress);
-            }
-          }
           sanitizeHeadlinePayload(payload, headlineStreamFilterRef.current);
 
           if (payloadResetsContext(payload)) {
@@ -5916,9 +5889,6 @@ export default function ChatPage() {
             />
           </div>
 
-          {usesQwenPawBackend && turnProgress && (
-            <TurnProgress progress={turnProgress} />
-          )}
           {/* Rate-limit guidance banner */}
           {usesQwenPawBackend && rateLimitAlternatives.length > 0 && (
             <div className={styles.rateLimitBanner}>

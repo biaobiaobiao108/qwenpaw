@@ -7,29 +7,6 @@ const stopKeys = new Map<string, string>([
   ["verification_failed", "verificationFailed"],
 ]);
 
-export interface TurnProgressFrame {
-  seq: number;
-  phase?: string | null;
-  phase_detail?: string | null;
-  tool_calls?: number;
-  tokens?: number;
-  estimated_tokens?: boolean;
-  completion_blocker?: string | null;
-  plan?: Array<{ title: string; status: string; verified?: boolean }>;
-}
-
-export function turnProgressFromFrame(
-  payload: Record<string, unknown>,
-): TurnProgressFrame | null {
-  const metadata = payload.metadata;
-  if (!metadata || typeof metadata !== "object") return null;
-  const progress = (metadata as Record<string, unknown>).turn_progress;
-  if (!progress || typeof progress !== "object") return null;
-  const record = progress as Record<string, unknown>;
-  if (typeof record.seq !== "number") return null;
-  return record as unknown as TurnProgressFrame;
-}
-
 // Keep arbitrary proxy/server bodies out of the SDK's message renderer.
 export function rejectionKey(status: number): string {
   switch (status) {

@@ -4396,14 +4396,6 @@
       "new": "New chat"
     },
     "rateLimitMessage": "Rate limit reached. Switch to another free model:",
-    "turnProgress": {
-      "title": "Execution progress",
-      "verified": "verified",
-      "plan": "Plan {{done}}/{{total}}",
-      "tools": "{{count}} tool calls",
-      "tokens": "{{count}} tokens{{estimated}}",
-      "estimated": " (estimated)"
-    },
     "rateLimitSwitched": "Switched to {{model}}",
     "speech": {
       "startRecording": "Start voice recording (Ctrl+Shift+M)",

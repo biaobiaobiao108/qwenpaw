@@ -3,7 +3,6 @@ import {
   parseChatFrame,
   rejectionKey,
   rejectedChatResponse,
-  turnProgressFromFrame,
 } from "./chatTransport";
 
 it("distinguishes busy sessions, authentication, permissions, size, limits, and service errors", () => {
@@ -83,16 +82,4 @@ it.each([
     { content: [{ text: "result" }] },
     { content: [{ text: "chat." + key }] },
   ]);
-});
-
-it("extracts sequenced turn progress frames", () => {
-  expect(
-    turnProgressFromFrame({
-      metadata: { turn_progress: { seq: 3, phase: "tools_done" } },
-    }),
-  ).toMatchObject({ seq: 3, phase: "tools_done" });
-  expect(turnProgressFromFrame({ metadata: {} })).toBeNull();
-  expect(
-    turnProgressFromFrame({ metadata: { turn_progress: { phase: "x" } } }),
-  ).toBeNull();
 });
