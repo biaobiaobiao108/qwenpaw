@@ -12,7 +12,7 @@ const selectProps = vi.hoisted(
     }>,
 );
 
-vi.mock("@agentscope-ai/design", () => {
+vi.mock("antd", () => {
   const PassThrough = ({ children }: { children?: ReactNode }) => (
     <div>{children}</div>
   );
@@ -23,12 +23,18 @@ vi.mock("@agentscope-ai/design", () => {
   };
 
   return {
-    Form: PassThrough,
     Input,
-    Modal: PassThrough,
     Select,
   };
 });
+
+vi.mock("../../../../components/ui/AppForm", () => ({
+  AppForm: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+}));
+
+vi.mock("../../../../components/ui/AppModal", () => ({
+  AppModal: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+}));
 
 vi.mock("@/components/interaction/SettingsField", () => ({
   SettingsField: ({ children }: { children?: ReactNode }) => (

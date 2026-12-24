@@ -36,7 +36,8 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("@agentscope-ai/design", () => {
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("antd")>();
   const Select = (props: {
     value: string[];
     options: Option[];
@@ -112,7 +113,7 @@ vi.mock("@agentscope-ai/design", () => {
       {children}
     </button>
   );
-  return { Select, Button };
+  return { ...actual, Select, Button };
 });
 
 import {

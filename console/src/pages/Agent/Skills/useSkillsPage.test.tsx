@@ -52,8 +52,14 @@ const mocks = vi.hoisted(() => ({
   checkScanWarnings: vi.fn(),
 }));
 
-vi.mock("@agentscope-ai/design", () => ({
-  Form: {
+vi.mock("../../../components/ui/AppModal", () => ({
+  AppModal: {
+    confirm: (cfg: Record<string, unknown>) => mocks.modalConfirm(cfg),
+  },
+}));
+
+vi.mock("../../../components/ui/AppForm", () => ({
+  AppForm: {
     useForm: () => [
       {
         resetFields: vi.fn(),
@@ -61,9 +67,6 @@ vi.mock("@agentscope-ai/design", () => ({
         getFieldsValue: vi.fn(),
       },
     ],
-  },
-  Modal: {
-    confirm: (cfg: Record<string, unknown>) => mocks.modalConfirm(cfg),
   },
 }));
 

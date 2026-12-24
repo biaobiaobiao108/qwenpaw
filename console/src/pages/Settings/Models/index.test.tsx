@@ -101,17 +101,18 @@ vi.mock("./components", () => {
   };
 });
 
-vi.mock("@agentscope-ai/design", async (importOriginal) => {
-  const antd = await import("antd");
-  const original = (await importOriginal()) as Record<string, unknown>;
+vi.mock("../../../components/ui/AppModal", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../../../components/ui/AppModal")>();
   return {
     ...original,
-    Input: antd.Input,
-    Button: antd.Button,
-    Modal: (props: React.ComponentProps<typeof antd.Modal>) => {
-      modalPropsMock(props);
-      return React.createElement(antd.Modal, props);
-    },
+    AppModal: Object.assign(
+      (props: React.ComponentProps<typeof original.AppModal>) => {
+        modalPropsMock(props);
+        return React.createElement(original.AppModal, props);
+      },
+      original.AppModal,
+    ),
   };
 });
 
@@ -382,7 +383,7 @@ describe("ModelsPage", () => {
       "destroyOnClose",
     );
 
-    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: /common\.close/ }));
     await waitFor(() =>
       expect(modalPropsMock.mock.lastCall?.[0]).toEqual(
         expect.objectContaining({ open: false }),

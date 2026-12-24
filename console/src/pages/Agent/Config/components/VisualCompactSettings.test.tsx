@@ -7,21 +7,20 @@ const state = vi.hoisted(() => ({
   effort: "low",
 }));
 
-vi.mock("@agentscope-ai/design", async () => {
+vi.mock("../../../../components/ui/AppForm", async () => {
   const ReactModule = await import("react");
   const Item = ({ children }: { children?: React.ReactNode }) =>
     ReactModule.createElement("div", null, children);
-  const Form = {
-    Item,
-    useWatch: (path: string[]) =>
-      path[path.length - 1] === "enabled" ? state.enabled : state.effort,
-  };
-  const Switch = () =>
-    ReactModule.createElement("input", {
-      type: "checkbox",
-      role: "switch",
-    });
-  return { Form, Switch };
+  const AppForm = Object.assign(
+    (props: { children?: React.ReactNode }) =>
+      ReactModule.createElement("div", null, props.children),
+    {
+      Item,
+      useWatch: (path: string[]) =>
+        path[path.length - 1] === "enabled" ? state.enabled : state.effort,
+    },
+  );
+  return { AppForm };
 });
 
 vi.mock("antd", async () => {
@@ -29,6 +28,11 @@ vi.mock("antd", async () => {
   const TypographyElement = ({ children }: { children?: React.ReactNode }) =>
     ReactModule.createElement("span", null, children);
   return {
+    Switch: () =>
+      ReactModule.createElement("input", {
+        type: "checkbox",
+        role: "switch",
+      }),
     Segmented: ({
       options,
       disabled,

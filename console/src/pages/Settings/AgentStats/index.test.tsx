@@ -83,6 +83,12 @@ vi.mock("antd", () => ({
   DatePicker: { RangePicker: () => <div data-testid="date-range" /> },
   Spin: () => <div data-testid="spinner" />,
   Tooltip: ({ children }: { children?: ReactNode }) => <>{children}</>,
+  Card: ({ children, title }: { children?: ReactNode; title?: ReactNode }) => (
+    <section>
+      {title}
+      {children}
+    </section>
+  ),
 }));
 
 function summary(

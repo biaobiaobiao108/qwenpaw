@@ -63,7 +63,7 @@ const hoisted = vi.hoisted(() => {
   };
 });
 
-vi.mock("@agentscope-ai/design", async () => {
+vi.mock("../../../components/ui/AppModal", async () => {
   const React = await import("react");
   const passThrough = ({ children, ...props }: Record<string, unknown>) =>
     React.createElement("div", props, children as React.ReactNode);
@@ -73,6 +73,13 @@ vi.mock("@agentscope-ai/design", async () => {
     warning: vi.fn(),
     error: vi.fn(),
   });
+  return { __esModule: true, AppModal: Modal };
+});
+
+vi.mock("../../../components/ui/AppForm", async () => {
+  const React = await import("react");
+  const passThrough = ({ children, ...props }: Record<string, unknown>) =>
+    React.createElement("div", props, children as React.ReactNode);
   const Form = Object.assign(passThrough, {
     useForm: () => [
       {
@@ -82,7 +89,7 @@ vi.mock("@agentscope-ai/design", async () => {
       },
     ],
   });
-  return { __esModule: true, Modal, Form };
+  return { __esModule: true, AppForm: Form };
 });
 
 vi.mock("../../../api", () => ({

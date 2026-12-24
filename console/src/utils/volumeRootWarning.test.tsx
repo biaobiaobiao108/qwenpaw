@@ -17,8 +17,8 @@ interface ConfirmOptions {
 }
 
 const confirmMock = vi.fn<(opts: ConfirmOptions) => void>();
-vi.mock("@agentscope-ai/design", () => ({
-  Modal: {
+vi.mock("../components/ui/AppModal", () => ({
+  AppModal: {
     confirm: (...args: [ConfirmOptions]) => confirmMock(...args),
   },
 }));

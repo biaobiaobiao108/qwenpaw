@@ -91,16 +91,13 @@ vi.mock("@ant-design/icons", () => ({
   MoreOutlined: () => <span data-testid="icon-more" />,
 }));
 
-// design-mock lacks Table/Card/Select/Popover; provide render stubs
-vi.mock("@agentscope-ai/design", async () => {
-  const actual = await vi.importActual<object>("@agentscope-ai/design");
+// antd lacks testids for Table/Select/Popover; provide render stubs
+vi.mock("antd", async () => {
+  const actual = await vi.importActual<object>("antd");
   return {
     ...actual,
     Table: ({ dataSource = [] }: { dataSource?: unknown[] }) => (
       <div data-testid="cron-table">{`rows:${dataSource.length}`}</div>
-    ),
-    Card: ({ children }: { children?: React.ReactNode }) => (
-      <div data-testid="cron-card">{children}</div>
     ),
     Select: ({
       onChange,
@@ -124,18 +121,6 @@ vi.mock("@agentscope-ai/design", async () => {
       </select>
     ),
     Popover: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-    Form: Object.assign(
-      ({ children }: { children?: React.ReactNode }) => <form>{children}</form>,
-      { useForm: () => [mockForm] },
-    ),
-    Modal: Object.assign(
-      ({ children, title }: { children?: React.ReactNode; title?: string }) => (
-        <div data-testid="cron-modal" data-title={title}>
-          {children}
-        </div>
-      ),
-      { confirm: mockConfirm, error: vi.fn(), warning: vi.fn() },
-    ),
     Dropdown: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
     Button: ({
       children,
@@ -146,6 +131,30 @@ vi.mock("@agentscope-ai/design", async () => {
     }) => <button onClick={onClick}>{children}</button>,
   };
 });
+
+vi.mock("../../../components/ui/AppCard", () => ({
+  AppCard: ({ children }: { children?: React.ReactNode }) => (
+    <div data-testid="cron-card">{children}</div>
+  ),
+}));
+
+vi.mock("../../../components/ui/AppForm", () => ({
+  AppForm: Object.assign(
+    ({ children }: { children?: React.ReactNode }) => <form>{children}</form>,
+    { useForm: () => [mockForm] },
+  ),
+}));
+
+vi.mock("../../../components/ui/AppModal", () => ({
+  AppModal: Object.assign(
+    ({ children, title }: { children?: React.ReactNode; title?: string }) => (
+      <div data-testid="cron-modal" data-title={title}>
+        {children}
+      </div>
+    ),
+    { confirm: mockConfirm, error: vi.fn(), warning: vi.fn() },
+  ),
+}));
 
 import CronJobsPage from "./index";
 

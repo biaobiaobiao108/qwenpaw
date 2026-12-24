@@ -33,9 +33,11 @@ vi.mock("@/components/PageHeader", async () => {
   };
 });
 
-vi.mock("@agentscope-ai/design", async () => {
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("antd")>();
   const React = await import("react");
   return {
+    ...actual,
     Button: ({
       children,
       onClick,
@@ -43,12 +45,6 @@ vi.mock("@agentscope-ai/design", async () => {
       children: React.ReactNode;
       onClick?: () => void;
     }) => React.createElement("button", { onClick }, children),
-  };
-});
-
-vi.mock("antd", async () => {
-  const React = await import("react");
-  return {
     Alert: ({
       title,
       action,

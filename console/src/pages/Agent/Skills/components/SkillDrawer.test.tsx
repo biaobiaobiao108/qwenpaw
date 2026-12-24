@@ -68,7 +68,7 @@ vi.mock("@/components/interaction/SettingsDrawer", () => {
   return { SettingsDrawer };
 });
 
-vi.mock("@agentscope-ai/design", () => {
+vi.mock("../../../../components/ui/AppForm", () => {
   const Form = ({
     children,
     onFinish,
@@ -103,12 +103,31 @@ vi.mock("@agentscope-ai/design", () => {
       </div>
     );
   };
-  const Input = ({ value, disabled, placeholder }: ComponentProps<"input">) => (
+  return { AppForm: Form };
+});
+
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("antd")>();
+  const Input: any = ({
+    value,
+    disabled,
+    placeholder,
+  }: ComponentProps<"input">) => (
     <input
       data-testid="text-input"
       value={value ?? ""}
       disabled={disabled}
       placeholder={placeholder}
+      readOnly
+    />
+  );
+  Input.TextArea = ({ value, disabled, placeholder, rows }: any) => (
+    <textarea
+      data-testid="text-area"
+      value={value ?? ""}
+      disabled={disabled}
+      placeholder={placeholder}
+      rows={rows}
       readOnly
     />
   );
@@ -147,7 +166,7 @@ vi.mock("@agentscope-ai/design", () => {
     </select>
   );
   const Switch = () => <span data-testid="switch" />;
-  return { Form, Input, Button, Select, Switch };
+  return { ...actual, Input, Button, Select, Switch };
 });
 
 // Exposes the streaming editor as a plain textarea so tests can drive

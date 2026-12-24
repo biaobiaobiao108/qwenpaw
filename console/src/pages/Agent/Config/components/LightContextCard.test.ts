@@ -37,7 +37,7 @@ describe("calculateReserveThreshold", () => {
 // - > 30: "large window" warning
 // - 1..30: no warning
 
-vi.mock("@agentscope-ai/design", () => {
+vi.mock("../../../../components/ui/AppForm", () => {
   const passThrough = ({ children, ...props }: Record<string, unknown>) =>
     React.createElement("div", props, children as React.ReactNode);
 
@@ -65,34 +65,13 @@ vi.mock("@agentscope-ai/design", () => {
     },
   });
 
-  return {
-    Form,
-    Card: passThrough,
-    Switch: passThrough,
-    Input: passThrough,
-    Collapse: ({ items }: Record<string, unknown>) =>
-      React.createElement(
-        "div",
-        null,
-        (
-          items as Array<{
-            key: string;
-            label: string;
-            children: React.ReactNode;
-          }>
-        ).map((item) =>
-          React.createElement(
-            "div",
-            { key: item.key },
-            item.label,
-            item.children,
-          ),
-        ),
-      ),
-    Select: passThrough,
-    InputNumber: (props: Record<string, unknown>) =>
-      React.createElement("input", { type: "number", ...props }),
-  };
+  return { AppForm: Form };
+});
+
+vi.mock("../../../../components/ui/AppCard", () => {
+  const passThrough = ({ children, ...props }: Record<string, unknown>) =>
+    React.createElement("div", props, children as React.ReactNode);
+  return { AppCard: passThrough };
 });
 
 vi.mock("react-i18next", () => ({
@@ -113,7 +92,7 @@ vi.mock("../index.module.less", () => ({
   default: new Proxy({}, { get: (_t, prop) => String(prop) }),
 }));
 
-import { Form } from "@agentscope-ai/design";
+import { AppForm as Form } from "../../../../components/ui/AppForm";
 import { LightContextCard } from "./LightContextCard";
 
 function renderWithRetention(days: number | undefined) {

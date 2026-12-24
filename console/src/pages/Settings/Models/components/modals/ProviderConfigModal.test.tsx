@@ -39,10 +39,7 @@ const confirmSpy = vi.hoisted(() => vi.fn());
 // validation paths execute (the design stub's Form lacks useForm/useWatch
 // under Vitest's CJS interop). Modal is replaced with a renderer that shows
 // the footer and captures imperative confirm() calls.
-vi.mock("@agentscope-ai/design", async (importOriginal) => {
-  const antd = await import("antd");
-  const original = (await importOriginal()) as Record<string, unknown>;
-
+vi.mock("../../../../../components/ui/AppModal", () => {
   const modalLike = ({ children, footer, title }: Record<string, unknown>) =>
     React.createElement(
       "div",
@@ -55,12 +52,7 @@ vi.mock("@agentscope-ai/design", async (importOriginal) => {
     );
 
   return {
-    ...original,
-    Form: antd.Form,
-    Input: antd.Input,
-    Select: antd.Select,
-    Radio: antd.Radio,
-    Modal: Object.assign(modalLike, {
+    AppModal: Object.assign(modalLike, {
       confirm: confirmSpy,
       info: vi.fn(),
       warning: vi.fn(),

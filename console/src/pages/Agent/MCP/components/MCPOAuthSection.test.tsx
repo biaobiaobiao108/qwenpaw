@@ -152,6 +152,25 @@ function actionsOf(container: HTMLElement): HTMLElement {
   return row.children[1] as HTMLElement;
 }
 
+// The DOM button's onClick is antd's internal handleClick, which swallows
+// clicks while disabled. The product handler lives on the Button fiber
+// above it; walk up to the first fiber that is not the host node.
+function productButtonProps(node: Element): Record<string, unknown> {
+  const key = Object.keys(node).find(
+    (k) =>
+      k.startsWith("__reactFiber$") || k.startsWith("__reactInternalInstance$"),
+  );
+  expect(key, "React fiber key on the rendered node").toBeTruthy();
+  let fiber = (node as unknown as Record<string, any>)[key!] as any;
+  fiber = fiber?.return;
+  while (fiber) {
+    const props = fiber.memoizedProps as Record<string, unknown> | undefined;
+    if (props && typeof props.onClick === "function") return props;
+    fiber = fiber.return;
+  }
+  throw new Error("product Button props not found in fiber tree");
+}
+
 function authorizeButton(container: HTMLElement): HTMLButtonElement {
   // The authorize button is always rendered; revoke is conditional and comes
   // first, so take the last button in the action group.
@@ -427,7 +446,7 @@ describe("the authorize button", () => {
       <MCPOAuthSection url="u" clientKey="k1" oauthEnabled />,
     );
     const btn = authorizeButton(container);
-    expect(btn.getAttribute("type")).toBe("primary");
+    expect(btn.className).toContain("btn-primary");
     expect(btn.textContent).toContain("mcp.oauth.authorize");
     expect(
       iconClasses(container).some((c) => c.includes("lucide-external-link")),
@@ -444,7 +463,7 @@ describe("the authorize button", () => {
       />,
     );
     const btn = authorizeButton(container);
-    expect(btn.getAttribute("type")).toBe("default");
+    expect(btn.className).not.toContain("btn-primary");
     expect(btn.textContent).toContain("mcp.oauth.reauthorize");
   });
 
@@ -458,7 +477,7 @@ describe("the authorize button", () => {
       />,
     );
     const btn = authorizeButton(container);
-    expect(btn.getAttribute("type")).toBe("primary");
+    expect(btn.className).toContain("btn-primary");
     expect(btn.textContent).toContain("mcp.oauth.authorize");
   });
 
@@ -590,19 +609,11 @@ describe("the blank URL guard behind the disabled button", () => {
    * spellings was probed with zero calls, against a positive control of one
    * call for a real URL).
    *
-   * The handler is still reachable off the DOM node's React props key, which
-   * is the only way to exercise this arm. That keeps the guard's real
-   * behaviour under test instead of leaving it as untested defensive code.
+   * The handler is still reachable by pulling props off the rendered fiber
+   * (productButtonProps), which is the only way to exercise this arm. That
+   * keeps the guard's real behaviour under test instead of leaving it as
+   * untested defensive code.
    */
-  function reactProps(node: Element): Record<string, unknown> {
-    const key = Object.keys(node).find((k) => k.startsWith("__reactProps$"));
-    expect(key, "React props key on the rendered node").toBeTruthy();
-    return (node as unknown as Record<string, unknown>)[key!] as Record<
-      string,
-      unknown
-    >;
-  }
-
   it("reports noUrl and calls nothing when the handler runs with a blank URL", async () => {
     const { container } = render(
       <MCPOAuthSection url="   " clientKey="k1" oauthEnabled />,
@@ -611,9 +622,11 @@ describe("the blank URL guard behind the disabled button", () => {
     // The DOM route is blocked, which is the premise of using the props key.
     expect(btn.hasAttribute("disabled")).toBe(true);
 
-    const onClick = reactProps(btn).onClick as () => Promise<void>;
+    const onClick = productButtonProps(btn).onClick as (e: {
+      preventDefault: () => void;
+    }) => Promise<void>;
     await act(async () => {
-      await onClick();
+      await onClick({ preventDefault: () => {} });
     });
 
     expect(screen.getByText("mcp.oauth.noUrl")).toBeInTheDocument();
@@ -630,9 +643,11 @@ describe("the blank URL guard behind the disabled button", () => {
         <MCPOAuthSection url={blank} clientKey="k1" oauthEnabled />,
       );
       const btn = container.querySelector("button")!;
-      const onClick = reactProps(btn).onClick as () => Promise<void>;
+      const onClick = productButtonProps(btn).onClick as (e: {
+        preventDefault: () => void;
+      }) => Promise<void>;
       await act(async () => {
-        await onClick();
+        await onClick({ preventDefault: () => {} });
       });
       expect(screen.getByText("mcp.oauth.noUrl")).toBeInTheDocument();
       expect(h.api.startOAuth).not.toHaveBeenCalled();
@@ -643,9 +658,11 @@ describe("the blank URL guard behind the disabled button", () => {
     // The URL guard comes first in the source, so it wins.
     const { container } = render(<MCPOAuthSection url="" oauthEnabled />);
     const btn = container.querySelector("button")!;
-    const onClick = reactProps(btn).onClick as () => Promise<void>;
+    const onClick = productButtonProps(btn).onClick as (e: {
+      preventDefault: () => void;
+    }) => Promise<void>;
     await act(async () => {
-      await onClick();
+      await onClick({ preventDefault: () => {} });
     });
     expect(screen.getByText("mcp.oauth.noUrl")).toBeInTheDocument();
     expect(screen.queryByText("mcp.oauth.noClientKey")).toBeNull();
@@ -655,7 +672,7 @@ describe("the blank URL guard behind the disabled button", () => {
     const { container } = render(
       <MCPOAuthSection url="u" clientKey="k1" oauthEnabled />,
     );
-    const props = reactProps(container.querySelector("button")!);
+    const props = productButtonProps(container.querySelector("button")!);
     expect(props).toHaveProperty("onClick");
     expect(props.loading).toBe(false);
   });
@@ -1038,14 +1055,19 @@ describe("the waiting poll", () => {
 
     // Fail the next start so the phase drops to error, then start again.
     h.api.startOAuth.mockRejectedValueOnce(new Error("retry needed"));
-    await act(async () => {
-      fireEvent.click(authorizeButton(container));
-    });
+    // The button is in its loading state while waiting, so antd swallows a
+    // DOM click; drive the product handler off the Button fiber directly.
+    const clickProduct = async () => {
+      const onClick = productButtonProps(authorizeButton(container))
+        .onClick as (e: { preventDefault: () => void }) => Promise<void>;
+      await act(async () => {
+        await onClick({ preventDefault: () => {} });
+      });
+    };
+    await clickProduct();
     expect(badgeOf(container).textContent).toContain("mcp.oauth.failed");
 
-    await act(async () => {
-      fireEvent.click(authorizeButton(container));
-    });
+    await clickProduct();
     expect(badgeOf(container).textContent).toContain("mcp.oauth.waiting");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000);

@@ -32,10 +32,7 @@ vi.mock("react-i18next", () => ({
       options ? `${key}:${JSON.stringify(options)}` : key,
   }),
 }));
-vi.mock("@agentscope-ai/design", async () => {
-  const actual = await vi.importActual<Record<string, unknown>>(
-    "@agentscope-ai/design",
-  );
+vi.mock("../../../components/ui/AppModal", () => {
   const Modal = ({
     children,
     open,
@@ -54,8 +51,7 @@ vi.mock("@agentscope-ai/design", async () => {
       </div>
     ) : null;
   return {
-    ...actual,
-    Modal: Object.assign(Modal, {
+    AppModal: Object.assign(Modal, {
       confirm: (options: Record<string, unknown>) => mockConfirm(options),
     }),
   };

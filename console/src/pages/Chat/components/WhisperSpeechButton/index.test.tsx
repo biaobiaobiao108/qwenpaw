@@ -6,19 +6,24 @@ import WhisperSpeechButton from "./index";
 
 const getUserMedia = vi.hoisted(() => vi.fn());
 
-vi.mock("@agentscope-ai/design", () => ({
-  IconButton: ({
-    icon,
-    ...props
-  }: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: ReactNode }) => (
-    <button {...props}>{icon}</button>
-  ),
-}));
-
-vi.mock("antd", () => ({
-  Tooltip: ({ children }: { children: ReactNode }) => children,
-  message: { error: vi.fn(), warning: vi.fn() },
-}));
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("antd")>();
+  return {
+    ...actual,
+    Button: ({
+      icon,
+      children,
+      ...props
+    }: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: ReactNode }) => (
+      <button {...props}>
+        {icon}
+        {children}
+      </button>
+    ),
+    Tooltip: ({ children }: { children: ReactNode }) => children,
+    message: { error: vi.fn(), warning: vi.fn() },
+  };
+});
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({

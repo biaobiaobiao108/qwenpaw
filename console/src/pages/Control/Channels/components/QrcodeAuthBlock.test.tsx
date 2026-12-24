@@ -21,7 +21,7 @@
  *     renders `Form.Item` as `<div label="...">`, so the label is an attribute
  *     rather than visible text. Neither surface can carry the assertions this
  *     component needs, and the shared stub is off limits for modification, so
- *     this file installs its own `@agentscope-ai/design` stub that exposes
+ *     this file installs its own antd/AppForm stubs that expose
  *     `loading` / `block` as data attributes and renders the label as text.
  *   - `useChannelQrcode` is stubbed with an explicit state object instead of
  *     being driven through the API layer: the hook already has its own suite
@@ -64,8 +64,9 @@ vi.mock("./useChannelQrcode", () => ({
   },
 }));
 
-// Own stub, because the shared one cannot expose `loading` (see header).
-vi.mock("@agentscope-ai/design", () => ({
+// Own stubs, because the shared design-mock cannot expose `loading` (see header).
+vi.mock("antd", () => ({
+  Spin: () => React.createElement("div", { "data-role": "spin" }),
   Button: ({
     children,
     onClick,
@@ -90,7 +91,10 @@ vi.mock("@agentscope-ai/design", () => ({
       },
       children,
     ),
-  Form: Object.assign(
+}));
+
+vi.mock("../../../../components/ui/AppForm", () => ({
+  AppForm: Object.assign(
     ({ children }: { children?: React.ReactNode }) =>
       React.createElement("div", { "data-stub": "form" }, children),
     {
@@ -109,12 +113,6 @@ vi.mock("@agentscope-ai/design", () => ({
         ),
     },
   ),
-}));
-
-// antd's Spin is rendered by the component itself; stub it so the loading
-// branch has a distinguishable observable instead of an anonymous <div>.
-vi.mock("antd", () => ({
-  Spin: () => React.createElement("div", { "data-role": "spin" }),
 }));
 
 import { QrcodeAuthBlock } from "./QrcodeAuthBlock";

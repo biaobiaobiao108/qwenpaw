@@ -8,8 +8,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const modalError = vi.fn();
 const modalWarning = vi.fn();
 
-vi.mock("@agentscope-ai/design", () => ({
-  Modal: {
+vi.mock("../components/ui/AppModal", () => ({
+  AppModal: {
     error: (...args: unknown[]) => modalError(...args),
     warning: (...args: unknown[]) => modalWarning(...args),
   },

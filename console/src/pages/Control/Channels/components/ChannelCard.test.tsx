@@ -20,8 +20,8 @@ vi.mock("@/components/interaction/InteractiveCard", () => ({
   ),
 }));
 
-vi.mock("@agentscope-ai/design", () => ({
-  Card: ({
+vi.mock("../../../../components/ui/AppCard", () => ({
+  AppCard: ({
     children,
     onClick,
     onKeyDown,

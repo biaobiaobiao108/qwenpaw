@@ -462,14 +462,14 @@ describe("JobDrawer save_result_to_inbox auto default", () => {
     await waitFor(() =>
       expect(getForm().getFieldValue("save_result_to_inbox")).toBe(false),
     );
-    // click the switch under the save_result_to_inbox field: the stub
-    // renders it as a checkbox input inside the ant form item
+    // click the switch under the save_result_to_inbox field: antd renders
+    // it as a button with role="switch" inside the form item
     const label = screen.getByText("cronJobs.saveResultToInbox");
     const item = label.closest(".ant-form-item") as HTMLElement;
-    const checkbox = item.querySelector('input[type="checkbox"]');
-    expect(checkbox).toBeTruthy();
+    const switchButton = item.querySelector('button[role="switch"]');
+    expect(switchButton).toBeTruthy();
     act(() => {
-      fireEvent.click(checkbox as HTMLElement);
+      fireEvent.click(switchButton as HTMLElement);
     });
     await waitFor(() =>
       expect(getForm().getFieldValue("save_result_to_inbox")).toBe(true),

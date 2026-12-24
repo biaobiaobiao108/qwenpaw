@@ -33,8 +33,7 @@ import {
 } from "@testing-library/react";
 import React from "react";
 
-vi.mock("@agentscope-ai/design", async () => {
-  const actual = await vi.importActual<any>("@agentscope-ai/design");
+vi.mock("../../../../components/ui/AppModal", async () => {
   const Modal = ({ open, title, children, onOk, onCancel, zIndex }: any) => {
     if (!open) return null;
     return React.createElement(
@@ -54,7 +53,7 @@ vi.mock("@agentscope-ai/design", async () => {
       ),
     );
   };
-  return { ...actual, Modal };
+  return { AppModal: Modal };
 });
 
 const { useConflictRenameModal } = await import("./useConflictRenameModal");

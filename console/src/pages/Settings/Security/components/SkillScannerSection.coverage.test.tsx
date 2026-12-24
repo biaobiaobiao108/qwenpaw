@@ -128,108 +128,110 @@ vi.mock("antd", async () => {
         String(value),
       ),
     );
-  return { ...actual, Select };
-});
-
-vi.mock("@agentscope-ai/design", () => {
-  const Card = ({ children, className }: any) =>
-    React.createElement("div", { className }, children);
-  const Tag = ({ children }: any) =>
-    React.createElement("span", null, children);
-  const Tooltip = ({ children, title }: any) =>
-    React.createElement(
-      "span",
-      { title: typeof title === "string" ? title : undefined },
-      children,
-    );
-  const Empty = ({ description }: any) =>
-    React.createElement("div", { "data-testid": "empty-state" }, description);
-  const Button = ({ children, onClick, disabled, icon }: any) =>
-    React.createElement(
-      "button",
-      { type: "button", onClick, disabled },
-      icon,
-      children,
-    );
-  const InputNumber = ({
-    value,
-    onChange,
-    onBlur,
-    onPressEnter,
-    disabled,
-    min,
-    max,
-  }: any) =>
-    React.createElement(
-      React.Fragment,
-      null,
-      React.createElement("input", {
-        "data-testid": "timeout-input",
-        type: "number",
-        value: value ?? "",
-        min,
-        max,
-        disabled,
-        onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-          (onChange as ((v: number | null) => void) | undefined)?.(
-            e.target.value === "" ? null : Number(e.target.value),
-          ),
-        onBlur,
-      }),
-      // Driver button: onPressEnter is an antd InputNumber prop with no DOM
-      // event of its own in a stub, so it is surfaced explicitly.
-      React.createElement("button", {
-        type: "button",
-        "data-testid": "timeout-press-enter",
-        onClick: () => (onPressEnter as (() => void) | undefined)?.(),
-      }),
-    );
-  const Table = ({ dataSource = [], columns = [], rowKey }: any) =>
-    React.createElement(
-      "div",
-      { "data-testid": "table" },
-      (dataSource as any[]).map((record, index) => {
-        const key =
-          typeof rowKey === "function"
-            ? rowKey(record, index)
-            : String(record[rowKey as string]);
-        return React.createElement(
-          "div",
-          { key, "data-testid": "table-row" },
-          (columns as any[]).map((col, ci) =>
-            React.createElement(
-              "div",
-              { key: String(col.key ?? ci) },
-              col.render
-                ? col.render(
-                    col.dataIndex ? record[col.dataIndex] : undefined,
-                    record,
-                    index,
-                  )
-                : col.dataIndex
-                  ? record[col.dataIndex]
-                  : null,
+  return {
+    ...actual,
+    Select,
+    Tag: ({ children }: any) => React.createElement("span", null, children),
+    Tooltip: ({ children, title }: any) =>
+      React.createElement(
+        "span",
+        { title: typeof title === "string" ? title : undefined },
+        children,
+      ),
+    Button: ({ children, onClick, disabled, icon }: any) =>
+      React.createElement(
+        "button",
+        { type: "button", onClick, disabled },
+        icon,
+        children,
+      ),
+    InputNumber: ({
+      value,
+      onChange,
+      onBlur,
+      onPressEnter,
+      disabled,
+      min,
+      max,
+    }: any) =>
+      React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("input", {
+          "data-testid": "timeout-input",
+          type: "number",
+          value: value ?? "",
+          min,
+          max,
+          disabled,
+          onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+            (onChange as ((v: number | null) => void) | undefined)?.(
+              e.target.value === "" ? null : Number(e.target.value),
             ),
+          onBlur,
+        }),
+        React.createElement("button", {
+          type: "button",
+          "data-testid": "timeout-press-enter",
+          onClick: () => (onPressEnter as (() => void) | undefined)?.(),
+        }),
+      ),
+    Table: ({ dataSource = [], columns = [], rowKey }: any) =>
+      React.createElement(
+        "div",
+        { "data-testid": "table" },
+        (dataSource as any[]).map((record, index) => {
+          const key =
+            typeof rowKey === "function"
+              ? rowKey(record, index)
+              : String(record[rowKey as string]);
+          return React.createElement(
+            "div",
+            { key, "data-testid": "table-row" },
+            (columns as any[]).map((col, ci) =>
+              React.createElement(
+                "div",
+                { key: String(col.key ?? ci) },
+                col.render
+                  ? col.render(
+                      col.dataIndex ? record[col.dataIndex] : undefined,
+                      record,
+                      index,
+                    )
+                  : col.dataIndex
+                    ? record[col.dataIndex]
+                    : null,
+              ),
+            ),
+          );
+        }),
+      ),
+    Tabs: ({ items = [] }: any) =>
+      React.createElement(
+        "div",
+        { role: "tablist" },
+        (items as any[]).map((item) =>
+          React.createElement(
+            "div",
+            {
+              key: String(item.key),
+              "data-testid": "tab-panel-" + String(item.key),
+            },
+            React.createElement("div", { role: "tab" }, item.label),
+            item.children,
           ),
-        );
-      }),
-    );
-  const Tabs = ({ items = [] }: any) =>
-    React.createElement(
-      "div",
-      { role: "tablist" },
-      (items as any[]).map((item) =>
-        React.createElement(
-          "div",
-          {
-            key: String(item.key),
-            "data-testid": "tab-panel-" + String(item.key),
-          },
-          React.createElement("div", { role: "tab" }, item.label),
-          item.children,
         ),
       ),
-    );
+  };
+});
+
+vi.mock("../../../../components/ui/AppCard", () => {
+  const AppCard = ({ children, className }: any) =>
+    React.createElement("div", { className }, children);
+  return { AppCard };
+});
+
+vi.mock("../../../../components/ui/AppModal", () => {
   const Modal: any = ({ open, title, children, onCancel }: any) =>
     open
       ? React.createElement(
@@ -247,7 +249,7 @@ vi.mock("@agentscope-ai/design", () => {
         )
       : null;
   Modal.confirm = (...args: unknown[]) => h.confirmSpy(...args);
-  return { Card, Tag, Tooltip, Empty, Button, InputNumber, Table, Tabs, Modal };
+  return { AppModal: Modal };
 });
 
 import { SkillScannerSection } from "./SkillScannerSection";

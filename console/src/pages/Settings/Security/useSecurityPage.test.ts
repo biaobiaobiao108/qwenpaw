@@ -64,7 +64,7 @@ const hoisted = vi.hoisted(() => {
   };
 });
 
-vi.mock("@agentscope-ai/design", async () => {
+vi.mock("../../../components/ui/AppForm", async () => {
   const React = await import("react");
   const passThrough = ({ children, ...props }: Record<string, unknown>) =>
     React.createElement("div", props, children as React.ReactNode);
@@ -72,7 +72,7 @@ vi.mock("@agentscope-ai/design", async () => {
     Item: passThrough,
     useForm: () => [hoisted.mockFormInstance],
   });
-  return { __esModule: true, Form };
+  return { __esModule: true, AppForm: Form };
 });
 
 vi.mock("../../../api", () => ({

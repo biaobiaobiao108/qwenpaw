@@ -17,7 +17,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-vi.mock("@agentscope-ai/design", () => {
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("antd")>();
   const Input = Object.assign(
     (props: React.InputHTMLAttributes<HTMLInputElement>) => (
       <input {...props} />
@@ -29,6 +30,7 @@ vi.mock("@agentscope-ai/design", () => {
     },
   );
   return {
+    ...actual,
     Button: ({
       children,
       onClick,
@@ -54,32 +56,29 @@ vi.mock("@agentscope-ai/design", () => {
       <div>{description}</div>
     ),
     Input,
-    Select: () => null,
+    Alert: ({
+      title,
+      action,
+    }: {
+      title: React.ReactNode;
+      action?: React.ReactNode;
+    }) => (
+      <div role="alert">
+        {title}
+        {action}
+      </div>
+    ),
+    Segmented: () => null,
+    Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+    Tabs: ({
+      activeKey,
+      items,
+    }: {
+      activeKey: string;
+      items: Array<{ key: string; children: React.ReactNode }>;
+    }) => <>{items.find((item) => item.key === activeKey)?.children}</>,
   };
 });
-vi.mock("antd", () => ({
-  Alert: ({
-    title,
-    action,
-  }: {
-    title: React.ReactNode;
-    action?: React.ReactNode;
-  }) => (
-    <div role="alert">
-      {title}
-      {action}
-    </div>
-  ),
-  Segmented: () => null,
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  Tabs: ({
-    activeKey,
-    items,
-  }: {
-    activeKey: string;
-    items: Array<{ key: string; children: React.ReactNode }>;
-  }) => <>{items.find((item) => item.key === activeKey)?.children}</>,
-}));
 vi.mock("./useMCP", () => ({ useMCP: mocks.useMCP }));
 vi.mock("@/components/PageHeader", () => ({
   PageHeader: ({

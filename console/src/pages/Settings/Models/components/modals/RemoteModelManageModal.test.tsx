@@ -40,31 +40,27 @@ vi.mock("./ModelInfoPreview", () => ({
 vi.mock("./ModelConfigEditor", () => ({
   ModelConfigEditor: () => <div>configuration</div>,
 }));
-vi.mock("@agentscope-ai/design", async (original) => {
-  const actual = (await original()) as Record<string, unknown>;
-  const antd = await import("antd");
+vi.mock("../../../../../components/ui/AppModal", () => {
+  const Modal = ({
+    open,
+    children,
+    title,
+    onOk,
+  }: {
+    open: boolean;
+    children: ReactNode;
+    title: ReactNode;
+    onOk?: () => void;
+  }) =>
+    open ? (
+      <div role="dialog">
+        <h2>{title}</h2>
+        {children}
+        {onOk && <button onClick={onOk}>confirm</button>}
+      </div>
+    ) : null;
   return {
-    ...actual,
-    Form: antd.Form,
-    Input: antd.Input,
-    Modal: ({
-      open,
-      children,
-      title,
-      onOk,
-    }: {
-      open: boolean;
-      children: ReactNode;
-      title: ReactNode;
-      onOk?: () => void;
-    }) =>
-      open ? (
-        <div role="dialog">
-          <h2>{title}</h2>
-          {children}
-          {onOk && <button onClick={onOk}>confirm</button>}
-        </div>
-      ) : null,
+    AppModal: Modal,
   };
 });
 const candidate = {

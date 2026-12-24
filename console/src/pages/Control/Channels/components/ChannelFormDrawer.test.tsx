@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import type { ComponentProps } from "react";
-import { createElement } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { FormInstance } from "antd";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,22 +11,19 @@ const mockMessage = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 
-vi.mock("@agentscope-ai/design", async () => {
-  const antd = await vi.importActual<typeof import("antd")>("antd");
-  const ActualForm = antd.Form;
-  const WrappedForm = Object.assign(
-    (props: ComponentProps<typeof ActualForm>) =>
-      createElement(ActualForm, props),
-    ActualForm,
-    {
-      useForm: () => {
-        const result = ActualForm.useForm<Record<string, unknown>>();
-        formCapture.current = result[0];
-        return result;
-      },
+vi.mock("../../../../components/ui/AppForm", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../../../../components/ui/AppForm")>();
+  const ActualForm = original.AppForm;
+  const originalUseForm = ActualForm.useForm;
+  const WrappedForm = Object.assign(ActualForm, {
+    useForm: () => {
+      const result = originalUseForm<Record<string, unknown>>();
+      formCapture.current = result[0];
+      return result;
     },
-  );
-  return { ...antd, Form: WrappedForm };
+  });
+  return { ...original, AppForm: WrappedForm };
 });
 
 vi.mock("react-i18next", async (importOriginal) => ({

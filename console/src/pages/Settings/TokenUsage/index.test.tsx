@@ -118,23 +118,21 @@ vi.mock("./components", () => ({
   },
 }));
 
-vi.mock("@agentscope-ai/design", () => ({
-  Card: ({
-    children,
-    title,
-  }: {
-    children?: React.ReactNode;
-    title?: React.ReactNode;
-  }) => React.createElement("div", null, title, children),
-}));
-
 const datePickerMock = vi.hoisted(() => ({
   onChange: null as DateChange | null,
   yearChange: null as ((value: Dayjs) => void) | null,
   rangeProps: null as Record<string, unknown> | null,
 }));
 
-vi.mock("antd", () => {
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("antd")>();
+  const Card = ({
+    children,
+    title,
+  }: {
+    children?: React.ReactNode;
+    title?: React.ReactNode;
+  }) => React.createElement("div", null, title, children);
   const Tooltip = ({ children }: { children?: React.ReactNode }) =>
     React.createElement("span", null, children);
   const RangePicker = (props: Record<string, unknown>) => {
@@ -174,7 +172,7 @@ vi.mock("antd", () => {
       ))}
     </div>
   );
-  return { DatePicker, Tooltip, Segmented };
+  return { ...actual, Card, DatePicker, Tooltip, Segmented };
 });
 
 import TokenUsagePage from "./index";

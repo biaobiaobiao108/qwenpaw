@@ -326,7 +326,9 @@ describe("LocalModelManageModal", () => {
       status: "downloading",
     });
     renderModal();
-    expect(await screen.findByText("models.localStartServer")).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "models.localStartServer" }),
+    ).toBeDisabled();
     expect(api.startLocalServer).not.toHaveBeenCalled();
   });
 
@@ -618,10 +620,19 @@ describe("LocalModelManageModal", () => {
       await user.type(input, "custom/model");
 
       // switch the source selector - click the ModelScope option
-      const modelscopeOption = screen.getByRole("option", {
-        name: "models.localSourceModelScope",
+      const sourceSelect = document.querySelector(
+        '[class*="customModelSourceSelect"]',
+      ) as HTMLElement;
+      expect(sourceSelect).not.toBeNull();
+      fireEvent.mouseDown(sourceSelect);
+      const modelscopeOption = await waitFor(() => {
+        const option = document.querySelector<HTMLElement>(
+          '.ant-select-item-option[title="models.localSourceModelScope"]',
+        );
+        expect(option).toBeTruthy();
+        return option!;
       });
-      await user.click(modelscopeOption);
+      fireEvent.click(modelscopeOption);
 
       // find the download button in the custom model section (the last one)
       const downloadButtons = screen.getAllByRole("button", {

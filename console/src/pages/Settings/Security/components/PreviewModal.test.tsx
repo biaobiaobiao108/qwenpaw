@@ -10,12 +10,10 @@
  * the dark-theme style the product computes for those two blocks.
  *
  * Stub notes, each one measured against the real modules before writing:
- * - The global design stub exports Modal, Button and Tag (measured: all three
- *   true), but `@agentscope-ai/design` is still overridden here so that
- *   `onCancel` and the footer action are reachable through explicit driver
- *   buttons: a stub Modal has no DOM event of its own for `onCancel`, and no
- *   assertion reads the driver buttons themselves. Overriding is authorised by
- *   src/test/design-mock.ts:4.
+ * - AppModal is overridden here so that `onCancel` and the footer action are
+ *   reachable through explicit driver buttons: a stub Modal has no DOM event
+ *   of its own for `onCancel`, and no assertion reads the driver buttons
+ *   themselves.
  * - No icon library is imported by this component, so none is mocked.
  * - `useTheme` is mocked after the established pattern of the sibling tests
  *   (pages/Login/index.test.tsx:33), and `isDark` is switchable so that both
@@ -60,7 +58,7 @@ vi.mock("../../../../contexts/ThemeContext", () => ({
   useTheme: () => ({ isDark: h.isDark }),
 }));
 
-vi.mock("@agentscope-ai/design", () => {
+vi.mock("../../../../components/ui/AppModal", () => {
   const Modal = ({ children, title, open, onCancel, footer, width }: any) =>
     open
       ? React.createElement(
@@ -81,13 +79,7 @@ vi.mock("@agentscope-ai/design", () => {
           children,
         )
       : null;
-  const Button = ({ children, onClick }: any) =>
-    React.createElement(
-      "button",
-      { type: "button", "data-testid": "modal-button", onClick },
-      children,
-    );
-  return { Modal, Button };
+  return { AppModal: Modal };
 });
 
 vi.mock("antd", () => {
@@ -97,7 +89,13 @@ vi.mock("antd", () => {
       { "data-testid": "tag", "data-color": color },
       children,
     );
-  return { Tag };
+  const Button = ({ children, onClick }: any) =>
+    React.createElement(
+      "button",
+      { type: "button", "data-testid": "modal-button", onClick },
+      children,
+    );
+  return { Tag, Button };
 });
 
 const makeRule = (overrides: Partial<ToolGuardRule> = {}): ToolGuardRule => ({

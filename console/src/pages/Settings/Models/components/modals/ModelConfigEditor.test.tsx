@@ -148,7 +148,7 @@ describe("ModelConfigEditor automatic context", () => {
     );
     expect(
       screen.getByRole("spinbutton", { name: "models.maxInputLengthLabel" }),
-    ).toHaveValue(1000000);
+    ).toHaveValue("1000000");
     await user.hover(
       within(screen.getByText("models.maxInputLengthLabel")).getByRole(
         "button",
@@ -183,7 +183,7 @@ describe("ModelConfigEditor automatic context", () => {
     );
     expect(
       screen.getByRole("spinbutton", { name: "models.maxInputLengthLabel" }),
-    ).toHaveValue(64000);
+    ).toHaveValue("64000");
     await user.click(screen.getByRole("button", { name: /Save/i }));
     await waitFor(() => expect(api.configureModel).toHaveBeenCalledOnce());
     expect(

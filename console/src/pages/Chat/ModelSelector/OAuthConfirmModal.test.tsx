@@ -55,10 +55,29 @@ vi.mock("lucide-react", () => ({
   ExternalLink: () => <span data-testid="oauth-external" />,
 }));
 
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("antd")>();
+  return {
+    ...actual,
+    Button: ({
+      children,
+      onClick,
+      ...rest
+    }: {
+      children?: React.ReactNode;
+      onClick?: () => void;
+    }) => (
+      <button type="button" onClick={onClick} {...rest}>
+        {children}
+      </button>
+    ),
+  };
+});
+
 // Modal only renders while open, and forwards the dismissibility flags so the
 // "cannot be dismissed while waiting" contract can be asserted.
-vi.mock("@agentscope-ai/design", () => ({
-  Modal: ({
+vi.mock("../../../components/ui/AppModal", () => ({
+  AppModal: ({
     open,
     closable,
     mask,
@@ -80,18 +99,6 @@ vi.mock("@agentscope-ai/design", () => ({
         {children}
       </div>
     ) : null,
-  Button: ({
-    children,
-    onClick,
-    ...rest
-  }: {
-    children?: React.ReactNode;
-    onClick?: () => void;
-  }) => (
-    <button type="button" onClick={onClick} {...rest}>
-      {children}
-    </button>
-  ),
 }));
 
 const PROVIDER_ID = "openai";

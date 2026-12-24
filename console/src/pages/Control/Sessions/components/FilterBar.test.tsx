@@ -70,15 +70,13 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: h.stableT, i18n: h.stableI18n }),
 }));
 
-vi.mock("@agentscope-ai/design", async () => {
-  const actual = await vi.importActual<Record<string, unknown>>(
-    "@agentscope-ai/design",
-  );
+vi.mock("antd", async () => {
+  const actual = await vi.importActual<Record<string, unknown>>("antd");
   const RealInput = actual.Input as (props: RecordedInput) => React.ReactNode;
 
   const Input = (props: RecordedInput) => {
     h.inputProps.push(props);
-    return <>{RealInput(props)}</>;
+    return React.createElement(RealInput as never, props);
   };
 
   interface OptionProps {
@@ -190,8 +188,10 @@ describe("FilterBar controls", () => {
   it("keeps the stable class names callers rely on", () => {
     const { container, getByTestId } = renderBar();
     const [title, userId] = inputsOf(container);
-    expect(title.className).toBe("sessions-filter-input");
-    expect(userId.className).toBe("sessions-filter-input");
+    // antd puts the Input className/style on the affix wrapper, not the
+    // inner input element the design Input rendered.
+    expect(title.parentElement?.className).toContain("sessions-filter-input");
+    expect(userId.parentElement?.className).toContain("sessions-filter-input");
     expect(getByTestId("channel-select").className).toBe(
       "sessions-filter-select",
     );
@@ -271,8 +271,8 @@ describe("FilterBar layout switch", () => {
   it("defaults to the desktop layout when isMobile is omitted", () => {
     const { container } = renderBar();
     const [title] = inputsOf(container);
-    expect(title.style.width).toBe("200px");
-    expect(title.style.marginRight).toBe("8px");
+    expect(title.parentElement?.style.width).toBe("200px");
+    expect(title.parentElement?.style.marginRight).toBe("8px");
   });
 });
 

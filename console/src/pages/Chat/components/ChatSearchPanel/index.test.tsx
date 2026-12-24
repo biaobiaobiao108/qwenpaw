@@ -71,15 +71,20 @@ vi.mock("@agentscope-ai/icons", () => ({
   SparkSearchLine: () => null,
 }));
 
-vi.mock("@agentscope-ai/design", async (importOriginal) => {
-  const original = (await importOriginal()) as Record<string, unknown>;
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("antd")>();
   return {
-    ...original,
-    IconButton: ({ icon, onClick }: Record<string, unknown>) =>
+    ...actual,
+    Button: ({ icon, onClick, children }: Record<string, unknown>) =>
       React.createElement(
         "button",
-        { type: "button", onClick, "data-testid": "icon-button" },
+        {
+          type: "button",
+          onClick,
+          ...(icon ? { "data-testid": "icon-button" } : {}),
+        },
         icon as any,
+        children as any,
       ),
   };
 });

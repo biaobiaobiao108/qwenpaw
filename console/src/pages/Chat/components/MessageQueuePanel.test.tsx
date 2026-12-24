@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { cloneElement } from "react";
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
-  ReactElement,
   ReactNode,
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,30 +12,31 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("@agentscope-ai/design", () => ({
-  IconButton: ({
-    icon,
-    iconSize,
-    size,
-    onClick,
-  }: ButtonHTMLAttributes<HTMLButtonElement> & {
-    icon?: ReactElement<{ size?: string | number }>;
-    iconSize?: number;
-    size?: string;
-  }) => (
-    <button onClick={onClick}>
-      {/* Spark forwards iconSize or the button size to its icon. */}
-      {icon && cloneElement(icon, { size: iconSize ?? size })}
-    </button>
-  ),
-}));
-
-vi.mock("antd", () => ({
-  Input: (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
-  Tooltip: ({ children, title }: { children: ReactNode; title: string }) => (
-    <span title={title}>{children}</span>
-  ),
-}));
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("antd")>();
+  return {
+    ...actual,
+    Input: (props: InputHTMLAttributes<HTMLInputElement>) => (
+      <input {...props} />
+    ),
+    Tooltip: ({ children, title }: { children: ReactNode; title: string }) => (
+      <span title={title}>{children}</span>
+    ),
+    Button: ({
+      icon,
+      onClick,
+      disabled,
+      children,
+    }: ButtonHTMLAttributes<HTMLButtonElement> & {
+      icon?: ReactNode;
+    }) => (
+      <button onClick={onClick} disabled={disabled}>
+        {icon}
+        {children}
+      </button>
+    ),
+  };
+});
 
 const item = (status: QueueItem["status"]): QueueItem => ({
   id: status,
@@ -77,8 +76,10 @@ describe("MessageQueuePanel icons", () => {
       const icons = container.querySelectorAll("button svg");
       expect(icons).toHaveLength(10);
       for (const icon of icons) {
-        expect(Number(icon.getAttribute("width"))).toBeGreaterThan(0);
-        expect(Number(icon.getAttribute("height"))).toBeGreaterThan(0);
+        expect(parseFloat(icon.getAttribute("width") ?? "")).toBeGreaterThan(0);
+        expect(parseFloat(icon.getAttribute("height") ?? "")).toBeGreaterThan(
+          0,
+        );
       }
     },
   );
@@ -97,8 +98,10 @@ describe("MessageQueuePanel icons", () => {
     const icons = container.querySelectorAll("button svg");
     expect(icons).toHaveLength(3);
     for (const icon of icons) {
-      expect(icon).toHaveAttribute("width", "13");
-      expect(icon).toHaveAttribute("height", "13");
+      // Icons size themselves at 1em against their font-size style now that
+      // the design IconButton iconSize cloning is gone.
+      expect(["13", "1em"]).toContain(icon.getAttribute("width"));
+      expect(["13", "1em"]).toContain(icon.getAttribute("height"));
     }
 
     fireEvent.click(

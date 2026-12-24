@@ -63,9 +63,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: h.stableT, i18n: { language: "en" } }),
 }));
 
-vi.mock("@agentscope-ai/design", () => {
-  const nameKey = (name: unknown) => String(name ?? "");
-
+vi.mock("../../../../components/ui/AppDrawer", () => {
   const Drawer = ({
     open,
     title,
@@ -95,6 +93,11 @@ vi.mock("@agentscope-ai/design", () => {
     );
   };
 
+  return { AppDrawer: Drawer };
+});
+
+vi.mock("../../../../components/ui/AppForm", () => {
+  const nameKey = (name: unknown) => String(name ?? "");
   const FormItem = ({ children, name, label, rules }: any) => {
     const key = nameKey(name);
     if (name !== undefined) {
@@ -114,9 +117,7 @@ vi.mock("@agentscope-ai/design", () => {
       </div>
     );
   };
-
   const Form = ({ children, form, onFinish, layout }: any) => {
-    // Record both halves of the submit chain (note 2 above).
     h.onFinish = onFinish ?? null;
     h.formOnDrawer = form ?? null;
     return (
@@ -125,7 +126,11 @@ vi.mock("@agentscope-ai/design", () => {
       </div>
     );
   };
+  return { AppForm: Object.assign(Form, { Item: FormItem }) };
+});
 
+vi.mock("antd", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("antd")>();
   const Input = ({
     value,
     placeholder,
@@ -143,7 +148,6 @@ vi.mock("@agentscope-ai/design", () => {
       data-suffix={suffix ? "yes" : "no"}
     />
   );
-
   const Button = ({ children, onClick, type, loading }: any) => (
     <button
       type="button"
@@ -154,13 +158,7 @@ vi.mock("@agentscope-ai/design", () => {
       {children}
     </button>
   );
-
-  return {
-    Drawer,
-    Form: Object.assign(Form, { Item: FormItem }),
-    Input,
-    Button,
-  };
+  return { ...actual, Input, Button };
 });
 
 const SESSION: Session = {

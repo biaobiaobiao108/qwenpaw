@@ -6,11 +6,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const confirmMock = vi.fn();
-vi.mock("@agentscope-ai/design", () => ({
-  Modal: {
+vi.mock("../components/ui/AppModal", () => ({
+  AppModal: {
     confirm: (...args: unknown[]) => confirmMock(...args),
   },
-  Checkbox: ({ children }: Record<string, unknown>) => children,
 }));
 
 import { confirmFreeModelSwitch } from "./freeModelSwitchWarning";

@@ -89,7 +89,7 @@ async function openPluginConfig() {
   await act(async () => {
     fireEvent.click(configure);
   });
-  return screen.getByLabelText("API Key");
+  return screen.getByLabelText(/API Key/);
 }
 
 describe("ToolsPage load recovery", () => {
@@ -182,7 +182,7 @@ describe("ToolsPage load recovery", () => {
       { api_key: "new-key" },
       "agent-a",
     );
-    expect(screen.getByLabelText("API Key")).toBe(password);
+    expect(screen.getByLabelText(/API Key/)).toBe(password);
 
     finishRefresh([{ ...configurableTool, config_values: { api_key: "***" } }]);
     await waitFor(() =>
@@ -190,7 +190,7 @@ describe("ToolsPage load recovery", () => {
         screen.queryByText("tools.requiresConfig"),
       ).not.toBeInTheDocument(),
     );
-    expect(screen.getByLabelText("API Key")).toBe(password);
+    expect(screen.getByLabelText(/API Key/)).toBe(password);
     expect(harness.getToolConfig).toHaveBeenCalledTimes(1);
   });
 
