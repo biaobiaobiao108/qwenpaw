@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { attachBottomFollow } from "./bottomFollow";
 import {
+  cancelReverseWheelSettling,
   captureMessageScrollAnchor,
   getMessageScroller,
   getUnscrollableHistoryTarget,
@@ -311,6 +312,26 @@ function createReverseScroller(): {
 }
 
 describe("scrollReverseMessageList", () => {
+  // Wheel movement settles over animation frames; drive them manually.
+  function stubFrames() {
+    const frames = new Map<number, FrameRequestCallback>();
+    let id = 0;
+    vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => {
+      frames.set(++id, fn);
+      return id;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (key: number) => frames.delete(key));
+    const flush = (times = 30) => {
+      for (let i = 0; i < times; i++) {
+        const pending = [...frames.values()];
+        frames.clear();
+        if (!pending.length) break;
+        pending.forEach((fn) => fn(0));
+      }
+    };
+    return { flush, hasPending: () => frames.size > 0 };
+  }
+
   it("does not resolve styles for non-scrollable message ancestors", () => {
     const { content, root, scroller } = createReverseScroller();
     const getComputedStyleSpy = vi.spyOn(window, "getComputedStyle");
@@ -320,24 +341,74 @@ describe("scrollReverseMessageList", () => {
     expect(getComputedStyleSpy).not.toHaveBeenCalled();
 
     getComputedStyleSpy.mockRestore();
+    vi.unstubAllGlobals();
   });
 
-  it("applies wheel movement to the SDK reverse scroller", () => {
+  it("settles wheel movement on the SDK reverse scroller over frames", () => {
+    const { flush } = stubFrames();
     const { content, root, scroller } = createReverseScroller();
     scroller.scrollTop = -420;
 
     expect(scrollReverseMessageList(root, content, 120, 0)).toBe(true);
+    // Nothing moves synchronously anymore; frames chase the target.
+    expect(scroller.scrollTop).toBe(-420);
+    flush(1);
+    expect(scroller.scrollTop).toBeGreaterThan(-420);
+    expect(scroller.scrollTop).toBeLessThan(-300);
+    flush();
     expect(scroller.scrollTop).toBe(-300);
+    vi.unstubAllGlobals();
+  });
+
+  it("accumulates rapid wheel events against the pending target", () => {
+    const { flush } = stubFrames();
+    const { content, root, scroller } = createReverseScroller();
+    scroller.scrollTop = -420;
+
+    expect(scrollReverseMessageList(root, content, 120, 0)).toBe(true);
+    expect(scrollReverseMessageList(root, content, 120, 0)).toBe(true);
+    flush();
+    expect(scroller.scrollTop).toBe(-180);
+    vi.unstubAllGlobals();
+  });
+
+  it("stops consuming wheel input once the pending target reaches the edge", () => {
+    const { flush } = stubFrames();
+    const { content, root, scroller } = createReverseScroller();
+    scroller.scrollTop = -650;
+
+    expect(scrollReverseMessageList(root, content, -120, 0)).toBe(true);
+    expect(scrollReverseMessageList(root, content, -120, 0)).toBe(false);
+    flush();
+    expect(scroller.scrollTop).toBe(-700);
+    vi.unstubAllGlobals();
+  });
+
+  it("cancels settling when a programmatic scroll takes over", () => {
+    const { flush, hasPending } = stubFrames();
+    const { content, root, scroller } = createReverseScroller();
+    scroller.scrollTop = -420;
+
+    expect(scrollReverseMessageList(root, content, 120, 0)).toBe(true);
+    cancelReverseWheelSettling(scroller);
+    expect(hasPending()).toBe(false);
+    scroller.scrollTop = 0;
+    flush();
+    expect(scroller.scrollTop).toBe(0);
+    vi.unstubAllGlobals();
   });
 
   it("handles subpixel trackpad movement over SVG message content", () => {
+    const { flush } = stubFrames();
     const { content, root, scroller } = createReverseScroller();
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     content.append(svg);
     scroller.scrollTop = -10;
 
     expect(scrollReverseMessageList(root, svg, 0.5, 0)).toBe(true);
+    flush();
     expect(scroller.scrollTop).toBe(-9.5);
+    vi.unstubAllGlobals();
   });
 
   it("does not capture wheel input already handled by a nested scroller", () => {

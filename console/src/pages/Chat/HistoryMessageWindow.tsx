@@ -678,9 +678,18 @@ export function HistoryMessageWindowCard() {
       scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop;
     setAtBottom(remaining <= BOTTOM_THRESHOLD_PX);
     const top = scroll.getBoundingClientRect().top;
-    const active = Array.from(
-      scroll.querySelectorAll<HTMLElement>("[data-role][id]"),
-    ).find((item) => item.getBoundingClientRect().bottom > top);
+    // This runs on every scroll event. Message rects ascend in document
+    // order, so binary-search for the first whose bottom crosses the
+    // viewport top instead of measuring every loaded message per frame.
+    const items = scroll.querySelectorAll<HTMLElement>("[data-role][id]");
+    let low = 0;
+    let high = items.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (items[middle].getBoundingClientRect().bottom > top) high = middle;
+      else low = middle + 1;
+    }
+    const active = low < items.length ? items[low] : undefined;
     historyMessageWindow.setActiveMessage(current.sessionId, active?.id);
     const delta = topBeforeClamp - previousScrollTopRef.current;
     previousScrollTopRef.current = scroll.scrollTop;

@@ -9,6 +9,13 @@ const MESSAGE_CONTROL_SELECTOR =
 const LINE_HEIGHT_PX = 16;
 const SCROLL_TOLERANCE_PX = 1;
 const BOTTOM_TOLERANCE_PX = 2;
+// The reverse list needs its own wheel handling (native scrolling would
+// fight the negative scrollTop model), but writing each event's delta
+// straight to scrollTop removes the browser's smoothing: a notch trackpad
+// burst or a mouse wheel arrives as discrete jumps. Chase the accumulated
+// target with a critically damped step per frame instead.
+const REVERSE_WHEEL_SETTLE_PX = 0.5;
+const REVERSE_WHEEL_FOLLOW = 0.35;
 export const SCROLL_TO_LATEST_EVENT = "qwenpaw:chat-scroll-to-latest";
 
 function clampReverseScroll(scroller: HTMLElement, scrollTop: number): number {
@@ -284,6 +291,35 @@ function hasScrollableChildBeforeScroller(
   return false;
 }
 
+interface ReverseWheelState {
+  target: number;
+  frame: number;
+}
+
+const reverseWheelStates = new WeakMap<HTMLElement, ReverseWheelState>();
+
+function settleReverseWheel(scroller: HTMLElement, state: ReverseWheelState) {
+  state.frame = 0;
+  const current = scroller.scrollTop;
+  const delta = state.target - current;
+  if (Math.abs(delta) <= REVERSE_WHEEL_SETTLE_PX) {
+    if (delta !== 0) scroller.scrollTop = state.target;
+    return;
+  }
+  scroller.scrollTop = current + delta * REVERSE_WHEEL_FOLLOW;
+  state.frame = requestAnimationFrame(() =>
+    settleReverseWheel(scroller, state),
+  );
+}
+
+/** Cancel pending wheel smoothing; programmatic scrolls own the position. */
+export function cancelReverseWheelSettling(scroller: HTMLElement) {
+  const state = reverseWheelStates.get(scroller);
+  if (!state) return;
+  if (state.frame) cancelAnimationFrame(state.frame);
+  state.frame = 0;
+}
+
 export function scrollReverseMessageList(
   root: HTMLElement,
   target: EventTarget | null,
@@ -296,16 +332,31 @@ export function scrollReverseMessageList(
   if (!scroller || !root.contains(scroller)) return false;
   if (hasScrollableChildBeforeScroller(target, scroller, deltaY)) return false;
 
+  // A wheel event that reaches an edge this scroller cannot move past must
+  // stay unconsumed so history paging and ancestor scrolling still work.
+  // Mid-gesture the pending target may already sit at the edge.
+  const pending = reverseWheelStates.get(scroller);
   const nextScrollTop = getNextReverseScrollTop(
-    scroller.scrollTop,
+    pending?.frame ? pending.target : scroller.scrollTop,
     scroller.scrollHeight,
     scroller.clientHeight,
     deltaY,
     deltaMode,
   );
-  if (nextScrollTop === scroller.scrollTop) return false;
+  const restingTop = pending?.frame ? pending.target : scroller.scrollTop;
+  if (nextScrollTop === restingTop) return false;
 
-  scroller.scrollTop = nextScrollTop;
+  let state = pending;
+  if (!state) {
+    state = { target: nextScrollTop, frame: 0 };
+    reverseWheelStates.set(scroller, state);
+  }
+  state.target = nextScrollTop;
+  if (!state.frame) {
+    state.frame = requestAnimationFrame(() =>
+      settleReverseWheel(scroller, state!),
+    );
+  }
   return true;
 }
 

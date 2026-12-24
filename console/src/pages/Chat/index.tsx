@@ -242,6 +242,7 @@ import { RichFileReferenceInputProvider } from "./RichFileReferenceInput";
 import { LongTextPasteInput, LongTextPasteProvider } from "./LongTextPaste";
 import type { ParsedFileReference } from "./fileReferenceFormatting";
 import {
+  cancelReverseWheelSettling,
   captureMessageScrollAnchor,
   focusMessageScrollerOnClick,
   getMessageScroller,
@@ -1536,6 +1537,7 @@ export default function ChatPage() {
     if (scroller?.className.includes("bubble-list-order-desc")) {
       // Both explicit return and an already-following send enter latest.
       // Release the old SDK anchor before replacing its children.
+      cancelReverseWheelSettling(scroller);
       scroller.dispatchEvent(new Event(SCROLL_TO_LATEST_EVENT));
       scroller.scrollTop = 0;
     }
@@ -4084,6 +4086,7 @@ export default function ChatPage() {
     const scroller = root && getMessageScroller(root);
     if (!scroller) return;
     // The SDK list is reversed; its newest edge is scrollTop zero.
+    cancelReverseWheelSettling(scroller);
     scroller.scrollTop = scroller.className.includes("bubble-list-order-desc")
       ? 0
       : scroller.scrollHeight;
