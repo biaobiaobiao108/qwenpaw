@@ -72,9 +72,21 @@ const defaultForm = {
   url: "",
   command: "",
   args: "",
+  headers: "",
   env: "",
   cwd: "",
 };
+
+export function parseHeaderLines(text: string): Record<string, string> {
+  const headers: Record<string, string> = {};
+  for (const line of text.split("\n")) {
+    const idx = line.indexOf(":");
+    if (idx <= 0) continue;
+    const name = line.slice(0, idx).trim();
+    if (name) headers[name] = line.slice(idx + 1).trim();
+  }
+  return headers;
+}
 
 function MCPPage() {
   const { t } = useTranslation();
@@ -293,6 +305,7 @@ function MCPPage() {
       command: form.transport === "stdio" ? form.command.trim() : "",
       args,
       env,
+      headers: isHttp ? parseHeaderLines(form.headers) : {},
       cwd: form.cwd.trim(),
     };
 
@@ -597,17 +610,30 @@ function MCPPage() {
 
                   {/* URL (Streamable HTTP) or Command (stdio) */}
                   {isHttpTransport ? (
-                    <div>
-                      <label className={styles.formLabel}>
-                        {t("mcp.form.url")}
-                        <span className={styles.formRequired}> *</span>
-                      </label>
-                      <Input
-                        placeholder="https://mcp.example.com/mcp"
-                        value={form.url}
-                        onChange={(e) => setField("url", e.target.value)}
-                      />
-                    </div>
+                    <>
+                      <div>
+                        <label className={styles.formLabel}>
+                          {t("mcp.form.url")}
+                          <span className={styles.formRequired}> *</span>
+                        </label>
+                        <Input
+                          placeholder="https://mcp.example.com/mcp"
+                          value={form.url}
+                          onChange={(e) => setField("url", e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <label className={styles.formLabel}>
+                          {t("mcp.form.headers")}
+                        </label>
+                        <Input.TextArea
+                          placeholder={t("mcp.form.headersPlaceholder")}
+                          value={form.headers}
+                          onChange={(e) => setField("headers", e.target.value)}
+                          autoSize={{ minRows: 2, maxRows: 5 }}
+                        />
+                      </div>
+                    </>
                   ) : (
                     <>
                       <div>

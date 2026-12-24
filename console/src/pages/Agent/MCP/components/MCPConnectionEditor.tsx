@@ -110,7 +110,32 @@ export function MCPConnectionEditor({
               )}
             </>
           ) : (
-            field("url", t("mcp.form.url"))
+            <>
+              {field("url", t("mcp.form.url"))}
+              <div className={styles.field}>
+                <label htmlFor={`${id}-headers`}>{t("mcp.form.headers")}</label>
+                <Input.TextArea
+                  id={`${id}-headers`}
+                  placeholder={t("mcp.form.headersPlaceholder")}
+                  value={Object.entries(
+                    (config.headers as Record<string, string>) || {},
+                  )
+                    .map(([name, value]) => `${name}: ${value}`)
+                    .join("\n")}
+                  onChange={(event) => {
+                    const headers: Record<string, string> = {};
+                    for (const line of event.target.value.split("\n")) {
+                      const idx = line.indexOf(":");
+                      if (idx <= 0) continue;
+                      const name = line.slice(0, idx).trim();
+                      if (name) headers[name] = line.slice(idx + 1).trim();
+                    }
+                    set("headers", headers);
+                  }}
+                  autoSize={{ minRows: 2, maxRows: 5 }}
+                />
+              </div>
+            </>
           )}
           {field("description", t("mcp.form.description"))}
         </>

@@ -1714,6 +1714,8 @@
       "descriptionPlaceholder": "Optional description",
       "env": "Environment Variables",
       "envPlaceholder": "KEY=VALUE (one per line)",
+      "headers": "Request Headers",
+      "headersPlaceholder": "Authorization: Bearer <token> (one per line)",
       "argsHelp": "One argument per line"
     },
     "oauth": {
