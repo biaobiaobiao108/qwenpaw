@@ -1248,7 +1248,7 @@ export function startServer(opts: StartOptions = {}) {
             workingDir,
             browserKernel,
             browserExecutablePath: browserKernelConfig.executablePath,
-          tokenUsageStore,
+            tokenUsageStore,
           },
           agentName: "ProactiveAssistant",
         });

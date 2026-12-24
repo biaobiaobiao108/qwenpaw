@@ -20,14 +20,7 @@ import { ExternalMarkdownLink } from "../components/Markdown/externalLinkCompone
 import { useTheme } from "../contexts/ThemeContext";
 import { openExternalLink } from "../utils/openExternalLink";
 import { getConsoleAssetUrl } from "../utils/runtimeBasePath";
-import {
-  compareVersions,
-  getReleaseNotesUrl,
-  isStableVersion,
-  ONE_HOUR_MS,
-  PYPI_URL,
-  UPDATE_MD,
-} from "./constants";
+import { getReleaseNotesUrl, UPDATE_MD } from "./constants";
 import styles from "./index.module.less";
 
 function UpdateCodeBlock({ code }: { code: string }) {
@@ -86,7 +79,6 @@ export default function AppBrand({
   const onDesktop = false;
   const [loadedVersion, setLoadedVersion] = useState("");
   const version = versionProp ?? loadedVersion;
-  const [latestVersion, setLatestVersion] = useState("");
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [updateMarkdown, setUpdateMarkdown] = useState("");
   const logoClicksRef = useRef<number[]>([]);
@@ -106,58 +98,8 @@ export default function AppBrand({
       .catch(() => {});
   }, [versionProp]);
 
-  useEffect(() => {
-    if (onDesktop) return;
-
-    fetch(PYPI_URL)
-      .then((response) => response.json())
-      .then((data) => {
-        const releases = data?.releases ?? {};
-        const versionsWithTime = Object.entries(releases)
-          .filter(([candidate]) => isStableVersion(candidate))
-          .map(([candidate, files]) => {
-            const fileList = files as Array<{
-              upload_time_iso_8601?: string;
-            }>;
-            const latestUpload = fileList
-              .map((file) => file.upload_time_iso_8601)
-              .filter(Boolean)
-              .sort()
-              .pop();
-            return {
-              version: candidate,
-              uploadTime: latestUpload || "",
-            };
-          });
-
-        versionsWithTime.sort((left, right) => {
-          const timeDiff =
-            new Date(right.uploadTime).getTime() -
-            new Date(left.uploadTime).getTime();
-          return timeDiff !== 0
-            ? timeDiff
-            : compareVersions(right.version, left.version);
-        });
-
-        const latest =
-          versionsWithTime[0]?.version ?? data?.info?.version ?? "";
-        const releaseTime = versionsWithTime.find(
-          (item) => item.version === latest,
-        )?.uploadTime;
-        const isOldEnough =
-          !!releaseTime &&
-          new Date(releaseTime) <= new Date(Date.now() - ONE_HOUR_MS);
-        setLatestVersion(isOldEnough ? latest : "");
-      })
-      .catch(() => {});
-  }, [onDesktop]);
-
-  const hasUpdate = onDesktop
-    ? desktop.hasUpdate
-    : !!version &&
-      !!latestVersion &&
-      compareVersions(latestVersion, version) > 0;
-  const modalVersion = onDesktop ? desktop.version : latestVersion;
+  const hasUpdate = onDesktop ? desktop.hasUpdate : false;
+  const modalVersion = desktop.version;
   const isBackgroundActive =
     onDesktop &&
     desktop.isBackground &&

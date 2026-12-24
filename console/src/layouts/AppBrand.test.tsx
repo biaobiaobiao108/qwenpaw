@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -49,7 +49,7 @@ describe("AppBrand", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps the shared logo, version, action, and update reminder together", async () => {
+  it("keeps the shared logo, version, and action together without auto update checks", async () => {
     render(<AppBrand action={<button type="button">Collapse</button>} />);
 
     expect(screen.getByRole("img", { name: "QwenPaw" })).toHaveAttribute(
@@ -58,13 +58,12 @@ describe("AppBrand", () => {
     );
     expect(screen.getByRole("button", { name: "Collapse" })).toBeVisible();
     const version = await screen.findByText("v1.0.0");
-    await waitFor(() => {
-      expect(document.querySelector(".ant-badge-dot")).toBeInTheDocument();
-    });
+    expect(document.querySelector(".ant-badge-dot")).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
 
     fireEvent.click(version);
 
-    expect(await screen.findByText("Version 2.0.0")).toBeVisible();
+    expect(screen.queryByText("Version 2.0.0")).not.toBeInTheDocument();
   });
 
   it("uses a provided sidebar version without requesting it again", async () => {
@@ -77,12 +76,13 @@ describe("AppBrand", () => {
   it("stays mounted while its sidebar presentation is hidden", async () => {
     const { container, rerender } = render(<AppBrand version="1.2.3" />);
 
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("v1.2.3")).toBeVisible();
+    expect(fetch).not.toHaveBeenCalled();
     rerender(<AppBrand hidden version="1.2.3" />);
 
     expect(
       container.querySelector('img[alt="QwenPaw"]')?.closest("div"),
     ).toHaveAttribute("hidden");
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
