@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TFunction } from "i18next";
@@ -108,4 +108,37 @@ describe("MCP connection editor", () => {
     );
     expect(connectionError(config)).toBeNull();
   });
+});
+
+it("keeps unfinished header lines visible and blocks invalid autosaves", () => {
+  let draft = "";
+  function Editor() {
+    const [value, setValue] = useState(
+      JSON.stringify({
+        ...config,
+        transport: "streamable_http",
+        url: "https://example.org",
+      }),
+    );
+    draft = value;
+    return <MCPConnectionEditor value={value} onChange={setValue} />;
+  }
+  render(<Editor />);
+  const field = screen.getByLabelText(
+    "mcp.form.headers",
+  ) as HTMLTextAreaElement;
+  for (const c of "Authorization: Bearer a:b\nX-Test: 2") {
+    const next = field.value + c;
+    fireEvent.change(field, { target: { value: next } });
+    expect(field.value).toBe(next);
+    if (next === "A")
+      expect(connectionError(readConnection(draft))).toBe(
+        "mcp.form.invalidHeaders",
+      );
+  }
+  expect(readConnection(draft)?.headers).toEqual({
+    Authorization: "Bearer a:b",
+    "X-Test": "2",
+  });
+  expect(connectionError(readConnection(draft))).toBeNull();
 });

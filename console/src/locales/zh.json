@@ -1522,6 +1522,7 @@
       "env": "环境变量",
       "envPlaceholder": "KEY=VALUE（每行一个）",
       "headers": "请求头",
+      "invalidHeaders": "请按 Name: Value 格式填写请求头，每行一个。",
       "headersPlaceholder": "Authorization: Bearer <token>（每行一个）",
       "argsHelp": "每行一个参数"
     },

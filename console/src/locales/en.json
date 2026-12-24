@@ -1715,6 +1715,7 @@
       "env": "Environment Variables",
       "envPlaceholder": "KEY=VALUE (one per line)",
       "headers": "Request Headers",
+      "invalidHeaders": "Enter one header per line in Name: Value format.",
       "headersPlaceholder": "Authorization: Bearer <token> (one per line)",
       "argsHelp": "One argument per line"
     },

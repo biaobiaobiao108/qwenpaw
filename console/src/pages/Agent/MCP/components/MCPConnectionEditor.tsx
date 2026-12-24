@@ -4,7 +4,11 @@ import { Code2, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import styles from "./MCPConnectionEditor.module.less";
 
-import { readConnection, connectionError } from "./connectionValue";
+import {
+  readConnection,
+  connectionError,
+  parseHeaderLines,
+} from "./connectionValue";
 
 /** Edit connection essentials directly, retaining arbitrary advanced properties. */
 export function MCPConnectionEditor({
@@ -117,20 +121,19 @@ export function MCPConnectionEditor({
                 <Input.TextArea
                   id={`${id}-headers`}
                   placeholder={t("mcp.form.headersPlaceholder")}
-                  value={Object.entries(
-                    (config.headers as Record<string, string>) || {},
-                  )
-                    .map(([name, value]) => `${name}: ${value}`)
-                    .join("\n")}
+                  defaultValue={
+                    typeof config.headers === "string"
+                      ? config.headers
+                      : Object.entries(
+                          (config.headers as Record<string, string>) || {},
+                        )
+                          .map(([name, value]) => `${name}: ${value}`)
+                          .join("\n")
+                  }
                   onChange={(event) => {
-                    const headers: Record<string, string> = {};
-                    for (const line of event.target.value.split("\n")) {
-                      const idx = line.indexOf(":");
-                      if (idx <= 0) continue;
-                      const name = line.slice(0, idx).trim();
-                      if (name) headers[name] = line.slice(idx + 1).trim();
-                    }
-                    set("headers", headers);
+                    const raw = event.target.value;
+                    // Keep incomplete lines in the draft so autosave waits for a valid header.
+                    set("headers", parseHeaderLines(raw) ?? raw);
                   }}
                   autoSize={{ minRows: 2, maxRows: 5 }}
                 />

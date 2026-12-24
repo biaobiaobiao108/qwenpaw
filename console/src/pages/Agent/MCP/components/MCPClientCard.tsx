@@ -175,6 +175,7 @@ export const MCPClientCard = React.memo(function MCPClientCard({
               },
             }}
             title={`${client.name} · ${t("common.configure")}`}
+            destroyOnHidden
             open={jsonModalOpen}
             onCancel={() => void requestClose(() => setJsonModalOpen(false))}
             footer={

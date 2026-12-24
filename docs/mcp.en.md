@@ -1,5 +1,7 @@
 # MCP & Built-in Tools
 
+Enter one HTTP header per line as `Name: Value`. Values may contain colons. Complete any unfinished lines before saving.
+
 QwenPaw uses **MCP (Model Context Protocol)** to connect to external services and provides a suite of **built-in tools** that enable agents to access filesystems, execute commands, browse the web, and more.
 
 ---

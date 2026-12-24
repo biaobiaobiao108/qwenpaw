@@ -1,3 +1,4 @@
+import { parseHeaderLines } from "./components/connectionValue";
 import { Cascade } from "@/components/interaction/Cascade";
 import { SharedModal as Modal } from "@/components/interaction/SharedModal";
 import { useState, useCallback, useLayoutEffect, useRef } from "react";
@@ -75,17 +76,6 @@ const defaultForm = {
   env: "",
   cwd: "",
 };
-
-export function parseHeaderLines(text: string): Record<string, string> {
-  const headers: Record<string, string> = {};
-  for (const line of text.split("\n")) {
-    const idx = line.indexOf(":");
-    if (idx <= 0) continue;
-    const name = line.slice(0, idx).trim();
-    if (name) headers[name] = line.slice(idx + 1).trim();
-  }
-  return headers;
-}
 
 function MCPPage() {
   const { t } = useTranslation();
@@ -277,6 +267,11 @@ function MCPPage() {
       return;
     }
 
+    const headers = isHttp ? parseHeaderLines(form.headers) : {};
+    if (!headers) {
+      setCreateError(t("mcp.form.invalidHeaders"));
+      return;
+    }
     // Parse args: split on newlines, commas, or spaces
     const args = form.args
       .split(/[\n, ]+/)
@@ -304,7 +299,7 @@ function MCPPage() {
       command: form.transport === "stdio" ? form.command.trim() : "",
       args,
       env,
-      headers: isHttp ? parseHeaderLines(form.headers) : {},
+      headers,
       cwd: form.cwd.trim(),
     };
 
