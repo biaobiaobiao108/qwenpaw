@@ -765,11 +765,30 @@ describe("ChatPage coverage", () => {
   afterEach(() => {
     historyMessageWindow.end();
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it.each([true, false])(
     "retains the live response when wheel paging enters history (running=%s)",
     async (running) => {
+      // Reverse-list wheel movement settles over rAF; capture frames so the
+      // test can drive the exact settle synchronously instead of sleeping.
+      const frames = new Map<number, FrameRequestCallback>();
+      let frameId = 0;
+      vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => {
+        frames.set(++frameId, fn);
+        return frameId;
+      });
+      vi.stubGlobal("cancelAnimationFrame", (key: number) =>
+        frames.delete(key),
+      );
+      const settleWheel = () => {
+        for (let i = 0; i < 40 && frames.size; i++) {
+          const pending = [...frames.values()];
+          frames.clear();
+          pending.forEach((fn) => fn(0));
+        }
+      };
       const live: IAgentScopeRuntimeWebUIMessage = {
         id: "live-response",
         role: "assistant",
@@ -843,6 +862,7 @@ describe("ChatPage coverage", () => {
       // Let ChatPage bind its real viewport MutationObserver to this list.
       await act(async () => {});
       fireEvent.wheel(scroller, { deltaY: -450 });
+      settleWheel();
       expect(scroller.scrollTop).toBe(-450);
       expect(
         document.getElementById(foreign.id)?.getBoundingClientRect().top,
@@ -891,6 +911,7 @@ describe("ChatPage coverage", () => {
       );
       // A later deliberate upward scroll must still enter history.
       fireEvent.wheel(scroller, { deltaY: -450 });
+      settleWheel();
       fireEvent.scroll(scroller);
       await waitFor(() =>
         expect(historyMessageWindow.getSnapshot()).not.toBeNull(),

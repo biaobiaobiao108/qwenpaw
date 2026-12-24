@@ -3248,7 +3248,15 @@ describe("ChatPage coverage", () => {
             chatSessionId: "test-session",
             session_id: "test-session",
           });
-          expect(result.status).toBe(400);
+          // Model rejection returns the SSE error envelope (200), not a bare
+          // 400, so the SDK renders the failure instead of throwing it.
+          expect(result.status).toBe(200);
+          expect(result.headers.get("content-type")).toContain(
+            "text/event-stream",
+          );
+          const body = await result.text();
+          expect(body).toContain('"status":"failed"');
+          expect(body).toContain("sdk_error");
         });
         response.msgStatus = "finished";
         expect(historyMessageWindow.getSnapshot()!.turnRows).toBe(rows);
