@@ -1,5 +1,4 @@
-// Headline shaping and turn-usage SSE are not wired; task lineage
-// and title generation are seams (title gen is skipped).
+import { titleChat, type GenerateTitle } from "./chat-title.ts";
 import { sep } from "node:path";
 import { ChatsStore } from "../chats/store.ts";
 import { nowIso, truncateName, type ChatSpec } from "../chats/models.ts";
@@ -21,12 +20,7 @@ export interface ConsoleChatDeps {
     agentId: string,
     workspaceDir: string,
   ) => WorkspaceStreamQuery;
-  generateTitle?: (args: {
-    workspaceDir: string;
-    chatId: string;
-    userMessage: string;
-    placeholderName: string;
-  }) => Promise<void>;
+  generateTitle?: GenerateTitle;
 }
 
 function detail(message: string, status: number): Response {
@@ -105,16 +99,15 @@ export function placeholderName(contentParts: unknown[]): {
   firstText: string;
 } {
   if (contentParts.length === 0) return { name: "New Chat", firstText: "" };
-  const first = contentParts[0];
-  if (!first) return { name: "Media Message", firstText: "" };
-  let text = "";
-  if (typeof first === "string") text = first;
-  else if (typeof first === "object") {
-    const t = (first as Record<string, unknown>)["text"];
-    if (typeof t === "string") text = t;
+  for (const part of contentParts) {
+    const text =
+      typeof part === "object" && part !== null && "text" in part
+        ? part.text
+        : part;
+    if (typeof text === "string" && text.trim())
+      return { name: text, firstText: text };
   }
-  if (!text) return { name: "Media Message", firstText: "" };
-  return { name: text, firstText: text };
+  return { name: "Media Message", firstText: "" };
 }
 
 export async function getOrCreateChat(
@@ -153,7 +146,7 @@ export async function getOrCreateChat(
     created_at: now,
     updated_at: now,
     last_finished_at: null,
-    meta: {},
+    meta: subagent ? {} : { console_placeholder_name: truncateName(name) },
     status: "idle",
     pinned: false,
     archived_at: null,
@@ -232,6 +225,7 @@ async function runProducer(
   chat: ChatSpec,
   payload: ExtractedPayload,
   body: Record<string, unknown>,
+  firstText: string,
 ): Promise<void> {
   const request: RuntimeRequestLike = {
     session_id: chat.session_id,
@@ -251,10 +245,15 @@ async function runProducer(
     const terminal = await streamConsoleRun(hub, run, request, () =>
       deps.streamQueryFor!(agentId, workspaceDir),
     );
-    if (terminal.status === "completed")
+    if (terminal.status === "completed") {
       await markFinished(store, chat.id).catch(() =>
         console.warn("Chat finish metadata update failed", chat.id),
       );
+      if (firstText && deps.generateTitle)
+        void titleChat(store, chat.id, deps.generateTitle, firstText).catch(
+          () => console.warn("Chat title generation failed", chat.id),
+        );
+    }
   } finally {
     hub.finish(run);
   }
@@ -340,6 +339,7 @@ export async function handleConsoleChatRoute(
         current.meta["console_placeholder_name"] === current.name
       ) {
         current.name = truncateName(name);
+        current.meta.console_placeholder_name = current.name;
       }
       return true;
     });
@@ -357,16 +357,7 @@ export async function handleConsoleChatRoute(
     chat,
     payload,
     body,
+    chat.last_finished_at ? "" : firstText,
   );
-  if (firstText && deps.generateTitle) {
-    void deps
-      .generateTitle({
-        workspaceDir,
-        chatId: chat.id,
-        userMessage: firstText,
-        placeholderName: name,
-      })
-      .catch(() => undefined);
-  }
   return hub.response(run);
 }

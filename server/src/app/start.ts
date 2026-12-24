@@ -1,3 +1,4 @@
+import { createTitleGenerator } from "./chat-title.ts";
 import { createFetchHandler } from "./server.ts";
 import {
   bodyLimitForPath,
@@ -2422,6 +2423,7 @@ export function startServer(opts: StartOptions = {}) {
     steerControlFor: (identity) => steerRegistry.forIdentity(identity),
     consoleChatHub,
     consoleStreamQueryFor: streamQueryFor,
+    generateTitle: createTitleGenerator(providerStore),
     consoleTaskStore,
     consoleTaskRuntime,
     chatStatusFor: (agentId, chatId, sessionId = chatId) => {

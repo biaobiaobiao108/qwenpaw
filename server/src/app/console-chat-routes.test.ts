@@ -1,3 +1,5 @@
+import { createTitleGenerator, titleChat } from "./chat-title.ts";
+import { handleChatsRoute } from "./chats-routes.ts";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -304,4 +306,122 @@ test("overflow requests a history refresh while an up-to-date reader continues",
     'data: {"type": "replay_end"}\n\ndata: {"type": "reconnect_required"}\n\n',
   );
   limited.finish(run);
+});
+
+describe("conversation titles", () => {
+  async function send(deps: ConsoleChatDeps) {
+    const response = await handleConsoleChatRoute(
+      chatRequest(baseBody),
+      deps,
+      "/api/console/chat",
+    );
+    await response!.text();
+    return new ChatsStore(dir).load().chats[0]!;
+  }
+  test("only starts after completion and does not hold the stream open or overwrite manual edits", async () => {
+    let calls = 0;
+    const result = Promise.withResolvers<string>();
+    const deps = {
+      ...makeDeps("gated"),
+      generateTitle: async () => {
+        calls++;
+        return result.promise;
+      },
+    };
+    const response = send(deps);
+    expect(calls).toBe(0);
+    gate();
+    const chat = await response;
+    expect(calls).toBe(1);
+    const store = new ChatsStore(dir);
+    expect(await titleChat(store, chat.id, deps.generateTitle)).toBe(false);
+    const path = "/api/chats/" + chat.id;
+    const renamed = await handleChatsRoute(
+      new Request("http://localhost" + path, {
+        method: "PUT",
+        body: JSON.stringify({ name: "hi there edited" }),
+      }),
+      deps,
+      path,
+    );
+    expect(renamed?.status).toBe(200);
+    result.resolve("automatic");
+    expect((await send(deps)).name).toBe("hi there edited");
+    expect(calls).toBe(1);
+  });
+  test("backfills legacy placeholders once and skips invalid output", async () => {
+    const chat = await send(makeDeps("fast"));
+    const store = new ChatsStore(dir);
+    await store.updateExisting(chat.id, (current) => {
+      current.meta.console_placeholder_name = "hi";
+    });
+    expect(await titleChat(store, chat.id, async () => "bad\nreply")).toBe(
+      false,
+    );
+    const path = "/api/chats/actions/auto-title";
+    const request = async (post = false) => {
+      const response = await handleChatsRoute(
+        new Request(
+          "http://localhost" + path,
+          post
+            ? { method: "POST", body: JSON.stringify({ chat_id: chat.id }) }
+            : {},
+        ),
+        {
+          workingDir: dir,
+          generateTitle: async (_dir, _chat, text, manual) => {
+            expect(manual).toBe(true);
+            expect(text).toBe("hi there");
+            return "“问候交流”";
+          },
+        },
+        path,
+      );
+      return response!.json();
+    };
+    expect(await request()).toEqual([chat.id]);
+    expect(await request(true)).toEqual({ updated: true });
+    expect(store.getChat(chat.id)?.name).toBe("问候交流");
+    expect(await request()).toEqual([]);
+    expect(await request(true)).toEqual({ updated: false });
+  });
+  test("uses session model, respects disabled config and retains original title on timeout", async () => {
+    const chat = await send(makeDeps("fast"));
+    const store = new ChatsStore(dir);
+    await store.updateExisting(chat.id, (c) => {
+      c.meta.runtime_context = {
+        model: { provider_id: "custom", model: "selected" },
+      };
+    });
+    let calls = 0;
+    const generate = createTitleGenerator(
+      { loadActiveModel: () => null, getById: (id) => ({ id }) },
+      async (_preset, _key, req, _fetch, signal) => {
+        calls++;
+        expect(req.model).toBe("selected");
+        if (calls === 1)
+          await new Promise((_, reject) =>
+            signal!.addEventListener("abort", () => reject(signal!.reason)),
+          );
+        return { text: "日常问候", toolCalls: [] };
+      },
+    );
+    const configure = (enabled: boolean) =>
+      writeFileSync(
+        join(dir, "agent.json"),
+        JSON.stringify({
+          running: { auto_title_config: { enabled, timeout_seconds: 0.01 } },
+        }),
+      );
+    configure(false);
+    expect(await titleChat(store, chat.id, generate, "hi there")).toBe(false);
+    expect(calls).toBe(0);
+    configure(true);
+    await expect(
+      titleChat(store, chat.id, generate, "hi there"),
+    ).rejects.toThrow();
+    expect(store.getChat(chat.id)?.name).toBe("hi there");
+    expect(await titleChat(store, chat.id, generate, "hi there")).toBe(true);
+    expect(store.getChat(chat.id)?.name).toBe("日常问候");
+  });
 });

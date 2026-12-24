@@ -1,3 +1,4 @@
+import { canTitle, titleChat, type GenerateTitle } from "./chat-title.ts";
 import { existsSync, statSync, unlinkSync } from "node:fs";
 import { join, sep } from "node:path";
 import { Database } from "bun:sqlite";
@@ -59,6 +60,7 @@ export interface SteerIdentity {
   channel: string;
 }
 export interface ChatsRouteDeps {
+  generateTitle?: GenerateTitle;
   workingDir?: string;
   providerStore?: ProviderStore;
   chatStatusFor?: (
@@ -602,6 +604,29 @@ export async function handleChatsRoute(
   const ctx = await agentChats(req, workingDir);
   if (ctx instanceof Response) return ctx;
   const store = ctx.store;
+  if (rest === "/actions/auto-title") {
+    if (method === "GET")
+      return json(
+        store
+          .load()
+          .chats.filter(canTitle)
+          .map((c) => c.id),
+      );
+    if (method === "POST") {
+      if (!deps.generateTitle)
+        return detail("Title generation unavailable", 503);
+      const body = await readJsonBody(req);
+      if (typeof body.chat_id !== "string")
+        return detail("chat_id is required", 422);
+      try {
+        return json({
+          updated: await titleChat(store, body.chat_id, deps.generateTitle),
+        });
+      } catch {
+        return detail("Title generation failed", 502);
+      }
+    }
+  }
   if (rest === "" && method === "GET") {
     const userId = url.searchParams.get("user_id");
     const channel = url.searchParams.get("channel");
@@ -1556,6 +1581,7 @@ export async function handleChatsRoute(
         const name = truncateName(body.name);
         if (name !== chat.name) {
           updated.name = name;
+          delete updated.meta.console_placeholder_name;
           updated.fork_name_root_id = chat.id;
         }
       }

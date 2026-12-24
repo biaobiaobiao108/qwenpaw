@@ -1,3 +1,4 @@
+import { HistoryTitles } from "./HistoryTitles";
 import { SettingsField } from "@/components/interaction/SettingsField";
 import { NumberSlider } from "@/components/interaction/NumberSlider";
 import { Collapse, Button, Input, Select, Alert, Switch } from "antd";
@@ -196,6 +197,7 @@ export function ReactAgentCard({
   timezone,
   onTimezoneChange,
 }: ReactAgentCardProps) {
+  const agentId = useAgentStore((state) => state.selectedAgent);
   const memoryBackends = useMemoryBackends();
   const selectedMemoryBackend =
     AppForm.useWatch("memory_manager_backend") || "remelight";
@@ -261,6 +263,7 @@ export function ReactAgentCard({
         <RuntimeSwitch aria-label={t("agentConfig.autoGenerateSessionTitle")} />
       </SettingsField>
 
+      <HistoryTitles key={agentId} agentId={agentId} />
       <Collapse
         ghost
         items={[

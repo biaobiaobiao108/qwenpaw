@@ -172,6 +172,7 @@ export interface ServerDeps {
   ) => "idle" | "running";
   steerControlFor?:
     ((identity: SteerIdentity) => SteerControl | null) | undefined;
+  generateTitle?: import("./chat-title.ts").GenerateTitle;
   consoleChatHub?: ConsoleRunHub;
   consoleStreamQueryFor?: (
     agentId: string,
@@ -351,6 +352,7 @@ export function createFetchHandler(
         ...(deps.workingDir !== undefined
           ? { workingDir: deps.workingDir }
           : {}),
+        ...(deps.generateTitle ? { generateTitle: deps.generateTitle } : {}),
         ...(deps.consoleChatHub !== undefined
           ? { hub: deps.consoleChatHub }
           : {}),

@@ -28,6 +28,16 @@ export interface ChatStatusResponse {
 const FILES_PREVIEW = "/files/preview";
 
 export const chatApi = {
+  titleCandidates: (agentId: string) =>
+    request<string[]>("/chats/actions/auto-title", {
+      headers: { "X-Agent-Id": agentId },
+    }),
+  generateChatTitle: (agentId: string, id: string) =>
+    request<{ updated: boolean }>("/chats/actions/auto-title", {
+      method: "POST",
+      headers: { "X-Agent-Id": agentId },
+      body: JSON.stringify({ chat_id: id }),
+    }),
   resolveChat: (
     chatId: string,
     options?: { currentAgentId?: string; signal?: AbortSignal },

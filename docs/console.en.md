@@ -83,6 +83,10 @@ This is where you talk to QwenPaw. It is the default page when the Console opens
 
 Normal replies, manual `/compact`, `/history` context limits, and automatic chat-title generation follow this selection. Reasoning preferences are stored separately for each provider/model in the conversation. Image/video capability checks and on-demand probes follow the model executing the turn, including a configured fallback model when one is used.
 
+Turn off **Auto-generate session titles** in the agent workspace settings to disable automatic naming. By default, the Console makes one extra model call using the first message after the first successful reply. If generation fails, the original text stays in place. Click the chat title to rename it.
+
+**Generate missing chat titles** shows the count before you confirm. It makes one model call per chat using the existing placeholder. Only unarchived chats with a placeholder marker for the current agent qualify. Forks and renamed chats are skipped.
+
 **Send a message:** Type in the input box at the bottom, then press **Enter** or click the send button (↑). QwenPaw replies in real time.
 
 **Quote a response:** Select text in an assistant reply (including code), then click **Quote to follow-up**. On touch screens, long-press to select text; keyboard users can press **Alt+Shift+Q** after selecting. **Escape** dismisses the action. The selected text is appended to your current draft as an editable Markdown blockquote (`>`), with line breaks and indentation preserved. Add your question and send normally; the quote is part of your user message. Drafts stay separate for each conversation and agent.
