@@ -207,7 +207,9 @@ function AppInner({
           }}
           wave={{ disabled: true }}
         >
-          <AntdApp className="spark">{children}</AntdApp>
+          <AntdApp className="spark" message={{ maxCount: 3 }}>
+            {children}
+          </AntdApp>
         </AntdConfigProvider>
       ),
     });
@@ -304,7 +306,7 @@ function AppInner({
         wave={{ disabled: true }}
       >
         <AntdConfigProvider locale={antdLocale} prefixCls="qwenpaw">
-          <AntdApp>
+          <AntdApp message={{ maxCount: 3 }}>
             <ApprovalProvider>
               <FontSizeProvider value={effectiveFontSize}>
                 <AuthStatusProvider value={backendInfo.authStatus}>
