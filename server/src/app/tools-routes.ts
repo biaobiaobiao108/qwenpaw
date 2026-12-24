@@ -1,3 +1,4 @@
+import { mutateRootConfig } from "../config/agent-config.ts";
 import { withJsonFile, type JsonWriter } from "./json-file.ts";
 // Mounted at /api/tools and /api/agents/{agentId}/tools. Saved
 // builtin_tools entries merge with descriptor defaults over the
@@ -13,11 +14,7 @@ import {
   BUILTIN_TOOL_DEF_MAP,
   buildBuiltinToolRegistry,
 } from "../agents/tools/index.ts";
-import {
-  configPath,
-  loadRootConfig,
-  saveRootConfig,
-} from "../config/root-config.ts";
+import { configPath, loadRootConfig } from "../config/root-config.ts";
 import { ToolRegistry } from "../runtime/tool-registry.ts";
 import type { SecretStore } from "../security/secret-store.ts";
 import {
@@ -540,10 +537,10 @@ export async function handleToolsRoute(
     if (toolName === "browser") {
       const experimental = persistedConfig.experimental;
       if (typeof experimental === "boolean") {
-        const root = await loadRootConfig(configPath(workingDir));
-        const existing = (root.browser as Record<string, unknown>) ?? {};
-        root.browser = { ...existing, experimental };
-        await saveRootConfig(configPath(workingDir), root);
+        await mutateRootConfig(workingDir, (root) => {
+          const existing = (root.browser as Record<string, unknown>) ?? {};
+          root.browser = { ...existing, experimental };
+        });
         if (experimental === true) {
           await toolsDeps.tools?.onBrowserExperimental?.();
         }

@@ -1,3 +1,4 @@
+import { withJsonFile } from "../app/json-file.ts";
 import { join } from "node:path";
 import {
   configPath,
@@ -93,26 +94,18 @@ export function expandHome(path: string): string {
   return path.replace(/^~(?=$|\/)/, process.env.HOME ?? "");
 }
 
-export async function saveRootConfigFile(
-  workingDir: string,
-  root: RootConfig,
-): Promise<void> {
-  const path = configPath(workingDir);
-  const tmp = `${path}.tmp-${process.pid}`;
-  await Bun.write(tmp, JSON.stringify(sanitizeForSave(root), null, 2));
-  const { rename } = await import("node:fs/promises");
-  await rename(tmp, path);
-  invalidateRootConfigCache(path);
-}
-
 export async function mutateRootConfig(
   workingDir: string,
   mutate: (root: RootConfig) => void,
 ): Promise<RootConfig> {
-  const root = await loadRootConfig(configPath(workingDir));
-  mutate(root);
-  await saveRootConfigFile(workingDir, root);
-  return root;
+  const path = configPath(workingDir);
+  return withJsonFile(path, async (write) => {
+    const root = await loadRootConfig(path);
+    mutate(root);
+    await write(sanitizeForSave(root));
+    invalidateRootConfigCache(path);
+    return root;
+  });
 }
 
 export { defaultRootConfig };

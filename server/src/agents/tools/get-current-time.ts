@@ -1,3 +1,4 @@
+import { mutateRootConfig } from "../../config/agent-config.ts";
 // Both tools return their strings as SUCCESS results, including the
 // "Error: ..." texts, so this port returns strings and never throws for bad
 // input.
@@ -6,7 +7,6 @@ import {
   configPath,
   loadRootConfig,
   resolveWorkingDir,
-  saveRootConfig,
 } from "../../config/root-config.ts";
 import { defineToolDescriptor } from "../../runtime/tool-registry.ts";
 
@@ -76,10 +76,9 @@ export async function setUserTimezoneTool(
   if (!isValidTimeZone(tzName)) {
     return `Error: invalid timezone '${tzName}'.`;
   }
-  const path = configPath(workingDirFor(ctx));
-  const config = await loadRootConfig(path);
-  config.user_timezone = tzName;
-  await saveRootConfig(path, config);
+  await mutateRootConfig(workingDirFor(ctx), (config) => {
+    config.user_timezone = tzName;
+  });
   return `Timezone set to ${tzName}. Current time: ${formatTimeInZone(new Date(), tzName)}`;
 }
 

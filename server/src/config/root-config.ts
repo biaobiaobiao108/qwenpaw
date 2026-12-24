@@ -1,3 +1,4 @@
+import { writeJsonAtomic } from "../app/json-file.ts";
 import { existsSync } from "node:fs";
 import { statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -105,6 +106,7 @@ export async function loadRootConfig(path: string): Promise<RootConfig> {
     rootConfigCache.delete(path);
     return defaultRootConfig(workingDir);
   }
+  const key = rootConfigFileKey(path);
   const raw = (await file.json()) as JsonRecord;
   const defaults = defaultRootConfig(workingDir);
   const merged: RootConfig = { ...defaults, ...raw };
@@ -117,8 +119,7 @@ export async function loadRootConfig(path: string): Promise<RootConfig> {
       defaults.agents.profiles,
   };
   merged.channels = (raw.channels ?? {}) as JsonRecord;
-  const key = rootConfigFileKey(path);
-  if (key !== null) {
+  if (key !== null && key === rootConfigFileKey(path)) {
     rootConfigCache.set(path, { key, config: structuredClone(merged) });
   }
   return merged;
@@ -152,11 +153,6 @@ export async function saveRootConfig(
   path: string,
   config: RootConfig,
 ): Promise<void> {
-  const dir = dirname(path);
-  await Bun.$`mkdir -p ${dir}`.quiet();
-  const tmp = `${path}.tmp-${process.pid}`;
-  await Bun.write(tmp, JSON.stringify(sanitizeForSave(config), null, 2));
-  const { rename } = await import("node:fs/promises");
-  await rename(tmp, path);
+  await writeJsonAtomic(path, sanitizeForSave(config));
   invalidateRootConfigCache(path);
 }

@@ -1,3 +1,4 @@
+import { mutateRootConfig } from "./agent-config.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -67,5 +68,29 @@ describe("root config", () => {
     expect(out.bogus_unknown).toBeUndefined();
     expect(out.powercontext_installation_id).toBe("abc");
     expect(out.agents).toBeDefined();
+  });
+});
+
+test("concurrent root changes survive a failed queued update", async () => {
+  const dir = tempDir();
+  const updates = await Promise.allSettled([
+    mutateRootConfig(dir, (c) => {
+      c.user_timezone = "Asia/Shanghai";
+    }),
+    mutateRootConfig(dir, () => {
+      throw Error("invalid");
+    }),
+    mutateRootConfig(dir, (c) => {
+      c.show_tool_details = false;
+    }),
+  ]);
+  expect(updates.map((u) => u.status)).toEqual([
+    "fulfilled",
+    "rejected",
+    "fulfilled",
+  ]);
+  expect(await Bun.file(configPath(dir)).json()).toMatchObject({
+    user_timezone: "Asia/Shanghai",
+    show_tool_details: false,
   });
 });
