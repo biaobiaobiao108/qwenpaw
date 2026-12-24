@@ -9,9 +9,9 @@ import {
 import {
   BUILTIN_CHANNEL_KEYS,
   builtinCatalogRow,
-  createBuiltinDriver,
   loadBuiltinDescriptor,
 } from "./registry.ts";
+import { createBuiltinDriver } from "./drivers.ts";
 import { splitMessageSegments, splitText } from "./utils.ts";
 import {
   markdownToTelegramHtml,
@@ -87,32 +87,36 @@ describe("channel descriptors", () => {
     ).toThrow("schema_version must be integer 2 or 3");
   });
 
-  test("driver factory covers all five builtin keys", () => {
+  test("driver factory covers all five builtin keys", async () => {
     const ws = mkdtempSync(join(tmpdir(), "qp-chan-"));
-    expect(createBuiltinDriver("wechat", { workspace_dir: ws }).key).toBe(
-      "wechat",
-    );
-    expect(createBuiltinDriver("telegram", { bot_token: "t" }).key).toBe(
-      "telegram",
-    );
-    expect(createBuiltinDriver("discord", { bot_token: "t" }).key).toBe(
+    expect(
+      (await createBuiltinDriver("wechat", { workspace_dir: ws })).key,
+    ).toBe("wechat");
+    expect(
+      (await createBuiltinDriver("telegram", { bot_token: "t" })).key,
+    ).toBe("telegram");
+    expect((await createBuiltinDriver("discord", { bot_token: "t" })).key).toBe(
       "discord",
     );
     expect(
-      createBuiltinDriver("feishu", {
-        app_id: "cli_x",
-        app_secret: "s",
-        workspace_dir: ws,
-      }).key,
+      (
+        await createBuiltinDriver("feishu", {
+          app_id: "cli_x",
+          app_secret: "s",
+          workspace_dir: ws,
+        })
+      ).key,
     ).toBe("feishu");
     expect(
-      createBuiltinDriver("qq", {
-        app_id: "111",
-        client_secret: "s",
-        workspace_dir: ws,
-      }).key,
+      (
+        await createBuiltinDriver("qq", {
+          app_id: "111",
+          client_secret: "s",
+          workspace_dir: ws,
+        })
+      ).key,
     ).toBe("qq");
-    expect(() => createBuiltinDriver("bogus", {})).toThrow(
+    await expect(createBuiltinDriver("bogus", {})).rejects.toThrow(
       "not implemented yet",
     );
   });

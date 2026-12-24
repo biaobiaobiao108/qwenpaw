@@ -14,12 +14,8 @@ import {
   type AccessControlStore,
 } from "./access-control.ts";
 import { UnifiedQueueManager, type EnqueueResult } from "./queue.ts";
-import {
-  BUILTIN_CHANNEL_KEYS,
-  createBuiltinDriver,
-  loadBuiltinDescriptor,
-  type CreateDriverDeps,
-} from "./registry.ts";
+import { BUILTIN_CHANNEL_KEYS, loadBuiltinDescriptor } from "./registry.ts";
+import { createBuiltinDriver, type CreateDriverDeps } from "./drivers.ts";
 import type {
   ChannelDriver,
   ChannelInboundEvent,
@@ -326,10 +322,10 @@ export class ChannelManager {
     }
   }
 
-  private createDriverFor(
+  private async createDriverFor(
     key: string,
     config: Record<string, unknown>,
-  ): ChannelDriver {
+  ): Promise<ChannelDriver> {
     if (this.deps.createDriver) return this.deps.createDriver(key, config);
     return createBuiltinDriver(
       key,
@@ -352,7 +348,7 @@ export class ChannelManager {
       );
     }
     try {
-      driver = this.createDriverFor(entry.key, entry.config);
+      driver = await this.createDriverFor(entry.key, entry.config);
     } catch (exc) {
       entry.state = "failed";
       entry.lastError = exc instanceof Error ? exc.message : String(exc);
