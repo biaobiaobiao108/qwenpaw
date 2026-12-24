@@ -230,6 +230,9 @@
     "inputTooLarge": "Input is too large; reconnect to continue."
   },
   "common": {
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "This address does not match any page in QwenPaw. The link may be outdated or mistyped.",
+    "notFoundBackToChat": "Back to chat",
     "save": "Save",
     "reset": "Reset",
     "cancel": "Cancel",

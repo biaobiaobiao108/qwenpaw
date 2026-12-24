@@ -29,6 +29,7 @@ const EXPECTED_ROUTES = [
   ["core.voice-transcription", "/voice-transcription"],
   ["core.debug", "/debug"],
   ["core.backups", "/backups"],
+  ["core.not-found", "*"],
 ] as const;
 
 describe("BUILTIN_ROUTES", () => {

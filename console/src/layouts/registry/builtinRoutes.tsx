@@ -7,6 +7,8 @@
  */
 import { Suspense } from "react";
 import { Navigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import i18next from "../../i18n";
 import { lazyImportWithRetry } from "../../utils/lazyWithRetry";
 import ChatPage from "../../pages/Chat/ChatRouteGate";
@@ -54,6 +56,51 @@ const SettingsCenterPage = lazyImportWithRetry("../../pages/SettingsCenter");
  */
 function DefaultRedirect() {
   return <Navigate to="/chat" replace />;
+}
+
+function NotFoundPage() {
+  const { t } = useTranslation();
+  return (
+    <div
+      style={{
+        minHeight: "50vh",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 12,
+        textAlign: "center",
+        padding: "0 24px",
+      }}
+    >
+      <h1 style={{ margin: 0, fontSize: 20, color: "var(--app-text)" }}>
+        {t("common.notFoundTitle")}
+      </h1>
+      <p
+        style={{
+          margin: 0,
+          color: "var(--app-text-secondary)",
+          maxWidth: 420,
+        }}
+      >
+        {t("common.notFoundDescription")}
+      </p>
+      <Link
+        to="/chat"
+        style={{
+          marginTop: 8,
+          padding: "8px 18px",
+          borderRadius: "var(--app-radius-md, 8px)",
+          background: "var(--app-accent)",
+          color: "var(--app-text-inverse)",
+          textDecoration: "none",
+          fontWeight: 600,
+        }}
+      >
+        {t("common.notFoundBackToChat")}
+      </Link>
+    </div>
+  );
 }
 
 function routeMeta(
@@ -314,6 +361,19 @@ export const BUILTIN_ROUTES: Route[] = [
       "global",
       "standard",
       "settings",
+    ),
+  },
+  {
+    id: "core.not-found",
+    path: "*",
+    component: NotFoundPage,
+    meta: routeMeta(
+      "common.notFoundTitle",
+      "Page not found",
+      "chat",
+      "global",
+      "standard",
+      "search-only",
     ),
   },
 ];
