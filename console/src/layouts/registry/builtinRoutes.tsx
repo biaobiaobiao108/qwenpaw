@@ -73,9 +73,7 @@ function NotFoundPage() {
         padding: "0 24px",
       }}
     >
-      <h1 style={{ margin: 0, fontSize: 20, color: "var(--app-text)" }}>
-        {t("common.notFoundTitle")}
-      </h1>
+      {/* PageShell already renders the route title as the page heading. */}
       <p
         style={{
           margin: 0,
