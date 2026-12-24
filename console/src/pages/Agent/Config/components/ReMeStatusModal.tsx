@@ -92,7 +92,7 @@ export function ReMeStatusModal({
         <Alert
           type="error"
           showIcon
-          message={t("agentConfig.remeStatusFailed")}
+          title={t("agentConfig.remeStatusFailed")}
           description={error}
         />
       ) : runtime || diagnostics ? (
@@ -121,7 +121,7 @@ export function ReMeStatusModal({
                 <Alert
                   type="error"
                   showIcon
-                  message={t("agentConfig.memoryLastError")}
+                  title={t("agentConfig.memoryLastError")}
                   description={recent.last_error}
                 />
               ) : null}

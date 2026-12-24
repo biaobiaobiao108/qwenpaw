@@ -2,8 +2,8 @@ import { SharedModal } from "@/components/interaction/SharedModal";
 import { formatCompact } from "@/utils/formatNumber";
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import { useState, useEffect, useMemo, useDeferredValue, useRef } from "react";
-import { Button, Form, Modal, Tag, Tooltip } from "@agentscope-ai/design";
-import { Pagination, Select, Spin, Switch } from "antd";
+import { Button, Form, Modal } from "@agentscope-ai/design";
+import { Pagination, Select, Spin, Switch, Tooltip, Tag } from "antd";
 import {
   ListChecks,
   ListX,
@@ -458,14 +458,16 @@ export function RemoteModelManageModal({
                       <div className={styles.facts}>
                         <CapabilityTags model={model} />
                         {model.remote_missing && (
-                          <Tag color="warning">{t("models.remoteMissing")}</Tag>
+                          <Tag variant="filled" color="warning">
+                            {t("models.remoteMissing")}
+                          </Tag>
                         )}
                         {subscription ? (
                           <Tooltip
                             title={t("models.chatgpt.modelHelp")}
                             trigger={["hover", "focus"]}
                           >
-                            <Tag tabIndex={0}>
+                            <Tag variant="filled" tabIndex={0}>
                               {t("models.providerVariants.chatgpt")}
                             </Tag>
                           </Tooltip>

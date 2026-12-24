@@ -363,7 +363,7 @@ function MCPPage() {
             <Alert
               type="error"
               showIcon
-              message={error}
+              title={error}
               action={
                 <Button onClick={() => void refreshClients()}>
                   {t("common.retry")}
@@ -381,7 +381,7 @@ function MCPPage() {
               className={styles.loadWarning}
               type="warning"
               showIcon
-              message={error}
+              title={error}
               action={
                 <Button onClick={() => void refreshClients()}>
                   {t("common.retry")}
@@ -515,7 +515,7 @@ function MCPPage() {
           <Alert
             type="error"
             showIcon
-            message={createError}
+            title={createError}
             style={{ marginBottom: 16 }}
           />
         )}

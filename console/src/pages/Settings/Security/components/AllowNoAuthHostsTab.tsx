@@ -1,8 +1,8 @@
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useState, useEffect, useCallback } from "react";
-import { Button, Input, Popconfirm, Tag, Alert } from "@agentscope-ai/design";
+import { Button, Input, Popconfirm, Alert } from "@agentscope-ai/design";
 import { useAppMessage } from "../../../../hooks/useAppMessage";
-import { Space, Spin } from "antd";
+import { Space, Spin, Tag } from "antd";
 import { Network, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import api from "../../../../api";
@@ -112,7 +112,7 @@ export function AllowNoAuthHostsTab({ onSave }: AllowNoAuthHostsTabProps = {}) {
   return (
     <div className={styles.tabContent}>
       <Alert
-        message={t("security.allowNoAuthHosts.warningTitle")}
+        title={t("security.allowNoAuthHosts.warningTitle")}
         description={t("security.allowNoAuthHosts.warningDescription")}
         type="warning"
         icon={<AlertTriangle size={16} />}
@@ -183,7 +183,9 @@ export function AllowNoAuthHostsTab({ onSave }: AllowNoAuthHostsTabProps = {}) {
                   <Network size={17} aria-hidden="true" />
                   <code>{host}</code>
                   {isDefaultHost(host) && (
-                    <Tag>{t("security.allowNoAuthHosts.default")}</Tag>
+                    <Tag variant="filled">
+                      {t("security.allowNoAuthHosts.default")}
+                    </Tag>
                   )}
                   <Popconfirm
                     title={t("security.allowNoAuthHosts.removeConfirm")}

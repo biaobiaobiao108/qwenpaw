@@ -63,7 +63,7 @@ function WorkspaceTab({
       <Alert
         type="info"
         showIcon
-        message={t("codingMode.workspaceDesc")}
+        title={t("codingMode.workspaceDesc")}
         className={styles.workspaceAlert}
       />
       {workspaceDir && (
@@ -167,7 +167,7 @@ function CloneTab({ onDone }: { onDone: (path: string) => void }) {
         className={styles.input}
       />
       {error && (
-        <Alert type="error" message={error} className={styles.alert} showIcon />
+        <Alert type="error" title={error} className={styles.alert} showIcon />
       )}
       {logs.length > 0 && (
         <div className={styles.logBox}>
@@ -339,7 +339,7 @@ function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
       <Alert
         type="info"
         showIcon
-        message={t("codingMode.importCopyDesc")}
+        title={t("codingMode.importCopyDesc")}
         className={styles.alert}
       />
       <input
@@ -369,13 +369,13 @@ function LocalPathTab({ onSelect }: { onSelect: (path: string) => void }) {
           <Alert
             type="warning"
             showIcon
-            message={t("codingMode.importCopyNote")}
+            title={t("codingMode.importCopyNote")}
             className={styles.alert}
           />
           {error && (
             <Alert
               type="error"
-              message={error}
+              title={error}
               showIcon
               className={styles.alert}
             />
@@ -449,7 +449,7 @@ function NewProjectTab({ onDone }: { onDone: (path: string) => void }) {
         className={styles.input}
       />
       {error && (
-        <Alert type="error" message={error} className={styles.alert} showIcon />
+        <Alert type="error" title={error} className={styles.alert} showIcon />
       )}
       <Button
         type="primary"

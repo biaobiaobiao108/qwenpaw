@@ -111,7 +111,7 @@ export default function CreateBackupModal({
       destroyOnHidden
       centered
       closable={!runner.loading}
-      maskClosable={!runner.loading}
+      mask={{ closable: !runner.loading }}
     >
       {runner.loading ? (
         <BackupProgress
@@ -119,7 +119,7 @@ export default function CreateBackupModal({
           progressMsg={runner.progressMsg}
         />
       ) : (
-        <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+        <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
           <div>
             <div className={styles.fieldLabel}>{t("backup.name")}</div>
             <Input
@@ -143,8 +143,8 @@ export default function CreateBackupModal({
 
           <BackupScopeForm value={scope} onChange={setScope} agents={agents} />
 
-          <Alert type="info" showIcon message={t("backup.localModelsNotice")} />
-          <Alert type="warning" showIcon message={t("backup.securityNotice")} />
+          <Alert type="info" showIcon title={t("backup.localModelsNotice")} />
+          <Alert type="warning" showIcon title={t("backup.securityNotice")} />
         </Space>
       )}
     </Modal>

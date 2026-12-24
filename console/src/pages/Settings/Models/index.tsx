@@ -341,7 +341,7 @@ function ModelsPage() {
             {warning && (
               <Alert
                 type="warning"
-                message={t("models.partialLoadWarning")}
+                title={t("models.partialLoadWarning")}
                 description={warning}
                 action={
                   <Button onClick={() => fetchAll(false)}>

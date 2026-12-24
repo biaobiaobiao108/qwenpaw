@@ -384,7 +384,7 @@ export function PendingApprovalsDrawer({
 
   return (
     <Drawer
-      width={920}
+      size={920}
       title={t("channels.pendingApprovals")}
       open={open}
       onClose={onClose}

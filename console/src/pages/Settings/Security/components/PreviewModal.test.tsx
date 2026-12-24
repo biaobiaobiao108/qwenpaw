@@ -87,13 +87,17 @@ vi.mock("@agentscope-ai/design", () => {
       { type: "button", "data-testid": "modal-button", onClick },
       children,
     );
+  return { Modal, Button };
+});
+
+vi.mock("antd", () => {
   const Tag = ({ children, color }: any) =>
     React.createElement(
       "span",
       { "data-testid": "tag", "data-color": color },
       children,
     );
-  return { Modal, Button, Tag };
+  return { Tag };
 });
 
 const makeRule = (overrides: Partial<ToolGuardRule> = {}): ToolGuardRule => ({

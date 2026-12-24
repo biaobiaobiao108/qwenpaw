@@ -727,7 +727,7 @@ export default function GeneralSettings() {
           footer={null}
           width={640}
           centered
-          maskClosable={!savingTheme}
+          mask={{ closable: !savingTheme }}
           closable={!savingTheme}
         >
           {themeEditor}

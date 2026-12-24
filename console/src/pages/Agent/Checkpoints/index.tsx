@@ -418,7 +418,7 @@ export default function CheckpointsPage() {
             {graph.summary.safety} {t("checkpoints.kind.safety")}
           </span>
           {graph.truncated && (
-            <Tag bordered={false}>
+            <Tag variant="filled">
               {t("checkpoints.showingLatest", { count: graph.nodes.length })}
             </Tag>
           )}
@@ -489,7 +489,7 @@ export default function CheckpointsPage() {
         open={!!selected}
         onClose={() => setSelected(null)}
         title={t("checkpoints.details")}
-        width={440}
+        size={440}
         extra={
           <Button
             type="primary"
@@ -568,7 +568,7 @@ export default function CheckpointsPage() {
         cancelButtonProps={{ disabled: resetting }}
         closable={!resetting}
         keyboard={!resetting}
-        maskClosable={false}
+        mask={{ closable: false }}
       >
         <p>{t("checkpoints.reset.description")}</p>
         <Checkbox

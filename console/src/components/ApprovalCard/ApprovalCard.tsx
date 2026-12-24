@@ -286,7 +286,7 @@ export function ApprovalCard({
   };
 
   return (
-    <Card className={styles.approvalCard} bordered={false}>
+    <Card className={styles.approvalCard} variant="borderless">
       <div className={styles.header}>
         <Space size={8} align="center" className={styles.titleRow}>
           <Shield size={16} className={styles.icon} />

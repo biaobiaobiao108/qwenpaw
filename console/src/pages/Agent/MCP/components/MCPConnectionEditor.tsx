@@ -140,7 +140,7 @@ export function MCPConnectionEditor({
           {field("description", t("mcp.form.description"))}
         </>
       )}
-      {error && <Alert type="error" message={t(error)} />}
+      {error && <Alert type="error" title={t(error)} />}
     </div>
   );
 }

@@ -59,14 +59,14 @@ vi.mock("@agentscope-ai/design", () => {
 });
 vi.mock("antd", () => ({
   Alert: ({
-    message,
+    title,
     action,
   }: {
-    message: React.ReactNode;
+    title: React.ReactNode;
     action?: React.ReactNode;
   }) => (
     <div role="alert">
-      {message}
+      {title}
       {action}
     </div>
   ),

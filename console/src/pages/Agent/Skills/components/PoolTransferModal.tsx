@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button, Modal, Select, Tooltip } from "@agentscope-ai/design";
+import { Button, Modal, Select } from "@agentscope-ai/design";
+import { Tooltip } from "antd";
 import { Check as CheckOutlined } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PoolSkillSpec, SkillSpec } from "../../../../api/types";

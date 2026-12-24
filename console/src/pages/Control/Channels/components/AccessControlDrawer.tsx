@@ -421,7 +421,7 @@ export function AccessControlDrawer({
 
   return (
     <Drawer
-      width={700}
+      size={700}
       title={t("channels.manageAccessControl")}
       open={open}
       onClose={onClose}
@@ -555,7 +555,7 @@ export function AccessControlDrawer({
           okButtonProps={{ disabled: addLoading || !newUserId.trim() }}
           destroyOnHidden
         >
-          <Space direction="vertical" style={{ width: "100%" }} size={16}>
+          <Space orientation="vertical" style={{ width: "100%" }} size={16}>
             <div>
               <Typography.Text
                 strong

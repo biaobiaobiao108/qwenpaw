@@ -264,7 +264,7 @@ export default function NotificationSettings() {
               disabled={categoriesDisabled}
               className={`${styles.mode} ${styles.sources}`}
               showSearch={false}
-              suffixIcon={<ChevronDown size={16} />}
+              suffix={<ChevronDown size={16} />}
               maxTagCount={0}
               maxTagPlaceholder={() => backgroundSummary}
               placeholder={t("systemNotifications.mode.off")}

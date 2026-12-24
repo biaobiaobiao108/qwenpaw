@@ -168,7 +168,7 @@ export function OAuthConfirmModal({
       onCancel={onCancel}
       footer={null}
       closable={phase === "confirm"}
-      maskClosable={phase === "confirm"}
+      mask={{ closable: phase === "confirm" }}
       width={420}
     >
       {phase === "confirm" ? (

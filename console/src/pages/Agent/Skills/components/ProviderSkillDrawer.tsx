@@ -20,7 +20,7 @@ export function ProviderSkillDrawer({
 
   return (
     <Drawer
-      width={480}
+      size={480}
       placement="right"
       title={t("skills.providerSkillDetails")}
       open={open}

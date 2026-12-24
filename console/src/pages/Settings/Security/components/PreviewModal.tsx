@@ -1,4 +1,5 @@
-import { Modal, Button, Tag } from "@agentscope-ai/design";
+import { Modal, Button } from "@agentscope-ai/design";
+import { Tag } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ToolGuardRule } from "../../../../api/modules/security";
 import { useTheme } from "../../../../contexts/ThemeContext";
@@ -45,7 +46,10 @@ export function PreviewModal({ rule, onClose }: PreviewModalProps) {
         </p>
         <p>
           <strong>{t("security.rules.severityLabel")}:</strong>{" "}
-          <Tag color={SEVERITY_COLORS[rule.severity] ?? "default"}>
+          <Tag
+            variant="filled"
+            color={SEVERITY_COLORS[rule.severity] ?? "default"}
+          >
             {rule.severity}
           </Tag>
         </p>
@@ -63,7 +67,9 @@ export function PreviewModal({ rule, onClose }: PreviewModalProps) {
         </p>
         <p>
           <strong>{t("security.rules.actionLabel")}:</strong>{" "}
-          <Tag color="orange">{t("security.rules.actionApproval")}</Tag>
+          <Tag variant="filled" color="orange">
+            {t("security.rules.actionApproval")}
+          </Tag>
         </p>
         <p style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
           <strong>{t("security.rules.descriptionLabel")}:</strong>{" "}

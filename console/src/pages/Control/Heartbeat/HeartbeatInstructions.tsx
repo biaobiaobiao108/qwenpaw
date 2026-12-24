@@ -51,7 +51,7 @@ export function HeartbeatInstructions({ agentId }: { agentId: string }) {
         <Alert
           type="error"
           showIcon
-          message={t("heartbeat.instructionsLoadFailed")}
+          title={t("heartbeat.instructionsLoadFailed")}
           action={
             <Button onClick={() => setAttempt((value) => value + 1)}>
               {t("common.retry")}

@@ -321,7 +321,7 @@ export function ChannelDrawer({
               <Alert
                 type="info"
                 showIcon
-                message={t("channels.feishuScanGuide")}
+                title={t("channels.feishuScanGuide")}
                 style={{ marginBottom: 16 }}
               />
             </ConfigProvider>
@@ -401,7 +401,7 @@ export function ChannelDrawer({
               <Alert
                 type="info"
                 showIcon
-                message={t("channels.qqSetupGuide")}
+                title={t("channels.qqSetupGuide")}
                 style={{ marginBottom: 16 }}
               />
             </ConfigProvider>
@@ -497,13 +497,13 @@ export function ChannelDrawer({
               <Alert
                 type="info"
                 showIcon
-                message={t("channels.wechatSetupGuide")}
+                title={t("channels.wechatSetupGuide")}
                 style={{ marginBottom: 16 }}
               />
               <Alert
                 type="warning"
                 showIcon
-                message={t("channels.wechatContextTokenLimit")}
+                title={t("channels.wechatContextTokenLimit")}
                 style={{ marginBottom: 16 }}
               />
             </ConfigProvider>
@@ -1006,7 +1006,7 @@ export function ChannelDrawer({
 
   return (
     <Drawer
-      width={640}
+      size={640}
       placement="right"
       title={drawerTitle}
       open={open}
@@ -1029,7 +1029,7 @@ export function ChannelDrawer({
         <Alert
           type="info"
           showIcon
-          message={t(
+          title={t(
             `channels.runtime.${channelSchema.availability}`,
             channelSchema.availability.replace(/_/g, " "),
           )}
@@ -1188,7 +1188,7 @@ export function ChannelDrawer({
               <Alert
                 type="info"
                 data-settings-target={searchRequest.targetId}
-                message={t(
+                title={t(
                   "settingsCenter.searchUnsupportedChannel",
                   "This channel does not support these access control settings.",
                 )}

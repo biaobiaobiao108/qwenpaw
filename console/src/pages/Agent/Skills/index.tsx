@@ -137,7 +137,7 @@ function SkillsPage() {
           <Alert
             type="error"
             showIcon
-            message={t("skills.loadFailed")}
+            title={t("skills.loadFailed")}
             action={
               <Button type="primary" onClick={() => void refreshSkills()}>
                 {t("common.retry")}

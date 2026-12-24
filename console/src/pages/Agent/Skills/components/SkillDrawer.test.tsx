@@ -468,10 +468,9 @@ describe("SkillDrawer populating the form from editingSkill", () => {
     expect(screen.getByTestId("config-editor")).toHaveValue("{}");
   });
 
-  it("resets the form and clears local state when switching to create mode", () => {
+  it("clears local state when switching to create mode", () => {
     const form = makeForm();
     setup({ editing: false, form: form as unknown as DrawerProps["form"] });
-    expect(form.resetFields).toHaveBeenCalled();
     expect(screen.getByTestId("md-content")).toHaveTextContent("");
     expect(screen.getByTestId("config-editor")).toHaveValue("{}");
   });

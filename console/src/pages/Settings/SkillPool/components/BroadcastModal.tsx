@@ -1,6 +1,7 @@
 import { SharedModal as Modal } from "@/components/interaction/SharedModal";
 import { useEffect, useMemo, useState } from "react";
-import { Button, Select, Tooltip, Input } from "@agentscope-ai/design";
+import { Button, Select, Input } from "@agentscope-ai/design";
+import { Tooltip } from "antd";
 import NumberFlow from "@number-flow/react";
 import { ArrowRight, Search, Check as CheckOutlined } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -91,7 +92,7 @@ export function BroadcastModal({
       open={open}
       surfaceId={surfaceId}
       closable={!submitting}
-      maskClosable={!submitting}
+      mask={{ closable: !submitting }}
       keyboard={!submitting}
       cancelButtonProps={{ disabled: submitting && !downloading }}
       cancelText={downloading ? t("skills.cancelImport") : undefined}

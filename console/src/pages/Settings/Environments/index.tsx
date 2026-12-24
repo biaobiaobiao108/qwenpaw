@@ -362,7 +362,7 @@ function EnvironmentsPage() {
 
       <SettingsDrawer
         tall={false}
-        width={560}
+        size={560}
         open={editorOpen}
         title={
           editor?.isNew

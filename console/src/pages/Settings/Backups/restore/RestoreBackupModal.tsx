@@ -378,7 +378,7 @@ export default function RestoreBackupModal({
                   ? "warning"
                   : "info"
             }
-            message={
+            title={
               trustState === false
                 ? t("backup.trustLocalBanner", {
                     defaultValue: "Local backup - full restore by default",
@@ -400,7 +400,7 @@ export default function RestoreBackupModal({
             <Alert
               type="error"
               showIcon
-              message={t("backup.detailLoadFailed")}
+              title={t("backup.detailLoadFailed")}
               className={styles.fullRestoreAlert}
             />
           )}
@@ -484,14 +484,14 @@ export default function RestoreBackupModal({
             <Alert
               type="warning"
               showIcon
-              message={t("backup.restoreFullWarning")}
+              title={t("backup.restoreFullWarning")}
               className={styles.fullRestoreAlert}
             />
           )}
 
           {restoreMode === "custom" && (
             <Space
-              direction="vertical"
+              orientation="vertical"
               size={0}
               className={styles.customOptions}
             >
@@ -552,7 +552,7 @@ export default function RestoreBackupModal({
             <Alert
               type="warning"
               showIcon
-              message={
+              title={
                 <ul className={styles.restoreWarningList}>
                   <li>{t("backup.restoreWarningModify")}</li>
                   <li>{t("backup.restoreWarningRestart")}</li>

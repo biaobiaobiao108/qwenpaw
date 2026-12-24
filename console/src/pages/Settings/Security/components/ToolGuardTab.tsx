@@ -97,7 +97,7 @@ export function ToolGuardTab({
                 type="warning"
                 showIcon
                 style={{ marginBottom: 16 }}
-                message={t("security.sandboxElevatedWarning")}
+                title={t("security.sandboxElevatedWarning")}
                 description={t("security.sandboxElevatedDescription")}
               />
             )}
@@ -106,7 +106,7 @@ export function ToolGuardTab({
                 type="warning"
                 showIcon
                 style={{ marginBottom: 16 }}
-                message={t("security.sandboxUnelevatedWarning")}
+                title={t("security.sandboxUnelevatedWarning")}
                 description={t("security.sandboxUnelevatedDescription")}
               />
             )}

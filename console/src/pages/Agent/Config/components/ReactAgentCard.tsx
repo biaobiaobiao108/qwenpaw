@@ -334,7 +334,7 @@ export function ReactAgentCard({
                 <Alert
                   type="warning"
                   showIcon
-                  message={t("agentConfig.memoryManagerBackendRestartWarning")}
+                  title={t("agentConfig.memoryManagerBackendRestartWarning")}
                   style={{ marginBottom: 16 }}
                 />
               </>

@@ -326,7 +326,7 @@ export function FileGuardSection({
               <Alert
                 type="info"
                 showIcon
-                message={t("security.denyPathsActiveMessage")}
+                title={t("security.denyPathsActiveMessage")}
                 description={
                   <>
                     <p>{t("security.denyPathsActiveDescription")}</p>

@@ -1,7 +1,7 @@
 import { memo } from "react";
-import { Button, Modal, Tooltip } from "@agentscope-ai/design";
+import { Button, Modal } from "@agentscope-ai/design";
 import { X as CloseOutlined, Download as DownloadOutlined } from "lucide-react";
-import { Progress } from "antd";
+import { Progress, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
 import type {
   LocalDownloadProgress,

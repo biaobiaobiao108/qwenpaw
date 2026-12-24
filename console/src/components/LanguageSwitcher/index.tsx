@@ -1,6 +1,6 @@
-import { Dropdown } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import { Button, message, type MenuProps } from "antd";
+import { Dropdown } from "antd";
 import { LANGUAGE_LIST } from "../../constants/languageList";
 import { applyLanguagePreference } from "../../utils/languagePreference";
 import styles from "./index.module.less";

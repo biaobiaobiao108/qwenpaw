@@ -1,6 +1,7 @@
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import React from "react";
-import { Card, Button, Checkbox, Tooltip, Switch } from "@agentscope-ai/design";
+import { Card, Button, Checkbox, Switch } from "@agentscope-ai/design";
+import { Tooltip } from "antd";
 import { Trash2 } from "lucide-react";
 import InlineHelp from "@/components/InlineHelp";
 import { motion, useReducedMotion } from "motion/react";

@@ -9,7 +9,7 @@ export function LocalWhisperCard({ status }: { status: LocalWhisperStatus }) {
       <Alert
         showIcon
         type="warning"
-        message={t("voiceTranscription.localWhisperUnavailable")}
+        title={t("voiceTranscription.localWhisperUnavailable")}
         description={status.error}
       />
     </section>

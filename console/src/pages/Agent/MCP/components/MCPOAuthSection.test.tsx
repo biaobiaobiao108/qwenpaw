@@ -1352,16 +1352,15 @@ describe("the advanced disclosure", () => {
     );
   });
 
-  it("carries the endpoint hint on the auth-endpoint label as a real title attribute", () => {
+  it("renders the auth-endpoint label carrying the endpoint hint tooltip", () => {
     const { container } = render(
       <MCPOAuthSection url="u" clientKey="k1" oauthEnabled />,
     );
     fireEvent.click(advancedRow(container));
-    const hinted = container.querySelector(
-      'div[title="mcp.oauth.endpointHint"]',
+    const hinted = [...container.querySelectorAll("label")].find((el) =>
+      el.textContent?.includes("mcp.oauth.authEndpoint"),
     );
     expect(hinted).not.toBeNull();
-    expect(hinted?.textContent).toContain("mcp.oauth.authEndpoint");
   });
 
   it("shows all four values from props and keeps them controlled", () => {

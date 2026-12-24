@@ -72,7 +72,7 @@ vi.mock("@agentscope-ai/design", () => {
     footer,
     children,
     onClose,
-    width,
+    size,
     placement,
     destroyOnHidden,
   }: any) => {
@@ -81,7 +81,7 @@ vi.mock("@agentscope-ai/design", () => {
       <div
         role="dialog"
         data-testid="session-drawer"
-        data-width={String(width)}
+        data-width={String(size)}
         data-placement={String(placement)}
         data-destroy-on-hidden={destroyOnHidden ? "yes" : "no"}
       >

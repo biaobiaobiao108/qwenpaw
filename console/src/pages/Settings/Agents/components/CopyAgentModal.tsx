@@ -63,7 +63,7 @@ export function CopyAgentModal({
       cancelText={t("common.cancel")}
       destroyOnHidden
     >
-      <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+      <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
         <div>
           <Text style={{ display: "block", marginBottom: 8 }}>
             {t("agent.copyNameLabel")}
@@ -78,7 +78,7 @@ export function CopyAgentModal({
           <Text style={{ display: "block", marginBottom: 8 }}>
             {t("agent.copyOptionsLabel")}
           </Text>
-          <Space direction="vertical">
+          <Space orientation="vertical">
             <div>
               <Checkbox checked disabled>
                 {t("agent.copyOptionAgentJson")}

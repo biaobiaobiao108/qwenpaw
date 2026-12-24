@@ -51,13 +51,13 @@ export function AudioModeCard({
             <Alert
               type="success"
               showIcon
-              message={t("voiceTranscription.ffmpegReady")}
+              title={t("voiceTranscription.ffmpegReady")}
             />
           ) : (
             <Alert
               type="warning"
               showIcon
-              message={t("voiceTranscription.ffmpegMissing")}
+              title={t("voiceTranscription.ffmpegMissing")}
               description={t("voiceTranscription.ffmpegMissingDesc")}
             />
           )}

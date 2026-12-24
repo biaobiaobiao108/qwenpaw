@@ -1,4 +1,5 @@
-import { Button, Popover, Dropdown, Tag, Switch } from "@agentscope-ai/design";
+import { Button, Popover, Switch } from "@agentscope-ai/design";
+import { Dropdown, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { MenuProps } from "antd";
 import {
@@ -53,7 +54,9 @@ export const createColumns = (
       width: 100,
       render: (enabled: boolean, record: CronJob) =>
         requiresCronImportReview(record) ? (
-          <Tag color="orange">{handlers.t("cronJobs.importReviewBadge")}</Tag>
+          <Tag variant="filled" color="orange">
+            {handlers.t("cronJobs.importReviewBadge")}
+          </Tag>
         ) : (
           <Switch
             checked={enabled}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Modal, Tooltip } from "@agentscope-ai/design";
+import { Button, Modal } from "@agentscope-ai/design";
+import { Tooltip } from "antd";
 import { Check as CheckOutlined } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {

@@ -102,7 +102,7 @@ export function ToolExecutionLevelCard({
           <Shield size={18} />
           {t("agentConfig.toolExecutionLevel.title")}
           <InlineHelp>
-            <Space direction="vertical" size={8}>
+            <Space orientation="vertical" size={8}>
               <span>{t("agentConfig.toolExecutionLevel.alertMessage")}</span>
               <span>
                 <strong>{selected?.label}：</strong>
@@ -122,7 +122,7 @@ export function ToolExecutionLevelCard({
         showDescription={false}
       />
       {level === "JEV" && (
-        <Space direction="vertical" style={{ width: "100%", marginTop: 16 }}>
+        <Space orientation="vertical" style={{ width: "100%", marginTop: 16 }}>
           <span>
             {t("agentConfig.toolExecutionLevel.decisionModelPrivacy")}
           </span>

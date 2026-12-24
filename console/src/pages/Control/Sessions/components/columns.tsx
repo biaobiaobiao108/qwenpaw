@@ -1,4 +1,5 @@
-import { Button, Tag } from "@agentscope-ai/design";
+import { Button } from "@agentscope-ai/design";
+import { Tag } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ColumnsType } from "antd/es/table";
 import { formatTime, type Session } from "./constants";
@@ -58,7 +59,9 @@ export const useSessionColumns = (
       key: "channel",
       width: 120,
       render: (channel: string) => (
-        <Tag color={CHANNEL_COLORS[channel] || "default"}>{channel}</Tag>
+        <Tag variant="filled" color={CHANNEL_COLORS[channel] || "default"}>
+          {channel}
+        </Tag>
       ),
     },
     {

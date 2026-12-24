@@ -101,7 +101,7 @@ export function ImportHubModal({
       onCancel={handleClose}
       keyboard={!importing}
       closable={!importing}
-      maskClosable={!importing}
+      mask={{ closable: !importing }}
       width={560}
       footer={
         <div className={styles.modalFooter}>

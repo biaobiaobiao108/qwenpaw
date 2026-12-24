@@ -1,4 +1,5 @@
-import { Button, Tooltip } from "@agentscope-ai/design";
+import { Button } from "@agentscope-ai/design";
+import { Tooltip } from "antd";
 import {
   X as CloseOutlined,
   Trash2 as DeleteOutlined,

@@ -69,7 +69,7 @@ export function LogViewer({
   );
 
   return (
-    <Spin spinning={loading} tip={t("common.loading", "Loading")}>
+    <Spin spinning={loading} description={t("common.loading", "Loading")}>
       <div className={styles.logFrame}>
         {!following && (
           <div className={styles.followNotice} role="status">

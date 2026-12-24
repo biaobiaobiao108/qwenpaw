@@ -1,5 +1,4 @@
-import { Tooltip } from "antd";
-import { Tag } from "@agentscope-ai/design";
+import { Tag, Tooltip } from "antd";
 import {
   AudioLines,
   Wrench,
@@ -72,6 +71,7 @@ function CapabilityTag({
   const colors = tagColors();
   const tag = (
     <Tag
+      variant="filled"
       style={{
         display: "inline-flex",
         alignItems: "center",

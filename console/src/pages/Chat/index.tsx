@@ -3583,7 +3583,7 @@ export default function ChatPage() {
           confirmation.update({
             cancelButtonProps: { disabled: true },
             keyboard: false,
-            maskClosable: false,
+            mask: { closable: false },
           });
           try {
             const forked = await chatApi.forkChat(
@@ -3624,7 +3624,7 @@ export default function ChatPage() {
             confirmation.update({
               cancelButtonProps: { disabled: false },
               keyboard: true,
-              maskClosable: true,
+              mask: { closable: true },
             });
             message.error(
               error instanceof Error ? error.message : t("chat.forkFailed"),
@@ -5162,7 +5162,7 @@ export default function ChatPage() {
                 type="info"
                 showIcon
                 banner
-                message={t("chat.queue.otherTabOwner")}
+                title={t("chat.queue.otherTabOwner")}
               />
             )}
             <ChatSenderTabsPanel

@@ -96,8 +96,6 @@ export function useSkillsPage() {
   const selectedAgentRef = useRef(selectedAgent || "default");
   selectedAgentRef.current = selectedAgent || "default";
   const [form] = Form.useForm<SkillDrawerFormValues>();
-  const formRef = useRef(form);
-  formRef.current = form;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [poolSkills, setPoolSkills] = useState<PoolSkillSpec[]>([]);
   const [poolModal, setPoolModal] = useState<"upload" | "download" | null>(
@@ -171,7 +169,6 @@ export function useSkillsPage() {
     setImportModalOpen(false);
     setPoolModal(null);
     setPoolSkills([]);
-    formRef.current.resetFields();
     if (fileInputRef.current) fileInputRef.current.value = "";
     selectionOwnerRef.current = selectedAgent || "default";
     setSelectedSkills(new Set());
@@ -364,13 +361,6 @@ export function useSkillsPage() {
     setEditingSkill(null);
     setEditingSkillName("");
     setDrawerLoading(false);
-    form.resetFields();
-    form.setFieldsValue({
-      enabled: false,
-      channels: ["all"],
-      preload: false,
-      tags: [],
-    });
     setDrawerOpen(true);
   };
 
@@ -428,7 +418,6 @@ export function useSkillsPage() {
     setEditingSkill(null);
     setEditingSkillName(skill.name);
     setDrawerLoading(true);
-    form.resetFields();
     setDrawerOpen(true);
     try {
       const detail = await api.getSkill(skill.name, requestedAgent);

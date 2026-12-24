@@ -34,7 +34,7 @@ export function SessionDrawer({
 
   return (
     <Drawer
-      width={520}
+      size={520}
       placement="right"
       title={t("sessions.editSession")}
       open={open}

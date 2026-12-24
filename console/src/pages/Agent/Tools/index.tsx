@@ -280,7 +280,7 @@ export default function ToolsPage() {
           <Alert
             type="error"
             showIcon
-            message={t("tools.loadError")}
+            title={t("tools.loadError")}
             action={
               <Button type="primary" onClick={() => void loadTools()}>
                 {t("common.retry")}

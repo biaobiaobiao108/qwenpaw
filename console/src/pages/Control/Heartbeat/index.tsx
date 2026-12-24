@@ -214,7 +214,7 @@ function HeartbeatPage() {
             <Alert
               type="error"
               showIcon
-              message={t("heartbeat.loadFailed")}
+              title={t("heartbeat.loadFailed")}
               action={
                 <Button type="primary" onClick={() => void fetchConfig()}>
                   {t("common.retry")}

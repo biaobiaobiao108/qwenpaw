@@ -1,6 +1,7 @@
 import React from "react";
 import { Plus as PlusOutlined } from "lucide-react";
-import { Button, Tag } from "@agentscope-ai/design";
+import { Button } from "@agentscope-ai/design";
+import { Tag } from "antd";
 import { useTranslation } from "react-i18next";
 import type {
   MCPAccessEffect,
@@ -55,11 +56,16 @@ export const MCPAccessToolPanel: React.FC<MCPAccessToolPanelProps> = ({
             <div className={styles.accessToolGroupHeader}>
               <div className={styles.accessToolInfo}>
                 <div className={styles.accessToolTitle}>
-                  <Tag color={group.stale ? "default" : "blue"}>
+                  <Tag
+                    variant="filled"
+                    color={group.stale ? "default" : "blue"}
+                  >
                     {group.toolName}
                   </Tag>
                   {group.stale && (
-                    <Tag color="orange">{t("mcp.access.stale")}</Tag>
+                    <Tag variant="filled" color="orange">
+                      {t("mcp.access.stale")}
+                    </Tag>
                   )}
                 </div>
               </div>

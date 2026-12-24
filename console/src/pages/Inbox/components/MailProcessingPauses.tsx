@@ -70,12 +70,12 @@ export function MailProcessingPauses() {
       {mcpRecovery && (
         <MCPFeatureStatus key={mcpRecovery} agentId={mcpRecovery} />
       )}
-      <Space direction="vertical" style={{ width: "100%" }}>
+      <Space orientation="vertical" style={{ width: "100%" }}>
         {error && (
           <Alert
             type="error"
             showIcon
-            message={t("inbox.mailProcessingLoadFailed")}
+            title={t("inbox.mailProcessingLoadFailed")}
             action={<Button onClick={refresh}>{t("common.retry")}</Button>}
           />
         )}
@@ -84,7 +84,7 @@ export function MailProcessingPauses() {
             key={`${pause.agent_id}:${pause.pause_id}`}
             showIcon
             type={pause.reason === "batch" ? "warning" : "error"}
-            message={t("inbox.mailProcessingPaused", { agent: pause.agent_id })}
+            title={t("inbox.mailProcessingPaused", { agent: pause.agent_id })}
             description={t(`inbox.mailProcessingReason_${pause.reason}`, {
               count: pause.count,
             })}
@@ -104,7 +104,7 @@ export function MailProcessingPauses() {
         confirmLoading={submitting}
         cancelButtonProps={{ disabled: submitting }}
         closable={!submitting}
-        maskClosable={!submitting}
+        mask={{ closable: !submitting }}
         keyboard={!submitting}
         okText={t(
           selected?.reason === "batch"

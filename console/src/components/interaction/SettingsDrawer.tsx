@@ -10,7 +10,7 @@ export function SettingsDrawer({
   title,
   footer,
   open,
-  width,
+  size,
   destroyOnHidden,
   surfaceId,
   tall = true,
@@ -49,8 +49,8 @@ export function SettingsDrawer({
       surfaceId={surfaceId}
       centered
       width={
-        typeof width === "number"
-          ? Math.max(480, Math.min(width, 960))
+        typeof size === "number"
+          ? Math.max(480, Math.min(size, 960))
           : "var(--app-overlay-drawer-width)"
       }
       title={<div className={styles.editor}>{title}</div>}

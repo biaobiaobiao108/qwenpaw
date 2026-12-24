@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Tag } from "@agentscope-ai/design";
+import { Tag } from "antd";
 import { ChevronDown, ChevronRight, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import loopStyles from "./AgentLoopCard.module.less";
@@ -62,7 +62,7 @@ export function BuiltInIntro({ description }: { description: string }) {
   return (
     <div className={loopStyles.builtInIntro}>
       <div className={loopStyles.builtInIntroMain}>
-        <Tag className={loopStyles.builtInTag}>
+        <Tag variant="filled" className={loopStyles.builtInTag}>
           {t("agentConfig.loopMode.builtIn", "Built-in")}
         </Tag>
         <p>{description}</p>

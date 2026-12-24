@@ -159,7 +159,7 @@ export function ExecutionModelSelect({ value, onChange, id }: Props) {
         </div>
       </div>
       {failed && (
-        <Alert type="error" message={t("cronJobs.executionModelsLoadFailed")} />
+        <Alert type="error" title={t("cronJobs.executionModelsLoadFailed")} />
       )}
     </>
   );

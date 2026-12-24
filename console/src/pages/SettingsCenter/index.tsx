@@ -912,7 +912,7 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
             {searchHint && (
               <Alert
                 type="info"
-                message={searchHint}
+                title={searchHint}
                 closable
                 onClose={() => setSearchTarget(null)}
               />
@@ -924,7 +924,7 @@ export default function SettingsCenter({ routeId }: { routeId?: string }) {
                 <ChunkRecoverySuspense
                   fallback={
                     <div className={styles.loading}>
-                      <Spin tip={t("common.loading")} />
+                      <Spin description={t("common.loading")} />
                     </div>
                   }
                 >

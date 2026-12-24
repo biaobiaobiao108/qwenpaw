@@ -114,7 +114,6 @@ export function SkillDrawer({
       setContentValue("");
       setConfigText("{}");
       setConfigError("");
-      form.resetFields();
     }
   }, [editing, editingSkill, form]);
 
@@ -255,7 +254,7 @@ export function SkillDrawer({
 
   return (
     <Drawer
-      width={520}
+      size={520}
       placement="right"
       title={
         editing
@@ -274,6 +273,12 @@ export function SkillDrawer({
       ) : (
         <Form
           form={form}
+          initialValues={{
+            enabled: false,
+            channels: ["all"],
+            preload: false,
+            tags: [],
+          }}
           layout="vertical"
           onFinish={handleSubmit}
           onValuesChange={() => {

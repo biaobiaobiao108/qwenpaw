@@ -504,7 +504,7 @@ export default function AgentSelector({
         optionLabelProp="label"
         classNames={{ popup: { root: styles.agentSelectorDropdown } }}
         onOpenChange={setDropdownOpen}
-        suffixIcon={
+        suffix={
           dropdownOpen ? <SparkUpLine size={20} /> : <SparkDownLine size={20} />
         }
         popupRender={(menu) => (

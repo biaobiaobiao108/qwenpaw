@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
-import { Button, Tooltip } from "@agentscope-ai/design";
-import { Badge } from "antd";
+import { Button } from "@agentscope-ai/design";
+import { Badge, Tooltip } from "antd";
 import {
   X as CloseOutlined,
   Trash2 as DeleteOutlined,

@@ -182,7 +182,7 @@ export function JobDrawer({
 
   return (
     <Drawer
-      width={760}
+      size={760}
       placement="right"
       title={editingJob ? t("cronJobs.editJob") : t("cronJobs.createJob")}
       open={open}
@@ -305,7 +305,7 @@ export function JobDrawer({
             <Alert
               type="info"
               data-settings-target="cronJobs.executionModel"
-              message={t(
+              title={t(
                 "settingsCenter.searchAgentTaskOnly",
                 "Execution models are available for agent tasks only.",
               )}

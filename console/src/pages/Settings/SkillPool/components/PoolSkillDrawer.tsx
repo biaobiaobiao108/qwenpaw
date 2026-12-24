@@ -84,7 +84,7 @@ export function PoolSkillDrawer({
 
   return (
     <Drawer
-      width={520}
+      size={520}
       placement="right"
       title={
         mode === "edit"

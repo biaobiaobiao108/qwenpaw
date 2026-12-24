@@ -184,7 +184,7 @@ function VirtualRow({
             </span>
           )}
           <Tag
-            bordered={false}
+            variant="filled"
             className={`${styles.kindTag} ${
               styles[`kind_${node.kind.replace("-", "_")}`]
             }`}

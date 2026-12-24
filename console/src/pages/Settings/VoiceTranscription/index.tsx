@@ -58,7 +58,7 @@ function VoiceTranscriptionPage() {
           <Alert
             type="error"
             showIcon
-            message={t("voiceTranscription.loadFailed")}
+            title={t("voiceTranscription.loadFailed")}
             action={
               <Button type="primary" onClick={() => void fetchSettings()}>
                 {t("common.retry")}

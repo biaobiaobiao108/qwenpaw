@@ -50,12 +50,12 @@ vi.mock("antd", async () => {
   const React = await import("react");
   return {
     Alert: ({
-      message,
+      title,
       action,
     }: {
-      message: React.ReactNode;
+      title: React.ReactNode;
       action?: React.ReactNode;
-    }) => React.createElement("div", { role: "alert" }, message, action),
+    }) => React.createElement("div", { role: "alert" }, title, action),
   };
 });
 

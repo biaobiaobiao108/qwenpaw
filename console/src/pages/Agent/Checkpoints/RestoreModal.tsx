@@ -173,7 +173,7 @@ export function RestoreModal({
             <Alert
               type="warning"
               showIcon
-              message={t("checkpoints.restore.refreshWarning")}
+              title={t("checkpoints.restore.refreshWarning")}
             />
             <div className={styles.previewSummary}>
               <span>{t("checkpoints.restore.conversation")}</span>

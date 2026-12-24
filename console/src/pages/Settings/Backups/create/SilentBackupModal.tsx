@@ -71,10 +71,10 @@ export default function SilentBackupModal({
       destroyOnHidden
       centered
       closable={false}
-      maskClosable={false}
+      mask={{ closable: false }}
     >
       {runner.failed ? (
-        <Alert type="error" message={t("backup.preRestoreBackupFailedHint")} />
+        <Alert type="error" title={t("backup.preRestoreBackupFailedHint")} />
       ) : (
         <BackupProgress
           progress={runner.progress}

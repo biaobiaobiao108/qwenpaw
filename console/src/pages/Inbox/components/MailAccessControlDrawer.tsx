@@ -543,7 +543,7 @@ export function MailAccessControlDrawer({
 
   return (
     <Drawer
-      width={800}
+      size={800}
       title={t("inbox.mailAccessControl")}
       open={open}
       onClose={onClose}
@@ -743,7 +743,7 @@ export function MailAccessControlDrawer({
         okButtonProps={{ disabled: !newAddress.trim() }}
         destroyOnHidden
       >
-        <Space direction="vertical" style={{ width: "100%" }} size={16}>
+        <Space orientation="vertical" style={{ width: "100%" }} size={16}>
           <div>
             <Text strong style={{ display: "block", marginBottom: 6 }}>
               {t("inbox.senderAddress")}

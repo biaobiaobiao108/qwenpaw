@@ -73,7 +73,7 @@ export default function DebugPage() {
             </Space>
           }
         >
-          <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+          <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
             <div className={styles.toolbar}>
               <div className={styles.toolbarLeft}>
                 <Select
@@ -152,10 +152,10 @@ export default function DebugPage() {
             )}
 
             {backendError ? (
-              <Alert message={backendError} type="error" showIcon />
+              <Alert title={backendError} type="error" showIcon />
             ) : !backendLogs?.exists ? (
               <Alert
-                message={t(
+                title={t(
                   "debug.backend.notFound",
                   "Backend log file was not found yet.",
                 )}
