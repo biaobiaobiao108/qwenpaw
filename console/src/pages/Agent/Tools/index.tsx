@@ -314,10 +314,11 @@ export default function ToolsPage() {
             type="warning"
             showIcon
             icon={<CircleAlert size={16} aria-hidden />}
-            message={t("tools.loadError")}
+            title={t("tools.loadError")}
             action={
               <Button
                 size="small"
+                iconSize={14}
                 type="link"
                 icon={<RefreshCw size={14} aria-hidden />}
                 loading={refreshState === "retrying"}

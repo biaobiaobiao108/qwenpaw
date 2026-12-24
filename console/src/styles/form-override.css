@@ -14,3 +14,21 @@ span.spark-required-mark,
 span[class*="spark-required-mark"] {
   color: #ff4d4f !important;
 }
+
+/* @agentscope-ai/design Modal puts its close icon in the title wrapper, but
+   its flex rule expects an antd5 .*-modal-content layer that antd6 omits,
+   leaving the close icon under the title. Restore the row layout. */
+.qwenpaw-spark-modal-title-wrapper {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.qwenpaw-spark-modal-title-wrapper .qwenpaw-spark-modal-title {
+  flex: 1;
+}
+
+.qwenpaw-spark-modal-title-close {
+  cursor: pointer;
+}

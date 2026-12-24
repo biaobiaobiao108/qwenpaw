@@ -137,7 +137,7 @@ const WorkspaceFileRow = memo(function WorkspaceFileRow({
       onFocus={() => onTreeItemFocus(entry.path)}
     >
       <FileGlyph name={entry.name} />
-      <span>{entry.name}</span>
+      <span title={entry.name}>{entry.name}</span>
     </button>
   );
 });
@@ -202,7 +202,7 @@ function DirectoryNode({
       >
         {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
         {expanded ? <FolderOpen size={15} /> : <Folder size={15} />}
-        <span>{entry.name}</span>
+        <span title={entry.name}>{entry.name}</span>
         {loading && <LoaderCircle className={styles.spin} size={13} />}
       </button>
       {expanded &&
@@ -331,7 +331,7 @@ function MemoryDirectoryNode({
         >
           {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
           {expanded ? <FolderOpen size={15} /> : <Folder size={15} />}
-          <span>{entry.name}</span>
+          <span title={entry.name}>{entry.name}</span>
         </button>
         {graphRoot && (
           <button
@@ -387,7 +387,7 @@ function MemoryDirectoryNode({
               )}
             >
               <FileGlyph name={child.name} />
-              <span>{child.name}</span>
+              <span title={child.name}>{child.name}</span>
             </button>
           ),
         )}
@@ -1202,7 +1202,7 @@ export default function FilesNavigator({
                 )}
               >
                 <FileGlyph name={entry.name} />
-                <span>{entry.name}</span>
+                <span title={entry.name}>{entry.name}</span>
               </button>
             );
           })

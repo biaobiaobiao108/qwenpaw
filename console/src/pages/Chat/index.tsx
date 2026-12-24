@@ -5855,7 +5855,7 @@ export default function ChatPage() {
                 className={styles.historyNotice}
                 icon={<TriangleAlert size={16} />}
                 type="error"
-                message={t(
+                title={t(
                   "chat.olderHistoryLoadFailed",
                   "Failed to load older messages",
                 )}

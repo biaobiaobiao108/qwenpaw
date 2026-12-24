@@ -196,6 +196,7 @@ export const createColumns = (
             <Button
               type="text"
               size="small"
+              iconSize={16}
               disabled={reviewRequired}
               onClick={() => handlers.onExecuteNow(record)}
               aria-label={handlers.t("cronJobs.executeNow")}
@@ -205,6 +206,7 @@ export const createColumns = (
             <Button
               type="text"
               size="small"
+              iconSize={16}
               onClick={() => handlers.onViewHistory(record)}
               aria-label={handlers.t("cronJobs.executionHistory")}
               title={handlers.t("cronJobs.executionHistory")}
@@ -214,6 +216,7 @@ export const createColumns = (
               <Button
                 type="text"
                 size="small"
+                iconSize="1em"
                 aria-label={handlers.t("cronJobs.action")}
                 icon={<MoreOutlined size="1em" />}
               />
