@@ -3,7 +3,6 @@ import {
   extractCopyableText,
   extractTranscriptTurnId,
   extractUserMessageText,
-  buildModelError,
   toStoredName,
   normalizeContentUrls,
   toDisplayUrl,
@@ -251,26 +250,6 @@ describe("getSenderTextareaFromTarget", () => {
       getSenderTextareaFromTarget(document.querySelector("#editor")),
     ).toBeNull();
     document.body.innerHTML = "";
-  });
-});
-
-// buildModelError
-describe("buildModelError", () => {
-  it("returns 400 status code", () => {
-    const response = buildModelError();
-    expect(response.status).toBe(400);
-  });
-
-  it("response body contains error and message fields", async () => {
-    const response = buildModelError();
-    const body = await response.json();
-    expect(body).toHaveProperty("error");
-    expect(body).toHaveProperty("message");
-  });
-
-  it("Content-Type is application/json", () => {
-    const response = buildModelError();
-    expect(response.headers.get("Content-Type")).toBe("application/json");
   });
 });
 

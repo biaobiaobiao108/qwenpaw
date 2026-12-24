@@ -304,7 +304,6 @@ import {
   copyText,
   extractCopyableText,
   extractTranscriptTurnId,
-  buildModelError,
   normalizeContentUrls,
   extractUserMessageText,
   getActiveSenderTextarea,
@@ -3802,7 +3801,15 @@ export default function ChatPage() {
           !activeModels?.active_llm?.model
         ) {
           setShowModelPrompt(true);
-          return buildModelError();
+          // A bare 400 makes the SDK throw after rendering, which surfaces
+          // as an uncaught "chat request failed" error. The SSE error
+          // envelope renders the same failure without the throw; the modal
+          // above carries the actionable explanation.
+          return rejectedChatResponse(
+            new Response(null, { status: 400 }),
+            entrySnapshot.sessionId,
+            t("modelConfig.promptMessage"),
+          );
         }
       }
 
