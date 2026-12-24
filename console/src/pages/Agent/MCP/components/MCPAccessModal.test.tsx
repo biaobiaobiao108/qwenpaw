@@ -105,10 +105,7 @@ vi.mock("@agentscope-ai/design", () => {
       children,
     );
 
-  const Empty = ({ description }: { description?: React.ReactNode }) =>
-    React.createElement("div", { "data-testid": "mcp-empty" }, description);
-
-  return { Modal, Button, Empty };
+  return { Modal, Button };
 });
 
 vi.mock("./MCPAccessClientPanel", () => ({
@@ -370,9 +367,7 @@ describe("MCPAccessModal", () => {
   it("shows the empty state when there are no tools or rules", async () => {
     apiMocks.listMCPTools.mockResolvedValue([]);
     renderModal();
-    await waitFor(() =>
-      expect(screen.getByTestId("mcp-empty")).toHaveTextContent("mcp.noTools"),
-    );
+    await waitFor(() => expect(screen.getByText("mcp.noTools")).toBeTruthy());
     expect(screen.queryByTestId("tool-panel")).not.toBeInTheDocument();
   });
 

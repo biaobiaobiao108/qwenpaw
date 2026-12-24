@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
 import { flattenMenu } from "@/layouts/registry/adapter";
 import {
@@ -10,6 +11,8 @@ import { useMenuItems, useRoutes } from "@/layouts/registry/hooks";
 import { useAgentStore } from "@/stores/agentStore";
 
 export function useSidebarEntryGroups() {
+  const { i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? i18n.language;
   const routes = useRoutes();
   const rawAgentMenu = useMenuItems("primary.agentScoped");
   const rawSettingsMenu = useMenuItems("primary.settings");
@@ -26,5 +29,6 @@ export function useSidebarEntryGroups() {
       ),
       flattenMenu(rawSettingsMenu, routes, 18),
     );
-  }, [currentAgent, rawAgentMenu, rawSettingsMenu, routes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- language re-runs the memo so translated labels refresh
+  }, [currentAgent, rawAgentMenu, rawSettingsMenu, routes, language]);
 }

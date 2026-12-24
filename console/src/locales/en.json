@@ -2339,6 +2339,7 @@
   },
   "sessions": {
     "title": "Sessions",
+    "empty": "No sessions",
     "description": "View and manage active chat sessions",
     "loading": "Loading sessions...",
     "selectSession": "Select {{name}}",

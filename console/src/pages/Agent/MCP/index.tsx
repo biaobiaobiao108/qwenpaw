@@ -1,7 +1,7 @@
 import { Cascade } from "@/components/interaction/Cascade";
 import { SharedModal as Modal } from "@/components/interaction/SharedModal";
 import { useState, useCallback, useLayoutEffect, useRef } from "react";
-import { Button, Empty, Input, Select } from "@agentscope-ai/design";
+import { Button, Input, Select } from "@agentscope-ai/design";
 import { Tabs, Alert, Segmented } from "antd";
 import InlineHelp from "@/components/InlineHelp";
 import { LockKeyhole, Plus, Server, Search } from "lucide-react";
@@ -392,7 +392,7 @@ function MCPPage() {
           {loading ? null : clients.length === 0 &&
             providerServers.length === 0 ? (
             <div className={styles.emptyState}>
-              <Empty description={t("mcp.emptyState")} />
+              <div className={styles.sectionEmpty}>{t("mcp.emptyState")}</div>
             </div>
           ) : (
             <div className={styles.mcpSections}>

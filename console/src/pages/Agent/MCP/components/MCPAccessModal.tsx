@@ -1,7 +1,6 @@
 import { SharedModal as Modal } from "@/components/interaction/SharedModal";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import React, { useEffect, useMemo, useState } from "react";
-import { Empty } from "@agentscope-ai/design";
 import { Spin } from "antd";
 import { useTranslation } from "react-i18next";
 import api from "../../../../api";
@@ -264,7 +263,7 @@ export const MCPAccessModal: React.FC<MCPAccessModalProps> = ({
           {toolsError && <div className={styles.toolsError}>{toolsError}</div>}
 
           {groups.length === 0 ? (
-            <Empty description={t("mcp.noTools")} />
+            <div className={styles.sectionEmpty}>{t("mcp.noTools")}</div>
           ) : (
             <MCPAccessToolPanel
               groups={groups}

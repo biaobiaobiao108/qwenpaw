@@ -486,6 +486,7 @@ function SessionsPage() {
             dataSource={filteredSessions}
             loading={loading}
             rowKey="id"
+            locale={{ emptyText: t("sessions.empty") }}
             rowSelection={rowSelection}
             rowClassName={(record) =>
               selectedRowKeys.includes(record.id) ? styles.selectedRow : ""

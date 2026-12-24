@@ -8,7 +8,6 @@ import {
   Button,
   Modal,
   Tooltip,
-  Empty,
   Tabs,
 } from "@agentscope-ai/design";
 import { useAppMessage } from "../../../../hooks/useAppMessage";
@@ -407,13 +406,9 @@ export function SkillScannerSection() {
                 <Card className={styles.tableCard}>
                   {blockedHistory.length === 0 ? (
                     <div className={styles.emptyState}>
-                      <Empty
-                        description={
-                          <span className={styles.emptyText}>
-                            {t("security.skillScanner.scanAlerts.empty")}
-                          </span>
-                        }
-                      />
+                      <span className={styles.emptyText}>
+                        {t("security.skillScanner.scanAlerts.empty")}
+                      </span>
                     </div>
                   ) : (
                     <Table
@@ -448,13 +443,9 @@ export function SkillScannerSection() {
                 <Card className={styles.tableCard}>
                   {whitelist.length === 0 ? (
                     <div className={styles.emptyState}>
-                      <Empty
-                        description={
-                          <span className={styles.emptyText}>
-                            {t("security.skillScanner.whitelist.empty")}
-                          </span>
-                        }
-                      />
+                      <span className={styles.emptyText}>
+                        {t("security.skillScanner.whitelist.empty")}
+                      </span>
                     </div>
                   ) : (
                     <Table

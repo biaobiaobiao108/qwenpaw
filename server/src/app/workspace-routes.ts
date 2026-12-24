@@ -463,11 +463,15 @@ export async function handleWorkspaceRoute(
   if (mdMatch && method === "GET") {
     const ctx = await agentContext(req, workingDir);
     if (ctx instanceof Response) return ctx;
+    const fileName = decodeURIComponent(mdMatch[1]!);
     try {
-      return json({
-        content: mdManager(ctx).readWorkingMd(decodeURIComponent(mdMatch[1]!)),
-      });
+      return json({ content: mdManager(ctx).readWorkingMd(fileName) });
     } catch (exc) {
+      // A brand-new workspace has no HEARTBEAT.md yet; the settings page
+      // edits it as empty content instead of showing a load failure.
+      if (exc instanceof FileNotFoundError_ && fileName === "HEARTBEAT.md") {
+        return json({ content: "" });
+      }
       if (exc instanceof FileNotFoundError_) return detail(exc.message, 404);
       return detail(exc instanceof Error ? exc.message : String(exc), 500);
     }

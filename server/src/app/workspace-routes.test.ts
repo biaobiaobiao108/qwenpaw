@@ -226,6 +226,11 @@ describe("workspace file routes", () => {
     ).json()) as Record<string, unknown>;
     expect(read.content).toBe("soul content");
     expect((await call(handler, "/api/workspace/files/NOPE")).status).toBe(404);
+    const heartbeat = await call(handler, "/api/workspace/files/HEARTBEAT.md");
+    expect(heartbeat.status).toBe(200);
+    expect(((await heartbeat.json()) as Record<string, unknown>).content).toBe(
+      "",
+    );
     expect(
       (await call(handler, "/api/workspace/files/..%2Fsecret")).status,
     ).not.toBe(200);

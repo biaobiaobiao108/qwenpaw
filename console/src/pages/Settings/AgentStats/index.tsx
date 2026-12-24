@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Card, Empty, Button } from "@agentscope-ai/design";
+import { Card, Button } from "@agentscope-ai/design";
 import { Spin, Tooltip } from "antd";
 import { DatePicker } from "antd";
 import type { Dayjs } from "dayjs";
@@ -450,10 +450,7 @@ function AgentStatsPage() {
                 )}
               </>
             ) : (
-              <Empty
-                description={t("agentStats.noData")}
-                style={{ marginTop: 48 }}
-              />
+              <div className={styles.emptyState}>{t("agentStats.noData")}</div>
             )}
           </>
         )}
