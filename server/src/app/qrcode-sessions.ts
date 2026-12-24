@@ -313,7 +313,9 @@ export class ChannelQRCodeSessions {
       ? (loaded!.profile["channels"] as JsonObj)
       : {};
     const raw = channels[channelKey];
-    if (!isRecord(raw)) {
+    // A channel that was never saved has no record yet; its scope is the
+    // descriptor defaults, matching how save treats the absent record.
+    if (raw !== undefined && !isRecord(raw)) {
       throw new QrcodeHttpError(404, "Channel configuration not found");
     }
     let descriptor: ChannelDescriptor | null;
@@ -323,8 +325,8 @@ export class ChannelQRCodeSessions {
       descriptor = null;
     }
     const config = descriptor
-      ? { ...channelConfigDefaults(descriptor.config_schema), ...raw }
-      : { ...raw };
+      ? { ...channelConfigDefaults(descriptor.config_schema), ...(raw ?? {}) }
+      : { ...(raw ?? {}) };
     return {
       workspaceId,
       workspaceDir: join(workspaceDir),

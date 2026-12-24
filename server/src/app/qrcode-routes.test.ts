@@ -26,7 +26,7 @@ function encryptSecret(secret: string, keyB64: string): string {
   return Buffer.concat([nonce, cipherText, tag]).toString("base64");
 }
 
-async function setup() {
+async function setup(withQqRecord = true) {
   const dir = mkdtempSync(join(tmpdir(), "qp-qrroute-"));
   const workspace = join(dir, "workspaces", "default");
   await Bun.write(
@@ -46,7 +46,7 @@ async function setup() {
       id: "default",
       name: "Main",
       backend: "qwenpaw",
-      channels: { qq: { enabled: false } },
+      channels: withQqRecord ? { qq: { enabled: false } } : {},
     }),
   );
   const fetchCalls: Array<{ url: string; body: JsonObj }> = [];
@@ -133,6 +133,42 @@ describe("channel qrcode routes", () => {
     expect(pollBody.credentials.app_id).toBe("111222333");
     expect(pollBody.credentials.client_secret).toBe("qq-secret-value");
     expect(pollBody.credentials.user_openid).toBe("openid-9");
+  });
+
+  test("fetch and confirmed save work without a pre-existing channel record", async () => {
+    const s = await setup(false);
+    const fetchRes = await call(s.handler, "/api/config/channels/qq/qrcode");
+    expect(fetchRes.status).toBe(200);
+    const { poll_token } = (await fetchRes.json()) as JsonObj;
+    const createCall = s.fetchCalls.find((c) =>
+      c.url.endsWith("/lite/create_bind_task"),
+    )!;
+    s.setEncryptedSecret(
+      encryptSecret("qq-secret-value", String(createCall.body.key)),
+    );
+    const pollRes = await call(
+      s.handler,
+      `/api/config/channels/qq/qrcode/status?token=${encodeURIComponent(poll_token)}`,
+    );
+    expect(((await pollRes.json()) as JsonObj).status).toBe("success");
+    const put = await call(s.handler, "/api/config/channels/qq", {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        "x-channel-auth-session": poll_token,
+      },
+      body: JSON.stringify({
+        enabled: true,
+        app_id: "111222333",
+        client_secret: "qq-secret-value",
+        user_openid: "openid-9",
+      }),
+    });
+    expect(put.status).toBe(200);
+    const doc = JSON.parse(
+      readFileSync(join(s.workspace, "agent.json"), "utf8"),
+    ) as JsonObj;
+    expect(doc.channels.qq.app_id).toBe("111222333");
   });
 
   test("confirmed session saves through PUT with X-Channel-Auth-Session once", async () => {
