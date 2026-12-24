@@ -217,7 +217,16 @@ export function ChannelDrawer({
   const { message } = useAppMessage();
   const formInitialValues: Record<string, unknown> = {
     ...(activeKey !== "console" ? { no_text_debounce: true } : {}),
-    ...(activeKey === "feishu" ? { ignore_mention_all: false } : {}),
+    ...(activeKey === "feishu"
+      ? { domain: "feishu", ignore_mention_all: false }
+      : {}),
+    // Schema defaults live at form level: mixing them with per-field
+    // initialValue makes antd drop the form value with a warning.
+    ...Object.fromEntries(
+      (channelSchema?.config_fields ?? [])
+        .filter((field) => field.default !== undefined)
+        .map((field) => [field.name, field.default]),
+    ),
     ...initialValues,
   };
   const feishuDomain = (AppForm.useWatch("domain", form) as string) || "feishu";
@@ -307,7 +316,6 @@ export function ChannelDrawer({
             <AppForm.Item
               name="domain"
               label={t("channels.feishuRegion")}
-              initialValue="feishu"
               tooltip={t("channels.feishuRegionTooltip")}
             >
               <Select>
@@ -581,14 +589,12 @@ export function ChannelDrawer({
     label: string,
     kind?: "array" | "object",
     required = false,
-    defaultValue?: unknown,
   ) => (
     <AppForm.Item
       key={name}
       name={name}
       label={label}
       required={required}
-      initialValue={defaultValue}
       getValueProps={(value) => ({
         value:
           typeof value === "string" ? value : JSON.stringify(value, null, 2),
@@ -657,7 +663,6 @@ export function ChannelDrawer({
                     fieldLabel,
                     field.json_type,
                     field.required,
-                    field.default,
                   );
                 case "password":
                   return (
@@ -667,7 +672,6 @@ export function ChannelDrawer({
                       label={fieldLabel}
                       rules={rules}
                       tooltip={fieldHelp}
-                      initialValue={field.default}
                     >
                       <Input.Password placeholder={fieldPlaceholder} />
                     </AppForm.Item>
@@ -680,7 +684,6 @@ export function ChannelDrawer({
                       label={fieldLabel}
                       rules={rules}
                       tooltip={fieldHelp}
-                      initialValue={field.default}
                     >
                       <InputNumber
                         style={{ width: "100%" }}
@@ -696,7 +699,6 @@ export function ChannelDrawer({
                       label={fieldLabel}
                       valuePropName="checked"
                       tooltip={fieldHelp}
-                      initialValue={field.default}
                     >
                       <Switch />
                     </AppForm.Item>
@@ -709,7 +711,6 @@ export function ChannelDrawer({
                       label={fieldLabel}
                       rules={rules}
                       tooltip={fieldHelp}
-                      initialValue={field.default}
                     >
                       <Select
                         placeholder={fieldPlaceholder}
@@ -728,7 +729,6 @@ export function ChannelDrawer({
                       label={fieldLabel}
                       rules={rules}
                       tooltip={fieldHelp}
-                      initialValue={field.default}
                     >
                       <Input placeholder={fieldPlaceholder} />
                     </AppForm.Item>
