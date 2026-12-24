@@ -12,6 +12,11 @@ import oneLight from "react-syntax-highlighter/dist/esm/styles/prism/one-light";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../../contexts/ThemeContext";
 import { MermaidCodeBlock } from "../MermaidCodeBlock";
+import {
+  downloadDiagramPng,
+  readDiagramTheme,
+  type RenderedDiagram,
+} from "../MermaidCodeBlock/exportDiagram";
 import { sanitizeMathHtml } from "../../utils/sanitizeHtml";
 import styles from "./index.module.less";
 
@@ -74,13 +79,22 @@ function downloadSource(source: string, language: string) {
 function BlockActions({
   source,
   language,
+  onDownloadImage,
 }: {
   source: string;
   language: string;
+  // When provided and resolves true, the image download already happened
+  // and the source download is skipped; false falls back to the source.
+  onDownloadImage?: () => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | undefined>(undefined);
+
+  const handleDownload = async () => {
+    if (onDownloadImage && (await onDownloadImage())) return;
+    downloadSource(source, language);
+  };
 
   const handleCopy = async () => {
     try {
@@ -107,7 +121,7 @@ function BlockActions({
     <div className={styles.actions}>
       <button
         aria-label={t("common.download")}
-        onClick={() => downloadSource(source, language)}
+        onClick={() => void handleDownload()}
         title={t("common.download")}
         type="button"
       >
@@ -268,10 +282,26 @@ function RenderableBlock({
   const { t } = useTranslation();
   const [view, setView] = useState<ViewMode>("preview");
   const tabGroupId = useId();
+  const diagramRef = useRef<HTMLDivElement>(null);
+  const [renderedDiagram, setRenderedDiagram] =
+    useState<RenderedDiagram | null>(null);
   const tabRefs = useRef<Record<ViewMode, HTMLButtonElement | null>>({
     preview: null,
     raw: null,
   });
+
+  // Mermaid blocks download the rendered diagram as PNG; when nothing has
+  // rendered yet (or rasterization fails) the caller falls back to source.
+  const handleDownloadImage =
+    language === "mermaid"
+      ? async () => {
+          if (!renderedDiagram) return false;
+          const theme = diagramRef.current
+            ? readDiagramTheme(diagramRef.current)
+            : renderedDiagram.theme;
+          return downloadDiagramPng(renderedDiagram, theme);
+        }
+      : undefined;
   const previewTabId = `${tabGroupId}-preview-tab`;
   const rawTabId = `${tabGroupId}-raw-tab`;
   const panelId = `${tabGroupId}-panel`;
@@ -344,7 +374,11 @@ function RenderableBlock({
             {t("common.raw")}
           </button>
         </div>
-        <BlockActions language={language} source={source} />
+        <BlockActions
+          language={language}
+          source={source}
+          onDownloadImage={handleDownloadImage}
+        />
       </header>
       <div
         aria-labelledby={view === "preview" ? previewTabId : rawTabId}
@@ -354,7 +388,11 @@ function RenderableBlock({
       >
         {view === "preview" ? (
           language === "mermaid" ? (
-            <MermaidCodeBlock chart={source} />
+            <MermaidCodeBlock
+              chart={source}
+              containerRef={diagramRef}
+              onRendered={setRenderedDiagram}
+            />
           ) : (
             <LatexPreview source={source} />
           )

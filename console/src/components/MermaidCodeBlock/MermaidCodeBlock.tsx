@@ -1,16 +1,27 @@
 import { useEffect, useState } from "react";
+import type { RefObject } from "react";
 import { CircleAlert } from "lucide-react";
 import { sanitizeSvg } from "../../utils/sanitizeHtml";
 import styles from "./index.module.less";
+import { readDiagramTheme, type RenderedDiagram } from "./exportDiagram";
 
 interface MermaidCodeBlockProps {
   chart: string;
+  // Reports the latest rendered diagram (or null while pending/failed) so
+  // the owning block can offer image export of exactly what is shown.
+  onRendered?: (diagram: RenderedDiagram | null) => void;
+  // The themed container element; exporters read live CSS variables here.
+  containerRef?: RefObject<HTMLDivElement | null>;
 }
 
 // Renders Mermaid syntax via Pele (obsidianmd/pele): synchronous,
 // dependency-free, themed by CSS variables (--pele-*) so light/dark
 // switching needs no re-render. Loaded lazily on first diagram.
-export function MermaidCodeBlock({ chart }: MermaidCodeBlockProps) {
+export function MermaidCodeBlock({
+  chart,
+  onRendered,
+  containerRef,
+}: MermaidCodeBlockProps) {
   const trimmedChart = chart.trim();
   const [svg, setSvg] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -21,6 +32,7 @@ export function MermaidCodeBlock({ chart }: MermaidCodeBlockProps) {
       setSvg("");
       setError("");
       setIsRendering(false);
+      onRendered?.(null);
       return;
     }
 
@@ -28,15 +40,23 @@ export function MermaidCodeBlock({ chart }: MermaidCodeBlockProps) {
     setSvg("");
     setError("");
     setIsRendering(true);
+    onRendered?.(null);
 
     import("pele")
       .then(({ render }) => {
         if (cancelled) return;
-        const { svg: rendered } = render(trimmedChart);
+        const { svg: rendered, width, height } = render(trimmedChart);
+        const clean = sanitizeSvg(rendered);
         if (!cancelled) {
           setSvg(rendered);
           setError("");
           setIsRendering(false);
+          onRendered?.({
+            svg: clean,
+            width,
+            height,
+            theme: readDiagramTheme(containerRef?.current ?? null),
+          });
         }
       })
       .catch((renderError) => {
@@ -44,12 +64,14 @@ export function MermaidCodeBlock({ chart }: MermaidCodeBlockProps) {
           setError(String(renderError));
           setSvg("");
           setIsRendering(false);
+          onRendered?.(null);
         }
       });
 
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trimmedChart]);
 
   if (error) {
@@ -66,6 +88,7 @@ export function MermaidCodeBlock({ chart }: MermaidCodeBlockProps) {
 
   return (
     <div
+      ref={containerRef}
       className={`${styles.mermaidDiagram}${
         isRendering ? ` ${styles.isLoading}` : ""
       }`}

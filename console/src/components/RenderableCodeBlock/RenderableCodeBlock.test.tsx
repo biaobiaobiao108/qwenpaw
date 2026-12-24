@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "../../contexts/ThemeContext";
 import { RenderableCodeBlock } from "./RenderableCodeBlock";
@@ -16,16 +16,58 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("../MermaidCodeBlock", () => ({
-  MermaidCodeBlock: ({ chart }: { chart: string }) => (
-    <div data-testid="mermaid-preview">{chart}</div>
-  ),
+const mermaidMocks = vi.hoisted(() => ({
+  reportRendered: true,
 }));
+
+vi.mock("../MermaidCodeBlock", async () => {
+  const ReactModule = await import("react");
+  return {
+    MermaidCodeBlock: ({
+      chart,
+      onRendered,
+      containerRef,
+    }: {
+      chart: string;
+      onRendered?: (diagram: unknown) => void;
+      containerRef?: { current: HTMLDivElement | null };
+    }) => {
+      ReactModule.useEffect(() => {
+        if (mermaidMocks.reportRendered) {
+          onRendered?.({
+            svg: '<svg><rect fill="var(--pele-fg,#111)"/></svg>',
+            width: 64,
+            height: 160,
+            theme: { vars: {}, surface: "#fffaf6", glow: "" },
+          });
+        }
+      }, [onRendered]);
+      return (
+        <div data-testid="mermaid-preview" ref={containerRef}>
+          {chart}
+        </div>
+      );
+    },
+  };
+});
+
+vi.mock("../MermaidCodeBlock/exportDiagram", () => ({
+  readDiagramTheme: () => ({
+    vars: { "--pele-fg": "#222222" },
+    surface: "#fffaf6",
+    glow: "rgba(243, 107, 33, 0.14)",
+  }),
+  downloadDiagramPng: vi.fn(async () => true),
+}));
+import { downloadDiagramPng } from "../MermaidCodeBlock/exportDiagram";
 
 describe("RenderableCodeBlock", () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.classList.remove("dark-mode");
+    mermaidMocks.reportRendered = true;
+    vi.mocked(downloadDiagramPng).mockClear();
+    vi.mocked(downloadDiagramPng).mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -110,6 +152,52 @@ describe("RenderableCodeBlock", () => {
     expect(screen.getByTestId("mermaid-preview")).toHaveTextContent(source);
     fireEvent.click(screen.getByText("Raw"));
     expect(screen.getByRole("tabpanel")).toHaveTextContent(source);
+  });
+
+  it("downloads the rendered mermaid diagram as an image", async () => {
+    const createObjectURL = vi.fn(() => "blob:qwenpaw-code");
+    vi.stubGlobal("URL", { createObjectURL, revokeObjectURL: vi.fn() });
+    const downloadSourceSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    render(
+      <RenderableCodeBlock block lang="mermaid">
+        {"graph TD; A-->B"}
+      </RenderableCodeBlock>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+
+    await waitFor(() => expect(downloadDiagramPng).toHaveBeenCalledOnce());
+    const [diagram, theme] = vi.mocked(downloadDiagramPng).mock.calls[0];
+    expect(diagram.width).toBe(64);
+    expect(theme?.vars["--pele-fg"]).toBe("#222222");
+    // The image path owns the download; no source blob was created.
+    expect(downloadSourceSpy).not.toHaveBeenCalled();
+    expect(createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the mmd source when the diagram has not rendered", async () => {
+    mermaidMocks.reportRendered = false;
+    const createObjectURL = vi.fn(() => "blob:qwenpaw-code");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      () => undefined,
+    );
+    render(
+      <RenderableCodeBlock block lang="mermaid">
+        {"graph TD; A-->B"}
+      </RenderableCodeBlock>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+
+    expect(downloadDiagramPng).not.toHaveBeenCalled();
+    await waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce());
+    const blob = createObjectURL.mock.calls[0][0] as Blob;
+    expect(blob.type).toContain("text/plain");
+    await expect(blob.text()).resolves.toContain("graph TD");
   });
 
   it("shows a concise error state for invalid LaTeX", () => {
