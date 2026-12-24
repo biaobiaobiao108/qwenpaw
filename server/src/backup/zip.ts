@@ -291,7 +291,18 @@ export class ZipWriter {
   }
   close(): void {
     if (this.closed) return;
+    try {
+      this.writeCentralDirectory();
+    } finally {
+      this.abort();
+    }
+  }
+  abort(): void {
+    if (this.closed) return;
     this.closed = true;
+    closeSync(this.fd);
+  }
+  private writeCentralDirectory(): void {
     const centralStart = this.offset;
     for (const record of this.records) {
       const info = record.info;
@@ -356,7 +367,6 @@ export class ZipWriter {
     eocd.writeUInt32LE(need64Central ? 0xffffffff : centralStart, 16);
     eocd.writeUInt16LE(0, 20);
     this.write(eocd);
-    closeSync(this.fd);
   }
 }
 function zip64ExtraLocal(): Uint8Array {

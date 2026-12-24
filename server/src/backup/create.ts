@@ -10,7 +10,7 @@ import {
   readdirSync,
   renameSync,
   statSync,
-  unlinkSync,
+  rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
@@ -345,7 +345,6 @@ async function addAgentWorkspaces(opts: {
         throw new Error("conversation metadata changed; retry backup");
       }
     } finally {
-      const { rmSync } = await import("node:fs");
       rmSync(snapshotDir, { recursive: true, force: true });
     }
     if (skipped > 0) {
@@ -410,12 +409,9 @@ export async function createBackupArchive(opts: {
   mkdirSync(deps.backupDir, { recursive: true });
   const dest = join(deps.backupDir, `${meta.id}.zip`);
   const tmp = join(deps.backupDir, `${meta.id}.tmp`);
-  try {
-    unlinkSync(tmp);
-  } catch {
-    void 0;
-  }
   if (opts.isCancelled()) throw new BackupCancelled();
+  const signedTmp = tmp + ".signed";
+  let signer: ZipWriter | undefined;
   const writer = new ZipWriter(tmp);
   let backedUp: string[] = [];
   try {
@@ -467,15 +463,7 @@ export async function createBackupArchive(opts: {
       else backedUp = validAgents.map(([aid]) => aid);
     }
     if (!cancelled && meta.scope.include_global_config) {
-      const cfgSrc = join(deps.workingDir, "config.json");
-      if (existsSync(cfgSrc)) {
-        await writer.addFile(cfgSrc, PREFIX_CONFIG);
-        console.log(`Global config added to backup: ${cfgSrc}`);
-      } else {
-        console.warn(
-          `include_global_config=True but config file not found: ${cfgSrc}`,
-        );
-      }
+      await writer.addFile(configPath(deps.workingDir), PREFIX_CONFIG);
     }
     if (!cancelled && meta.scope.include_secrets) {
       const ok = await addTreeToZip({
@@ -504,11 +492,12 @@ export async function createBackupArchive(opts: {
     if (opts.isCancelled()) throw new BackupCancelled();
     writer.close();
     meta.signature = await computeSignature(tmp, meta, deps.backupDir);
-    const signedTmp = tmp + ".signed";
+
     const entries = await readCentralDirectory(tmp);
-    const signer = new ZipWriter(signedTmp);
+    signer = new ZipWriter(signedTmp);
     await signer.addBytes(META_FILE, Buffer.from(metaToJson(meta), "utf8"));
     for (const entry of entries) {
+      if (opts.isCancelled()) throw new BackupCancelled();
       if (entry.isDir) {
         await signer.addDir(entry.name, {
           date: entry.date,
@@ -523,36 +512,23 @@ export async function createBackupArchive(opts: {
       }
     }
     signer.close();
-    renameSync(signedTmp, tmp);
-  } catch (exc) {
-    try {
-      writer.close();
-    } catch {
-      void 0;
+    if (opts.isCancelled()) throw new BackupCancelled();
+    renameSync(signedTmp, dest);
+    return meta;
+  } finally {
+    for (const output of [writer, signer]) {
+      try {
+        output?.abort();
+      } catch (error) {
+        console.error("Failed to close backup file", error);
+      }
     }
-    try {
-      unlinkSync(tmp);
-    } catch {
-      void 0;
+    for (const file of [tmp, signedTmp]) {
+      try {
+        rmSync(file, { force: true });
+      } catch (error) {
+        console.error("Failed to remove backup file", file, error);
+      }
     }
-    throw exc;
   }
-  if (opts.isCancelled()) {
-    try {
-      unlinkSync(tmp);
-    } catch {
-      void 0;
-    }
-    throw new BackupCancelled();
-  }
-  renameSync(tmp, dest);
-  if (opts.isCancelled()) {
-    try {
-      unlinkSync(dest);
-    } catch {
-      void 0;
-    }
-    throw new BackupCancelled();
-  }
-  return meta;
 }

@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { createBackupArchive } from "./create.ts";
+import { spyOn, describe, expect, test } from "bun:test";
 import {
   copyFileSync,
   mkdtempSync,
@@ -6,7 +7,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -217,4 +218,50 @@ describe("backup signing", () => {
       }),
     ).rejects.toBeInstanceOf(ZipLimitError);
   });
+});
+
+test("backup uses active configuration and cleans both outputs after failure", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "qp-active-config-"));
+  const old = process.env.QWENPAW_CONFIG_FILE;
+  const meta = baseMeta();
+  const opts = {
+    deps: {
+      workingDir: dir,
+      backupDir: dir,
+      skillPoolDir: join(dir, "skills"),
+      secretDir: join(dir, "secret"),
+      version: "test",
+    },
+    meta,
+    reqAgents: [],
+    onProgress: () => {},
+    isCancelled: () => false,
+  };
+  const path = join(dir, meta.id);
+  try {
+    process.env.QWENPAW_CONFIG_FILE = "active.json";
+    await Bun.write(join(dir, "config.json"), "{}");
+    await expect(createBackupArchive(opts)).rejects.toThrow();
+    await Bun.write(join(dir, "active.json"), '{"theme":"dark"}');
+    const add = spyOn(ZipWriter.prototype, "addBytes").mockRejectedValueOnce(
+      Error("write failure"),
+    );
+    try {
+      await expect(createBackupArchive(opts)).rejects.toThrow("write failure");
+    } finally {
+      add.mockRestore();
+    }
+    for (const suffix of [".tmp", ".tmp.signed", ".zip"])
+      expect(existsSync(path + suffix)).toBe(false);
+    await createBackupArchive(opts);
+    expect(
+      Buffer.from(
+        (await entryBytesByName(path + ".zip", "data/config.json"))!,
+      ).toString(),
+    ).toBe('{"theme":"dark"}');
+  } finally {
+    if (old === undefined) delete process.env.QWENPAW_CONFIG_FILE;
+    else process.env.QWENPAW_CONFIG_FILE = old;
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
