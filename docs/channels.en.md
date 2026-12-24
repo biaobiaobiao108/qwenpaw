@@ -1,5 +1,7 @@
 # Channels
 
+Request a new QR code after expiry or cancellation. Each server process supports up to 128 active QR sessions at a time.
+
 A **channel** is where you talk to QwenPaw: connect Feishu and it replies in Feishu; same for QQ, WeChat, Discord and Telegram. If that term is new, see [Introduction](./intro).
 
 Two ways to configure channels:
@@ -498,7 +500,6 @@ Notes:
 - **Feishu**: WebSocket long connection for receiving; Open API for sending. Text / image / file supported both ways; message metadata includes `feishu_chat_id` and `feishu_message_id` for group context and dedup.
 - **Discord**: Attachments are parsed as image / video / audio / file for the agent; sending real media is 🚧 (currently link-only in reply). possible on this channel).
 - **QQ**: Receiving attachments as multimodal and sending real media are 🚧; currently text + link-only. be encoded as Base64.
-- **Matrix**: Receives image, video, audio, and file attachments via `mxc://` media URLs. Sends media by uploading to the homeserver and sending native Matrix media messages (`m.image`, `m.video`, `m.audio`, `m.file`).
 
 ### Changing config via HTTP
 

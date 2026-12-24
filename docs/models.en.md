@@ -2,49 +2,7 @@
 
 Token Usage calculates the hit rate from calls that report cache metrics. `—` indicates missing data and `0%` indicates measured zero hits. Anthropic input totals include cache reads and writes.
 
-Before using QwenPaw, you need to configure at least one available model. QwenPaw supports multiple model providers, which you can configure and manage on the **Settings -> Models** page in the left sidebar.
-
-![Global defaults and cloud providers](https://img.alicdn.com/imgextra/i3/O1CN01HJqMiEzR7MJ3FPfU_!!6000000005835-2-tps-1600-1000.png)
-
-QwenPaw supports various LLM providers:
-
-- **Local Providers** (llama.cpp / Ollama / LM Studio)
-- **Cloud Providers** (usually require an API Key)
-- **Custom Providers** (if the preset local and cloud providers do not meet your needs)
-
-Currently supported local providers include:
-
-- [QwenPaw Local (llama.cpp)](https://github.com/ggml-org/llama.cpp)
-- [Ollama](https://ollama.com/)
-- [LM Studio](https://lmstudio.ai/)
-
-QwenPaw Local is available as an optional plugin. Install Ollama or LM Studio separately to use either provider.
-
-QwenPaw also provides the QwenPaw-Flash series for local deployment. It includes 2B, 4B, and 9B variants, with original, 4-bit, and 8-bit versions for different VRAM and performance requirements. These models are open-sourced on [ModelScope](https://www.modelscope.cn/organization/AgentScope?tab=model) and [Hugging Face](https://huggingface.co/agentscope-ai/models). The following sections explain how to use QwenPaw-Flash with each local provider.
-
-## QwenPaw Local (llama.cpp) Configuration
-
-> QwenPaw Local is currently still in the testing phase, and there may be issues with stability and GPU compatibility. If you are looking for a more stable local model experience or need GPU acceleration, it is recommended to use Ollama or LM Studio as your local model provider in the short term.
-
-On a fresh installation, **Settings → Models → Local & Custom** lists Ollama and LM Studio. These connect to services that you run separately. To have QwenPaw manage llama.cpp and its GGUF files instead:
-
-![Local & Custom before installing QwenPaw Local](https://img.alicdn.com/imgextra/i3/O1CN01jnH9eVHuqvF3FPfU_!!6000000002438-2-tps-1600-1000.png)
-
-1. Open **Settings → Extension → Plugins → Official Plugins** and install **QwenPaw Local** (`local-llamacpp`). If it is already installed, check that it is enabled under **Installed Plugins**.
-2. Return to **Models → Local & Custom** and open the model manager on the **QwenPaw Local** card. Click **Install llama.cpp** if the inference engine is missing. Installing the plugin does not download the engine or a model.
-3. Download a recommended model, or choose ModelScope or Hugging Face and enter a GGUF repository ID. Already have the weights? [Import your GGUF files](./models#Local-Models) instead of downloading them again.
-4. Click **Start** beside the downloaded model. Flash sets the default chat model; Piccolo sets the default decision model. The two share one server: wait for active requests to finish before switching. **Stop** shuts down the server without deleting the weights.
-
-When QwenPaw restarts, it tries to restore a previously started local model selected by an enabled agent. If you use only cloud models, llama.cpp stays stopped.
-
-### Local Piccolo decision models
-
-Under **Decision models** in QwenPaw Local, choose a recommended BF16 or Q8_0 model for your machine's memory. Download it and select **Start**. For Q4_K_M, use the custom download option and enter a GGUF repository ID, such as `agentscope-ai/Piccolo-4B-Q4_K_M` on Hugging Face or `AgentScope/Piccolo-4B-Q4_K_M` on ModelScope.
-
-Under **Models → Default models → Decision model**, check that Piccolo is selected. Then configure the agent for the feature you want to use.
-
-- **Tool review**. Choose **Decision Model Mode** in the agent's security settings and enable tool review in the conversation.
-- **Context compaction**. Turn on automatic context compaction in the agent's context settings, then select **Enable decision model compaction**.
+In **Settings → Models**, configure a cloud or custom provider and select a chat model. For local inference, start Ollama, LM Studio or another compatible service separately and enter an address reachable from the container.
 
 ## Ollama Configuration
 
@@ -218,20 +176,6 @@ To override the model for one conversation, use the model selector in the chat i
 ### Model Configuration Files
 
 All provider configurations in QwenPaw are saved in the `$QWENPAW_SECRET_DIR/providers` folder (default `~/.qwenpaw.secret/providers`). Built-in provider configurations are in the `builtin` directory, and user-added custom provider configurations are in the `custom` directory. Each provider has a corresponding JSON file named after its ID, e.g., the configuration file for a provider with ID `Qwen` is `Qwen.json`. The file contains the provider's API access information and model list. It is not recommended for regular users to modify these files directly to avoid unnecessary errors. Also, changes to the configuration files require restarting QwenPaw to take effect.
-
-### Local Models
-
-To import a GGUF file, first find the plugin’s data directory. Relative paths below start at `$QWENPAW_WORKING_DIR` (default `~/.qwenpaw`).
-
-| Setup                               | Data directory                                      |
-| ----------------------------------- | --------------------------------------------------- |
-| First time using the local plugin   | `plugin-data/local-llamacpp/runtime/`               |
-| Upgraded with existing local models | Your original directory, `local_models/` by default |
-| Plugin has a configured `data_dir`  | The directory specified by that setting             |
-
-In the data directory, create `models/owner/model/` and copy the GGUF file there. For example, use `models/Qwen/Qwen3-0.6B-GGUF/Qwen3-0.6B.gguf`. Refresh the QwenPaw Local model list, then start the model.
-
-The same data directory contains the llama.cpp runtime in `bin/` and the server log in `logs/llama-server.log`.
 
 ### Generation Parameters
 

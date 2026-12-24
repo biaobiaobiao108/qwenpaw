@@ -2,49 +2,7 @@
 
 Token 用量页只用提供了缓存统计的调用计算命中率。`—` 表示没有数据，`0%` 表示已收到统计且没有命中。Anthropic 的输入总量包含缓存读取和写入。
 
-在使用 QwenPaw 之前，您需要配置至少一个可用模型，QwenPaw 支持多种模型提供商，您可以在页面左侧边栏的 **设置 -> 模型** 页面进行配置和管理。
-
-![全局默认模型与云端提供商](https://img.alicdn.com/imgextra/i2/O1CN010iWs8ko7wXC3FPfU_!!6000000002852-2-tps-1600-1000.png)
-
-QwenPaw 支持多种 LLM 提供商：
-
-- **本地提供商**（llama.cpp / Ollama / LM Studio）
-- **云提供商**（一般需要 API Key）
-- **自定义提供商**（如果预设的本地和云提供商无法满足您的需求）
-
-QwenPaw 当前支持的本地供应商包括：
-
-- [QwenPaw Local (llama.cpp)](https://github.com/ggml-org/llama.cpp)
-- [Ollama](https://ollama.com/)
-- [LM Studio](https://lmstudio.ai/)
-
-QwenPaw Local 由可选插件提供。Ollama 和 LM Studio 需要单独安装。
-
-QwenPaw 官方还提供了适合本地部署的 QwenPaw-Flash 系列模型，包含 2B、4B 和 9B 三个版本；除原始模型外，还提供 4 bit 和 8 bit 量化版本，适合不同的显存环境和性能需求。这些模型已经在 [ModelScope](https://www.modelscope.cn/organization/AgentScope?tab=model) 和 [Hugging Face](https://huggingface.co/agentscope-ai/models) 上开源，下面分别介绍如何在三种本地供应商中使用 QwenPaw-Flash。
-
-## QwenPaw Local (llama.cpp) 配置
-
-> QwenPaw Local 目前仍处于测试阶段，稳定性以及对 GPU 的兼容性存在问题，如果追求稳定或是需要使用 GPU 加速，短期内建议使用 Ollama 或 LM Studio 作为本地模型提供商。
-
-全新安装时，**设置 → 模型 → 本地 & 自定义** 中有 Ollama 和 LM Studio，它们连接的是你单独运行的服务。如果希望由 QwenPaw 管理 llama.cpp 和 GGUF 文件，请按以下步骤操作：
-
-![安装 QwenPaw Local 之前的本地提供商列表](https://img.alicdn.com/imgextra/i4/O1CN01knTfR9R1sgL3FPfU_!!6000000004916-2-tps-1600-1000.png)
-
-1. 打开 **设置 → 扩展 → 插件 → 官方插件**，安装 **QwenPaw Local**（`local-llamacpp`）。如果已经安装，在 **已安装插件** 中确认已启用。
-2. 回到 **模型 → 本地 & 自定义**，打开 **QwenPaw Local** 卡片的模型管理窗口。若缺少推理引擎，点击 **安装 llama.cpp**。安装插件本身不会下载引擎或模型。
-3. 下载推荐模型，或选择 ModelScope、Hugging Face 并填写 GGUF 仓库 ID。如果已有权重，可以[手动导入 GGUF](./models#本地模型)，不必重复下载。
-4. 点击已下载模型旁的 **启动**。Flash 会成为默认对话模型，Piccolo 会成为默认决策模型。两者共用一个服务，切换前请等待当前请求完成。**停止** 只关闭服务，不删除权重。
-
-重启 QwenPaw 时，如果启用的智能体仍选用已启动过的本地模型，QwenPaw 会尝试恢复该模型。只使用云模型时，llama.cpp 不会随 App 启动。
-
-### 使用本地 Piccolo 决策模型
-
-在 QwenPaw Local 的 **决策模型** 列表中，按机器内存选择推荐的 BF16 或 Q8_0 版本，下载后点击 **启动**。如需 Q4_K_M，可在自定义下载中填写 GGUF 仓库 ID，例如 Hugging Face 的 `agentscope-ai/Piccolo-4B-Q4_K_M` 或 ModelScope 的 `AgentScope/Piccolo-4B-Q4_K_M`。
-
-在 **模型 → 默认模型 → 决策模型** 确认已选中 Piccolo，再按用途配置智能体：
-
-- **工具审查**：在智能体的安全设置中选择 **决策模型模式**，并在对话中开启工具审查。
-- **上下文压缩**：在智能体的上下文设置中开启自动上下文压缩，再打开 **启用决策模型压缩**。
+在「设置 → 模型」中配置云端或自定义提供商，再选择对话模型。使用本地推理时，请单独启动 Ollama、LM Studio 或其他兼容服务，填写容器可以访问的地址。
 
 ## Ollama 配置
 
@@ -218,20 +176,6 @@ QwenPaw 当前支持的云提供商包括：
 ### 模型配置文件
 
 QwenPaw 中所有提供商的配置都会保存在 `$QWENPAW_SECRET_DIR/providers` 文件夹中（默认 `~/.qwenpaw.secret/providers`），内置的提供商配置会放在 `builtin` 目录下，而用户添加的自定义提供商配置会放在 `custom` 目录下，每个提供商会对应一个 JSON 文件来保存其配置信息，文件名为该提供商的 ID，例如提供商 ID 为 `Qwen` 的提供商的配置文件为 `Qwen.json`，文件内容包含该提供商的 API 访问信息以及模型列表等信息。但不建议普通用户直接修改这些配置文件，以免造成不必要的错误，另外对配置文件的修改需要重启 QwenPaw 后才会生效。
-
-### 本地模型
-
-手动导入 GGUF 时，先找到插件的数据目录。下表中的相对路径以 `$QWENPAW_WORKING_DIR`（默认 `~/.qwenpaw`）为起点。
-
-| 使用情况                 | 数据目录                              |
-| ------------------------ | ------------------------------------- |
-| 首次使用本地插件         | `plugin-data/local-llamacpp/runtime/` |
-| 从旧版升级，已有本地模型 | 沿用原目录，默认为 `local_models/`    |
-| 已配置插件的 `data_dir`  | 使用该配置指定的目录                  |
-
-在数据目录中创建 `models/组织名/模型名/`，将 GGUF 放进去。例如 `models/Qwen/Qwen3-0.6B-GGUF/Qwen3-0.6B.gguf`。刷新 QwenPaw Local 模型列表后，即可启动该模型。
-
-同一数据目录下，`bin/` 存放 llama.cpp 运行库，`logs/llama-server.log` 记录服务日志。
 
 ### 生成参数
 
