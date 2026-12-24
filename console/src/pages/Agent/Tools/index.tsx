@@ -12,8 +12,8 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Spin, Popover, Segmented } from "antd";
-import { Switch, Button, Form, Input } from "@agentscope-ai/design";
+import { Alert, Spin, Popover, Segmented, Switch, Button, Input } from "antd";
+import { AppForm } from "../../../components/ui/AppForm";
 import api from "../../../api";
 import {
   Zap as ThunderboltOutlined,
@@ -109,7 +109,7 @@ function ToolConfigModal({
   onClose: () => void;
   onSave: (values: Record<string, unknown>) => Promise<void>;
 }) {
-  const [form] = Form.useForm();
+  const [form] = AppForm.useForm();
   const [loadingConfig, setLoadingConfig] = useState(false);
   // The save guard reads this ref, not state: state only flips on the
   // next commit, so a fast close can still see loading=true after the
@@ -168,9 +168,9 @@ function ToolConfigModal({
       footer={null}
     >
       <Spin spinning={loadingConfig}>
-        <Form form={form} layout="vertical" onValuesChange={schedule}>
+        <AppForm form={form} layout="vertical" onValuesChange={schedule}>
           <ConfigFields fields={tool.config_fields ?? []} />
-        </Form>
+        </AppForm>
       </Spin>
     </Modal>
   );
@@ -318,7 +318,6 @@ export default function ToolsPage() {
             action={
               <Button
                 size="small"
-                iconSize={14}
                 type="link"
                 icon={<RefreshCw size={14} aria-hidden />}
                 loading={refreshState === "retrying"}

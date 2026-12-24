@@ -1,6 +1,6 @@
+import { AppForm } from "../../../components/ui/AppForm";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useState, useCallback } from "react";
-import { Form } from "@agentscope-ai/design";
 import { useAppMessage } from "../../../hooks/useAppMessage";
 import { useTranslation } from "react-i18next";
 import api from "../../../api";
@@ -23,8 +23,8 @@ const BUILTIN_TOOLS = [
 
 export function useSecurityPage() {
   const { t } = useTranslation();
-  const [form] = Form.useForm();
-  const [editForm] = Form.useForm();
+  const [form] = AppForm.useForm();
+  const [editForm] = AppForm.useForm();
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState("toolGuard");
 

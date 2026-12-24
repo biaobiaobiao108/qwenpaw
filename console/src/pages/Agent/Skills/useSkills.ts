@@ -1,6 +1,6 @@
+import { AppModal } from "../../../components/ui/AppModal";
 import { useBackendCapabilities } from "../../../utils/agentBackend";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Modal } from "@agentscope-ai/design";
 import { useAppMessage } from "../../../hooks/useAppMessage";
 import api from "../../../api";
 import type { SecurityScanErrorResponse } from "../../../api/modules/security";
@@ -523,7 +523,7 @@ export function useSkills() {
     const owner = captureMutationOwner();
     if (!owner) return false;
     const confirmed = await new Promise<boolean>((resolve) => {
-      Modal.confirm({
+      AppModal.confirm({
         title: `${t("confirmation.deleteSkill")} · ${skill.name}`,
         content: t("skills.deleteConfirm"),
         okText: t("confirmation.deleteSkill"),

@@ -1,7 +1,7 @@
 import { memo } from "react";
-import { Button, Modal } from "@agentscope-ai/design";
 import { X as CloseOutlined, Download as DownloadOutlined } from "lucide-react";
-import { Progress, Tooltip } from "antd";
+import { Progress, Tooltip, Button } from "antd";
+import { AppModal } from "../../../../../../components/ui/AppModal";
 import { useTranslation } from "react-i18next";
 import type {
   LocalDownloadProgress,
@@ -77,7 +77,7 @@ export const LocalRuntimePanel = memo(function LocalRuntimePanel({
   const canTriggerUpdate = hasUpdate && !isDownloading;
 
   const handleConfirmUpdate = () => {
-    Modal.confirm({
+    AppModal.confirm({
       className: styles.modelConfirmModal,
       title: t("models.localRuntimeUpdateConfirmTitle"),
       content: isRunning
@@ -208,7 +208,6 @@ export const LocalRuntimePanel = memo(function LocalRuntimePanel({
                 <Button
                   danger
                   size="small"
-                  iconSize="1em"
                   icon={<CloseOutlined size="1em" />}
                   loading={isCanceling}
                   disabled={isCanceling}

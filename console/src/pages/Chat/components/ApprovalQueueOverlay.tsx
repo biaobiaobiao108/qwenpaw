@@ -1,6 +1,6 @@
+import { Button } from "antd";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { IconButton } from "@agentscope-ai/design";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface ApprovalQueueItem {
@@ -114,11 +114,10 @@ export default function ApprovalQueueOverlay<T extends ApprovalQueueItem>({
           color: "var(--app-text-secondary)",
         }}
       >
-        <IconButton
+        <Button
+          type="text"
           aria-label={t("approval.queue.previous")}
-          bordered={false}
           size="small"
-          iconSize={16}
           disabled={activeIndex === 0}
           icon={<ChevronLeft size={16} aria-hidden />}
           onClick={() =>
@@ -136,11 +135,10 @@ export default function ApprovalQueueOverlay<T extends ApprovalQueueItem>({
         >
           {positionLabel}
         </span>
-        <IconButton
+        <Button
+          type="text"
           aria-label={t("approval.queue.next")}
-          bordered={false}
           size="small"
-          iconSize={16}
           disabled={activeIndex === items.length - 1}
           icon={<ChevronRight size={16} aria-hidden />}
           onClick={() =>

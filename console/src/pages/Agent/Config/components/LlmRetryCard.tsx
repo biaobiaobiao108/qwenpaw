@@ -1,7 +1,9 @@
+import { Switch } from "antd";
+import { AppCard } from "../../../../components/ui/AppCard";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { RetryTimeline } from "./RuntimeVisuals";
 import { NumberStepper as InputNumber } from "@/components/interaction/NumberStepper";
 import { SettingsField } from "@/components/interaction/SettingsField";
-import { Card, Form, Switch } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import styles from "../index.module.less";
 
@@ -11,10 +13,10 @@ interface LlmRetryCardProps {
 
 export function LlmRetryCard({ llmRetryEnabled = true }: LlmRetryCardProps) {
   const { t } = useTranslation();
-  const form = Form.useFormInstance();
+  const form = AppForm.useFormInstance();
 
   return (
-    <Card className={styles.formCard} title={t("agentConfig.llmRetryTitle")}>
+    <AppCard className={styles.formCard} title={t("agentConfig.llmRetryTitle")}>
       <SettingsField
         name="llm_retry_enabled"
         label={t("agentConfig.llmRetryEnabled")}
@@ -116,6 +118,6 @@ export function LlmRetryCard({ llmRetryEnabled = true }: LlmRetryCardProps) {
           />
         </SettingsField>
       </div>
-    </Card>
+    </AppCard>
   );
 }

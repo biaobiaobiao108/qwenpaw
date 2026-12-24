@@ -1,4 +1,4 @@
-import { Checkbox, Input } from "@agentscope-ai/design";
+import { Checkbox, Input } from "antd";
 import { Trash2 as SparkDeleteLine, Plus as SparkPlusLine } from "lucide-react";
 import {
   Eye as EyeOutlined,

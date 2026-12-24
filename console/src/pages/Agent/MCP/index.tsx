@@ -1,8 +1,7 @@
 import { Cascade } from "@/components/interaction/Cascade";
 import { SharedModal as Modal } from "@/components/interaction/SharedModal";
 import { useState, useCallback, useLayoutEffect, useRef } from "react";
-import { Button, Input, Select } from "@agentscope-ai/design";
-import { Tabs, Alert, Segmented } from "antd";
+import { Tabs, Alert, Segmented, Button, Input, Select } from "antd";
 import InlineHelp from "@/components/InlineHelp";
 import { LockKeyhole, Plus, Server, Search } from "lucide-react";
 import type { MCPClientInfo } from "../../../api/types";

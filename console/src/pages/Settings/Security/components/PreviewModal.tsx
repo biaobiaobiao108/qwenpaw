@@ -1,5 +1,5 @@
-import { Modal, Button } from "@agentscope-ai/design";
-import { Tag } from "antd";
+import { Tag, Button } from "antd";
+import { AppModal } from "../../../../components/ui/AppModal";
 import { useTranslation } from "react-i18next";
 import type { ToolGuardRule } from "../../../../api/modules/security";
 import { useTheme } from "../../../../contexts/ThemeContext";
@@ -33,7 +33,7 @@ export function PreviewModal({ rule, onClose }: PreviewModalProps) {
   };
 
   return (
-    <Modal
+    <AppModal
       title={t("security.rules.previewTitle")}
       open={!!rule}
       onCancel={onClose}
@@ -90,6 +90,6 @@ export function PreviewModal({ rule, onClose }: PreviewModalProps) {
           </>
         )}
       </div>
-    </Modal>
+    </AppModal>
   );
 }

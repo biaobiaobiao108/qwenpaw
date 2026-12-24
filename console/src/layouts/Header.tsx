@@ -1,6 +1,5 @@
-import { Layout, message, Tooltip, Dropdown } from "antd";
+import { Layout, message, Tooltip, Dropdown, Button } from "antd";
 import type { MenuProps } from "antd";
-import { Button } from "@agentscope-ai/design";
 import {
   FileText as FileTextOutlined,
   Info as InfoCircleOutlined,

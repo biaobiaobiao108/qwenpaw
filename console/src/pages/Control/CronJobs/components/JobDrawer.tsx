@@ -1,13 +1,18 @@
 import {
-  Form,
+  Alert,
+  AutoComplete,
+  DatePicker,
+  Tabs,
+  Segmented,
+  Radio,
   Input,
   InputNumber,
   Select,
   Switch,
   Button,
   Checkbox,
-} from "@agentscope-ai/design";
-import { Alert, AutoComplete, DatePicker, Tabs, Segmented, Radio } from "antd";
+} from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
 import dayjs, { type Dayjs } from "dayjs";
 import { SettingsDrawer as Drawer } from "@/components/interaction/SettingsDrawer";
 import InlineHelp from "@/components/InlineHelp";
@@ -96,9 +101,9 @@ export function JobDrawer({
     });
     return () => cancelAnimationFrame(frame);
   }, [form, invalidField, activeTab]);
-  const selectedChannel = Form.useWatch(["dispatch", "channel"], form);
-  const selectedTaskType = Form.useWatch("task_type", form);
-  const selectedTargetUserId = Form.useWatch(
+  const selectedChannel = AppForm.useWatch(["dispatch", "channel"], form);
+  const selectedTaskType = AppForm.useWatch("task_type", form);
+  const selectedTargetUserId = AppForm.useWatch(
     ["dispatch", "target", "user_id"],
     form,
   );
@@ -197,7 +202,7 @@ export function JobDrawer({
         </div>
       }
     >
-      <Form
+      <AppForm
         form={form}
         layout="vertical"
         requiredMark={false}
@@ -228,20 +233,20 @@ export function JobDrawer({
         }}
         initialValues={DEFAULT_FORM_VALUES}
       >
-        <Form.Item name="id" hidden>
+        <AppForm.Item name="id" hidden>
           <Input />
-        </Form.Item>
+        </AppForm.Item>
 
-        <Form.Item
+        <AppForm.Item
           name="name"
           label={t("cronJobs.name")}
           rules={[{ required: true, message: t("cronJobs.pleaseInputName") }]}
           tooltip={t("cronJobs.nameTooltip")}
         >
           <Input placeholder={t("cronJobs.jobNamePlaceholder")} />
-        </Form.Item>
+        </AppForm.Item>
 
-        <Form.Item
+        <AppForm.Item
           name="enabled"
           label={t("cronJobs.enabled")}
           valuePropName="checked"
@@ -250,10 +255,10 @@ export function JobDrawer({
           }
         >
           <Switch disabled={importReviewRequired} />
-        </Form.Item>
+        </AppForm.Item>
 
         {importReviewRequired && (
-          <Form.Item
+          <AppForm.Item
             name={["request", "request_context", "project_dir"]}
             label={t("cronJobs.importReviewProjectDirLabel")}
             tooltip={t("cronJobs.importReviewProjectDirTooltip")}
@@ -274,10 +279,10 @@ export function JobDrawer({
               placeholder={t("cronJobs.importReviewProjectDirPlaceholder")}
               autoComplete="off"
             />
-          </Form.Item>
+          </AppForm.Item>
         )}
 
-        <Form.Item
+        <AppForm.Item
           noStyle
           shouldUpdate={(prev, cur) =>
             prev.task_type !== cur.task_type ||
@@ -298,7 +303,7 @@ export function JobDrawer({
             }
             return null;
           }}
-        </Form.Item>
+        </AppForm.Item>
 
         {searchRequest?.targetId === "cronJobs.executionModel" &&
           selectedTaskType !== "agent" && (
@@ -321,7 +326,7 @@ export function JobDrawer({
               forceRender: true,
               children: (
                 <>
-                  <Form.Item
+                  <AppForm.Item
                     name="scheduleType"
                     label={t("cronJobs.scheduleType")}
                     rules={[
@@ -344,9 +349,9 @@ export function JobDrawer({
                         },
                       ]}
                     />
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     noStyle
                     shouldUpdate={(prev, cur) =>
                       prev.scheduleType !== cur.scheduleType
@@ -355,7 +360,7 @@ export function JobDrawer({
                     {({ getFieldValue }) =>
                       getFieldValue("scheduleType") === "once" ? (
                         <>
-                          <Form.Item
+                          <AppForm.Item
                             name="onceRunAt"
                             label={t("cronJobs.onceRunAt")}
                             rules={[
@@ -370,21 +375,21 @@ export function JobDrawer({
                               format="YYYY-MM-DD HH:mm"
                               style={{ width: "100%" }}
                             />
-                          </Form.Item>
-                          <Form.Item
+                          </AppForm.Item>
+                          <AppForm.Item
                             name="onceRepeatEnabled"
                             label={t("cronJobs.repeatEnabled")}
                             valuePropName="checked"
                             tooltip={t("cronJobs.repeatEnabledTooltip")}
                           >
                             <Switch />
-                          </Form.Item>
+                          </AppForm.Item>
                         </>
                       ) : null
                     }
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     noStyle
                     shouldUpdate={(prev, cur) =>
                       prev.scheduleType !== cur.scheduleType ||
@@ -403,7 +408,7 @@ export function JobDrawer({
                         getFieldValue("onceRepeatEndType") || "never";
                       return (
                         <>
-                          <Form.Item label={t("cronJobs.repeatFrequency")}>
+                          <AppForm.Item label={t("cronJobs.repeatFrequency")}>
                             <div
                               style={{
                                 display: "flex",
@@ -412,7 +417,7 @@ export function JobDrawer({
                               }}
                             >
                               <span>{t("cronJobs.repeatEveryPrefix")}</span>
-                              <Form.Item
+                              <AppForm.Item
                                 name="onceRepeatEveryDays"
                                 noStyle
                                 rules={[
@@ -425,11 +430,11 @@ export function JobDrawer({
                                 ]}
                               >
                                 <InputNumber min={1} style={{ width: 120 }} />
-                              </Form.Item>
+                              </AppForm.Item>
                               <span>{t("cronJobs.repeatEverySuffix")}</span>
                             </div>
-                          </Form.Item>
-                          <Form.Item
+                          </AppForm.Item>
+                          <AppForm.Item
                             name="onceRepeatEndType"
                             label={t("cronJobs.repeatEndType")}
                             rules={[
@@ -452,9 +457,9 @@ export function JobDrawer({
                                 {t("cronJobs.repeatEndCount")}
                               </Select.Option>
                             </Select>
-                          </Form.Item>
+                          </AppForm.Item>
                           {endType === "until" && (
-                            <Form.Item
+                            <AppForm.Item
                               name="onceRepeatUntil"
                               label={t("cronJobs.repeatUntil")}
                               rules={[
@@ -469,10 +474,10 @@ export function JobDrawer({
                                 format="YYYY-MM-DD HH:mm"
                                 style={{ width: "100%" }}
                               />
-                            </Form.Item>
+                            </AppForm.Item>
                           )}
                           {endType === "count" && (
-                            <Form.Item
+                            <AppForm.Item
                               name="onceRepeatCount"
                               label={t("cronJobs.repeatCount")}
                               rules={[
@@ -483,14 +488,14 @@ export function JobDrawer({
                               ]}
                             >
                               <InputNumber min={1} style={{ width: "100%" }} />
-                            </Form.Item>
+                            </AppForm.Item>
                           )}
                         </>
                       );
                     }}
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     noStyle
                     shouldUpdate={(prev, cur) =>
                       prev.scheduleType !== cur.scheduleType ||
@@ -504,8 +509,11 @@ export function JobDrawer({
                       const cronType = getFieldValue("cronType");
                       return (
                         <>
-                          <Form.Item label={t("cronJobs.frequency")} required>
-                            <Form.Item name="cronType" noStyle>
+                          <AppForm.Item
+                            label={t("cronJobs.frequency")}
+                            required
+                          >
+                            <AppForm.Item name="cronType" noStyle>
                               <Radio.Group
                                 className={styles.frequencyChoices}
                                 optionType="button"
@@ -537,10 +545,10 @@ export function JobDrawer({
                                   },
                                 ]}
                               />
-                            </Form.Item>
-                          </Form.Item>
+                            </AppForm.Item>
+                          </AppForm.Item>
                           {cronType === "minutes" && (
-                            <Form.Item
+                            <AppForm.Item
                               name="cronInterval"
                               initialValue={5}
                               label={t("cronJobs.intervalMinutes")}
@@ -555,10 +563,10 @@ export function JobDrawer({
                                   }),
                                 )}
                               />
-                            </Form.Item>
+                            </AppForm.Item>
                           )}
                           {cronType === "monthly" && (
-                            <Form.Item
+                            <AppForm.Item
                               name="cronMonthDay"
                               initialValue={1}
                               label={t("cronJobs.monthDay")}
@@ -573,25 +581,25 @@ export function JobDrawer({
                                   }),
                                 )}
                               />
-                            </Form.Item>
+                            </AppForm.Item>
                           )}
                           {["daily", "weekly", "monthly"].includes(
                             cronType,
                           ) && (
-                            <Form.Item
+                            <AppForm.Item
                               name="cronTime"
                               label={t("cronJobs.cronTime")}
                               rules={[{ required: true }]}
                             >
                               <ScheduleTime />
-                            </Form.Item>
+                            </AppForm.Item>
                           )}
                         </>
                       );
                     }}
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     noStyle
                     shouldUpdate={(prev, cur) =>
                       prev.scheduleType !== cur.scheduleType ||
@@ -605,7 +613,7 @@ export function JobDrawer({
                       const cronType = getFieldValue("cronType");
                       if (cronType === "weekly") {
                         return (
-                          <Form.Item
+                          <AppForm.Item
                             name="cronDaysOfWeek"
                             label={t("cronJobs.cronDaysOfWeek")}
                             rules={[
@@ -647,14 +655,14 @@ export function JobDrawer({
                                 },
                               ]}
                             />
-                          </Form.Item>
+                          </AppForm.Item>
                         );
                       }
                       return null;
                     }}
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     noStyle
                     shouldUpdate={(prev, cur) =>
                       prev.scheduleType !== cur.scheduleType ||
@@ -669,7 +677,7 @@ export function JobDrawer({
 
                       if (cronType === "custom") {
                         return (
-                          <Form.Item
+                          <AppForm.Item
                             name="cronCustom"
                             label={
                               <span>
@@ -687,18 +695,18 @@ export function JobDrawer({
                             ]}
                           >
                             <Input placeholder="0 9 * * *" />
-                          </Form.Item>
+                          </AppForm.Item>
                         );
                       }
                       return null;
                     }}
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item name={["schedule", "cron"]} hidden>
+                  <AppForm.Item name={["schedule", "cron"]} hidden>
                     <Input />
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     name={["schedule", "timezone"]}
                     data-settings-target="cronJobs.scheduleTimezone"
                     label={t("cronJobs.scheduleTimezone")}
@@ -714,7 +722,7 @@ export function JobDrawer({
                       }
                       options={timezoneOptions}
                     />
-                  </Form.Item>
+                  </AppForm.Item>
                 </>
               ),
             },
@@ -724,7 +732,7 @@ export function JobDrawer({
               forceRender: true,
               children: (
                 <>
-                  <Form.Item
+                  <AppForm.Item
                     name="task_type"
                     label={t("cronJobs.taskType")}
                     rules={[
@@ -739,9 +747,9 @@ export function JobDrawer({
                       <Select.Option value="text">text</Select.Option>
                       <Select.Option value="agent">agent</Select.Option>
                     </Select>
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     noStyle
                     shouldUpdate={(prev, cur) =>
                       prev.task_type !== cur.task_type
@@ -754,7 +762,7 @@ export function JobDrawer({
 
                       return (
                         <>
-                          <Form.Item
+                          <AppForm.Item
                             name="text"
                             label={t("cronJobs.text")}
                             required={textRequired}
@@ -778,9 +786,9 @@ export function JobDrawer({
                                 "cronJobs.taskDescriptionPlaceholder",
                               )}
                             />
-                          </Form.Item>
+                          </AppForm.Item>
 
-                          <Form.Item
+                          <AppForm.Item
                             name={["request", "input"]}
                             label={t("cronJobs.requestInput")}
                             required={agentRequired}
@@ -812,11 +820,11 @@ export function JobDrawer({
                             tooltip={t("cronJobs.requestInputTooltip")}
                           >
                             <RequestInput />
-                          </Form.Item>
+                          </AppForm.Item>
                         </>
                       );
                     }}
-                  </Form.Item>
+                  </AppForm.Item>
                 </>
               ),
             },
@@ -826,7 +834,7 @@ export function JobDrawer({
               forceRender: true,
               children: (
                 <>
-                  <Form.Item
+                  <AppForm.Item
                     name="save_result_to_inbox"
                     data-settings-target="cronJobs.saveResultToInbox"
                     label={t("cronJobs.saveResultToInbox")}
@@ -834,16 +842,16 @@ export function JobDrawer({
                     tooltip={t("cronJobs.saveResultToInboxTooltip")}
                   >
                     <Switch onChange={() => setSaveInboxTouched(true)} />
-                  </Form.Item>
-                  <Form.Item
+                  </AppForm.Item>
+                  <AppForm.Item
                     name={["dispatch", "type"]}
                     label="DispatchType"
                     hidden
                   >
                     <Input disabled value="channel" />
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     name={["dispatch", "channel"]}
                     data-settings-target="cronJobs.dispatchChannel"
                     label={t("cronJobs.dispatchChannel")}
@@ -867,9 +875,9 @@ export function JobDrawer({
                           .includes(input.toLowerCase())
                       }
                     />
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     name={["dispatch", "target", "user_id"]}
                     data-settings-target="cronJobs.dispatchTargetUserId"
                     label={t("cronJobs.dispatchTargetUserId")}
@@ -893,9 +901,9 @@ export function JobDrawer({
                           .includes(input.toLowerCase())
                       }
                     />
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     name={["dispatch", "target", "session_id"]}
                     data-settings-target="cronJobs.dispatchTargetSessionId"
                     label={t("cronJobs.dispatchTargetSessionId")}
@@ -919,20 +927,20 @@ export function JobDrawer({
                           .includes(input.toLowerCase())
                       }
                     />
-                  </Form.Item>
+                  </AppForm.Item>
 
                   {selectedTaskType === "agent" && (
-                    <Form.Item
+                    <AppForm.Item
                       name={["request", "model_slot_override"]}
                       data-settings-target="cronJobs.executionModel"
                       label={t("cronJobs.executionModel")}
                       tooltip={t("cronJobs.executionModelTooltip")}
                     >
                       <ExecutionModelSelect />
-                    </Form.Item>
+                    </AppForm.Item>
                   )}
 
-                  <Form.Item
+                  <AppForm.Item
                     name={["dispatch", "mode"]}
                     label={t("cronJobs.dispatchMode")}
                     tooltip={t("cronJobs.dispatchModeTooltip")}
@@ -941,9 +949,9 @@ export function JobDrawer({
                       <Select.Option value="stream">stream</Select.Option>
                       <Select.Option value="final">final</Select.Option>
                     </Select>
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     name={["dispatch", "silent"]}
                     data-settings-target="cronJobs.silentDelivery"
                     label={t("cronJobs.silentDelivery")}
@@ -951,7 +959,7 @@ export function JobDrawer({
                     tooltip={t("cronJobs.silentDeliveryTooltip")}
                   >
                     <Switch disabled={selectedTaskType !== "agent"} />
-                  </Form.Item>
+                  </AppForm.Item>
                   {selectedTaskType !== "agent" &&
                     searchRequest?.targetId === "cronJobs.silentDelivery" && (
                       <p role="status">
@@ -970,7 +978,7 @@ export function JobDrawer({
               forceRender: true,
               children: (
                 <>
-                  <Form.Item
+                  <AppForm.Item
                     name={["runtime", "share_session"]}
                     data-settings-target="cronJobs.runtimeShareSession"
                     label={t("cronJobs.runtimeShareSession")}
@@ -978,18 +986,18 @@ export function JobDrawer({
                     tooltip={t("cronJobs.shareSessionTooltip")}
                   >
                     <Switch defaultChecked />
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     name={["runtime", "tool_safety"]}
                     label={t("cronJobs.runtimeToolSafety")}
                     valuePropName="checked"
                     tooltip={t("cronJobs.toolSafetyTooltip")}
                   >
                     <Switch />
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     name={["runtime", "timeout_seconds"]}
                     data-settings-target="cronJobs.runtimeTimeoutSeconds"
                     label={t("cronJobs.runtimeTimeoutSeconds")}
@@ -1000,9 +1008,9 @@ export function JobDrawer({
                       max={3600}
                       label={t("cronJobs.runtimeTimeoutSeconds")}
                     />
-                  </Form.Item>
+                  </AppForm.Item>
 
-                  <Form.Item
+                  <AppForm.Item
                     name={["runtime", "misfire_grace_seconds"]}
                     data-settings-target="cronJobs.runtimeMisfireGraceSeconds"
                     label={t("cronJobs.runtimeMisfireGraceSeconds")}
@@ -1013,13 +1021,13 @@ export function JobDrawer({
                       max={3600}
                       label={t("cronJobs.runtimeMisfireGraceSeconds")}
                     />
-                  </Form.Item>
+                  </AppForm.Item>
                 </>
               ),
             },
           ]}
         />
-      </Form>
+      </AppForm>
     </Drawer>
   );
 }

@@ -1,3 +1,5 @@
+import { AppModal } from "../../../components/ui/AppModal";
+import { AppForm } from "../../../components/ui/AppForm";
 import {
   useCallback,
   useEffect,
@@ -6,7 +8,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Modal, Form } from "@agentscope-ai/design";
 import { useAppMessage } from "../../../hooks/useAppMessage";
 import { useTranslation } from "react-i18next";
 import api from "../../../api";
@@ -227,7 +228,7 @@ export function useSkillPool() {
   const confirmOverwrite = useCallback(
     (title: string, okText: string, content: ReactNode) =>
       new Promise<boolean>((resolve) => {
-        Modal.confirm({
+        AppModal.confirm({
           title,
           content,
           okText,
@@ -267,7 +268,7 @@ export function useSkillPool() {
     setSelectedPoolSkills(new Set(filteredSkills.map((s) => s.name)));
 
   // Form state for create/edit drawer
-  const [form] = Form.useForm();
+  const [form] = AppForm.useForm();
   const [drawerContent, setDrawerContent] = useState("");
   const [showMarkdown, setShowMarkdown] = useState(true);
 
@@ -803,7 +804,7 @@ export function useSkillPool() {
           ? detail.conflicts
           : [];
       if (conflicts.length && !overwriteConflicts) {
-        Modal.confirm({
+        AppModal.confirm({
           title: t("skillPool.importBuiltinConflictTitle"),
           content: (
             <div style={{ display: "grid", gap: 8 }}>
@@ -1144,7 +1145,7 @@ export function useSkillPool() {
   };
 
   const handleDelete = async (skill: PoolSkillSpec) => {
-    Modal.confirm({
+    AppModal.confirm({
       title: t("skillPool.deleteTitle", { name: skill.name }),
       content: skill.external
         ? t("skillPool.deleteExternalConfirm", {
@@ -1296,7 +1297,7 @@ export function useSkillPool() {
       (s) => selectedPoolSkills.has(s.name) && s.external,
     );
     const confirmed = await new Promise<boolean>((resolve) => {
-      Modal.confirm({
+      AppModal.confirm({
         title: t("skillPool.batchDeleteTitle", { count: names.length }),
         content: (
           <>

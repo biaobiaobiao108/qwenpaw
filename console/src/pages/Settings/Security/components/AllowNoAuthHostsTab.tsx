@@ -1,8 +1,7 @@
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useState, useEffect, useCallback } from "react";
-import { Button, Input, Popconfirm, Alert } from "@agentscope-ai/design";
 import { useAppMessage } from "../../../../hooks/useAppMessage";
-import { Space, Spin, Tag } from "antd";
+import { Space, Spin, Tag, Button, Input, Popconfirm, Alert } from "antd";
 import { Network, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import api from "../../../../api";

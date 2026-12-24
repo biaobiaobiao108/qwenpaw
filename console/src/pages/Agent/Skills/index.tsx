@@ -2,8 +2,7 @@ import { LayoutGroup } from "motion/react";
 import { Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Plus as PlusOutlined } from "lucide-react";
-import { Button } from "@agentscope-ai/design";
-import { Alert } from "antd";
+import { Alert, Button } from "antd";
 import {
   SkillCard,
   SkillDrawer,

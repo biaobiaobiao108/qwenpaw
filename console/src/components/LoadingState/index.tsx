@@ -1,4 +1,4 @@
-import { Button } from "@agentscope-ai/design";
+import { Button } from "antd";
 import type { ReactNode } from "react";
 
 export interface LoadingStateProps {

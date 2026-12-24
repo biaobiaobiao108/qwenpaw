@@ -1,5 +1,5 @@
+import { AppCard } from "../../../../components/ui/AppCard";
 import type { TrendConfig } from "../hooks/trendChrome";
-import { Card } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import { SnapTrend } from "@/components/interaction/SnapTrend";
 import styles from "../index.module.less";
@@ -14,7 +14,7 @@ export function TokenTypeChart({ chartConfig }: TokenTypeChartProps) {
   if (!chartConfig) return null;
 
   return (
-    <Card
+    <AppCard
       className={styles.chartCard}
       title={
         <span className={styles.chartTitle}>
@@ -23,6 +23,6 @@ export function TokenTypeChart({ chartConfig }: TokenTypeChartProps) {
       }
     >
       <SnapTrend {...chartConfig} label={t("tokenUsage.date")} />
-    </Card>
+    </AppCard>
   );
 }

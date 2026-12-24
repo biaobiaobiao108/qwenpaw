@@ -1,16 +1,17 @@
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useState, useEffect, useCallback } from "react";
+import { useAppMessage } from "../../../../hooks/useAppMessage";
 import {
-  Card,
+  Space,
+  Spin,
   Button,
   Input,
   Popconfirm,
   Tag,
   Switch,
   Alert,
-} from "@agentscope-ai/design";
-import { useAppMessage } from "../../../../hooks/useAppMessage";
-import { Space, Spin } from "antd";
+} from "antd";
+import { AppCard } from "../../../../components/ui/AppCard";
 import {
   CirclePlus as PlusCircleOutlined,
   Trash2 as DeleteOutlined,
@@ -149,7 +150,7 @@ export function FileGuardSection({
 
   return (
     <>
-      <Card className={styles.formCard}>
+      <AppCard className={styles.formCard}>
         <div className={local.settingRow}>
           <span style={{ fontWeight: 500 }}>
             {t("security.fileGuard.enableLabel")}
@@ -178,7 +179,7 @@ export function FileGuardSection({
             onChange={handlePreviewToggle}
           />
         </div>
-      </Card>
+      </AppCard>
 
       <section
         className={local.paths}
@@ -289,7 +290,7 @@ export function FileGuardSection({
         sandboxEnabled &&
         sandboxReason === "unelevated" &&
         toggleDenyPaths && (
-          <Card className={styles.formCard} style={{ marginTop: 16 }}>
+          <AppCard className={styles.formCard} style={{ marginTop: 16 }}>
             <div style={{ marginBottom: 12 }}>
               <h3 style={{ margin: 0, marginBottom: 4 }}>
                 <LockOutlined size="1em" style={{ marginRight: 6 }} />
@@ -347,7 +348,7 @@ export function FileGuardSection({
                 }
               />
             )}
-          </Card>
+          </AppCard>
         )}
     </>
   );

@@ -7,15 +7,6 @@ import {
   useId,
 } from "react";
 import {
-  Button,
-  Card,
-  Dropdown,
-  Form,
-  Modal,
-  Popover,
-  Table,
-} from "@agentscope-ai/design";
-import {
   Plus,
   PanelsTopLeft,
   X,
@@ -26,7 +17,10 @@ import {
   List as UnorderedListOutlined,
 } from "lucide-react";
 import dayjs from "dayjs";
-import { Segmented, Spin } from "antd";
+import { Segmented, Spin, Button, Dropdown, Popover, Table } from "antd";
+import { AppCard } from "../../../components/ui/AppCard";
+import { AppForm } from "../../../components/ui/AppForm";
+import { AppModal } from "../../../components/ui/AppModal";
 import { motion, useReducedMotion } from "motion/react";
 import { SharedModal } from "@/components/interaction/SharedModal";
 import timezone from "dayjs/plugin/timezone";
@@ -137,7 +131,7 @@ function CronJobsPage() {
     Set<string>
   >(new Set());
   const [userTimezone, setUserTimezone] = useState("UTC");
-  const [form] = Form.useForm<CronJob>();
+  const [form] = AppForm.useForm<CronJob>();
   const userTimezoneRef = useRef("UTC");
   const [targetItems, setTargetItems] = useState<CronDispatchTargetItem[]>([]);
   const [targetChannels, setTargetChannels] = useState<string[]>(["console"]);
@@ -324,7 +318,7 @@ function CronJobsPage() {
   };
 
   const handleDelete = (jobId: string) => {
-    Modal.confirm({
+    AppModal.confirm({
       title: t("cronJobs.confirmDelete"),
       content: t("cronJobs.deleteConfirm"),
       okText: t("confirmation.deleteJob"),
@@ -342,7 +336,7 @@ function CronJobsPage() {
   };
 
   const handleExecuteNow = async (job: CronJob) => {
-    Modal.confirm({
+    AppModal.confirm({
       title: t("cronJobs.executeNowTitle"),
       content: t("cronJobs.executeNowContent", { name: job.name }),
       okText: t("cronJobs.executeNowConfirm"),
@@ -355,7 +349,7 @@ function CronJobsPage() {
   };
 
   const handlePromoteImported = (job: CronJob) => {
-    Modal.confirm({
+    AppModal.confirm({
       title: t("cronJobs.importReviewTitle"),
       content: t("cronJobs.importReviewContent", { name: job.name }),
       okText: t("cronJobs.importReviewApprove"),
@@ -751,7 +745,7 @@ function CronJobsPage() {
                 </div>
               )}
               {filteredListJobs.map((job) => (
-                <Card
+                <AppCard
                   key={job.id}
                   className={styles.mobileJobCard}
                   size="small"
@@ -850,12 +844,15 @@ function CronJobsPage() {
                       />
                     </Dropdown>
                   </div>
-                </Card>
+                </AppCard>
               ))}
             </div>
           </Spin>
         ) : (
-          <Card className={styles.tableCard} styles={{ body: { padding: 0 } }}>
+          <AppCard
+            className={styles.tableCard}
+            styles={{ body: { padding: 0 } }}
+          >
             <Table
               columns={columns}
               dataSource={filteredListJobs}
@@ -869,10 +866,13 @@ function CronJobsPage() {
                 hideOnSinglePage: true,
               }}
             />
-          </Card>
+          </AppCard>
         )
       ) : (
-        <Card className={styles.calendarCard} styles={{ body: { padding: 0 } }}>
+        <AppCard
+          className={styles.calendarCard}
+          styles={{ body: { padding: 0 } }}
+        >
           <div className={styles.calendarHeader}>
             <Button
               type="text"
@@ -1009,7 +1009,7 @@ function CronJobsPage() {
               );
             })}
           </div>
-        </Card>
+        </AppCard>
       )}
 
       <JobDrawer

@@ -1,4 +1,4 @@
-import { Modal } from "@agentscope-ai/design";
+import { AppModal } from "../components/ui/AppModal";
 import type { TFunction } from "i18next";
 
 interface ConfirmVolumeRootOptions {
@@ -32,7 +32,7 @@ export function confirmVolumeRootProjectDir({
       resolve(value);
     };
 
-    Modal.confirm({
+    AppModal.confirm({
       title: t("projectDirectory.volumeRootWarningTitle"),
       content: t("projectDirectory.volumeRootWarningMessage", { path }),
       okText: t("confirmation.useDirectory"),

@@ -1,5 +1,4 @@
-import { Button } from "@agentscope-ai/design";
-import { Dropdown } from "antd";
+import { Dropdown, Button } from "antd";
 import type { MenuProps } from "antd";
 import {
   Download as DownloadOutlined,

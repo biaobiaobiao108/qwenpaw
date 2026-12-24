@@ -1,7 +1,7 @@
+import { Button, Switch } from "antd";
 import { Link, useInRouterContext } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Switch } from "@agentscope-ai/design";
 import { request } from "../../../api/request";
 import { toolsApi, type ToolInfo } from "../../../api/modules/tools";
 import { TOOL_GROUPS, toolGroup } from "./toolPresentation";

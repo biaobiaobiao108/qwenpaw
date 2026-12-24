@@ -1,12 +1,12 @@
-import { Button, Form } from "@agentscope-ai/design";
-import { Spin } from "antd";
+import { Spin, Button } from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { useTheme } from "../../../../contexts/ThemeContext";
 import { useChannelQrcode, type ChannelQrcodeConfig } from "./useChannelQrcode";
 
 interface QrcodeAuthBlockProps extends ChannelQrcodeConfig {
   available?: boolean;
   unavailableText?: string;
-  /** Form.Item label text */
+  /** AppForm.Item label text */
   label: string;
   /** Button text */
   buttonText: string;
@@ -22,7 +22,7 @@ export function QrcodeAuthBlock({
   ...props
 }: QrcodeAuthBlockProps) {
   if (unavailableText)
-    return <Form.Item label={props.label}>{unavailableText}</Form.Item>;
+    return <AppForm.Item label={props.label}>{unavailableText}</AppForm.Item>;
   if (!available) return null;
   return <AvailableQrcodeAuthBlock {...props} />;
 }
@@ -38,7 +38,7 @@ function AvailableQrcodeAuthBlock({
   const qrcode = useChannelQrcode(qrcodeConfig);
 
   return (
-    <Form.Item label={label}>
+    <AppForm.Item label={label}>
       <Button
         type="primary"
         block
@@ -70,6 +70,6 @@ function AvailableQrcodeAuthBlock({
           </div>
         </div>
       )}
-    </Form.Item>
+    </AppForm.Item>
   );
 }

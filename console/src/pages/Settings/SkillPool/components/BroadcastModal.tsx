@@ -1,7 +1,6 @@
 import { SharedModal as Modal } from "@/components/interaction/SharedModal";
 import { useEffect, useMemo, useState } from "react";
-import { Button, Select, Input } from "@agentscope-ai/design";
-import { Tooltip } from "antd";
+import { Tooltip, Button, Select, Input } from "antd";
 import NumberFlow from "@number-flow/react";
 import { ArrowRight, Search, Check as CheckOutlined } from "lucide-react";
 import { useTranslation } from "react-i18next";

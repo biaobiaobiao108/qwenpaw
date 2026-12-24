@@ -5,9 +5,8 @@ import React, {
   forwardRef,
   useImperativeHandle,
 } from "react";
-import { IconButton } from "@agentscope-ai/design";
 import { Mic as SparkMicLine } from "lucide-react";
-import { Tooltip, message } from "antd";
+import { Tooltip, message, Button } from "antd";
 import { LoaderCircle as LoadingOutlined } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { agentApi, TranscriptionError } from "@/api/modules/agent";
@@ -227,10 +226,10 @@ const WhisperSpeechButton = forwardRef<
 
   return (
     <Tooltip title={accessibleLabel} mouseEnterDelay={0.5}>
-      <IconButton
+      <Button
+        type="text"
         aria-label={accessibleLabel}
         data-composer-tool="speech"
-        bordered={false}
         icon={
           loading ? (
             <LoadingOutlined size="1em" style={{ fontSize: "1.2em" }} />

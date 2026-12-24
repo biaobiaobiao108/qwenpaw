@@ -1,3 +1,5 @@
+import { AppForm } from "../../../components/ui/AppForm";
+import { AppModal } from "../../../components/ui/AppModal";
 import {
   useCallback,
   useEffect,
@@ -6,7 +8,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Form, Modal } from "@agentscope-ai/design";
 import type { PoolSkillSpec, SkillDetail, SkillSpec } from "../../../api/types";
 import type { SkillDrawerFormValues } from "./components";
 import { useConflictRenameModal } from "./components";
@@ -95,7 +96,7 @@ export function useSkillsPage() {
   const pageGenerationRef = useRef(0);
   const selectedAgentRef = useRef(selectedAgent || "default");
   selectedAgentRef.current = selectedAgent || "default";
-  const [form] = Form.useForm<SkillDrawerFormValues>();
+  const [form] = AppForm.useForm<SkillDrawerFormValues>();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [poolSkills, setPoolSkills] = useState<PoolSkillSpec[]>([]);
   const [poolModal, setPoolModal] = useState<"upload" | "download" | null>(
@@ -251,7 +252,7 @@ export function useSkillsPage() {
     content: ReactNode,
   ) =>
     new Promise<boolean>((resolve) => {
-      Modal.confirm({
+      AppModal.confirm({
         title,
         content,
         okText,
@@ -839,7 +840,7 @@ export function useSkillsPage() {
     const names = Array.from(selectedSkills);
     if (names.length === 0) return;
     const confirmed = await new Promise<boolean>((resolve) => {
-      Modal.confirm({
+      AppModal.confirm({
         title: t("skills.batchDeleteTitle", { count: names.length }),
         content: (
           <ul style={{ margin: "8px 0", paddingLeft: 20 }}>

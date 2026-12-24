@@ -1,13 +1,5 @@
 import { SharedModal } from "@/components/interaction/SharedModal";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import {
-  Button,
-  Input,
-  InputNumber,
-  Modal,
-  Select,
-  Tooltip,
-} from "@agentscope-ai/design";
 import { useAppMessage } from "../../../../../hooks/useAppMessage.ts";
 import {
   X as CloseOutlined,
@@ -15,7 +7,16 @@ import {
   ChevronDown as DownOutlined,
   Save as SaveOutlined,
 } from "lucide-react";
-import { Progress, Segmented } from "antd";
+import {
+  Progress,
+  Segmented,
+  Button,
+  Input,
+  InputNumber,
+  Select,
+  Tooltip,
+} from "antd";
+import { AppModal } from "../../../../../components/ui/AppModal";
 import type {
   LocalModelConfig,
   ProviderInfo,
@@ -626,7 +627,7 @@ export function LocalModelManageModal({
   }, [llamacppDownload, message, refreshStatus, startPolling, t]);
 
   const handleCancelLlamacppDownload = useCallback(() => {
-    Modal.confirm({
+    AppModal.confirm({
       className: styles.modelConfirmModal,
       title: t("models.localCancelDownloadTitle"),
       content: t("models.localCancelDownloadConfirm", {
@@ -720,7 +721,7 @@ export function LocalModelManageModal({
 
   const handleCancelModelDownload = useCallback(
     (modelName: string) => {
-      Modal.confirm({
+      AppModal.confirm({
         className: styles.modelConfirmModal,
         title: t("models.localCancelDownloadTitle"),
         content: t("models.localCancelDownloadConfirm", { repo: modelName }),
@@ -781,7 +782,7 @@ export function LocalModelManageModal({
         serverStatus.model_name &&
         serverStatus.model_name !== model.id
       ) {
-        Modal.confirm({
+        AppModal.confirm({
           className: styles.modelConfirmModal,
           title: t("models.localServerSwitchTitle"),
           content: t("models.localServerSwitchConfirm", {
@@ -827,7 +828,7 @@ export function LocalModelManageModal({
 
   const handleDeleteModel = useCallback(
     (model: LocalModelInfo) => {
-      Modal.confirm({
+      AppModal.confirm({
         className: styles.modelConfirmModal,
         title: t("models.localDeleteModel"),
         content: t("models.localDeleteConfirm", { name: model.name }),

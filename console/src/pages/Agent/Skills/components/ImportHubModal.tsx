@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
-import { Button, Modal } from "@agentscope-ai/design";
-import { Spin } from "antd";
+import { Spin, Button } from "antd";
+import { AppModal } from "../../../../components/ui/AppModal";
 import { useTranslation } from "react-i18next";
 import {
   Link as LinkOutlined,
@@ -94,7 +94,7 @@ export function ImportHubModal({
       : "";
 
   return (
-    <Modal
+    <AppModal
       className={styles.importHubModal}
       title={t("skills.importHub")}
       open={open}
@@ -216,6 +216,6 @@ export function ImportHubModal({
           })}
         </div>
       </div>
-    </Modal>
+    </AppModal>
   );
 }

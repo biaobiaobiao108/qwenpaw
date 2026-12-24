@@ -1,6 +1,8 @@
+import { Input, Select } from "antd";
+import { AppModal } from "../../../../components/ui/AppModal";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { SettingsField } from "@/components/interaction/SettingsField";
 import { useEffect } from "react";
-import { Modal, Form, Input, Select } from "@agentscope-ai/design";
 import type { FormInstance } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ToolGuardRule } from "../../../../api/modules/security";
@@ -81,7 +83,7 @@ export function RuleModal({
   }));
 
   return (
-    <Modal
+    <AppModal
       title={
         editingRule
           ? t("security.rules.editTitle")
@@ -102,7 +104,7 @@ export function RuleModal({
       width={640}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
+      <AppForm form={form} layout="vertical" style={{ marginTop: 16 }}>
         <SettingsField
           label={t("security.rules.ruleId")}
           name="id"
@@ -198,7 +200,7 @@ export function RuleModal({
         >
           <Input placeholder={t("security.rules.remediationPlaceholder")} />
         </SettingsField>
-      </Form>
-    </Modal>
+      </AppForm>
+    </AppModal>
   );
 }

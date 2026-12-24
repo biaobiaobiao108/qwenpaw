@@ -1,6 +1,7 @@
+import { Table } from "antd";
+import { AppCard } from "../../../../components/ui/AppCard";
 import type { TableProps } from "antd";
 import type { ReactNode } from "react";
-import { Card, Table } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import { formatCompact } from "../../../../utils/formatNumber";
 import { cacheHitRate, formatPercent } from "../../../../utils/cacheUsage";
@@ -162,7 +163,7 @@ export function UsageTable<T extends { key: string }>({
   columns: TableProps<T>["columns"];
 }) {
   return (
-    <Card className={`${styles.tableCard} mobile-scroll-x`} title={title}>
+    <AppCard className={`${styles.tableCard} mobile-scroll-x`} title={title}>
       <Table
         columns={columns}
         dataSource={rows}
@@ -170,6 +171,6 @@ export function UsageTable<T extends { key: string }>({
         size="small"
         scroll={{ x: "max-content" }}
       />
-    </Card>
+    </AppCard>
   );
 }

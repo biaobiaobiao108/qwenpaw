@@ -1,5 +1,5 @@
+import { Switch } from "antd";
 import InlineHelp from "@/components/InlineHelp";
-import { Switch } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import styles from "../index.module.less";
 

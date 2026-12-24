@@ -1,14 +1,9 @@
+import { Switch, Input, Collapse, Select } from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
+import { AppCard } from "../../../../components/ui/AppCard";
 import { ContextBudgetOverview } from "./RuntimeVisuals";
 import { NumberStepper as InputNumber } from "@/components/interaction/NumberStepper";
 import { SettingsField } from "@/components/interaction/SettingsField";
-import {
-  Form,
-  Card,
-  Switch,
-  Input,
-  Collapse,
-  Select,
-} from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import { SliderWithValue } from "./SliderWithValue";
 import {
@@ -34,24 +29,24 @@ export function LightContextCard({
 }: LightContextCardProps) {
   const { t } = useTranslation();
 
-  const compactThresholdRatio = Form.useWatch([
+  const compactThresholdRatio = AppForm.useWatch([
     "light_context_config",
     "context_compact_config",
     "compact_threshold_ratio",
   ]);
-  const reserveThresholdRatio = Form.useWatch([
+  const reserveThresholdRatio = AppForm.useWatch([
     "light_context_config",
     "context_compact_config",
     "reserve_threshold_ratio",
   ]);
   const contextStrategy =
-    Form.useWatch(["light_context_config", "strategy"]) ?? "scroll";
+    AppForm.useWatch(["light_context_config", "strategy"]) ?? "scroll";
   const showTieredToolResultSettings =
     usesTieredToolResultSettings(contextStrategy);
 
   // history_retention_days only applies to the scroll strategy.
   const isScrollStrategy = contextStrategy === "scroll";
-  const historyRetentionDays = Form.useWatch([
+  const historyRetentionDays = AppForm.useWatch([
     "light_context_config",
     "scroll_config",
     "history_retention_days",
@@ -84,7 +79,7 @@ export function LightContextCard({
   );
 
   return (
-    <Card className={styles.formCard}>
+    <AppCard className={styles.formCard}>
       <SettingsField
         label={t("agentConfig.contextCompactEnabled")}
         name={["light_context_config", "context_compact_config", "enabled"]}
@@ -413,6 +408,6 @@ export function LightContextCard({
           },
         ]}
       />
-    </Card>
+    </AppCard>
   );
 }

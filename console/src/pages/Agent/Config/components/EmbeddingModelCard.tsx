@@ -1,14 +1,9 @@
+import { Collapse, Input, Select, Switch } from "antd";
+import { AppCard } from "../../../../components/ui/AppCard";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { NumberStepper as InputNumber } from "@/components/interaction/NumberStepper";
 import { SettingsField } from "@/components/interaction/SettingsField";
 import InlineHelp from "@/components/InlineHelp";
-import {
-  Card,
-  Collapse,
-  Form,
-  Input,
-  Select,
-  Switch,
-} from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import { BadgeCheck, ChevronRight, Cpu, Database, Power } from "lucide-react";
 
@@ -50,7 +45,7 @@ export function EmbeddingModelCard() {
   };
   const { message, modal } = useAppMessage();
   const { selectedAgent } = useAgentStore();
-  const form = Form.useFormInstance();
+  const form = AppForm.useFormInstance();
   const {
     needsReindex,
     setNeedsReindex,
@@ -62,7 +57,7 @@ export function EmbeddingModelCard() {
     checkMemoryStatus,
   } = useMemoryMaintenance();
 
-  const embeddingConfig = Form.useWatch(
+  const embeddingConfig = AppForm.useWatch(
     ["reme_light_memory_config", "embedding_model_config"],
     form,
   ) as EmbeddingModelConfig | undefined;
@@ -226,7 +221,7 @@ export function EmbeddingModelCard() {
   };
 
   return (
-    <Card className={styles.formCard}>
+    <AppCard className={styles.formCard}>
       <section className={styles.memoryOverview}>
         <div className={styles.memoryOverviewHeader}>
           <div className={styles.embeddingTitle}>
@@ -696,6 +691,6 @@ export function EmbeddingModelCard() {
           ]}
         />
       </div>
-    </Card>
+    </AppCard>
   );
 }

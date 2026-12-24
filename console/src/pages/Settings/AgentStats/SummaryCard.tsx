@@ -1,5 +1,5 @@
-import { Card } from "@agentscope-ai/design";
 import { Tooltip } from "antd";
+import { AppCard } from "../../../components/ui/AppCard";
 import { formatCompact } from "../../../utils/formatNumber";
 import styles from "./index.module.less";
 
@@ -17,11 +17,11 @@ export function SummaryCard({
   formatValue = (current) => formatCompact(current ?? 0),
 }: SummaryCardProps) {
   return (
-    <Card className={styles.card}>
+    <AppCard className={styles.card}>
       <div className={styles.cardValue}>{formatValue(value)}</div>
       <Tooltip title={tooltip} placement="bottom">
         <div className={styles.cardLabel}>{label}</div>
       </Tooltip>
-    </Card>
+    </AppCard>
   );
 }

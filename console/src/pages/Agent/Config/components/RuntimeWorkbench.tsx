@@ -1,5 +1,5 @@
+import { Tabs } from "antd";
 import type { ReactNode } from "react";
-import { Tabs } from "@agentscope-ai/design";
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import styles from "./RuntimeWorkbench.module.less";

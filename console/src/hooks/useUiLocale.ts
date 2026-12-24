@@ -3,7 +3,6 @@ import enUS from "antd/locale/en_US";
 import type { Locale } from "antd/es/locale";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
-import designI18n from "@agentscope-ai/design/lib/i18n";
 
 dayjs.extend(relativeTime);
 
@@ -44,7 +43,6 @@ export function useUiLocale(language: string): Locale {
     let cancelled = false;
     const apply = (next: Locale) => {
       if (cancelled) return;
-      designI18n.updateLocale(next.locale);
       dayjs.locale(next.locale);
       setLocale(next);
     };

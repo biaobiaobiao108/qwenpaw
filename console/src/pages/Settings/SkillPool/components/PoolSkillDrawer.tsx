@@ -1,12 +1,6 @@
+import { Button, Input, Select, Switch, Tooltip } from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { SettingsDrawer as Drawer } from "@/components/interaction/SettingsDrawer";
-import {
-  Button,
-  Form,
-  Input,
-  Select,
-  Switch,
-  Tooltip,
-} from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import type {
   PoolSkillDetail,
@@ -25,7 +19,7 @@ import { SkillConfigEditor } from "../../../../components/SkillConfigEditor";
 import type { PoolMode } from "../useSkillPool";
 import styles from "../index.module.less";
 
-type FormInstance = ReturnType<typeof Form.useForm>[0];
+type FormInstance = ReturnType<typeof AppForm.useForm>[0];
 
 interface PoolSkillDrawerProps {
   mode: PoolMode | null;
@@ -271,16 +265,16 @@ export function PoolSkillDrawer({
               </div>
             </div>
           )}
-          <Form form={form} layout="vertical">
-            <Form.Item
+          <AppForm form={form} layout="vertical">
+            <AppForm.Item
               name="name"
               label={t("skillPool.skillName")}
               rules={[{ required: true, message: t("skills.pleaseInputName") }]}
             >
               <Input placeholder={t("skillPool.skillNamePlaceholder")} />
-            </Form.Item>
+            </AppForm.Item>
 
-            <Form.Item
+            <AppForm.Item
               name="content"
               rules={[{ required: true, validator: validateFrontmatter }]}
             >
@@ -295,9 +289,9 @@ export function PoolSkillDrawer({
                   rows: 12,
                 }}
               />
-            </Form.Item>
+            </AppForm.Item>
 
-            <Form.Item
+            <AppForm.Item
               name="tags"
               label={t("skillPool.tags")}
               rules={[
@@ -324,9 +318,9 @@ export function PoolSkillDrawer({
                 placeholder={t("skillPool.tagsPlaceholder")}
                 maxCount={MAX_TAGS}
               />
-            </Form.Item>
+            </AppForm.Item>
 
-            <Form.Item label={t("skills.config")}>
+            <AppForm.Item label={t("skills.config")}>
               <SkillConfigEditor
                 value={configText}
                 onChange={onConfigTextChange}
@@ -334,8 +328,8 @@ export function PoolSkillDrawer({
                   mode === "edit" ? activeSkill?.requirements : undefined
                 }
               />
-            </Form.Item>
-          </Form>
+            </AppForm.Item>
+          </AppForm>
         </>
       )}
     </Drawer>

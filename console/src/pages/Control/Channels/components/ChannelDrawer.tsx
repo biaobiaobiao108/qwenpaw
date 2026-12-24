@@ -1,16 +1,18 @@
 import { NumberSlider } from "@/components/interaction/NumberSlider";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { SettingsDrawer as Drawer } from "@/components/interaction/SettingsDrawer";
+import { useAppMessage } from "../../../../hooks/useAppMessage";
 import {
-  Form,
+  Alert,
+  Collapse,
+  ConfigProvider,
   Input,
   InputNumber,
   Switch,
   Button,
   Select,
-} from "@agentscope-ai/design";
-import { useAppMessage } from "../../../../hooks/useAppMessage";
-import { Alert, Collapse, ConfigProvider } from "antd";
+} from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { Link as LinkOutlined } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -218,16 +220,16 @@ export function ChannelDrawer({
     ...(activeKey === "feishu" ? { ignore_mention_all: false } : {}),
     ...initialValues,
   };
-  const feishuDomain = (Form.useWatch("domain", form) as string) || "feishu";
-  const showToolCalls = Form.useWatch("show_tool_calls", form) ?? true;
-  const showToolResults = Form.useWatch("show_tool_results", form) ?? true;
-  const streamingEnabled = Form.useWatch("streaming_enabled", form) ?? false;
+  const feishuDomain = (AppForm.useWatch("domain", form) as string) || "feishu";
+  const showToolCalls = AppForm.useWatch("show_tool_calls", form) ?? true;
+  const showToolResults = AppForm.useWatch("show_tool_results", form) ?? true;
+  const streamingEnabled = AppForm.useWatch("streaming_enabled", form) ?? false;
 
   // Access control fields (shared across multiple channels)
 
   const renderAccessControlFields = () => (
     <>
-      <Form.Item
+      <AppForm.Item
         name="access_control_dm"
         data-settings-target="channels.accessControlDm"
         label={t("channels.accessControlDm")}
@@ -235,8 +237,8 @@ export function ChannelDrawer({
         tooltip={t("channels.accessControlDmTooltip")}
       >
         <Switch />
-      </Form.Item>
-      <Form.Item
+      </AppForm.Item>
+      <AppForm.Item
         name="access_control_group"
         data-settings-target="channels.accessControlGroup"
         label={t("channels.accessControlGroup")}
@@ -244,8 +246,8 @@ export function ChannelDrawer({
         tooltip={t("channels.accessControlGroupTooltip")}
       >
         <Switch />
-      </Form.Item>
-      <Form.Item
+      </AppForm.Item>
+      <AppForm.Item
         name="require_mention"
         data-settings-target="channels.requireMention"
         label={t("channels.requireMention")}
@@ -253,7 +255,7 @@ export function ChannelDrawer({
         tooltip={t("channels.requireMentionTooltip")}
       >
         <Switch />
-      </Form.Item>
+      </AppForm.Item>
     </>
   );
 
@@ -262,47 +264,47 @@ export function ChannelDrawer({
   const renderKnownChannelFields = (key: ChannelKey) => {
     const proxyFields = (
       <>
-        <Form.Item name="http_proxy" label={t("channels.fieldHTTPProxy")}>
+        <AppForm.Item name="http_proxy" label={t("channels.fieldHTTPProxy")}>
           <Input placeholder="http://127.0.0.1:18118" />
-        </Form.Item>
-        <Form.Item
+        </AppForm.Item>
+        <AppForm.Item
           name="http_proxy_auth"
           label={t("channels.fieldHTTPProxyAuth")}
         >
           <Input placeholder="user:password" />
-        </Form.Item>
+        </AppForm.Item>
       </>
     );
     switch (key) {
       case "discord":
         return (
           <>
-            <Form.Item
+            <AppForm.Item
               name="bot_token"
               label={t("channels.wechatBotToken")}
               rules={[{ required: true }]}
             >
               <Input.Password placeholder={t("channels.discordBotToken")} />
-            </Form.Item>
+            </AppForm.Item>
             {proxyFields}
-            <Form.Item
+            <AppForm.Item
               name="accept_bot_messages"
               label={t("channels.acceptBotMessages")}
               valuePropName="checked"
               tooltip={t("channels.acceptBotMessagesTooltip")}
             >
               <Switch />
-            </Form.Item>
-            <Form.Item name="media_dir" label={t("channels.wechatMediaDir")}>
+            </AppForm.Item>
+            <AppForm.Item name="media_dir" label={t("channels.wechatMediaDir")}>
               <Input placeholder={defaultMediaDir} />
-            </Form.Item>
+            </AppForm.Item>
           </>
         );
 
       case "feishu":
         return (
           <>
-            <Form.Item
+            <AppForm.Item
               name="domain"
               label={t("channels.feishuRegion")}
               initialValue="feishu"
@@ -316,7 +318,7 @@ export function ChannelDrawer({
                   {t("channels.feishuInternational")}
                 </Select.Option>
               </Select>
-            </Form.Item>
+            </AppForm.Item>
             <ConfigProvider prefixCls="ant">
               <Alert
                 type="info"
@@ -356,41 +358,44 @@ export function ChannelDrawer({
                 }
               }}
             />
-            <Form.Item
+            <AppForm.Item
               name="app_id"
               label={t("channels.fieldAppID")}
               rules={[{ required: true }]}
             >
               <Input placeholder="cli_xxx" />
-            </Form.Item>
-            <Form.Item
+            </AppForm.Item>
+            <AppForm.Item
               name="app_secret"
               label={t("channels.fieldAppSecret")}
               rules={[{ required: true }]}
             >
               <Input.Password placeholder="App Secret" />
-            </Form.Item>
-            <Form.Item name="encrypt_key" label={t("channels.fieldEncryptKey")}>
+            </AppForm.Item>
+            <AppForm.Item
+              name="encrypt_key"
+              label={t("channels.fieldEncryptKey")}
+            >
               <Input placeholder="Optional, for event encryption" />
-            </Form.Item>
-            <Form.Item
+            </AppForm.Item>
+            <AppForm.Item
               name="verification_token"
               label={t("channels.fieldVerificationToken")}
             >
               <Input placeholder="Optional" />
-            </Form.Item>
+            </AppForm.Item>
             {proxyFields}
-            <Form.Item name="media_dir" label={t("channels.wechatMediaDir")}>
+            <AppForm.Item name="media_dir" label={t("channels.wechatMediaDir")}>
               <Input placeholder={defaultMediaDir} />
-            </Form.Item>
-            <Form.Item
+            </AppForm.Item>
+            <AppForm.Item
               name="share_session_in_group"
               label={t("channels.shareSessionInGroup")}
               valuePropName="checked"
               tooltip={t("channels.shareSessionInGroupTooltip")}
             >
               <Switch />
-            </Form.Item>
+            </AppForm.Item>
           </>
         );
 
@@ -438,55 +443,55 @@ export function ChannelDrawer({
                 }
               }}
             />
-            <Form.Item
+            <AppForm.Item
               name="app_id"
               label={t("channels.fieldAppID")}
               rules={[{ required: true }]}
             >
               <Input />
-            </Form.Item>
-            <Form.Item
+            </AppForm.Item>
+            <AppForm.Item
               name="client_secret"
               label={t("channels.fieldClientSecret")}
               rules={[{ required: true }]}
             >
               <Input.Password />
-            </Form.Item>
-            <Form.Item name="user_openid" hidden>
+            </AppForm.Item>
+            <AppForm.Item name="user_openid" hidden>
               <Input />
-            </Form.Item>
+            </AppForm.Item>
             {proxyFields}
-            <Form.Item
+            <AppForm.Item
               name="ack_message"
               label={t("channels.ackMessage")}
               tooltip={t("channels.ackMessageTooltip")}
             >
               <Input placeholder={t("channels.ackMessagePlaceholder")} />
-            </Form.Item>
+            </AppForm.Item>
           </>
         );
 
       case "telegram":
         return (
           <>
-            <Form.Item
+            <AppForm.Item
               name="bot_token"
               label={t("channels.wechatBotToken")}
               rules={[{ required: true }]}
             >
               <Input.Password placeholder="Telegram bot token from BotFather" />
-            </Form.Item>
-            <Form.Item name="base_url" label={t("channels.fieldAPIBaseURL")}>
+            </AppForm.Item>
+            <AppForm.Item name="base_url" label={t("channels.fieldAPIBaseURL")}>
               <Input placeholder="https://tg-api.yourdomain.com" />
-            </Form.Item>
+            </AppForm.Item>
             {proxyFields}
-            <Form.Item
+            <AppForm.Item
               name="show_typing"
               label={t("channels.fieldShowTyping")}
               valuePropName="checked"
             >
               <Switch />
-            </Form.Item>
+            </AppForm.Item>
           </>
         );
 
@@ -541,7 +546,7 @@ export function ChannelDrawer({
                 }
               }}
             />
-            <Form.Item
+            <AppForm.Item
               name="bot_token"
               label={t("channels.wechatBotToken")}
               tooltip={t("channels.wechatBotTokenTooltip")}
@@ -549,17 +554,17 @@ export function ChannelDrawer({
               <Input.Password
                 placeholder={t("channels.wechatBotTokenPlaceholder")}
               />
-            </Form.Item>
-            <Form.Item
+            </AppForm.Item>
+            <AppForm.Item
               name="bot_token_file"
               label={t("channels.wechatBotTokenFile")}
               tooltip={t("channels.wechatBotTokenFileTooltip")}
             >
               <Input placeholder="<workspace>/wechat/wechat_bot_token" />
-            </Form.Item>
-            <Form.Item name="media_dir" label={t("channels.wechatMediaDir")}>
+            </AppForm.Item>
+            <AppForm.Item name="media_dir" label={t("channels.wechatMediaDir")}>
               <Input placeholder={defaultMediaDir} />
-            </Form.Item>
+            </AppForm.Item>
             {proxyFields}
           </>
         );
@@ -578,7 +583,7 @@ export function ChannelDrawer({
     required = false,
     defaultValue?: unknown,
   ) => (
-    <Form.Item
+    <AppForm.Item
       key={name}
       name={name}
       label={label}
@@ -616,7 +621,7 @@ export function ChannelDrawer({
       ]}
     >
       <Input.TextArea autoSize={{ minRows: 2, maxRows: 10 }} />
-    </Form.Item>
+    </AppForm.Item>
   );
 
   const renderCustomExtraFields = (
@@ -656,7 +661,7 @@ export function ChannelDrawer({
                   );
                 case "password":
                   return (
-                    <Form.Item
+                    <AppForm.Item
                       key={field.name}
                       name={field.name}
                       label={fieldLabel}
@@ -665,11 +670,11 @@ export function ChannelDrawer({
                       initialValue={field.default}
                     >
                       <Input.Password placeholder={fieldPlaceholder} />
-                    </Form.Item>
+                    </AppForm.Item>
                   );
                 case "number":
                   return (
-                    <Form.Item
+                    <AppForm.Item
                       key={field.name}
                       name={field.name}
                       label={fieldLabel}
@@ -681,11 +686,11 @@ export function ChannelDrawer({
                         style={{ width: "100%" }}
                         placeholder={fieldPlaceholder}
                       />
-                    </Form.Item>
+                    </AppForm.Item>
                   );
                 case "switch":
                   return (
-                    <Form.Item
+                    <AppForm.Item
                       key={field.name}
                       name={field.name}
                       label={fieldLabel}
@@ -694,11 +699,11 @@ export function ChannelDrawer({
                       initialValue={field.default}
                     >
                       <Switch />
-                    </Form.Item>
+                    </AppForm.Item>
                   );
                 case "select":
                   return (
-                    <Form.Item
+                    <AppForm.Item
                       key={field.name}
                       name={field.name}
                       label={fieldLabel}
@@ -713,11 +718,11 @@ export function ChannelDrawer({
                           value: opt,
                         }))}
                       />
-                    </Form.Item>
+                    </AppForm.Item>
                   );
                 default:
                   return (
-                    <Form.Item
+                    <AppForm.Item
                       key={field.name}
                       name={field.name}
                       label={fieldLabel}
@@ -726,7 +731,7 @@ export function ChannelDrawer({
                       initialValue={field.default}
                     >
                       <Input placeholder={fieldPlaceholder} />
-                    </Form.Item>
+                    </AppForm.Item>
                   );
               }
             })}
@@ -749,7 +754,7 @@ export function ChannelDrawer({
           if (value === null || typeof value === "object")
             return renderStructuredField(fieldKey, fieldKey);
           return (
-            <Form.Item
+            <AppForm.Item
               key={fieldKey}
               name={fieldKey}
               label={fieldKey}
@@ -762,7 +767,7 @@ export function ChannelDrawer({
               ) : (
                 <Input />
               )}
-            </Form.Item>
+            </AppForm.Item>
           );
         })}
       </>
@@ -1037,7 +1042,7 @@ export function ChannelDrawer({
         />
       )}
       {activeKey && (
-        <Form
+        <AppForm
           form={form}
           data-settings-target={activeKey ? `channel:${activeKey}` : undefined}
           layout="vertical"
@@ -1054,7 +1059,7 @@ export function ChannelDrawer({
           onValuesChange={scheduleSnapshot}
           onFinish={() => void flush()}
         >
-          <Form.Item
+          <AppForm.Item
             className={styles.channelEnabled}
             hidden={activeKey === "console"}
             name="enabled"
@@ -1062,7 +1067,7 @@ export function ChannelDrawer({
             valuePropName="checked"
           >
             <Switch disabled={activeKey === "console"} />
-          </Form.Item>
+          </AppForm.Item>
 
           {renderKnownChannelFields(activeKey) ??
             (isBuiltin ? null : renderCustomExtraFields(initialValues))}
@@ -1083,24 +1088,24 @@ export function ChannelDrawer({
                   <div className={styles.presentationGrid}>
                     {" "}
                     {activeKey !== "voice" && (
-                      <Form.Item
+                      <AppForm.Item
                         name="bot_prefix"
                         label={t("channels.botPrefix")}
                       >
                         <Input placeholder="@bot" />
-                      </Form.Item>
+                      </AppForm.Item>
                     )}
                     <>
-                      <Form.Item
+                      <AppForm.Item
                         name="show_tool_calls"
                         label={t("channels.showToolCalls")}
                         valuePropName="checked"
                         tooltip={t("channels.showToolCallsTooltip")}
                       >
                         <Switch />
-                      </Form.Item>
+                      </AppForm.Item>
                       {showToolCalls && (
-                        <Form.Item
+                        <AppForm.Item
                           name="tool_call_max_length"
                           label={t("channels.toolCallMaxLength")}
                           tooltip={t("channels.toolMaxLengthTooltip")}
@@ -1110,18 +1115,18 @@ export function ChannelDrawer({
                             max={2000}
                             label={t("channels.toolCallMaxLength")}
                           />
-                        </Form.Item>
+                        </AppForm.Item>
                       )}
-                      <Form.Item
+                      <AppForm.Item
                         name="show_tool_results"
                         label={t("channels.showToolResults")}
                         valuePropName="checked"
                         tooltip={t("channels.showToolResultsTooltip")}
                       >
                         <Switch />
-                      </Form.Item>
+                      </AppForm.Item>
                       {showToolResults && (
-                        <Form.Item
+                        <AppForm.Item
                           name="tool_result_max_length"
                           label={t("channels.toolResultMaxLength")}
                           tooltip={t("channels.toolMaxLengthTooltip")}
@@ -1131,17 +1136,17 @@ export function ChannelDrawer({
                             max={2000}
                             label={t("channels.toolResultMaxLength")}
                           />
-                        </Form.Item>
+                        </AppForm.Item>
                       )}
                       {activeKey !== "console" && (
-                        <Form.Item
+                        <AppForm.Item
                           name="show_thinking"
                           label={t("channels.showThinking")}
                           valuePropName="checked"
                           tooltip={t("channels.showThinkingTooltip")}
                         >
                           <Switch />
-                        </Form.Item>
+                        </AppForm.Item>
                       )}
                     </>
                     {(activeKey === "telegram" ||
@@ -1149,7 +1154,7 @@ export function ChannelDrawer({
                       activeKey === "qq" ||
                       activeKey === "discord") && (
                       <>
-                        <Form.Item
+                        <AppForm.Item
                           name="streaming_enabled"
                           label={t("channels.streamingEnabled")}
                           valuePropName="checked"
@@ -1162,16 +1167,16 @@ export function ChannelDrawer({
                           }
                         >
                           <Switch />
-                        </Form.Item>
+                        </AppForm.Item>
                         {activeKey === "feishu" && streamingEnabled && (
-                          <Form.Item
+                          <AppForm.Item
                             name="auto_collapse_thinking"
                             label={t("channels.autoCollapseThinking")}
                             valuePropName="checked"
                             tooltip={t("channels.autoCollapseThinkingTooltip")}
                           >
                             <Switch />
-                          </Form.Item>
+                          </AppForm.Item>
                         )}
                       </>
                     )}
@@ -1210,17 +1215,17 @@ export function ChannelDrawer({
                       {CHANNELS_WITH_ACCESS_CONTROL.includes(activeKey) &&
                         renderAccessControlFields()}
                       {activeKey === "feishu" && (
-                        <Form.Item
+                        <AppForm.Item
                           name="ignore_mention_all"
                           label={t("channels.ignoreMentionAll")}
                           valuePropName="checked"
                           tooltip={t("channels.ignoreMentionAllTooltip")}
                         >
                           <Switch />
-                        </Form.Item>
+                        </AppForm.Item>
                       )}
                       {activeKey !== "console" && (
-                        <Form.Item
+                        <AppForm.Item
                           className={styles.noTextDebounceItem}
                           name="no_text_debounce"
                           label={t("channels.noTextDebounce")}
@@ -1228,7 +1233,7 @@ export function ChannelDrawer({
                           tooltip={t("channels.noTextDebounceTooltip")}
                         >
                           <Switch />
-                        </Form.Item>
+                        </AppForm.Item>
                       )}
                     </>
                   ),
@@ -1236,7 +1241,7 @@ export function ChannelDrawer({
               ]}
             />
           )}
-        </Form>
+        </AppForm>
       )}
     </Drawer>
   );

@@ -1,5 +1,5 @@
+import { Button, Switch, Input } from "antd";
 import { useState, useEffect, useMemo } from "react";
-import { Button, Switch, Input } from "@agentscope-ai/design";
 import { Copy as CopyOutlined } from "lucide-react";
 import { XMarkdown } from "@ant-design/x-markdown";
 import { useTranslation } from "react-i18next";
@@ -14,15 +14,7 @@ interface MarkdownCopyProps {
   showMarkdown?: boolean;
   onShowMarkdownChange?: (show: boolean) => void;
   copyButtonProps?: {
-    type?:
-      | "text"
-      | "link"
-      | "default"
-      | "primary"
-      | "dashed"
-      | "primaryLess"
-      | "textCompact"
-      | undefined;
+    type?: "text" | "link" | "default" | "primary" | "dashed" | undefined;
     size?: "small" | "middle" | "large" | undefined;
     style?: CSSProperties;
   };

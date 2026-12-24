@@ -2,8 +2,9 @@ import { SharedModal } from "@/components/interaction/SharedModal";
 import { formatCompact } from "@/utils/formatNumber";
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import { useState, useEffect, useMemo, useDeferredValue, useRef } from "react";
-import { Button, Form, Modal } from "@agentscope-ai/design";
-import { Pagination, Select, Spin, Switch, Tooltip, Tag } from "antd";
+import { Pagination, Select, Spin, Switch, Tooltip, Tag, Button } from "antd";
+import { AppForm } from "../../../../../components/ui/AppForm";
+import { AppModal } from "../../../../../components/ui/AppModal";
 import {
   ListChecks,
   ListX,
@@ -64,9 +65,9 @@ export function RemoteModelManageModal({
   const [adding, setAdding] = useState(false);
   const [confirmEnableAll, setConfirmEnableAll] = useState(false);
   const [templateId, setTemplateId] = useState<string>();
-  const [form] = Form.useForm();
-  const enteredModelId = Form.useWatch("id", form);
-  const enteredModelType = Form.useWatch("model_type", form) ?? "chat";
+  const [form] = AppForm.useForm();
+  const enteredModelId = AppForm.useWatch("id", form);
+  const enteredModelType = AppForm.useWatch("model_type", form) ?? "chat";
   const seen = useRef(new Set(provider.seen_model_ids ?? []));
   const [seenIds, setSeenIds] = useState(seen.current);
   const hoverTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -304,7 +305,7 @@ export function RemoteModelManageModal({
       destroyOnHidden
       className={`${styles.modal} ${configId ? styles.detailModal : ""}`}
     >
-      <Modal
+      <AppModal
         className={styles.subModal}
         title={t("models.pool.enableAllConfirm", {
           count: (page?.selected_count ?? 0) + (page?.candidate_count ?? 0),
@@ -677,7 +678,7 @@ export function RemoteModelManageModal({
           </div>
         </div>
       )}
-      <Modal
+      <AppModal
         className={styles.subModal}
         title={t("models.addModel")}
         open={adding}
@@ -686,7 +687,7 @@ export function RemoteModelManageModal({
         confirmLoading={busy === "manual"}
         destroyOnHidden
       >
-        <Form
+        <AppForm
           form={form}
           layout="vertical"
           initialValues={{
@@ -706,14 +707,14 @@ export function RemoteModelManageModal({
                 });
             }}
           />
-          <Form.Item name="model_type" label={t("models.modelType")}>
+          <AppForm.Item name="model_type" label={t("models.modelType")}>
             <Select
               options={[
                 { value: "chat", label: t("models.modelTypeChat") },
                 { value: "decision", label: t("models.modelTypeDecision") },
               ]}
             />
-          </Form.Item>
+          </AppForm.Item>
           {enteredModelType === "decision" ? (
             <p>{t("models.decisionModelHint")}</p>
           ) : (
@@ -724,8 +725,8 @@ export function RemoteModelManageModal({
               onTemplateChange={setTemplateId}
             />
           )}
-        </Form>
-      </Modal>
+        </AppForm>
+      </AppModal>
     </SharedModal>
   );
 }

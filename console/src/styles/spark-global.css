@@ -1,0 +1,554 @@
+/**
+ * Component styles formerly injected by @agentscope-ai/design's global
+ * style bundle (its antd/styles layer). Rules are ported verbatim with
+ * the console prefix (qwenpaw) so components keep their current look
+ * without the design package. The chat SDK subtree declares its own
+ * prefixed variants and is unaffected.
+ */
+
+/* button */
+button[type="button"].qwenpaw-btn {
+  font-weight: 500;
+  padding-inline: 11px;
+
+  span[data-spark-icon] {
+    font-size: 20px;
+  }
+
+  &.qwenpaw-btn-sm {
+    padding-inline: 7px;
+
+    span[data-spark-icon] {
+      font-size: 16px;
+    }
+  }
+
+  &.qwenpaw-btn-lg {
+    span[data-spark-icon] {
+      font-size: 24px;
+    }
+  }
+}
+
+.qwenpaw-btn-default {
+  border-color: var(--qwenpaw-color-border-secondary);
+}
+
+.qwenpaw-btn.qwenpaw-btn-default.qwenpaw-btn-dangerous:not(:disabled):not(
+    .qwenpaw-btn-disabled
+  ) {
+  border-color: transparent;
+  background-color: var(--qwenpaw-color-error-bg);
+  color: var(--qwenpaw-color-error);
+
+  &:hover {
+    background-color: var(--qwenpaw-color-error-bg-hover);
+    border-color: transparent;
+    color: var(--qwenpaw-color-error-hover);
+  }
+}
+
+.qwenpaw-btn-color-dangerous.qwenpaw-btn-variant-solid:disabled,
+.qwenpaw-btn-color-dangerous.qwenpaw-btn-variant-solid.qwenpaw-btn-disabled {
+  border-color: transparent;
+  background-color: var(--qwenpaw-color-fill-disable);
+  color: var(--qwenpaw-color-text-white);
+}
+
+.qwenpaw-btn-primary {
+  color: var(--qwenpaw-color-text-on-primary);
+}
+
+.qwenpaw-btn-primary.qwenpaw-btn-variant-solid:not(:disabled):not(
+    .qwenpaw-btn-background-ghost
+  ):not(.qwenpaw-btn-disabled):hover {
+  color: var(--qwenpaw-color-text-on-primary);
+}
+
+.qwenpaw-btn-primary:disabled {
+  background: var(--qwenpaw-color-fill-disable);
+  color: var(--qwenpaw-color-text-white);
+  border-color: transparent;
+}
+
+.qwenpaw-btn-default:disabled {
+  background: var(--qwenpaw-color-bg-base);
+  color: var(--qwenpaw-color-text-tertiary);
+  border-color: var(--qwenpaw-color-border-secondary);
+}
+
+/* input */
+.qwenpaw-input-outlined,
+.qwenpaw-input-outlined.qwenpaw-input-disabled,
+.qwenpaw-input-outlined[disabled] {
+  border-color: var(--qwenpaw-color-border-secondary);
+}
+
+.qwenpaw-input-outlined {
+  background-color: var(--qwenpaw-color-bg-base);
+}
+
+.qwenpaw-input {
+  font-weight: 400;
+  border-radius: 6px;
+
+  .qwenpaw-input-show-count-suffix,
+  .qwenpaw-input-data-count-suffix {
+    color: var(--qwenpaw-color-text-tertiary);
+  }
+
+  &::placeholder {
+    color: var(--qwenpaw-color-text-tertiary);
+  }
+}
+
+.qwenpaw-input-affix-wrapper {
+  .qwenpaw-input-prefix {
+    margin-inline-end: 8px;
+    color: var(--qwenpaw-color-text-tertiary);
+  }
+}
+
+.qwenpaw-input-affix-wrapper .qwenpaw-input-clear-icon {
+  font-size: 15px;
+}
+
+.qwenpaw-input-round {
+  border-radius: 999px;
+}
+
+.qwenpaw-text-area {
+  border-color: var(--qwenpaw-color-border-secondary);
+}
+
+.qwenpaw-input-sm {
+  height: 24px;
+  font-size: 12px;
+}
+
+.qwenpaw-input-search.qwenpaw-input-group-wrapper.qwenpaw-input-group-wrapper-outlined {
+  border: 1px solid var(--qwenpaw-color-border-secondary);
+  border-radius: var(--qwenpaw-border-radius);
+  transition: all 0.2s;
+
+  .qwenpaw-input-wrapper {
+    .qwenpaw-input-affix-wrapper {
+      border: none;
+      box-shadow: none;
+
+      &.qwenpaw-input-affix-wrapper-focused,
+      &:focus-within {
+        border: none;
+        box-shadow: none;
+      }
+    }
+
+    .qwenpaw-input-group-addon .qwenpaw-input-search-button {
+      border: none;
+      box-shadow: none;
+    }
+  }
+
+  &:hover {
+    border-color: var(--qwenpaw-color-primary);
+  }
+
+  &:has(.qwenpaw-input-affix-wrapper-focused),
+  &:has(.qwenpaw-input-affix-wrapper:focus-within) {
+    border-color: var(--qwenpaw-color-primary);
+    box-shadow: 0 0 0 2px
+      rgba(var(--qwenpaw-color-primary-rgb, 22, 119, 255), 0.1);
+  }
+}
+
+/* input-number */
+.qwenpaw-input-number {
+  background-color: var(--qwenpaw-color-bg-base);
+}
+
+.qwenpaw-input-number-disabled {
+  background-color: var(--qwenpaw-color-fill-tertiary) !important;
+}
+
+.qwenpaw-input-number-outlined,
+.qwenpaw-input-number-outlined.qwenpaw-input-number-disabled {
+  border-color: var(--qwenpaw-color-border-secondary);
+}
+
+.qwenpaw-input-number-sm {
+  font-size: 12px;
+  height: 24px;
+}
+
+/* select */
+.qwenpaw-select-dropdown {
+  border: 1px solid var(--qwenpaw-color-border-secondary);
+  box-shadow: 0 4px 6px 0 rgba(0, 0, 0, 0.08);
+  border-radius: var(--qwenpaw-border-radius);
+
+  .qwenpaw-select-item-option-active,
+  .qwenpaw-select-item-option-active:not(.qwenpaw-select-item-option-disabled) {
+    background-color: var(--qwenpaw-color-fill-tertiary);
+  }
+}
+
+.qwenpaw-select-outlined:not(.qwenpaw-select-customize-input)
+  .qwenpaw-select-selector {
+  border-color: var(--qwenpaw-color-border-secondary);
+}
+
+.qwenpaw-select .qwenpaw-select-arrow {
+  color: var(--qwenpaw-color-text-secondary);
+}
+
+.qwenpaw-select-outlined.qwenpaw-select-multiple {
+  .qwenpaw-select-selection-item {
+    border-radius: 4px;
+    background-color: var(--qwenpaw-color-mauve-bg);
+  }
+}
+
+.qwenpaw-select-selection-overflow {
+  color: var(--qwenpaw-color-mauve);
+
+  .qwenpaw-select-selection-item-remove {
+    .anticon-close {
+      font-size: 14px;
+      color: var(--qwenpaw-color-mauve);
+    }
+  }
+}
+
+.qwenpaw-select-disabled.qwenpaw-select-multiple
+  .qwenpaw-select-selection-overflow
+  .qwenpaw-select-selection-item {
+  color: var(--qwenpaw-color-mauve);
+}
+
+.qwenpaw-select .qwenpaw-select-selection-placeholder {
+  color: var(--qwenpaw-color-text-tertiary);
+}
+
+/* message */
+.qwenpaw-message-notice-content {
+  border: 1px solid var(--qwenpaw-color-border-secondary);
+}
+
+/* popover / tooltip */
+.qwenpaw-popover {
+  .qwenpaw-popover-inner {
+    max-width: 500px;
+    padding: 12px 16px;
+    box-shadow: var(--qwenpaw-box-shadow);
+    border: 1px solid var(--qwenpaw-color-border-secondary);
+
+    .qwenpaw-popover-title {
+      margin-bottom: 4px;
+    }
+  }
+}
+
+.qwenpaw-tooltip {
+  .qwenpaw-tooltip-inner {
+    border: 1px solid var(--qwenpaw-color-border-secondary);
+    box-shadow: var(--qwenpaw-box-shadow);
+  }
+}
+
+/* dropdown */
+.qwenpaw-dropdown .qwenpaw-dropdown-menu {
+  box-shadow: var(--qwenpaw-box-shadow);
+  border: 1px solid var(--qwenpaw-color-border-secondary);
+
+  .qwenpaw-dropdown-menu-item.qwenpaw-dropdown-menu-item-active.qwenpaw-dropdown-menu-item-danger:not(
+      .qwenpaw-dropdown-menu-item-disabled
+    ) {
+    color: var(--qwenpaw-color-error);
+    background-color: var(--qwenpaw-color-error-bg-hover);
+  }
+
+  .qwenpaw-dropdown-menu-item:hover {
+    background-color: var(--qwenpaw-color-fill-tertiary);
+  }
+
+  .qwenpaw-dropdown-menu-title-content {
+    text-align: left;
+  }
+}
+
+.qwenpaw-dropdown .qwenpaw-dropdown-menu .qwenpaw-dropdown-menu-item-icon {
+  font-size: var(--qwenpaw-font-size-lg);
+}
+
+.qwenpaw-dropdown-menu-submenu-popup {
+  box-shadow: var(--qwenpaw-box-shadow);
+  border: 1px solid var(--qwenpaw-color-border-secondary);
+  border-radius: var(--qwenpaw-border-radius-lg);
+  overflow-y: auto;
+}
+
+/* radio */
+.qwenpaw-radio-button-wrapper {
+  .qwenpaw-wave {
+    display: none !important;
+  }
+}
+
+.qwenpaw-radio-wrapper {
+  .qwenpaw-radio-inner {
+    border-color: var(--qwenpaw-color-border-secondary);
+  }
+
+  .qwenpaw-radio-disabled {
+    .qwenpaw-radio-inner {
+      border-color: var(--qwenpaw-color-border-secondary);
+    }
+
+    &.qwenpaw-radio-checked {
+      .qwenpaw-radio-inner {
+        background-color: var(--qwenpaw-color-border-secondary);
+
+        &::after {
+          background-color: var(--qwenpaw-color-bg-base);
+        }
+      }
+    }
+  }
+}
+
+/* segmented */
+.qwenpaw-segmented {
+  .qwenpaw-segmented-item-selected {
+    box-shadow: none;
+  }
+
+  .qwenpaw-segmented-thumb {
+    box-shadow: none !important;
+  }
+}
+
+/* alert */
+.qwenpaw-alert {
+  .qwenpaw-alert-close-icon {
+    font-size: 16px;
+
+    .anticon-close {
+      color: var(--qwenpaw-color-text);
+    }
+  }
+
+  .qwenpaw-alert-icon {
+    font-size: 15px;
+  }
+
+  &.qwenpaw-alert-with-description {
+    .qwenpaw-alert-icon {
+      display: inline-block;
+      line-height: 24px;
+      font-size: 15px;
+    }
+  }
+}
+
+/* cascader */
+.qwenpaw-cascader-dropdown {
+  .qwenpaw-cascader-menu-item:hover {
+    background: var(--qwenpaw-color-fill-tertiary);
+  }
+}
+
+/* breadcrumb */
+.qwenpaw-breadcrumb {
+  .qwenpaw-breadcrumb-link {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 24px;
+    color: var(--qwenpaw-color-text-secondary);
+  }
+
+  li:last-child {
+    color: var(--qwenpaw-color-text);
+  }
+}
+
+/* float-button */
+.qwenpaw-float-btn {
+  box-shadow: var(--qwenpaw-box-shadow);
+
+  &.qwenpaw-float-btn-default {
+    border: 1px solid var(--qwenpaw-color-border-secondary);
+  }
+}
+
+/* notification */
+.qwenpaw-notification {
+  .qwenpaw-notification-notice-wrapper {
+    box-shadow: var(--qwenpaw-box-shadow-secondary);
+    border: 1px solid var(--qwenpaw-color-border-secondary);
+
+    .qwenpaw-notification {
+      .qwenpaw-notification-notice-message {
+        font-size: 16px;
+        font-weight: 500;
+      }
+
+      .qwenpaw-notification-notice-description {
+        font-size: 14px;
+        font-weight: normal;
+        line-height: 24px;
+        color: var(--qwenpaw-color-text-secondary);
+        margin-left: 32px;
+      }
+
+      .qwenpaw-notification-notice-with-icon {
+        .qwenpaw-notification-notice-icon {
+          display: flex;
+          align-items: center;
+          height: 24px;
+        }
+
+        .qwenpaw-notification-notice-message {
+          margin-inline-start: 32px;
+        }
+      }
+
+      .qwenpaw-notification-notice-close {
+        color: var(--qwenpaw-color-text);
+      }
+    }
+  }
+}
+
+/* slider */
+.qwenpaw-slider {
+  margin-left: 0;
+  margin-right: 0;
+
+  &.qwenpaw-slider-horizontal:not(.qwenpaw-slider-reverse) {
+    .qwenpaw-slider-handle {
+      &[style*="left: 0%"],
+      &[style*="left:0%"] {
+        transform: translateX(0%) !important;
+      }
+
+      &[style*="left: 1%"],
+      &[style*="left:1%"] {
+        transform: translateX(-25%) !important;
+      }
+
+      &[style*="left: 2%"],
+      &[style*="left:2%"] {
+        transform: translateX(-50%) !important;
+      }
+
+      &[style*="left: 98%"],
+      &[style*="left:98%"] {
+        transform: translateX(-50%) !important;
+      }
+
+      &[style*="left: 99%"],
+      &[style*="left:99%"] {
+        transform: translateX(-75%) !important;
+      }
+
+      &[style*="left: 100%"],
+      &[style*="left:100%"] {
+        transform: translateX(-100%) !important;
+      }
+    }
+  }
+
+  &.qwenpaw-slider-horizontal.qwenpaw-slider-reverse {
+    .qwenpaw-slider-handle {
+      &[style*="right: 0%"],
+      &[style*="right:0%"] {
+        transform: translateX(0%) !important;
+      }
+
+      &[style*="right: 1%"],
+      &[style*="right:1%"] {
+        transform: translateX(25%) !important;
+      }
+
+      &[style*="right: 2%"],
+      &[style*="right:2%"] {
+        transform: translateX(-50%) !important;
+      }
+
+      &[style*="right: 98%"],
+      &[style*="right:98%"] {
+        transform: translateX(-50%) !important;
+      }
+
+      &[style*="right: 99%"],
+      &[style*="right:99%"] {
+        transform: translateX(-75%) !important;
+      }
+
+      &[style*="right: 100%"],
+      &[style*="right:100%"] {
+        transform: translateX(-100%) !important;
+      }
+    }
+  }
+
+  .qwenpaw-slider-rail {
+    border-radius: 8px;
+  }
+
+  .qwenpaw-slider-track {
+    border-radius: 8px;
+  }
+}
+
+.qwenpaw-slider-tooltip {
+  .qwenpaw-tooltip-inner {
+    background: var(--qwenpaw-color-bg-spotlight);
+  }
+}
+
+.qwenpaw-slider-mark-text {
+  &:first-child {
+    transform: translateX(0%) !important;
+  }
+
+  &:last-child {
+    transform: translateX(-100%) !important;
+  }
+}
+
+/* table */
+.qwenpaw-table-cell {
+  border-radius: 0;
+}
+
+.qwenpaw-table-wrapper .qwenpaw-table .qwenpaw-table-header {
+  border-radius: 0;
+}
+
+/* tree */
+.qwenpaw-tree .qwenpaw-tree-treenode {
+  margin-bottom: 8px;
+}
+
+.qwenpaw-tree .qwenpaw-tree-treenode:last-child {
+  margin-bottom: 0;
+}
+
+/* base animation */
+@keyframes fadeInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-in {
+  opacity: 0;
+  transform: translateY(32px);
+  animation: fadeInUp 0.4s ease forwards;
+}

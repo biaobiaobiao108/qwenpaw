@@ -1,4 +1,4 @@
-import { Form } from "@agentscope-ai/design";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { ComponentProps } from "react";
 import { ChannelDrawer } from "./ChannelDrawer";
@@ -68,7 +68,7 @@ export function ChannelFormDrawer({
   onSubmit,
   ...props
 }: Props) {
-  const [form] = Form.useForm<Record<string, unknown>>();
+  const [form] = AppForm.useForm<Record<string, unknown>>();
   const normalizedValues = useMemo(
     () => normalizeChannelFormValues(initialValues),
     [initialValues],

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button, Modal, Input, Switch } from "@agentscope-ai/design";
-import { Select, Spin } from "antd";
+import { Select, Spin, Button, Input, Switch } from "antd";
+import { AppModal } from "../../../../components/ui/AppModal";
 import { BookOpen, ChevronLeft, Pin, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -98,7 +98,7 @@ function MemoryCenter({ agent, close }: { agent: string; close: () => void }) {
     }
   }
   return (
-    <Modal
+    <AppModal
       open
       width={940}
       title={label("title")}
@@ -210,7 +210,7 @@ function MemoryCenter({ agent, close }: { agent: string; close: () => void }) {
           )}
         </article>
       </div>
-    </Modal>
+    </AppModal>
   );
 }
 function Detail({
@@ -460,7 +460,7 @@ function StoragePanel({ agent, close }: { agent: string; close: () => void }) {
     }
   }
   return (
-    <Modal
+    <AppModal
       open
       title={label("storage")}
       footer={null}
@@ -591,6 +591,6 @@ function StoragePanel({ agent, close }: { agent: string; close: () => void }) {
           {message && <span role="status">{message}</span>}
         </div>
       )}
-    </Modal>
+    </AppModal>
   );
 }

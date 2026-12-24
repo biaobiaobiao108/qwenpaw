@@ -7,7 +7,6 @@
 
 import React, { useCallback, useEffect, useId, useState } from "react";
 import { Attachments } from "@agentscope-ai/chat";
-import { Audio, Video } from "@agentscope-ai/design";
 import { Image, Tooltip } from "antd";
 import { ChevronRight, FileX2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -157,13 +156,13 @@ const MediaPreview: React.FC<MediaPreviewProps> = ({ media, onFileOpen }) => {
       )}
       {media.type === "video" && (
         <div className={styles.bubbleVideo}>
-          <Video src={media.url} controls onError={handleMediaError} />
+          <video src={media.url} controls onError={handleMediaError} />
         </div>
       )}
       {media.type === "audio" && (
         <AudioDownload url={media.url} filename={media.name}>
           <div className={styles.bubbleAudio}>
-            <Audio src={media.url} onError={handleMediaError} />
+            <audio src={media.url} controls onError={handleMediaError} />
           </div>
         </AudioDownload>
       )}

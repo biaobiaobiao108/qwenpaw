@@ -1,5 +1,5 @@
+import { Input, Select } from "antd";
 import type { Dispatch, SetStateAction } from "react";
-import { Input, Select } from "@agentscope-ai/design";
 import {
   Search,
   List as UnorderedListOutlined,

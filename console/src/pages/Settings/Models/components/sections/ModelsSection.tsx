@@ -1,6 +1,6 @@
+import { Select, Button } from "antd";
 import React, { useState, useEffect, useMemo } from "react";
 import { Save as SaveOutlined } from "lucide-react";
-import { Select, Button } from "@agentscope-ai/design";
 import type { ModelSlotRequest } from "../../../../../api/types";
 import api from "../../../../../api";
 import { useTranslation } from "react-i18next";

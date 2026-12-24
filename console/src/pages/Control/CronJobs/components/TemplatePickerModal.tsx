@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button } from "@agentscope-ai/design";
-import { Segmented } from "antd";
+import { Segmented, Button } from "antd";
 import { X, CalendarClock } from "lucide-react";
 import { SharedModal } from "@/components/interaction/SharedModal";
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";

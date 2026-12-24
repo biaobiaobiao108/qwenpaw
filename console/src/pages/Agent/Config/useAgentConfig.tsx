@@ -1,5 +1,6 @@
+import { AppForm } from "../../../components/ui/AppForm";
+import { AppModal } from "../../../components/ui/AppModal";
 import { useState, useEffect, useCallback, useContext, useRef } from "react";
-import { Form, Modal } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import api from "../../../api";
 import type { AgentsRunningConfig } from "../../../api/types";
@@ -17,7 +18,7 @@ export function useAgentConfig(
   const { message } = useAppMessage();
   const { selectedAgent } = useAgentStore();
   const updateSearchConfig = useContext(SettingsRuntimeConfigContext);
-  const [form] = Form.useForm();
+  const [form] = AppForm.useForm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -227,7 +228,7 @@ export function useAgentConfig(
   const handleLanguageChange = useCallback(
     (value: string): void => {
       if (value === language) return;
-      Modal.confirm({
+      AppModal.confirm({
         title: t("agentConfig.languageConfirmTitle"),
         content: (
           <span style={{ whiteSpace: "pre-line" }}>

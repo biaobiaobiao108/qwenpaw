@@ -1,12 +1,8 @@
 import { createGlobalStyle } from "antd-style";
 import {
-  ConfigProvider,
-  bailianDarkTheme,
-  bailianTheme,
-} from "@agentscope-ai/design";
-import {
   App as AntdApp,
   ConfigProvider as AntdConfigProvider,
+  message as antdMessage,
   theme as antdTheme,
 } from "antd";
 import type { ThemeConfig as AntThemeConfig } from "antd";
@@ -18,7 +14,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
-import enUS from "antd/locale/en_US";
 import { useUiLocale } from "./hooks/useUiLocale";
 import MainLayout from "./layouts/MainLayout";
 import { useTheme } from "./contexts/ThemeContext";
@@ -39,6 +34,7 @@ import {
 } from "./auth/gate";
 import type { AuthStatusResponse } from "./api/modules/auth";
 import { isSafeCssColor } from "./utils/chatThemeColor";
+import { bailianDarkTheme, bailianTheme } from "./theme/bailian";
 import {
   applyUiFontSizeToRoot,
   getUiFontScale,
@@ -50,6 +46,7 @@ import type { ThemeConfig } from "./api/modules/theme";
 import "./styles/tokens.css";
 import "./styles/layout.css";
 import "./styles/form-override.css";
+import "./styles/spark-global.css";
 import "./styles/workspace.css";
 import { PressFeedback } from "./components/interaction/PressFeedback";
 import { AuthStatusProvider } from "./contexts/AuthStatusContext";
@@ -187,9 +184,35 @@ function AppInner({
     applyUiFontSizeToRoot(effectiveFontSize);
   }, [effectiveFontSize]);
   const selectedTheme = isDark ? bailianDarkTheme : bailianTheme;
-  const sparkTheme = (selectedTheme as { theme?: AntThemeConfig }).theme;
   const lang = i18n.resolvedLanguage || i18n.language || "en";
   const antdLocale = useUiLocale(lang);
+
+  // Static antd APIs (message/modal) render outside this tree; give them
+  // the same prefix and theme holderRender did under the design provider.
+  useLayoutEffect(() => {
+    AntdConfigProvider.config({
+      holderRender: (children) => (
+        <AntdConfigProvider
+          prefixCls="qwenpaw"
+          theme={{
+            ...selectedTheme,
+            algorithm: isDark
+              ? antdTheme.darkAlgorithm
+              : antdTheme.defaultAlgorithm,
+            token: getAppThemeToken(userTheme, isDark, effectiveFontSize),
+            components: getAppComponentTokens(
+              selectedTheme.components,
+              effectiveFontSize,
+            ),
+          }}
+          wave={{ disabled: true }}
+        >
+          <AntdApp className="spark">{children}</AntdApp>
+        </AntdConfigProvider>
+      ),
+    });
+    antdMessage.config({ top: 24 });
+  }, [isDark, userTheme, effectiveFontSize, selectedTheme]);
 
   useEffect(() => {
     if (!localStorage.getItem("language")) {
@@ -265,26 +288,22 @@ function AppInner({
     <>
       <GlobalStyle />
       <PressFeedback />
-      <ConfigProvider
-        {...selectedTheme}
-        prefix="qwenpaw"
+      <AntdConfigProvider
         prefixCls="qwenpaw"
-        // Spark keys its App by locale. Keep that boundary stable and update
-        // Ant Design's context below it so unsent attachments survive.
-        locale={enUS}
         theme={{
-          ...sparkTheme,
+          ...selectedTheme,
           algorithm: isDark
             ? antdTheme.darkAlgorithm
             : antdTheme.defaultAlgorithm,
           token: getAppThemeToken(userTheme, isDark, effectiveFontSize),
           components: getAppComponentTokens(
-            sparkTheme?.components,
+            selectedTheme.components,
             effectiveFontSize,
           ),
         }}
+        wave={{ disabled: true }}
       >
-        <AntdConfigProvider locale={antdLocale}>
+        <AntdConfigProvider locale={antdLocale} prefixCls="qwenpaw">
           <AntdApp>
             <ApprovalProvider>
               <FontSizeProvider value={effectiveFontSize}>
@@ -295,7 +314,7 @@ function AppInner({
             </ApprovalProvider>
           </AntdApp>
         </AntdConfigProvider>
-      </ConfigProvider>
+      </AntdConfigProvider>
     </>
   );
 }

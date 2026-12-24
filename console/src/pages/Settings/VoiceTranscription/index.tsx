@@ -1,8 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import InlineHelp from "@/components/InlineHelp";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import { Button } from "@agentscope-ai/design";
-import { Alert, Spin } from "antd";
+import { Alert, Spin, Button } from "antd";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/PageHeader";
 import { useVoiceTranscription } from "./useVoiceTranscription";

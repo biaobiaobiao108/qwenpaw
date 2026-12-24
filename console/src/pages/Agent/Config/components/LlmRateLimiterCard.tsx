@@ -1,6 +1,7 @@
+import { AppCard } from "../../../../components/ui/AppCard";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { NumberStepper as InputNumber } from "@/components/interaction/NumberStepper";
 import { SettingsField } from "@/components/interaction/SettingsField";
-import { Card, Form } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import styles from "../index.module.less";
 
@@ -10,10 +11,10 @@ const RL_MAX_QPM_FIELD = "llm_max_qpm";
 
 export function LlmRateLimiterCard() {
   const { t } = useTranslation();
-  const form = Form.useFormInstance();
+  const form = AppForm.useFormInstance();
 
   return (
-    <Card
+    <AppCard
       className={styles.formCard}
       title={t("agentConfig.llmRateLimiterTitle")}
     >
@@ -153,6 +154,6 @@ export function LlmRateLimiterCard() {
           />
         </SettingsField>
       </div>
-    </Card>
+    </AppCard>
   );
 }

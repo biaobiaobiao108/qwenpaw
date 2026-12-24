@@ -1,6 +1,6 @@
+import { AppForm } from "../ui/AppForm";
 import styles from "./SettingsField.module.less";
 import type { ComponentProps, ReactNode } from "react";
-import { Form } from "@agentscope-ai/design";
 import InlineHelp from "@/components/InlineHelp";
 
 /** Form labels share keyboard- and touch-accessible contextual help. */
@@ -9,11 +9,11 @@ export function SettingsField({
   tooltip,
   className,
   ...props
-}: Omit<ComponentProps<typeof Form.Item>, "tooltip"> & {
+}: Omit<ComponentProps<typeof AppForm.Item>, "tooltip"> & {
   tooltip?: ReactNode;
 }) {
   return (
-    <Form.Item
+    <AppForm.Item
       {...props}
       className={`${className ?? ""} ${
         props.valuePropName === "checked" ? styles.toggle : ""

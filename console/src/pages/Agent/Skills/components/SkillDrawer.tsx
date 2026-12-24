@@ -1,9 +1,9 @@
 import { parseFrontmatter } from "./skillFrontmatter";
-import { Collapse } from "antd";
+import { Collapse, Input, Button, Select, Switch } from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { SettingsDrawer as Drawer } from "@/components/interaction/SettingsDrawer";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Form, Input, Button, Select, Switch } from "@agentscope-ai/design";
 import { useAppMessage } from "../../../../hooks/useAppMessage";
 import { useTranslation } from "react-i18next";
 import { Zap as ThunderboltOutlined, Ban as StopOutlined } from "lucide-react";
@@ -271,7 +271,7 @@ export function SkillDrawer({
           {t("common.loading")}
         </div>
       ) : (
-        <Form
+        <AppForm
           form={form}
           initialValues={{
             enabled: false,
@@ -287,20 +287,20 @@ export function SkillDrawer({
           onFinishFailed={() => setMetadataOpen(true)}
         >
           {!editing ? (
-            <Form.Item
+            <AppForm.Item
               name="name"
               label={t("skills.name")}
               rules={[{ required: true, message: t("skills.pleaseInputName") }]}
             >
               <Input placeholder={t("skills.skillNamePlaceholder")} />
-            </Form.Item>
+            </AppForm.Item>
           ) : (
-            <Form.Item name="name" label={t("skills.name")}>
+            <AppForm.Item name="name" label={t("skills.name")}>
               <Input />
-            </Form.Item>
+            </AppForm.Item>
           )}
 
-          <Form.Item
+          <AppForm.Item
             name="content"
             label={t("skills.skillContent")}
             rules={[{ required: true, validator: validateFrontmatter }]}
@@ -318,7 +318,7 @@ export function SkillDrawer({
                 rows: 12,
               }}
             />
-          </Form.Item>
+          </AppForm.Item>
 
           <Collapse
             ghost
@@ -332,7 +332,7 @@ export function SkillDrawer({
                 children: (
                   <>
                     {" "}
-                    <Form.Item
+                    <AppForm.Item
                       name="channels"
                       label={t("skills.channels")}
                       initialValue={["all"]}
@@ -347,8 +347,8 @@ export function SkillDrawer({
                       ]}
                     >
                       <SkillChannelSelect {...channelOptions} />
-                    </Form.Item>
-                    <Form.Item
+                    </AppForm.Item>
+                    <AppForm.Item
                       name="preload"
                       data-settings-target="skills.preload"
                       label={t("skills.preload")}
@@ -357,8 +357,8 @@ export function SkillDrawer({
                       tooltip={t("skills.preloadHint")}
                     >
                       <Switch />
-                    </Form.Item>
-                    <Form.Item
+                    </AppForm.Item>
+                    <AppForm.Item
                       name="tags"
                       label={t("skillPool.tags")}
                       rules={[
@@ -387,8 +387,8 @@ export function SkillDrawer({
                         placeholder={t("skillPool.tagsPlaceholder")}
                         maxCount={MAX_TAGS}
                       />
-                    </Form.Item>
-                    <Form.Item
+                    </AppForm.Item>
+                    <AppForm.Item
                       label={t("skills.config")}
                       validateStatus={configError ? "error" : undefined}
                       help={configError || undefined}
@@ -404,20 +404,20 @@ export function SkillDrawer({
                           editing ? editingSkill?.requirements : undefined
                         }
                       />
-                    </Form.Item>
+                    </AppForm.Item>
                     {editing && editingSkill && (
                       <>
-                        <Form.Item name="source" label={t("skills.type")}>
+                        <AppForm.Item name="source" label={t("skills.type")}>
                           <Input disabled />
-                        </Form.Item>
-                        <Form.Item label={t("skills.installedFrom")}>
+                        </AppForm.Item>
+                        <AppForm.Item label={t("skills.installedFrom")}>
                           <Input
                             disabled
                             value={deriveInstalledFromLabel(
                               editingSkill.installed_from,
                             )}
                           />
-                        </Form.Item>
+                        </AppForm.Item>
                       </>
                     )}
                   </>
@@ -425,7 +425,7 @@ export function SkillDrawer({
               },
             ]}
           />
-        </Form>
+        </AppForm>
       )}
     </Drawer>
   );

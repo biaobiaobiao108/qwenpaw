@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from "react";
-import { Button, Input } from "@agentscope-ai/design";
-import { Popconfirm, Switch, Tooltip } from "antd";
+import { Popconfirm, Switch, Tooltip, Button, Input } from "antd";
 import {
   ShieldCheck,
   ShieldX,

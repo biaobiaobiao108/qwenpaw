@@ -1,8 +1,7 @@
 import React from "react";
 
-import { IconButton } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
-import { Flex, Tooltip, message } from "antd";
+import { Flex, Tooltip, message, Button } from "antd";
 import { Files, Terminal } from "lucide-react";
 import styles from "./ChatActionGroup.module.less";
 
@@ -29,9 +28,9 @@ const ChatActionGroup: React.FC<ChatActionGroupProps> = ({
     <Flex className={styles.actionGroup} gap={8} align="center">
       {onToggleTerminal && (
         <Tooltip title={t("terminal.title")} mouseEnterDelay={0.5}>
-          <IconButton
+          <Button
+            type="text"
             className={styles.workspaceButton}
-            bordered={false}
             aria-label={t("terminal.title")}
             aria-expanded={terminalOpen}
             icon={
@@ -72,9 +71,9 @@ const ChatActionGroup: React.FC<ChatActionGroupProps> = ({
           )}
           mouseEnterDelay={0.5}
         >
-          <IconButton
+          <Button
+            type="text"
             className={styles.workspaceButton}
-            bordered={false}
             aria-label={t(
               workspaceOpen ? "files.closeWorkspace" : "files.openWorkspace",
             )}

@@ -1,15 +1,8 @@
 import { SettingsField } from "@/components/interaction/SettingsField";
 import { NumberSlider } from "@/components/interaction/NumberSlider";
-import { Collapse } from "antd";
-import {
-  Button,
-  Form,
-  Input,
-  Select,
-  Card,
-  Alert,
-  Switch,
-} from "@agentscope-ai/design";
+import { Collapse, Button, Input, Select, Alert, Switch } from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
+import { AppCard } from "../../../../components/ui/AppCard";
 import { FolderOpen, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
@@ -205,7 +198,7 @@ export function ReactAgentCard({
 }: ReactAgentCardProps) {
   const memoryBackends = useMemoryBackends();
   const selectedMemoryBackend =
-    Form.useWatch("memory_manager_backend") || "remelight";
+    AppForm.useWatch("memory_manager_backend") || "remelight";
   const memoryBackendOptions = memoryBackends.map((backend) => ({
     value: backend.id,
     label:
@@ -224,7 +217,7 @@ export function ReactAgentCard({
   const { t } = useTranslation();
 
   return (
-    <Card className={styles.formCard}>
+    <AppCard className={styles.formCard}>
       <div className={styles.reactAgentRow}>
         <SettingsField
           label={t("agentConfig.language")}
@@ -342,6 +335,6 @@ export function ReactAgentCard({
           },
         ]}
       />
-    </Card>
+    </AppCard>
   );
 }

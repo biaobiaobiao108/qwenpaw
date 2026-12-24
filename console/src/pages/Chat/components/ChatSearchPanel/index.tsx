@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useRef, useEffect } from "react";
-import { Drawer, Input, List, Typography, Empty, Spin } from "antd";
+import { Drawer, Input, List, Typography, Empty, Spin, Button } from "antd";
 import type { InputRef } from "antd";
-import { IconButton } from "@agentscope-ai/design";
 import {
   ChevronRight as SparkOperateRightLine,
   Search as SparkSearchLine,
@@ -276,8 +275,8 @@ const ChatSearchPanel: React.FC<ChatSearchPanelProps> = ({ open, onClose }) => {
           <span className={styles.headerTitle}>{t("chat.search.title")}</span>
         </div>
         <div className={styles.headerRight}>
-          <IconButton
-            bordered={false}
+          <Button
+            type="text"
             icon={<SparkOperateRightLine size="1em" />}
             onClick={onClose}
           />

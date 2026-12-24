@@ -1,5 +1,5 @@
-import { Alert, Button, Modal } from "@agentscope-ai/design";
-import { Spin } from "antd";
+import { Spin, Alert, Button } from "antd";
+import { AppModal } from "../../../../components/ui/AppModal";
 import { useTranslation } from "react-i18next";
 
 import type {
@@ -50,7 +50,7 @@ export function ReMeStatusModal({
   }
 
   return (
-    <Modal
+    <AppModal
       open={view !== null}
       width={680}
       title={
@@ -216,6 +216,6 @@ export function ReMeStatusModal({
           ) : null}
         </div>
       ) : null}
-    </Modal>
+    </AppModal>
   );
 }

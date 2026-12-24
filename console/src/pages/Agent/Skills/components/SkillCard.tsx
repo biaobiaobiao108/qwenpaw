@@ -1,7 +1,7 @@
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import React from "react";
-import { Card, Button, Checkbox, Switch } from "@agentscope-ai/design";
-import { Tooltip } from "antd";
+import { Tooltip, Button, Checkbox, Switch } from "antd";
+import { AppCard } from "../../../../components/ui/AppCard";
 import { Trash2 } from "lucide-react";
 import InlineHelp from "@/components/InlineHelp";
 import { motion, useReducedMotion } from "motion/react";
@@ -76,7 +76,7 @@ export const SkillCard = React.memo(function SkillCard({
       }}
     >
       <InteractiveCard tilt={0} className={styles.skillSurface}>
-        <Card
+        <AppCard
           onClick={handleCardClick}
           onMouseEnter={() => {
             onMouseEnter?.();
@@ -174,7 +174,7 @@ export const SkillCard = React.memo(function SkillCard({
               </Tooltip>
             )}
           </div>
-        </Card>
+        </AppCard>
       </InteractiveCard>
     </motion.div>
   );

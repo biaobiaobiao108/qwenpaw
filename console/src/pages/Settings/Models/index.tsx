@@ -10,8 +10,8 @@ import {
   useState,
 } from "react";
 import { useMatch, useSearchParams } from "react-router-dom";
-import { Button, Input, Modal } from "@agentscope-ai/design";
-import { Alert } from "antd";
+import { Alert, Button, Input } from "antd";
+import { AppModal } from "../../../components/ui/AppModal";
 import {
   Plus,
   Search,
@@ -641,7 +641,7 @@ function ModelsPage() {
               />
             )}
 
-            <Modal
+            <AppModal
               open={!!variantSelectGroup}
               className={styles.modelManageModal}
               title={t("models.selectVariant", {
@@ -673,7 +673,7 @@ function ModelsPage() {
                   </div>
                 ))}
               </div>
-            </Modal>
+            </AppModal>
           </div>
         </>
       )}

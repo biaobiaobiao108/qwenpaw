@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Modal } from "@agentscope-ai/design";
-import { Tooltip } from "antd";
+import { Tooltip, Button } from "antd";
+import { AppModal } from "../../../../components/ui/AppModal";
 import { Check as CheckOutlined } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {
@@ -108,7 +108,7 @@ export function ImportBuiltinModal({
   };
 
   return (
-    <Modal
+    <AppModal
       open={open}
       onCancel={handleCancel}
       onOk={handleConfirm}
@@ -214,6 +214,6 @@ export function ImportBuiltinModal({
           })}
         </div>
       </div>
-    </Modal>
+    </AppModal>
   );
 }

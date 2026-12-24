@@ -1,5 +1,6 @@
+import { Button } from "antd";
+import { AppModal } from "../../../components/ui/AppModal";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Modal, Button } from "@agentscope-ai/design";
 import { Loader2, ExternalLink } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { providerApi } from "../../../api/modules/provider";
@@ -162,7 +163,7 @@ export function OAuthConfirmModal({
   ]);
 
   return (
-    <Modal
+    <AppModal
       open={open}
       className={className}
       onCancel={onCancel}
@@ -202,6 +203,6 @@ export function OAuthConfirmModal({
           </Button>
         </div>
       )}
-    </Modal>
+    </AppModal>
   );
 }

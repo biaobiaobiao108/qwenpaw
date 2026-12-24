@@ -1,4 +1,5 @@
-import { Checkbox, Modal } from "@agentscope-ai/design";
+import { Checkbox } from "antd";
+import { AppModal } from "../components/ui/AppModal";
 import type { TFunction } from "i18next";
 
 const FREE_MODEL_WARNING_DISABLED_KEY =
@@ -58,7 +59,7 @@ export async function confirmFreeModelSwitch({
       resolve(value);
     };
 
-    Modal.confirm({
+    AppModal.confirm({
       title: t("models.freeModelWarningTitle"),
       content: (
         <div>

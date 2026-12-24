@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Form, Dropdown } from "antd";
+import { Form, Dropdown, Button } from "antd";
 import InlineHelp from "@/components/InlineHelp";
-import { Button } from "@agentscope-ai/design";
 import {
   ArrowUpRight,
   CircleCheck,

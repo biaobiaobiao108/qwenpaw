@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Card, Button } from "@agentscope-ai/design";
-import { Spin, Tooltip } from "antd";
+import { Spin, Tooltip, Button } from "antd";
+import { AppCard } from "../../../components/ui/AppCard";
 import { DatePicker } from "antd";
 import type { Dayjs } from "dayjs";
 import dayjs from "dayjs";
@@ -305,7 +305,7 @@ function AgentStatsPage() {
                 </div>
 
                 <div className={styles.trendRow}>
-                  <Card
+                  <AppCard
                     className={styles.chartCard}
                     title={
                       <Tooltip
@@ -326,9 +326,9 @@ function AgentStatsPage() {
                         crossesYear={crossesYear}
                       />
                     </div>
-                  </Card>
+                  </AppCard>
 
-                  <Card
+                  <AppCard
                     className={styles.chartCard}
                     title={
                       <Tooltip
@@ -349,9 +349,9 @@ function AgentStatsPage() {
                         crossesYear={crossesYear}
                       />
                     </div>
-                  </Card>
+                  </AppCard>
 
-                  <Card
+                  <AppCard
                     className={styles.chartCard}
                     title={
                       <Tooltip
@@ -379,9 +379,9 @@ function AgentStatsPage() {
                         formatValue={(v) => formatCompact(v)}
                       />
                     </div>
-                  </Card>
+                  </AppCard>
 
-                  <Card
+                  <AppCard
                     className={styles.chartCard}
                     title={
                       <Tooltip
@@ -402,13 +402,13 @@ function AgentStatsPage() {
                         crossesYear={crossesYear}
                       />
                     </div>
-                  </Card>
+                  </AppCard>
                 </div>
 
                 {(chatPieData || messagePieData) && (
                   <div className={styles.pieChartsRow}>
                     {chatPieData && (
-                      <Card
+                      <AppCard
                         className={styles.chartCard}
                         title={
                           <Tooltip
@@ -424,11 +424,11 @@ function AgentStatsPage() {
                         <div className={styles.pieChartContainer}>
                           <PieChart data={chatPieData} height={280} />
                         </div>
-                      </Card>
+                      </AppCard>
                     )}
 
                     {messagePieData && (
-                      <Card
+                      <AppCard
                         className={styles.chartCard}
                         title={
                           <Tooltip
@@ -444,7 +444,7 @@ function AgentStatsPage() {
                         <div className={styles.pieChartContainer}>
                           <PieChart data={messagePieData} height={280} />
                         </div>
-                      </Card>
+                      </AppCard>
                     )}
                   </div>
                 )}

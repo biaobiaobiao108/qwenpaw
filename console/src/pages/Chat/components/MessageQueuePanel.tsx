@@ -1,7 +1,6 @@
 import { useState, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Input, Tooltip } from "antd";
-import { IconButton } from "@agentscope-ai/design";
+import { Input, Tooltip, Button } from "antd";
 import {
   GripVertical as SparkDragDotLine,
   Pencil as SparkEditLine,
@@ -212,10 +211,9 @@ export default function MessageQueuePanel({
               }
               mouseEnterDelay={0.5}
             >
-              <IconButton
-                bordered={false}
+              <Button
+                type="text"
                 size="small"
-                iconSize={14}
                 icon={
                   isPausedOrError ? (
                     <SparkPlayFill
@@ -234,10 +232,9 @@ export default function MessageQueuePanel({
             </Tooltip>
             {items.length > 1 && (
               <Tooltip title={t("chat.queue.clear")} mouseEnterDelay={0.5}>
-                <IconButton
-                  bordered={false}
+                <Button
+                  type="text"
                   size="small"
-                  iconSize={14}
                   icon={
                     <SparkClearLine
                       size="1em"
@@ -449,10 +446,9 @@ export default function MessageQueuePanel({
                   }}
                 >
                   <Tooltip title={t("chat.queue.edit")} mouseEnterDelay={0.5}>
-                    <IconButton
-                      bordered={false}
+                    <Button
+                      type="text"
                       size="small"
-                      iconSize={13}
                       icon={
                         <SparkEditLine size="1em" style={{ fontSize: 13 }} />
                       }
@@ -466,10 +462,9 @@ export default function MessageQueuePanel({
                         title={t("chat.queue.retry")}
                         mouseEnterDelay={0.5}
                       >
-                        <IconButton
-                          bordered={false}
+                        <Button
+                          type="text"
                           size="small"
-                          iconSize={13}
                           icon={
                             <SparkRefreshLine
                               size="1em"
@@ -486,10 +481,9 @@ export default function MessageQueuePanel({
                         title={t("chat.queue.skip")}
                         mouseEnterDelay={0.5}
                       >
-                        <IconButton
-                          bordered={false}
+                        <Button
+                          type="text"
                           size="small"
-                          iconSize={13}
                           icon={
                             <SparkNextSentenceLine
                               size="1em"
@@ -506,10 +500,9 @@ export default function MessageQueuePanel({
                     title={t("chat.queue.interruptAndSend")}
                     mouseEnterDelay={0.5}
                   >
-                    <IconButton
-                      bordered={false}
+                    <Button
+                      type="text"
                       size="small"
-                      iconSize={13}
                       icon={
                         <SparkSendLine size="1em" style={{ fontSize: 13 }} />
                       }
@@ -518,10 +511,9 @@ export default function MessageQueuePanel({
                   </Tooltip>
 
                   <Tooltip title={t("chat.queue.delete")} mouseEnterDelay={0.5}>
-                    <IconButton
-                      bordered={false}
+                    <Button
+                      type="text"
                       size="small"
-                      iconSize={13}
                       icon={
                         <SparkDeleteLine
                           size="1em"

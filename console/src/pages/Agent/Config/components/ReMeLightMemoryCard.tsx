@@ -1,3 +1,6 @@
+import { Switch, Input } from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
+import { AppCard } from "../../../../components/ui/AppCard";
 import { MemoryCenterButton } from "./MemoryCenter";
 import { useConfigAutoSave } from "../configAutoSaveContext";
 import { isValidDreamCronShape } from "./dreamCron";
@@ -5,7 +8,6 @@ import { SchedulePicker } from "@/components/interaction/SchedulePicker";
 import { NumberStepper as InputNumber } from "@/components/interaction/NumberStepper";
 import { SettingsField } from "@/components/interaction/SettingsField";
 import { useEffect, useState } from "react";
-import { Form, Card, Switch, Input } from "@agentscope-ai/design";
 import {
   AlertTriangle,
   ChevronRight,
@@ -29,7 +31,7 @@ const AUTO_FIN_MAX_WINDOW_HOURS = 168;
 export function ReMeLightMemoryCard() {
   const { t } = useTranslation();
   const { message, modal } = useAppMessage();
-  const form = Form.useFormInstance();
+  const form = AppForm.useFormInstance();
   const scheduleSave = useConfigAutoSave();
   const { selectedAgent } = useAgentStore();
   const {
@@ -52,7 +54,7 @@ export function ReMeLightMemoryCard() {
     ),
   );
 
-  const remeConfig = Form.useWatch(["reme_light_memory_config"], form) as
+  const remeConfig = AppForm.useWatch(["reme_light_memory_config"], form) as
     ReMeLightMemoryConfig | undefined;
   const rerankerEnabled = remeConfig?.reranker_config?.enabled ?? false;
 
@@ -233,7 +235,7 @@ export function ReMeLightMemoryCard() {
   };
 
   return (
-    <Card className={styles.formCard}>
+    <AppCard className={styles.formCard}>
       <section className={styles.memoryOverview}>
         <div className={styles.memoryOverviewHeader}>
           <div>
@@ -350,12 +352,12 @@ export function ReMeLightMemoryCard() {
             <p>{t("agentConfig.memoryModelDescription")}</p>
           </div>
         </div>
-        <Form.Item
+        <AppForm.Item
           label={t("agentConfig.memoryModelLabel")}
           name={["reme_light_memory_config", "memory_model"]}
         >
           <MemoryModelChoice />
-        </Form.Item>
+        </AppForm.Item>
       </section>
 
       <div className={styles.memoryConfigGrid}>
@@ -1137,6 +1139,6 @@ export function ReMeLightMemoryCard() {
         onRefresh={() => void checkMemoryStatus(statusView === "diagnostics")}
         onClose={() => setStatusView(null)}
       />
-    </Card>
+    </AppCard>
   );
 }

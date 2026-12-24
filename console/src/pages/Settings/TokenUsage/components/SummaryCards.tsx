@@ -1,5 +1,5 @@
+import { AppCard } from "../../../../components/ui/AppCard";
 import { Cascade } from "@/components/interaction/Cascade";
-import { Card } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import NumberFlow from "@number-flow/react";
 import { useReducedMotion } from "motion/react";
@@ -68,10 +68,10 @@ export function UsageSummaryCards({
     <div className={styles.summaryCards}>
       {items.map((item, index) => (
         <Cascade key={item.label} index={index}>
-          <Card className={styles.card}>
+          <AppCard className={styles.card}>
             <div className={styles.cardValue}>{item.value}</div>
             <div className={styles.cardLabel}>{item.label}</div>
-          </Card>
+          </AppCard>
         </Cascade>
       ))}
     </div>

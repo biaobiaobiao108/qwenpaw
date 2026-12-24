@@ -1,0 +1,68 @@
+.titleWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titleText {
+  flex: 1;
+  min-width: 0;
+  line-height: 28px;
+}
+
+.titleClose {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--app-text);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-fill-subtle);
+  }
+}
+
+.footerWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.footerInfo {
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--app-text-tertiary);
+}
+
+.footerActions {
+  display: flex;
+  gap: 12px;
+}
+
+:global(.qwenpaw-spark-modal) {
+  :global(.qwenpaw-modal-container) {
+    border: 1px solid var(--app-border-subtle);
+  }
+
+  :global(.qwenpaw-modal-title) {
+    min-height: 24px;
+  }
+}
+
+:global(.qwenpaw-spark-modal.qwenpaw-spark-show-divider) {
+  :global(.qwenpaw-modal-header) {
+    border-bottom: 1px solid var(--app-border-subtle);
+  }
+
+  :global(.qwenpaw-modal-footer) {
+    border-top: 1px solid var(--app-border-subtle);
+  }
+}

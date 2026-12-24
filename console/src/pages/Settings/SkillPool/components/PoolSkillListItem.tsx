@@ -1,5 +1,4 @@
-import { Button, Checkbox } from "@agentscope-ai/design";
-import { Tooltip } from "antd";
+import { Tooltip, Button, Checkbox } from "antd";
 import { useTranslation } from "react-i18next";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";

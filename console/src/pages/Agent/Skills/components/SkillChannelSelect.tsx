@@ -1,6 +1,5 @@
 import type { AriaAttributes } from "react";
-import { Select } from "@agentscope-ai/design";
-import { Button } from "antd";
+import { Button, Select } from "antd";
 import { useTranslation } from "react-i18next";
 
 export interface SkillChannelOptions {

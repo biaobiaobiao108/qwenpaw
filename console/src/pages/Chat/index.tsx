@@ -121,7 +121,6 @@ import { LoopModeSelector } from "../../components/LoopInput";
 import { useChatAnywhereInput } from "@agentscope-ai/chat";
 import { useChatAnywhereI18n } from "@agentscope-ai/chat/lib/AgentScopeRuntimeWebUI/core/Context/ChatAnywhereI18nContext";
 import styles from "./index.module.less";
-import { IconButton } from "@agentscope-ai/design";
 import {
   CHAT_WIDE_MODE_CHANGE_EVENT,
   getChatWideModePreference,
@@ -5305,12 +5304,12 @@ export default function ChatPage() {
                       : t(tooltipKey);
                   return (
                     <Tooltip title={tooltipTitle}>
-                      <IconButton
+                      <Button
+                        type="text"
                         aria-label={t("chat.composer.attach")}
                         data-composer-tool="attach"
                         disabled={props?.disabled}
                         icon={<SparkAttachmentLine size="1em" />}
-                        bordered={false}
                       />
                     </Tooltip>
                   );

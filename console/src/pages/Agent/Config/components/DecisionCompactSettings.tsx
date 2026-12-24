@@ -1,7 +1,7 @@
 import { NumberStepper } from "@/components/interaction/NumberStepper";
 import { SettingsField } from "@/components/interaction/SettingsField";
-import { Form, Switch, Collapse } from "@agentscope-ai/design";
-import { Typography } from "antd";
+import { Typography, Switch, Collapse } from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { useTranslation } from "react-i18next";
 
 const fields = [
@@ -28,7 +28,7 @@ type NumericField = {
 export function DecisionCompactSettings() {
   const { t } = useTranslation();
   const enabled = Boolean(
-    Form.useWatch([
+    AppForm.useWatch([
       "light_context_config",
       "decision_compact_config",
       "enabled",

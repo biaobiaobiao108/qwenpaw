@@ -1,3 +1,16 @@
+import {
+  Checkbox,
+  Select,
+  Switch,
+  Input,
+  Button,
+  Tabs,
+  Tag,
+  Dropdown,
+} from "antd";
+import { AppCard } from "../../../../components/ui/AppCard";
+import { AppForm } from "../../../../components/ui/AppForm";
+import { AppModal } from "../../../../components/ui/AppModal";
 import { useConfigAutoSave } from "../configAutoSaveContext";
 import {
   GATE_DEFINITIONS,
@@ -12,19 +25,6 @@ import {
 import { NumberStepper as InputNumber } from "@/components/interaction/NumberStepper";
 import { SettingsField } from "@/components/interaction/SettingsField";
 import { useState } from "react";
-import {
-  Card,
-  Checkbox,
-  Form,
-  Select,
-  Switch,
-  Input,
-  Button,
-  Tabs,
-  Tag,
-  Modal,
-  Dropdown,
-} from "@agentscope-ai/design";
 import {
   Plus,
   Trash2,
@@ -64,8 +64,8 @@ import loopStyles from "./AgentLoopCard.module.less";
 
 function IterationSection() {
   const { t } = useTranslation();
-  const form = Form.useFormInstance();
-  const enabled = Form.useWatch(["loop", "iteration", "enabled"], form);
+  const form = AppForm.useFormInstance();
+  const enabled = AppForm.useWatch(["loop", "iteration", "enabled"], form);
 
   return (
     <div className={loopStyles.gateForm}>
@@ -98,9 +98,9 @@ function IterationSection() {
 
 function DoomLoopSection() {
   const { t } = useTranslation();
-  const form = Form.useFormInstance();
-  const enabled = Form.useWatch(["loop", "doom_loop", "enabled"], form);
-  const stages = Form.useWatch(["loop", "doom_loop", "stages"], form) || [];
+  const form = AppForm.useFormInstance();
+  const enabled = AppForm.useWatch(["loop", "doom_loop", "enabled"], form);
+  const stages = AppForm.useWatch(["loop", "doom_loop", "stages"], form) || [];
   const actionOptions = [
     {
       value: "modify_prompt",
@@ -161,7 +161,7 @@ function DoomLoopSection() {
           <div className={loopStyles.subsectionTitle}>
             {t("agentConfig.doomLoopStages", "Intervention Rules")}
           </div>
-          <Form.List name={["loop", "doom_loop", "stages"]}>
+          <AppForm.List name={["loop", "doom_loop", "stages"]}>
             {(fields, { add, remove }) => (
               <div className={loopStyles.ruleList}>
                 {fields.map(({ key, name, ...rest }) => (
@@ -246,7 +246,7 @@ function DoomLoopSection() {
                 </Button>
               </div>
             )}
-          </Form.List>
+          </AppForm.List>
         </>
       )}
     </div>
@@ -270,8 +270,8 @@ function RubricDecisionField({ name }: { name: (string | number)[] }) {
 
 function RubricSection() {
   const { t } = useTranslation();
-  const form = Form.useFormInstance();
-  const enabled = Form.useWatch(["loop", "rubric", "enabled"], form);
+  const form = AppForm.useFormInstance();
+  const enabled = AppForm.useWatch(["loop", "rubric", "enabled"], form);
 
   return (
     <div className={loopStyles.gateForm}>
@@ -556,7 +556,7 @@ function GateParamsEditor({
   type: CustomGateType;
 }) {
   const { t } = useTranslation();
-  const form = Form.useFormInstance();
+  const form = AppForm.useFormInstance();
   const base = [
     "loop",
     "custom_modes",
@@ -566,7 +566,7 @@ function GateParamsEditor({
     "params",
   ];
   const stages =
-    (Form.useWatch([...base, "stages"], {
+    (AppForm.useWatch([...base, "stages"], {
       form,
       preserve: true,
     }) as Array<{ after?: number }> | undefined) || [];
@@ -608,7 +608,7 @@ function GateParamsEditor({
         <div className={loopStyles.subsectionTitle}>
           {t("agentConfig.doomLoopStages", "Intervention Rules")}
         </div>
-        <Form.List name={[...base, "stages"]}>
+        <AppForm.List name={[...base, "stages"]}>
           {(fields, { add, remove }) => (
             <div className={loopStyles.ruleList}>
               {fields.map(({ key, name, ...rest }) => (
@@ -696,7 +696,7 @@ function GateParamsEditor({
               </Button>
             </div>
           )}
-        </Form.List>
+        </AppForm.List>
       </>
     );
   }
@@ -950,10 +950,10 @@ function CustomModeEditor({
   onDuplicate: () => void;
 }) {
   const { t } = useTranslation();
-  const form = Form.useFormInstance();
+  const form = AppForm.useFormInstance();
   const scheduleSave = useConfigAutoSave();
   const gates =
-    (Form.useWatch(["loop", "custom_modes", modeIndex, "gates"], {
+    (AppForm.useWatch(["loop", "custom_modes", modeIndex, "gates"], {
       form,
       preserve: true,
     }) as GateInstanceConfig[]) || [];
@@ -1149,10 +1149,10 @@ function CustomModeEditor({
 
 export function AgentLoopCard() {
   const { t } = useTranslation();
-  const form = Form.useFormInstance();
+  const form = AppForm.useFormInstance();
   const scheduleSave = useConfigAutoSave();
   const customModes =
-    (Form.useWatch(["loop", "custom_modes"], {
+    (AppForm.useWatch(["loop", "custom_modes"], {
       form,
       preserve: true,
     }) as CustomLoopModeConfig[]) || [];
@@ -1272,7 +1272,7 @@ export function AgentLoopCard() {
   };
 
   return (
-    <Card
+    <AppCard
       className={`${styles.formCard} ${loopStyles.loopCard}`}
       title={t("agentConfig.agentLoopTitle", "Agent Loop Settings")}
     >
@@ -1293,7 +1293,7 @@ export function AgentLoopCard() {
         items={tabItems}
         size="small"
       />
-      <Modal
+      <AppModal
         width={520}
         title={t(
           "agentConfig.loopMode.createModeTitle",
@@ -1394,7 +1394,7 @@ export function AgentLoopCard() {
             </div>
           </div>
         </div>
-      </Modal>
-    </Card>
+      </AppModal>
+    </AppCard>
   );
 }

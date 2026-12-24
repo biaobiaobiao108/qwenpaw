@@ -1,5 +1,7 @@
+import { Button, Input, Select } from "antd";
+import { AppForm } from "../../../../../components/ui/AppForm";
+import { AppModal } from "../../../../../components/ui/AppModal";
 import { useEffect, useState } from "react";
-import { Button, Form, Input, Modal, Select } from "@agentscope-ai/design";
 import api from "../../../../../api";
 import { useTranslation } from "react-i18next";
 import { useAppMessage } from "../../../../../hooks/useAppMessage";
@@ -19,7 +21,7 @@ export function CustomProviderModal({
   const { t } = useTranslation();
   const { message } = useAppMessage();
   const [saving, setSaving] = useState(false);
-  const [form] = Form.useForm();
+  const [form] = AppForm.useForm();
 
   useEffect(() => {
     if (!open) return;
@@ -57,7 +59,7 @@ export function CustomProviderModal({
   };
 
   return (
-    <Modal
+    <AppModal
       title={t("models.addProviderTitle")}
       open={open}
       onCancel={onClose}
@@ -75,13 +77,13 @@ export function CustomProviderModal({
       }
       destroyOnHidden
     >
-      <Form
+      <AppForm
         form={form}
         layout="vertical"
         style={{ marginTop: 16 }}
         initialValues={{ chat_model: "OpenAIChatModel" }}
       >
-        <Form.Item
+        <AppForm.Item
           name="id"
           label={t("models.providerIdLabel")}
           extra={t("models.providerIdHint")}
@@ -94,17 +96,17 @@ export function CustomProviderModal({
           ]}
         >
           <Input placeholder={t("models.providerIdPlaceholder")} />
-        </Form.Item>
+        </AppForm.Item>
 
-        <Form.Item
+        <AppForm.Item
           name="name"
           label={t("models.providerNameLabel")}
           rules={[{ required: true, message: t("models.providerNameLabel") }]}
         >
           <Input placeholder={t("models.providerNamePlaceholder")} />
-        </Form.Item>
+        </AppForm.Item>
 
-        <Form.Item
+        <AppForm.Item
           name="default_base_url"
           label={t("models.defaultBaseUrlLabel")}
           rules={[
@@ -131,13 +133,13 @@ export function CustomProviderModal({
           ]}
         >
           <Input placeholder={t("models.defaultBaseUrlPlaceholder")} />
-        </Form.Item>
+        </AppForm.Item>
 
-        <Form.Item name="api_key" label={t("models.apiKey")}>
+        <AppForm.Item name="api_key" label={t("models.apiKey")}>
           <Input.Password placeholder={t("models.enterApiKeyOptional")} />
-        </Form.Item>
+        </AppForm.Item>
 
-        <Form.Item
+        <AppForm.Item
           name="chat_model"
           label={t("models.protocol")}
           rules={[
@@ -164,8 +166,8 @@ export function CustomProviderModal({
               },
             ]}
           />
-        </Form.Item>
-      </Form>
-    </Modal>
+        </AppForm.Item>
+      </AppForm>
+    </AppModal>
   );
 }

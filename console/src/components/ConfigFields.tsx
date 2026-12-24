@@ -1,10 +1,5 @@
-import {
-  Form,
-  Input,
-  InputNumber,
-  Select,
-  Switch,
-} from "@agentscope-ai/design";
+import { Input, InputNumber, Select, Switch } from "antd";
+import { AppForm } from "./ui/AppForm";
 import type { ToolConfigField } from "../api/modules/tools";
 
 /** The shared config_fields renderer used by core and plugin settings. */
@@ -53,7 +48,7 @@ export function ConfigFields({ fields }: { fields: ToolConfigField[] }) {
       }
     };
     return (
-      <Form.Item
+      <AppForm.Item
         key={field.name}
         name={field.name}
         label={field.label}
@@ -64,7 +59,7 @@ export function ConfigFields({ fields }: { fields: ToolConfigField[] }) {
         valuePropName={field.type === "boolean" ? "checked" : "value"}
       >
         {renderInput()}
-      </Form.Item>
+      </AppForm.Item>
     );
   });
 }

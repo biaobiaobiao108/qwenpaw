@@ -1,5 +1,5 @@
+import { AppCard } from "../../../../components/ui/AppCard";
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
-import { Card } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import React from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -34,7 +34,7 @@ export const ChannelCard = React.memo(function ChannelCard({
 
   return (
     <InteractiveCard tilt={2} className={styles.channelSurface}>
-      <Card
+      <AppCard
         onClick={onClick}
         role="button"
         tabIndex={0}
@@ -90,7 +90,7 @@ export const ChannelCard = React.memo(function ChannelCard({
             <ArrowUpRight size={16} aria-hidden />
           </span>
         </div>
-      </Card>
+      </AppCard>
     </InteractiveCard>
   );
 });

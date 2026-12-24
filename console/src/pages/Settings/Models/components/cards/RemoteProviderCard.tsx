@@ -1,3 +1,4 @@
+import { AppModal } from "../../../../../components/ui/AppModal";
 import { ChatGPTCredentialField } from "./ChatGPTCredentialField";
 import { ProviderCredentialField } from "./ProviderCredentialField";
 import { ProviderCardStatus } from "./ProviderCardStatus";
@@ -5,7 +6,6 @@ import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import { ChevronRight } from "lucide-react";
 import { ProviderCloseButton } from "./ProviderCloseButton";
 import React, { useState } from "react";
-import { Modal } from "@agentscope-ai/design";
 import type { ProviderInfo } from "../../../../../api/types";
 import api from "../../../../../api";
 import { useTranslation } from "react-i18next";
@@ -41,7 +41,7 @@ export const RemoteProviderCard = React.memo(function RemoteProviderCard({
 
   const handleDeleteProvider = (e: React.MouseEvent) => {
     e.stopPropagation();
-    Modal.confirm({
+    AppModal.confirm({
       className: styles.modelConfirmModal,
       title: t("models.deleteProvider"),
       content: t("models.deleteProviderConfirm", { name: provider.name }),

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Input, Button } from "@agentscope-ai/design";
-import { Popover, Select, Tag, Tooltip } from "antd";
+import { Popover, Select, Tag, Tooltip, Input, Button } from "antd";
 import { Boxes, Gift, Search, SlidersHorizontal, Wrench } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {

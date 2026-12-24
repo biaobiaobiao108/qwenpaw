@@ -1,6 +1,6 @@
 import { SettingsField } from "@/components/interaction/SettingsField";
-import { Form, Switch } from "@agentscope-ai/design";
-import { Segmented, Typography } from "antd";
+import { Segmented, Typography, Switch } from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { useTranslation } from "react-i18next";
 import styles from "../index.module.less";
 
@@ -16,9 +16,13 @@ const effortDescriptionKey: Record<VisualCompactEffort, string> = {
 export function VisualCompactSettings() {
   const { t } = useTranslation();
   const enabled = Boolean(
-    Form.useWatch(["light_context_config", "visual_compact_config", "enabled"]),
+    AppForm.useWatch([
+      "light_context_config",
+      "visual_compact_config",
+      "enabled",
+    ]),
   );
-  const effort = (Form.useWatch([
+  const effort = (AppForm.useWatch([
     "light_context_config",
     "visual_compact_config",
     "effort",

@@ -1,6 +1,7 @@
+import { Button, Input } from "antd";
+import { AppModal } from "../../../components/ui/AppModal";
 import { DeleteAction } from "@/components/interaction/DeleteAction";
 import { useMemo, useState } from "react";
-import { Button, Input, Modal } from "@agentscope-ai/design";
 import InlineHelp from "@/components/InlineHelp";
 import {
   Eye,
@@ -181,7 +182,7 @@ function EnvironmentsPage() {
     }
   };
   const removeVariable = (key: string) => {
-    Modal.confirm({
+    AppModal.confirm({
       title: t("confirmation.resetEnvTitle", { name: key }),
       content: t("confirmation.resetEnvHint"),
       okText: t("confirmation.resetEnv"),

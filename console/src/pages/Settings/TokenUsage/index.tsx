@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DatePicker, Segmented, Tooltip } from "antd";
-import { Card } from "@agentscope-ai/design";
+import { AppCard } from "../../../components/ui/AppCard";
 import { TrendLine } from "../../../components/charts/TrendLine";
 import { useTranslation } from "react-i18next";
 import dayjs, { type Dayjs } from "dayjs";
@@ -324,7 +324,7 @@ function TokenUsagePage() {
         )}
 
         {!loading && chartView === "trends" && (
-          <Card
+          <AppCard
             className={styles.chartCard}
             title={
               <Tooltip title={t("tokenUsage.llmAndToolTrendTooltip")}>
@@ -363,7 +363,7 @@ function TokenUsagePage() {
                 />
               </div>
             )}
-          </Card>
+          </AppCard>
         )}
 
         {!loading &&

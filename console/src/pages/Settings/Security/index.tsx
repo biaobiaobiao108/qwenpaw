@@ -1,5 +1,5 @@
+import { Button, Tabs } from "antd";
 import InlineHelp from "@/components/InlineHelp";
-import { Button, Tabs } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import { useSecurityPage } from "./useSecurityPage";
 import {

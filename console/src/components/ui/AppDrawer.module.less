@@ -1,0 +1,42 @@
+.closeIcon {
+  display: block;
+}
+
+:global(.qwenpaw-spark-drawer) {
+  :global(.qwenpaw-drawer-header) {
+    border-bottom: none;
+  }
+
+  :global(.qwenpaw-drawer-header-title) {
+    display: flex;
+    flex-direction: row-reverse;
+  }
+
+  :global(.qwenpaw-drawer-title) {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 28px;
+    color: var(--app-text);
+  }
+
+  :global(.qwenpaw-drawer-close) {
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    color: var(--app-text);
+  }
+
+  :global(.qwenpaw-drawer-footer) {
+    border-top: none;
+  }
+}
+
+:global(.qwenpaw-spark-drawer.qwenpaw-spark-show-divider) {
+  :global(.qwenpaw-drawer-header) {
+    border-bottom: 1px solid var(--app-border-subtle);
+  }
+
+  :global(.qwenpaw-drawer-footer) {
+    border-top: 1px solid var(--app-border-subtle);
+  }
+}

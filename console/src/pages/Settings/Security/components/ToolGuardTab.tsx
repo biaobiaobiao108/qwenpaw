@@ -1,13 +1,8 @@
+import { Switch, Button, Select, Alert } from "antd";
+import { AppForm } from "../../../../components/ui/AppForm";
+import { AppCard } from "../../../../components/ui/AppCard";
 import InlineHelp from "@/components/InlineHelp";
 import { SettingsField } from "@/components/interaction/SettingsField";
-import {
-  Form,
-  Switch,
-  Button,
-  Card,
-  Select,
-  Alert,
-} from "@agentscope-ai/design";
 import { CirclePlus as PlusCircleOutlined } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { MergedRule } from "../useToolGuard";
@@ -62,8 +57,8 @@ export function ToolGuardTab({
   return (
     <div className={styles.tabContent}>
       <div className={styles.sectionConfigureContainer}>
-        <Card className={styles.formCard}>
-          <Form
+        <AppCard className={styles.formCard}>
+          <AppForm
             onValuesChange={onValuesChange}
             form={form}
             layout="vertical"
@@ -143,8 +138,8 @@ export function ToolGuardTab({
                 />
               </SettingsField>
             </div>
-          </Form>
-        </Card>
+          </AppForm>
+        </AppCard>
       </div>
 
       <div className={styles.sectionContainer}>
@@ -153,7 +148,6 @@ export function ToolGuardTab({
           <Button
             type="primary"
             icon={<PlusCircleOutlined />}
-            iconSize={16}
             onClick={openAddRule}
             disabled={!enabled}
             size="middle"

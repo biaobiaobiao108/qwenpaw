@@ -1,17 +1,18 @@
 import InlineHelp from "@/components/InlineHelp";
 import { useState, useCallback } from "react";
+import { useAppMessage } from "../../../../hooks/useAppMessage";
 import {
-  Card,
+  Select,
+  Space,
   InputNumber,
   Table,
   Tag,
   Button,
-  Modal,
   Tooltip,
   Tabs,
-} from "@agentscope-ai/design";
-import { useAppMessage } from "../../../../hooks/useAppMessage";
-import { Select, Space } from "antd";
+} from "antd";
+import { AppCard } from "../../../../components/ui/AppCard";
+import { AppModal } from "../../../../components/ui/AppModal";
 import { Trash2, ShieldCheck, Eye } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSkillScanner } from "../useSkillScanner";
@@ -39,7 +40,7 @@ function FindingsModal({
   const { t } = useTranslation();
 
   return (
-    <Modal
+    <AppModal
       title={`${t(
         "security.skillScanner.scanAlerts.viewFindings",
       )} - ${skillName}`}
@@ -77,7 +78,7 @@ function FindingsModal({
           },
         ]}
       />
-    </Modal>
+    </AppModal>
   );
 }
 
@@ -147,7 +148,7 @@ export function SkillScannerSection() {
 
   const handleRemoveWhitelist = useCallback(
     async (skillName: string) => {
-      Modal.confirm({
+      AppModal.confirm({
         title: t("security.skillScanner.whitelist.removeConfirm"),
         content: t("security.skillScanner.whitelist.removeWillDisable"),
         okText: t("confirmation.removeAndDisable"),
@@ -173,7 +174,7 @@ export function SkillScannerSection() {
   );
 
   const handleClearHistory = useCallback(() => {
-    Modal.confirm({
+    AppModal.confirm({
       title: t("security.skillScanner.scanAlerts.clearConfirm"),
       okText: t("confirmation.clearScanHistory"),
       okButtonProps: { danger: true },
@@ -333,7 +334,7 @@ export function SkillScannerSection() {
 
   return (
     <>
-      <Card className={styles.formCard}>
+      <AppCard className={styles.formCard}>
         <div className={styles.skillScannerConfig}>
           <div className={styles.skillScannerConfigItem}>
             <span className={styles.skillScannerLabel}>
@@ -377,7 +378,7 @@ export function SkillScannerSection() {
             />
           </div>
         </div>
-      </Card>
+      </AppCard>
 
       <Tabs
         className={styles.innerTabs}
@@ -403,7 +404,7 @@ export function SkillScannerSection() {
                     </Button>
                   </div>
                 )}
-                <Card className={styles.tableCard}>
+                <AppCard className={styles.tableCard}>
                   {blockedHistory.length === 0 ? (
                     <div className={styles.emptyState}>
                       <span className={styles.emptyText}>
@@ -424,7 +425,7 @@ export function SkillScannerSection() {
                       size="small"
                     />
                   )}
-                </Card>
+                </AppCard>
               </div>
             ),
           },
@@ -440,7 +441,7 @@ export function SkillScannerSection() {
             ),
             children: (
               <div className={styles.tabPanelContent}>
-                <Card className={styles.tableCard}>
+                <AppCard className={styles.tableCard}>
                   {whitelist.length === 0 ? (
                     <div className={styles.emptyState}>
                       <span className={styles.emptyText}>
@@ -461,7 +462,7 @@ export function SkillScannerSection() {
                       size="small"
                     />
                   )}
-                </Card>
+                </AppCard>
               </div>
             ),
           },

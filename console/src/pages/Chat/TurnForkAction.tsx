@@ -1,6 +1,6 @@
+import { Button } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { GitFork } from "lucide-react";
-import { IconButton } from "@agentscope-ai/design";
 import { chatApi } from "../../api/modules/chat";
 import { extractTranscriptTurnId, type CopyableResponse } from "./utils";
 
@@ -85,10 +85,9 @@ export function TurnForkAction({
   )
     return null;
   return (
-    <IconButton
-      bordered={false}
+    <Button
+      type="text"
       size="small"
-      iconSize={16}
       aria-label={title}
       icon={
         <span title={title}>

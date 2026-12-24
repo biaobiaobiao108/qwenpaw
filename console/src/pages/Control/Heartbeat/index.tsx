@@ -2,8 +2,8 @@ import { NumberSlider } from "@/components/interaction/NumberSlider";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Form, Switch } from "@agentscope-ai/design";
-import { Alert, TimePicker, Segmented, Spin } from "antd";
+import { Alert, TimePicker, Segmented, Spin, Button, Switch } from "antd";
+import { AppForm } from "../../../components/ui/AppForm";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { useTranslation } from "react-i18next";
@@ -21,7 +21,7 @@ dayjs.extend(customParseFormat);
 const TIME_FORMAT = "HH:mm";
 const HEARTBEAT_MAX_TIMEOUT_SECONDS = 3600;
 
-/** TimePicker that uses "HH:mm" string as value for Form. */
+/** TimePicker that uses "HH:mm" string as value for AppForm. */
 function TimePickerHHmm({
   value,
   onChange,
@@ -71,16 +71,16 @@ function HeartbeatPage() {
   const { selectedAgent } = useAgentStore();
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [form] = Form.useForm<HeartbeatFormValues>();
+  const [form] = AppForm.useForm<HeartbeatFormValues>();
   const latestRequestRef = useRef(0);
   const requestedAgentRef = useRef<string | null>(null);
   const loadedAgentRef = useRef<string | null>(null);
   const pendingSaveRef = useRef<PendingHeartbeatSave | null>(null);
   const saveRevisionRef = useRef(0);
   const agentId = selectedAgent || "default";
-  const intervalMinutes = Form.useWatch("intervalMinutes", form) ?? 360;
-  const enabled = Form.useWatch("enabled", form) ?? false;
-  const target = Form.useWatch("target", form) ?? "main";
+  const intervalMinutes = AppForm.useWatch("intervalMinutes", form) ?? 360;
+  const enabled = AppForm.useWatch("enabled", form) ?? false;
+  const target = AppForm.useWatch("target", form) ?? "main";
 
   const fetchConfig = useCallback(async () => {
     const requestId = ++latestRequestRef.current;
@@ -195,7 +195,7 @@ function HeartbeatPage() {
   return (
     <div className={styles.heartbeatPage}>
       <PageHeader items={[{ title: t("heartbeat.title") }]} />
-      <Form
+      <AppForm
         form={form}
         layout="vertical"
         requiredMark={false}
@@ -230,11 +230,11 @@ function HeartbeatPage() {
           >
             <div className={styles.pulseHeader}>
               <h2 id="heartbeat-interval-label">{t("heartbeat.every")}</h2>
-              <Form.Item name="enabled" valuePropName="checked" noStyle>
+              <AppForm.Item name="enabled" valuePropName="checked" noStyle>
                 <Switch aria-label={t("heartbeat.enabled")} />
-              </Form.Item>
+              </AppForm.Item>
             </div>
-            <Form.Item
+            <AppForm.Item
               aria-labelledby="heartbeat-interval-label"
               name="intervalMinutes"
               rules={[
@@ -250,7 +250,7 @@ function HeartbeatPage() {
                 disabled={!enabled}
                 maxHours={Math.max(23, Math.floor(intervalMinutes / 60))}
               />
-            </Form.Item>
+            </AppForm.Item>
             <div className={styles.presets}>
               {[1, 3, 6, 12].map((value) => (
                 <button
@@ -273,9 +273,9 @@ function HeartbeatPage() {
         <HeartbeatInstructions key={agentId} agentId={agentId} />
         {scheduleReady ? (
           <section className={styles.delivery}>
-            <Form.Item name="target" hidden>
+            <AppForm.Item name="target" hidden>
               <input />
-            </Form.Item>
+            </AppForm.Item>
             <div className={styles.settingRow}>
               <h2>{t("heartbeat.target")}</h2>
               <Segmented
@@ -294,11 +294,15 @@ function HeartbeatPage() {
             <div className={styles.divider} />
             <div className={styles.hoursHeader}>
               <h2>{t("heartbeat.activeHours")}</h2>
-              <Form.Item name="useActiveHours" valuePropName="checked" noStyle>
+              <AppForm.Item
+                name="useActiveHours"
+                valuePropName="checked"
+                noStyle
+              >
                 <Switch aria-label={t("heartbeat.activeHours")} />
-              </Form.Item>
+              </AppForm.Item>
             </div>
-            <Form.Item
+            <AppForm.Item
               noStyle
               shouldUpdate={(prev, cur) =>
                 prev.useActiveHours !== cur.useActiveHours
@@ -307,26 +311,26 @@ function HeartbeatPage() {
               {({ getFieldValue }) =>
                 getFieldValue("useActiveHours") ? (
                   <div className={styles.activeHoursRow}>
-                    <Form.Item
+                    <AppForm.Item
                       name="activeHoursStart"
                       label={t("heartbeat.activeStart")}
                     >
                       <TimePickerHHmm />
-                    </Form.Item>
-                    <Form.Item
+                    </AppForm.Item>
+                    <AppForm.Item
                       name="activeHoursEnd"
                       label={t("heartbeat.activeEnd")}
                     >
                       <TimePickerHHmm />
-                    </Form.Item>
+                    </AppForm.Item>
                   </div>
                 ) : null
               }
-            </Form.Item>
+            </AppForm.Item>
             <div className={styles.divider} />
             <div className={styles.timeoutRow}>
               <h2>{t("heartbeat.timeoutSeconds")}</h2>
-              <Form.Item
+              <AppForm.Item
                 name="timeoutSeconds"
                 rules={[
                   { required: true, message: t("heartbeat.timeoutRequired") },
@@ -347,11 +351,11 @@ function HeartbeatPage() {
                   max={HEARTBEAT_MAX_TIMEOUT_SECONDS}
                   label={t("heartbeat.timeoutSeconds")}
                 />
-              </Form.Item>
+              </AppForm.Item>
             </div>
           </section>
         ) : null}
-      </Form>
+      </AppForm>
     </div>
   );
 }

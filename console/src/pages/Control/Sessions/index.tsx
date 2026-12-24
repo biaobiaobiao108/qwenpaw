@@ -1,15 +1,10 @@
+import { Button, Checkbox, Table, Tabs } from "antd";
+import { AppCard } from "../../../components/ui/AppCard";
+import { AppForm } from "../../../components/ui/AppForm";
+import { AppModal } from "../../../components/ui/AppModal";
 import { useDeferredValue, useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LoaderCircle, RefreshCcw, TriangleAlert } from "lucide-react";
-import {
-  Button,
-  Card,
-  Checkbox,
-  Form,
-  Modal,
-  Table,
-  Tabs,
-} from "@agentscope-ai/design";
 import { useAppMessage } from "../../../hooks/useAppMessage";
 import { useTranslation } from "react-i18next";
 import {
@@ -54,7 +49,7 @@ function SessionsPage() {
   const [editingSession, setEditingSession] = useState<Session | null>(null);
   const [editingAgentId, setEditingAgentId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [form] = Form.useForm<Session>();
+  const [form] = AppForm.useForm<Session>();
 
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [selectionAgentId, setSelectionAgentId] = useState<string | null>(null);
@@ -150,7 +145,7 @@ function SessionsPage() {
 
   const handleDelete = (sessionId: string) => {
     const ownerAgentId = agentId;
-    Modal.confirm({
+    AppModal.confirm({
       title: t("sessions.confirmDelete"),
       content: t("sessions.deleteConfirm"),
       okText: t("confirmation.deleteSession"),
@@ -181,7 +176,7 @@ function SessionsPage() {
       return;
     }
 
-    Modal.confirm({
+    AppModal.confirm({
       title: t("sessions.confirmDelete"),
       content: t("sessions.batchDeleteConfirm", {
         count: selectedRowKeys.length,
@@ -380,7 +375,7 @@ function SessionsPage() {
             </div>
           )}
           {mobileSessions.map((session) => (
-            <Card
+            <AppCard
               key={session.id}
               className={styles.mobileSessionCard}
               size="small"
@@ -466,7 +461,7 @@ function SessionsPage() {
                   </>
                 )}
               </div>
-            </Card>
+            </AppCard>
           ))}
           {hasMoreMobileSessions && (
             <div className={styles.mobileLoadMore}>
@@ -480,7 +475,7 @@ function SessionsPage() {
           )}
         </div>
       ) : (
-        <Card className={styles.tableCard} styles={{ body: { padding: 0 } }}>
+        <AppCard className={styles.tableCard} styles={{ body: { padding: 0 } }}>
           <Table
             columns={columns}
             dataSource={filteredSessions}
@@ -497,7 +492,7 @@ function SessionsPage() {
               showSizeChanger: false,
             }}
           />
-        </Card>
+        </AppCard>
       )}
 
       <SessionDrawer

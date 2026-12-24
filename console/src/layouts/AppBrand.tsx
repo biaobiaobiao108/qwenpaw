@@ -1,4 +1,5 @@
-import { Badge, Popover, Spin, Tooltip } from "antd";
+import { Badge, Popover, Spin, Tooltip, Button } from "antd";
+import { AppModal } from "../components/ui/AppModal";
 import {
   CircleCheck as CheckCircleOutlined,
   Check as CheckOutlined,
@@ -7,7 +8,6 @@ import {
   RefreshCw as SyncOutlined,
   Tag as TagOutlined,
 } from "lucide-react";
-import { Button, Modal } from "@agentscope-ai/design";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -253,7 +253,7 @@ export default function AppBrand({
         {action && <span className={styles.appBrandAction}>{action}</span>}
       </div>
 
-      <Modal
+      <AppModal
         title={null}
         open={updateModalOpen}
         onCancel={() => setUpdateModalOpen(false)}
@@ -346,7 +346,7 @@ export default function AppBrand({
             </div>
           )}
         </div>
-      </Modal>
+      </AppModal>
     </>
   );
 }

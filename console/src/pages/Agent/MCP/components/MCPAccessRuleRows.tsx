@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Trash2 as DeleteOutlined } from "lucide-react";
-import { Button, Input, Select } from "@agentscope-ai/design";
-import { AutoComplete } from "antd";
+import { AutoComplete, Button, Input, Select } from "antd";
 import { useTranslation } from "react-i18next";
 import type {
   MCPAccessEffect,

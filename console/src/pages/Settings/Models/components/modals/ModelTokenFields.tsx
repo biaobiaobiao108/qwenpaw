@@ -1,5 +1,5 @@
+import { Button, InputNumber } from "antd";
 import InlineHelp from "../../../../../components/InlineHelp";
-import { Button, InputNumber } from "@agentscope-ai/design";
 import { RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ModelInfo } from "../../../../../api/types";
@@ -52,7 +52,6 @@ export function ContextLengthField({
           <Button
             type="text"
             size="small"
-            iconSize={14}
             icon={<RotateCcw size={14} />}
             aria-label={t("models.resetContextLength")}
             title={t("models.resetContextLength")}
@@ -124,7 +123,6 @@ export function OutputTokenLimitField({
           <Button
             type="text"
             size="small"
-            iconSize={14}
             icon={<RotateCcw size={14} />}
             aria-label={t("models.resetMaxTokens")}
             title={t("models.resetMaxTokens")}

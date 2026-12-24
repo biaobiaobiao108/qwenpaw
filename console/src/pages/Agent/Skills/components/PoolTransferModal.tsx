@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button, Modal, Select } from "@agentscope-ai/design";
-import { Tooltip } from "antd";
+import { Tooltip, Button, Select } from "antd";
+import { AppModal } from "../../../../components/ui/AppModal";
 import { Check as CheckOutlined } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PoolSkillSpec, SkillSpec } from "../../../../api/types";
@@ -65,7 +65,7 @@ export function PoolTransferModal({
     .map((item) => item.name);
 
   return (
-    <Modal
+    <AppModal
       open={mode !== null}
       onCancel={handleCancel}
       title={isUpload ? t("skills.uploadToPool") : t("skills.downloadFromPool")}
@@ -188,6 +188,6 @@ export function PoolTransferModal({
           })}
         </div>
       </div>
-    </Modal>
+    </AppModal>
   );
 }

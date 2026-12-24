@@ -1,7 +1,6 @@
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import InlineHelp from "@/components/InlineHelp";
-import { Button, Checkbox } from "@agentscope-ai/design";
-import { Dropdown, Tooltip } from "antd";
+import { Dropdown, Tooltip, Button, Checkbox } from "antd";
 import { Check, MoreHorizontal, RefreshCw, Send, Trash2 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import cardStyles from "./PoolSkillCard.module.less";

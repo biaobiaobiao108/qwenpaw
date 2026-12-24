@@ -1,4 +1,4 @@
-import { Modal } from "@agentscope-ai/design";
+import { AppModal } from "../components/ui/AppModal";
 import React from "react";
 import type {
   SecurityScanErrorResponse,
@@ -89,7 +89,7 @@ export function showScanErrorModal(
   t: TFunction,
 ) {
   const findings = scanError.findings || [];
-  Modal.error({
+  AppModal.error({
     title: t("security.skillScanner.scanError.title"),
     width: 640,
     content: React.createElement(
@@ -109,7 +109,7 @@ export function showScanWarnModal(
   findings: BlockedSkillFinding[],
   t: TFunction,
 ) {
-  Modal.warning({
+  AppModal.warning({
     title: t("security.skillScanner.scanError.title"),
     width: 640,
     content: React.createElement(

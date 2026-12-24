@@ -1,4 +1,6 @@
-import { Drawer, Form, Input, Button } from "@agentscope-ai/design";
+import { Input, Button } from "antd";
+import { AppDrawer } from "../../../../components/ui/AppDrawer";
+import { AppForm } from "../../../../components/ui/AppForm";
 import { useTranslation } from "react-i18next";
 import type { FormInstance } from "antd";
 import type { Session } from "./constants";
@@ -33,7 +35,7 @@ export function SessionDrawer({
   );
 
   return (
-    <Drawer
+    <AppDrawer
       size={520}
       placement="right"
       title={t("sessions.editSession")}
@@ -42,35 +44,35 @@ export function SessionDrawer({
       destroyOnHidden
       footer={drawerFooter}
     >
-      <Form form={form} layout="vertical" onFinish={onSubmit}>
-        <Form.Item
+      <AppForm form={form} layout="vertical" onFinish={onSubmit}>
+        <AppForm.Item
           name="name"
           label="name"
           rules={[{ required: false, message: "Please input name" }]}
         >
           <Input placeholder="Session name" />
-        </Form.Item>
+        </AppForm.Item>
 
         {editingSession && (
           <>
-            <Form.Item label="id">
+            <AppForm.Item label="id">
               <Input value={editingSession.id} disabled />
-            </Form.Item>
+            </AppForm.Item>
 
-            <Form.Item label="session_id">
+            <AppForm.Item label="session_id">
               <Input value={editingSession.session_id} disabled />
-            </Form.Item>
+            </AppForm.Item>
 
-            <Form.Item label="user_id">
+            <AppForm.Item label="user_id">
               <Input value={editingSession.user_id} disabled />
-            </Form.Item>
+            </AppForm.Item>
 
-            <Form.Item label="channel">
+            <AppForm.Item label="channel">
               <Input value={editingSession.channel} disabled />
-            </Form.Item>
+            </AppForm.Item>
           </>
         )}
-      </Form>
-    </Drawer>
+      </AppForm>
+    </AppDrawer>
   );
 }

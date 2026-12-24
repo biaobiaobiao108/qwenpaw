@@ -1,5 +1,6 @@
+import { Input } from "antd";
+import { AppModal } from "../../../../components/ui/AppModal";
 import { useCallback, useRef, useState } from "react";
-import { Input, Modal } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 
 export interface ConflictItem {
@@ -57,7 +58,7 @@ export function useConflictRenameModal(): {
   };
 
   const conflictRenameModal = (
-    <Modal
+    <AppModal
       open={items.length > 0}
       title={t("skillPool.multiConflictTitle")}
       onOk={handleOk}
@@ -81,7 +82,7 @@ export function useConflictRenameModal(): {
           />
         </div>
       ))}
-    </Modal>
+    </AppModal>
   );
 
   return {

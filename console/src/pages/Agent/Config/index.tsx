@@ -1,8 +1,9 @@
+import { Button } from "antd";
+import { AppForm } from "../../../components/ui/AppForm";
 import { ConfigAutoSaveContext } from "./configAutoSaveContext";
 import { RuntimeWorkbench } from "./components/RuntimeWorkbench";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { Button, Form } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { useAgentConfig } from "./useAgentConfig.tsx";
@@ -80,12 +81,12 @@ function AgentConfigPage() {
   );
 
   const llmRetryEnabled =
-    Form.useWatch("llm_retry_enabled", { form, preserve: true }) ?? true;
+    AppForm.useWatch("llm_retry_enabled", { form, preserve: true }) ?? true;
   const contextBackend =
-    Form.useWatch("context_manager_backend", { form, preserve: true }) ||
+    AppForm.useWatch("context_manager_backend", { form, preserve: true }) ||
     "light";
   const memoryBackend =
-    Form.useWatch("memory_manager_backend", { form, preserve: true }) ||
+    AppForm.useWatch("memory_manager_backend", { form, preserve: true }) ||
     "remelight";
   const memoryBackends = useMemoryBackends();
   const { selectedAgent } = useAgentStore();
@@ -373,7 +374,7 @@ function AgentConfigPage() {
           }}
         >
           <ConfigAutoSaveContext.Provider value={scheduleSave}>
-            <Form
+            <AppForm
               form={form}
               layout="vertical"
               className={styles.form}
@@ -389,7 +390,7 @@ function AgentConfigPage() {
                 onSectionChange={setSection}
                 onNavigate={flushSave}
               />
-            </Form>
+            </AppForm>
           </ConfigAutoSaveContext.Provider>
         </MemoryMaintenanceContext.Provider>
       </div>

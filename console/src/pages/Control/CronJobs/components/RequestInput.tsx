@@ -1,5 +1,5 @@
+import { Button, Input } from "antd";
 import { useEffect, useRef, useState } from "react";
-import { Button, Input } from "@agentscope-ai/design";
 import { useTranslation } from "react-i18next";
 import styles from "../index.module.less";
 

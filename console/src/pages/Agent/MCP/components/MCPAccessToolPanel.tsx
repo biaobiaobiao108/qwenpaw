@@ -1,7 +1,6 @@
 import React from "react";
 import { Plus as PlusOutlined } from "lucide-react";
-import { Button } from "@agentscope-ai/design";
-import { Tag } from "antd";
+import { Tag, Button } from "antd";
 import { useTranslation } from "react-i18next";
 import type {
   MCPAccessEffect,

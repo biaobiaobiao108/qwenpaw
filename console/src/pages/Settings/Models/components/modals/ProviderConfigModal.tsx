@@ -1,17 +1,11 @@
 import { ChatGPTAccountPanel } from "../cards/ChatGPTAccountPanel";
 import { OAuthConfirmModal } from "@/pages/Chat/ModelSelector/OAuthConfirmModal";
 import { SharedModal } from "@/components/interaction/SharedModal";
-import { Switch } from "antd";
+import { Switch, Input, Button, Select, Radio } from "antd";
+import { AppModal } from "../../../../../components/ui/AppModal";
+import { AppForm } from "../../../../../components/ui/AppForm";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { KeyboardEvent, ReactNode, UIEvent } from "react";
-import {
-  Modal,
-  Form,
-  Input,
-  Button,
-  Select,
-  Radio,
-} from "@agentscope-ai/design";
 import { useAppMessage } from "../../../../../hooks/useAppMessage";
 import {
   Plug as ApiOutlined,
@@ -309,7 +303,7 @@ export function ProviderConfigModal({
   const [testing, setTesting] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [form] = Form.useForm<ProviderConfigFormValues>();
+  const [form] = AppForm.useForm<ProviderConfigFormValues>();
   const { message } = useAppMessage();
   const [authMode, setAuthMode] = useState<"api_key" | "auth_token">(
     provider.auth_mode ?? "api_key",
@@ -320,7 +314,7 @@ export function ProviderConfigModal({
       value,
     })),
   );
-  const selectedChatModel = Form.useWatch("chat_model", form);
+  const selectedChatModel = AppForm.useWatch("chat_model", form);
   const canEditBaseUrl = !provider.freeze_url;
   const defaultChatModel =
     provider.chat_model || (provider.is_custom ? "OpenAIChatModel" : undefined);
@@ -621,7 +615,7 @@ export function ProviderConfigModal({
       ? t("confirmation.clearActiveProviderKeyHint", { name: provider.name })
       : t("models.revokeConfirmSimple", { name: provider.name });
 
-    Modal.confirm({
+    AppModal.confirm({
       className: styles.modelConfirmModal,
       title: t("confirmation.clearLocalKey"),
       content: confirmContent,
@@ -688,7 +682,7 @@ export function ProviderConfigModal({
       }
       destroyOnHidden
     >
-      <Form
+      <AppForm
         form={form}
         layout="vertical"
         initialValues={{
@@ -704,15 +698,15 @@ export function ProviderConfigModal({
         }}
         onValuesChange={() => setFormDirty(true)}
       >
-        <Form.Item
+        <AppForm.Item
           name="enabled"
           label={t("models.providerEnabled")}
           valuePropName="checked"
         >
           <Switch />
-        </Form.Item>
+        </AppForm.Item>
         {provider.is_custom && (
-          <Form.Item
+          <AppForm.Item
             name="name"
             label={t("models.providerNameLabel")}
             rules={[
@@ -724,11 +718,11 @@ export function ProviderConfigModal({
             ]}
           >
             <Input placeholder={t("models.providerNamePlaceholder")} />
-          </Form.Item>
+          </AppForm.Item>
         )}
 
         {provider.is_custom && (
-          <Form.Item
+          <AppForm.Item
             name="chat_model"
             label={t("models.protocol")}
             rules={[
@@ -755,7 +749,7 @@ export function ProviderConfigModal({
                 },
               ]}
             />
-          </Form.Item>
+          </AppForm.Item>
         )}
 
         <ProviderConnectionFields
@@ -779,11 +773,11 @@ export function ProviderConfigModal({
           }
         />
         {provider.supports_oauth && (
-          <Form.Item>
+          <AppForm.Item>
             <Button onClick={() => setOAuthOpen(true)}>
               {t("modelSelector.oauthTitle", { provider: providerName })}
             </Button>
-          </Form.Item>
+          </AppForm.Item>
         )}
 
         {!subscription && (
@@ -805,7 +799,7 @@ export function ProviderConfigModal({
 
             {/* Anthropic auth mode selector */}
             {isAnthropicProvider && advancedOpen && (
-              <Form.Item label={t("models.authMode")}>
+              <AppForm.Item label={t("models.authMode")}>
                 <Radio.Group
                   value={authMode}
                   onChange={(e) => {
@@ -818,12 +812,12 @@ export function ProviderConfigModal({
                     {t("models.authModeAuthToken")}
                   </Radio>
                 </Radio.Group>
-              </Form.Item>
+              </AppForm.Item>
             )}
 
             {/* Custom Headers editor */}
             {advancedOpen && (
-              <Form.Item
+              <AppForm.Item
                 label={t("models.customHeaders")}
                 extra={t("models.customHeadersHint")}
               >
@@ -884,10 +878,10 @@ export function ProviderConfigModal({
                     {t("models.addHeader")}
                   </button>
                 </div>
-              </Form.Item>
+              </AppForm.Item>
             )}
 
-            <Form.Item
+            <AppForm.Item
               hidden={!advancedOpen || !provider.chat_model}
               name="generate_kwargs_text"
               label={t("models.generateConfig")}
@@ -913,10 +907,10 @@ export function ProviderConfigModal({
                 rows={8}
                 placeholder={`Example:\n{\n  "extra_body": {\n    "enable_thinking": false\n  },\n  "max_tokens": 2048\n}`}
               />
-            </Form.Item>
+            </AppForm.Item>
           </div>
         )}
-      </Form>
+      </AppForm>
       {provider.supports_oauth && (
         <OAuthConfirmModal
           open={open && oauthOpen}
