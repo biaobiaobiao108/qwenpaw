@@ -88,4 +88,13 @@ export const i18nReady = i18n
     },
   });
 
+// Keep the document language in sync for assistive technology and browser
+// translation. Every switch path goes through changeLanguage, so this one
+// listener covers selectors, remote preference restore and tests.
+const syncDocumentLanguage = (lng: string) => {
+  document.documentElement.lang = lng;
+};
+syncDocumentLanguage(i18n.resolvedLanguage || i18n.language || "en");
+i18n.on("languageChanged", syncDocumentLanguage);
+
 export default i18n;
