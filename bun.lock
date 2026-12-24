@@ -17,7 +17,6 @@
         "@modelcontextprotocol/server": "2.6.0",
         "@monaco-editor/react": "^4.7.0",
         "@number-flow/react": "^0.6.2",
-        "@vvo/tzdb": "^6.212.0",
         "@xterm/addon-fit": "^0.11.0",
         "@xterm/xterm": "^6.0.0",
         "ahooks": "^3.11.0",
@@ -667,8 +666,6 @@
     "@upsetjs/venn.js": ["@upsetjs/venn.js@2.0.0", "", { "optionalDependencies": { "d3-selection": "^3.0.0", "d3-transition": "^3.0.1" } }, "sha512-WbBhLrooyePuQ1VZxrJjtLvTc4NVfpOyKx0sKqioq9bX1C1m7Jgykkn8gLrtwumBioXIqam8DLxp88Adbue6Hw=="],
 
     "@vscode/diff": ["@vscode/diff@0.0.2-145", "", {}, "sha512-atPcmNrAU4B8OsbrmqYlHbZREt//m8z52o400YA8uuvq3Be5wnmIhLoLqhMum7Jv7kRC0FE+m3WAUbaZF681wg=="],
-
-    "@vvo/tzdb": ["@vvo/tzdb@6.212.0", "", {}, "sha512-qlDbksedLnOe9oszYIBM6ot7Rycb5xQ+aRhMVIlR2i37JRscSa3dFcldVtCScwaKFCxaYoZw3V7lAd6ERI7KhQ=="],
 
     "@xterm/addon-fit": ["@xterm/addon-fit@0.11.0", "", {}, "sha512-jYcgT6xtVYhnhgxh3QgYDnnNMYTcf8ElbxxFzX0IZo+vabQqSPAjC3c1wJrKB5E19VwQei89QCiZZP86DCPF7g=="],
 

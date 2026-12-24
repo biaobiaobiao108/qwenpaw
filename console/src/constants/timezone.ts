@@ -1,5 +1,3 @@
-import { getTimeZones } from "@vvo/tzdb";
-
 const TIMEZONE_ID_SET = new Set([
   "America/Los_Angeles",
   "America/Denver",
@@ -41,21 +39,47 @@ function getLocalizedName(tzName: string, lang: string): string {
   }
 }
 
+function offsetMinutes(tzName: string, now: Date): number {
+  try {
+    const text =
+      new Intl.DateTimeFormat("en", {
+        timeZone: tzName,
+        timeZoneName: "longOffset",
+      })
+        .formatToParts(now)
+        .find((p) => p.type === "timeZoneName")?.value ?? "";
+    const match = text.match(/GMT([+-])(\d{1,2}):(\d{2})/);
+    if (!match) return 0;
+    const minutes = Number(match[2]) * 60 + Number(match[3]);
+    return match[1] === "-" ? -minutes : minutes;
+  } catch {
+    return 0;
+  }
+}
+
+function offsetLabel(tzName: string, now: Date): string {
+  try {
+    const text =
+      new Intl.DateTimeFormat("en", {
+        timeZone: tzName,
+        timeZoneName: "longOffset",
+      })
+        .formatToParts(now)
+        .find((p) => p.type === "timeZoneName")?.value ?? "";
+    return text.replace(/^GMT/, "") || "+00:00";
+  } catch {
+    return "+00:00";
+  }
+}
+
 export function getTimezoneOptions(lang: string = "en"): TimezoneOption[] {
-  return getTimeZones({ includeUtc: true })
-    .filter(
-      (tz) =>
-        TIMEZONE_ID_SET.has(tz.name) ||
-        (tz.name === "Etc/UTC" && TIMEZONE_ID_SET.has("UTC")),
-    )
-    .sort((a, b) => a.currentTimeOffsetInMinutes - b.currentTimeOffsetInMinutes)
-    .map((tz) => {
-      const value = tz.name === "Etc/UTC" ? "UTC" : tz.name;
-      return {
-        value,
-        label: `${getLocalizedName(tz.name, lang)} (${
-          tz.currentTimeFormat.split(" ")[0]
-        }, ${value})`,
-      };
-    });
+  const now = new Date();
+  return [...TIMEZONE_ID_SET]
+    .map((value) => ({
+      value,
+      offset: offsetMinutes(value, now),
+      label: `${getLocalizedName(value, lang)} (${offsetLabel(value, now)}, ${value})`,
+    }))
+    .sort((a, b) => a.offset - b.offset)
+    .map(({ value, label }) => ({ value, label }));
 }

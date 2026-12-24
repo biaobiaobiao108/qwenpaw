@@ -35,7 +35,6 @@
     "@modelcontextprotocol/server": "2.6.0",
     "@monaco-editor/react": "^4.7.0",
     "@number-flow/react": "^0.6.2",
-    "@vvo/tzdb": "^6.212.0",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
     "ahooks": "^3.11.0",

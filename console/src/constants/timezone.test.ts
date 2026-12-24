@@ -6,35 +6,7 @@
  * - Options are sorted by UTC offset
  * - getLocalizedName() handles locales
  */
-import { describe, it, expect, vi } from "vitest";
-
-// Mock @vvo/tzdb to avoid real dependency
-const mockTimeZones = [
-  {
-    name: "America/New_York",
-    currentTimeOffsetInMinutes: -300,
-    currentTimeFormat: "09:00 AM EST",
-  },
-  {
-    name: "Europe/London",
-    currentTimeOffsetInMinutes: 0,
-    currentTimeFormat: "02:00 PM GMT",
-  },
-  {
-    name: "Asia/Shanghai",
-    currentTimeOffsetInMinutes: 480,
-    currentTimeFormat: "10:00 PM CST",
-  },
-  {
-    name: "Etc/UTC",
-    currentTimeOffsetInMinutes: 0,
-    currentTimeFormat: "02:00 PM UTC",
-  },
-];
-
-vi.mock("@vvo/tzdb", () => ({
-  getTimeZones: () => mockTimeZones,
-}));
+import { describe, it, expect } from "vitest";
 
 import { getTimezoneOptions } from "./timezone";
 

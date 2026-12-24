@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
 import { Button, Select, Spin } from "antd";
 import { Globe2, LocateFixed, ArrowUpRight } from "lucide-react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { getTimeZones } from "@vvo/tzdb";
 import NumberFlow from "@number-flow/react";
 import { useTranslation } from "react-i18next";
 import { SharedModal } from "@/components/interaction/SharedModal";
@@ -15,7 +14,25 @@ import {
 } from "./timezones";
 
 const WorldMap = lazy(() => import("./WorldMap"));
-const zones = getTimeZones({ includeUtc: true });
+
+// IANA zone list from the platform instead of a bundled tzdb copy.
+// supportedValuesOf returns canonical names only; aliases stored in
+// older configs (e.g. Asia/Chungking) canonicalize via resolvedOptions.
+const zones: string[] =
+  (
+    Intl as unknown as {
+      supportedValuesOf?: (key: string) => string[];
+    }
+  ).supportedValuesOf?.("timeZone") ?? [];
+
+function canonicalZone(name: string): string {
+  try {
+    return new Intl.DateTimeFormat("en", { timeZone: name }).resolvedOptions()
+      .timeZone;
+  } catch {
+    return name;
+  }
+}
 
 export default function TimezoneAtlas({
   value,
@@ -41,10 +58,7 @@ export default function TimezoneAtlas({
     const timer = window.setInterval(() => setNow(new Date()), 30000);
     return () => window.clearInterval(timer);
   }, []);
-  const zone = zones.find(
-    (zone) => zone.name === value || zone.group.includes(value),
-  );
-  const selectedZone = zone?.name ?? value ?? "UTC";
+  const selectedZone = canonicalZone(value ?? "UTC");
   const currentOffset = timezoneOffset(selectedZone, now);
   const timezoneLabel = timezoneName(
     selectedZone,
@@ -65,15 +79,15 @@ export default function TimezoneAtlas({
       };
     });
     const regional = zones
-      .filter((zone) => zone.name !== "UTC")
-      .map((zone) => {
-        const offset = timezoneOffset(zone.name, now);
-        const label = `${offsetLabel(offset)} · ${describe(zone.name)}`;
+      .filter((name) => name !== "UTC")
+      .map((name) => {
+        const offset = timezoneOffset(name, now);
+        const label = `${offsetLabel(offset)} · ${describe(name)}`;
         return {
-          value: zone.name,
+          value: name,
           label,
           offset,
-          search: `${label} ${zone.name} ${zone.group.join(" ")}`,
+          search: `${label} ${name}`,
         };
       });
     // Identically named regional time zones retain their IANA identifier for disambiguation.
