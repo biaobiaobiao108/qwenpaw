@@ -78,6 +78,7 @@ import {
   bodyLimitForPath,
   enforceRequestBodyLimit,
 } from "./request-body-limit.ts";
+import { jsonResponse as json } from "./json-file.ts";
 
 // 构建期预压缩产物（console/scripts/precompress-assets.mjs）在静态路径上
 // 按 Accept-Encoding 协商返回；哈希命名的 assets 文件名变即内容变，可长缓存。
@@ -85,8 +86,25 @@ const HASHED_ASSET = /(?:^|\/)(?:main|chunk)-[A-Za-z0-9_-]+\.(?:js|css)$/;
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
 const NO_CACHE = "no-cache";
 
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { resolve as resolvePath, sep as pathSep } from "node:path";
+
+// Static roots do not move for the life of the process; resolving the
+// root per request was one synchronous realpath syscall per asset.
+const realRootCache = new Map<string, string | null>();
+
+function cachedRealRoot(staticDir: string): string | null {
+  let root = realRootCache.get(staticDir);
+  if (root === undefined) {
+    try {
+      root = realpathSync(staticDir);
+    } catch {
+      root = null;
+    }
+    realRootCache.set(staticDir, root);
+  }
+  return root;
+}
 
 async function serveStaticFile(
   staticDir: string,
@@ -103,12 +121,8 @@ async function serveStaticFile(
     return null;
   }
   const target = resolvePath(staticDir, "." + decoded);
-  let realRoot: string;
-  try {
-    realRoot = realpathSync(staticDir);
-  } catch {
-    return null;
-  }
+  const realRoot = cachedRealRoot(staticDir);
+  if (realRoot === null) return null;
   let realTarget: string;
   try {
     realTarget = realpathSync(target);
@@ -118,8 +132,14 @@ async function serveStaticFile(
   if (realTarget !== realRoot && !realTarget.startsWith(realRoot + pathSep)) {
     return null;
   }
+  // realpathSync already proved the entry exists; one stat decides
+  // file-vs-directory in place of an async exists() round trip.
+  try {
+    if (!statSync(realTarget).isFile()) return null;
+  } catch {
+    return null;
+  }
   const file = Bun.file(realTarget);
-  if (!(await file.exists())) return null;
   const accept = req.headers.get("accept-encoding") ?? "";
   const isHashedAsset = HASHED_ASSET.test(rel);
   // worker 文件名（ts.worker.js 等）不含构建哈希，升级后内容变化，不可
@@ -226,13 +246,6 @@ export interface ServerDeps {
   loops?: LoopsRouteDeps | null | undefined;
   toolCalls?: ToolCallsRouteDeps | null | undefined;
   memory?: MemoryRouteDeps | null | undefined;
-}
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
 }
 
 // Mirrors ProviderInfo fields the console consumes for builtin presets.

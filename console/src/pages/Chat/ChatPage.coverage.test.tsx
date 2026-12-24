@@ -4777,6 +4777,13 @@ describe("ChatPage coverage", () => {
       });
       await screen.findByTestId("chat-ui");
 
+      // FilesDrawer is a lazy chunk on the Chat page; wait for it to mount.
+      await waitFor(() => {
+        expect(
+          container.querySelector('aside[class*="drawer"]'),
+        ).not.toBeNull();
+      });
+
       const children = Array.from(
         container.querySelector('[class*="chatPageRoot"]')?.children ?? [],
       );

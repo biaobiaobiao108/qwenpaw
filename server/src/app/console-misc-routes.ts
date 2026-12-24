@@ -7,7 +7,7 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { declaredUploadTooLarge, uploadMaxSizeMb } from "../config/settings.ts";
-import { resolveAgent } from "./feature-routes.ts";
+import { jsonResponse as json, resolveAgent } from "./feature-routes.ts";
 import {
   consolePushStore,
   type ConsolePushStore,
@@ -30,13 +30,6 @@ export interface ConsoleMiscRouteDeps {
 
 const MAX_DEBUG_LOG_LINES = 1000;
 const LOG_BASENAME = "qwenpaw.log";
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
 
 function detail(message: string, status: number): Response {
   return json({ detail: message }, status);

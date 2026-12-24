@@ -38,7 +38,10 @@ async function compress(path) {
   const [brotli, gzipped] = await Promise.all([
     compressBrotli(source, {
       params: {
-        [constants.BROTLI_PARAM_QUALITY]: 6,
+        // Quality 11 trades a few seconds of parallel build time for
+        // ~10% smaller transfer on every asset (measured on the
+        // dist/client JS/CSS set); gzip stays at 6 for fallback clients.
+        [constants.BROTLI_PARAM_QUALITY]: 11,
       },
     }),
     compressGzip(source, { level: 6 }),

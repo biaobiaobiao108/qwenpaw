@@ -47,6 +47,8 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  lazy,
+  Suspense,
   useMemo,
   useRef,
   useState,
@@ -200,7 +202,12 @@ import {
   type HeadlineStreamFilterState,
   stripScrollHeadlineTextBlocks,
 } from "./headlineFilter";
-import FilesDrawer from "../../features/files-workspace/FilesDrawer";
+// The files drawer (with FilePreview and the workspace editor graph) is
+// only needed after the user opens it; Chat is the default landing page,
+// so keep it out of the chat chunk's first parse.
+const FilesDrawer = lazy(
+  () => import("../../features/files-workspace/FilesDrawer"),
+);
 import SessionProjectDirectory from "../../features/project-directory/SessionProjectDirectory";
 import TerminalDock from "../../features/terminal/TerminalDock";
 import { useTerminalEnabled } from "../../features/terminal/useTerminalEnabled";
@@ -6102,12 +6109,14 @@ export default function ChatPage() {
         {/* End of main chat area */}
         <AnimatePresence initial={false} onExitComplete={settleDrawerAnim}>
           {!isSessionTransition && filesDrawerState.kind !== "closed" ? (
-            <FilesDrawer
-              key="session-files-drawer"
-              state={filesDrawerState}
-              dispatch={dispatchFilesDrawer}
-              scope={sessionScope}
-            />
+            <Suspense fallback={null}>
+              <FilesDrawer
+                key="session-files-drawer"
+                state={filesDrawerState}
+                dispatch={dispatchFilesDrawer}
+                scope={sessionScope}
+              />
+            </Suspense>
           ) : null}
         </AnimatePresence>
       </div>

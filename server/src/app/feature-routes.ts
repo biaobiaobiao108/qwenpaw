@@ -1,4 +1,5 @@
-export { writeJsonAtomic } from "./json-file.ts";
+export { jsonResponse, writeJsonAtomic } from "./json-file.ts";
+import { jsonResponse } from "./json-file.ts";
 import { existsSync, statSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import {
@@ -51,13 +52,6 @@ export interface FeatureDeps {
   onOffloadPolicyChange?: (offload: boolean) => void;
   onBuiltinSkillLanguageChange?: (language: string) => void;
   taskTrackerFor?: (agentId: string) => TaskTracker;
-}
-
-export function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
 }
 
 const json = jsonResponse;

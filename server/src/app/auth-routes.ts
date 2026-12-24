@@ -1,5 +1,6 @@
 import { statSync } from "node:fs";
 import { configPath, loadRootConfig } from "../config/root-config.ts";
+import { jsonResponse as json } from "./json-file.ts";
 import {
   FILE_ACCESS_MAX_SECONDS,
   isAuthEnabled,
@@ -17,13 +18,6 @@ export interface AuthDeps {
   workingDir?: string;
   authStore?: AuthStore;
   rateLimiter?: LoginRateLimiter;
-}
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
 }
 
 function detail(message: string, status: number): Response {
@@ -96,13 +90,12 @@ function fileAccessTokenFor(store: AuthStore): Record<string, unknown> {
   };
 }
 
-export async function clientIpFor(
+function resolveClientIpFor(
   req: Request,
-  deps: AuthDeps,
   peerIp: string | null,
-): Promise<string> {
-  if (!deps.workingDir) return normalizeIp(peerIp) ?? peerIp ?? "";
-  const settings = await securitySettings(deps.workingDir);
+  settings: SecuritySettings | null,
+): string {
+  if (!settings) return normalizeIp(peerIp) ?? peerIp ?? "";
   const directIp = normalizeIp(peerIp) ?? peerIp ?? "";
   const networks = settings.trustedProxies;
   const hasProxyHeader = Boolean(
@@ -126,6 +119,16 @@ export async function clientIpFor(
     xRealIp: req.headers.get("x-real-ip"),
     trustedProxies: networks,
   });
+}
+
+export async function clientIpFor(
+  req: Request,
+  deps: AuthDeps,
+  peerIp: string | null,
+): Promise<string> {
+  if (!deps.workingDir) return normalizeIp(peerIp) ?? peerIp ?? "";
+  const settings = await securitySettings(deps.workingDir);
+  return resolveClientIpFor(req, peerIp, settings);
 }
 
 // Returns a 401 Response when the request must be rejected, null when allowed.
@@ -176,8 +179,10 @@ export async function checkAuth(
   ) {
     return null;
   }
+  // One securitySettings lookup per request: it stats config.json, and
+  // checkAuth needs both the allowlist and the resolved client IP.
   const settings = await securitySettings(deps.workingDir);
-  const clientIp = await clientIpFor(req, deps, peerIp);
+  const clientIp = resolveClientIpFor(req, peerIp, settings);
   const norm = normalizeIp(clientIp) ?? clientIp;
   if (settings.allowNoAuthHosts.includes(norm)) {
     if (LOOPBACK_IPS.has(norm)) {

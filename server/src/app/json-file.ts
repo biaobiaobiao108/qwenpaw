@@ -4,6 +4,13 @@ import { dirname, resolve } from "node:path";
 const pending = new Map<string, Promise<void>>();
 export type JsonWriter = (payload: unknown) => Promise<void>;
 
+export function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
 // Serialize the entire read-modify-write, including reads used to compute toggles.
 export async function withJsonFile<T>(
   file: string,

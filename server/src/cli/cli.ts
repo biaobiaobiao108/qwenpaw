@@ -1,6 +1,5 @@
 #!/usr/bin/env bun
 import { parseArgs } from "node:util";
-import { startServer } from "../app/start.ts";
 import {
   configPath,
   defaultRootConfig,
@@ -9,9 +8,9 @@ import {
 } from "../config/root-config.ts";
 
 // TypeScript CLI entry. The terminal TUI was deleted in the Bun
-// migration: bare invocation prints help, `app` starts the server.
-// Remaining Python subcommands (agents/channels/skills/...) gain TS
-// implementations incrementally behind this parser.
+// migration: bare invocation prints help, `app` starts the server, which
+// is imported lazily so `--help`/`--version`/`init` never load the server
+// graph (channels, MCP, agent loop).
 
 const HELP = `QwenPaw CLI
 
@@ -72,6 +71,7 @@ export async function main(argv: string[]): Promise<number> {
       },
       allowPositionals: false,
     });
+    const { startServer } = await import("../app/start.ts");
     const { server, closeBackground } = startServer({
       hostname: values.host,
       port: Number(values.port),
