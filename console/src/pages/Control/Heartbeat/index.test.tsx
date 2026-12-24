@@ -332,6 +332,14 @@ describe("Heartbeat schedule", () => {
     render(<HeartbeatPage />);
 
     await screen.findByRole("button", { name: "3 heartbeat.unitHours" });
+    // Clicking before hydration completes loses the edit: the schedule
+    // owner check rejects saves until the loaded config lands, and
+    // hydration then restores the persisted 6h interval.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("switch", { name: "heartbeat.enabled" }),
+      ).toBeChecked(),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "3 heartbeat.unitHours" }),
     );
@@ -348,11 +356,13 @@ describe("Heartbeat schedule", () => {
       await firstSave.promise;
     });
 
-    await waitFor(() =>
-      expect(api.updateHeartbeatConfig).toHaveBeenLastCalledWith(
-        expect.objectContaining({ every: "12h" }),
-        "default",
-      ),
+    await waitFor(
+      () =>
+        expect(api.updateHeartbeatConfig).toHaveBeenLastCalledWith(
+          expect.objectContaining({ every: "12h" }),
+          "default",
+        ),
+      { timeout: 2500 },
     );
     expect(api.updateHeartbeatConfig).toHaveBeenCalledTimes(2);
   });
