@@ -205,14 +205,15 @@ test("provider prefixes never replace registered names or expose absent tools", 
     makeTool("client_write_file", "literal"),
     makeTool("server__publish", "namespace"),
   ]);
-  configureToolDiscovery(kit, { mode: "on", name: "qwenpaw_tool_search" });
+  configureToolDiscovery(kit, { mode: "on" });
   const find = (query: string) =>
     JSON.parse(
-      String(
-        kit.get("qwenpaw_tool_search")!.execute({ mode: "exact", query }, {}),
-      ),
+      String(kit.get(TOOL_SEARCH_NAME)!.execute({ mode: "exact", query }, {})),
     );
-  expect(find("client_read_file").available).toEqual(["read_file"]);
+  expect(find("client_read_file")).toEqual({
+    loaded: [],
+    not_found: "client_read_file",
+  });
   expect(find("client_write_file").loaded).toEqual(["client_write_file"]);
   expect(find("server__publish").loaded).toEqual(["server__publish"]);
   expect(find("run_mcp").not_found).toBe("run_mcp");

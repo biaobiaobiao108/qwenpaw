@@ -1141,48 +1141,47 @@ test("workspace prompts and browser references do not require obsolete tool name
   }
 });
 
-test("Magpie workspace discovery uses a separate name and honors tool_search denial", async () => {
-  for (const blocked of [false, true]) {
-    const captured: CapturedRequest[] = [];
-    await Bun.write(
-      join(dir, "config.json"),
-      JSON.stringify({
-        security: {
-          tool_guard: {
-            enabled: true,
-            denied_tools: blocked ? ["tool_search"] : [],
+test("workspace discovery respects tool_search denial regardless of provider ID", async () => {
+  for (const providerId of ["custom-a", "custom-b"]) {
+    for (const blocked of [false, true]) {
+      const captured: CapturedRequest[] = [];
+      await Bun.write(
+        join(dir, "config.json"),
+        JSON.stringify({
+          security: {
+            tool_guard: {
+              enabled: true,
+              denied_tools: blocked ? ["tool_search"] : [],
+            },
           },
-        },
-      }),
-    );
-    const builder = new AgentBuilder({
-      workingDir: dir,
-      modelSource: fakeSource([{ ...openaiRecord, id: "magpie" }], null),
-      fetchFn: capturingFetch(captured),
-      extraTools: [
-        {
-          name: "sample__echo",
-          description: "sample",
-          parameters: {},
-          execute: () => "ok",
-        },
-      ],
-    });
-    const agent = await builder.build(
-      makeCtx({
-        agentConfig: profile({
-          active_model: { provider_id: "magpie", model: "test" },
-          tools: { dynamic_loading: true },
         }),
-      }),
-    );
-    await runOnce(agent);
-    expect(agent.toolkit.get("tool_search")).toBeUndefined();
-    expect(Boolean(agent.toolkit.get("qwenpaw_tool_search"))).toBe(!blocked);
-    expect(
-      JSON.stringify(captured[0]?.body.messages).includes(
-        "Use qwenpaw_tool_search",
-      ),
-    ).toBe(!blocked);
+      );
+      const builder = new AgentBuilder({
+        workingDir: dir,
+        modelSource: fakeSource([{ ...openaiRecord, id: providerId }], null),
+        fetchFn: capturingFetch(captured),
+        extraTools: [
+          {
+            name: "sample__echo",
+            description: "sample",
+            parameters: {},
+            execute: () => "ok",
+          },
+        ],
+      });
+      const agent = await builder.build(
+        makeCtx({
+          agentConfig: profile({
+            active_model: { provider_id: providerId, model: "test" },
+            tools: { dynamic_loading: true },
+          }),
+        }),
+      );
+      await runOnce(agent);
+      expect(Boolean(agent.toolkit.get("tool_search"))).toBe(!blocked);
+      expect(
+        JSON.stringify(captured[0]?.body.messages).includes("Use tool_search"),
+      ).toBe(!blocked);
+    }
   }
 });
