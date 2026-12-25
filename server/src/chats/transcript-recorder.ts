@@ -49,6 +49,7 @@ export interface RecorderStoreLike {
     replaces_turn_id?: string | null;
   }): void;
   upsertMessage(args: {
+    created_at?: string;
     session_id: string;
     turn_id: string;
     message: MessageDump;
@@ -297,6 +298,8 @@ export class TranscriptRecorder {
       if (typeof msg.id !== "string" || !msg.id) {
         msg.id = `msg_${uuidHex()}`;
       }
+      if (msg.role === "user" && !msg.timestamp)
+        msg.timestamp = new Date().toISOString();
       await this.recordMessage(msg);
     }
     this.context()[TRANSCRIPT_RECORDING_READY_KEY] = !this.degraded;
@@ -424,6 +427,12 @@ export class TranscriptRecorder {
     }
     await this.write(() =>
       this.store?.upsertMessage({
+        created_at:
+          message.role === "user" &&
+          typeof message.timestamp === "string" &&
+          Number.isFinite(Date.parse(message.timestamp))
+            ? message.timestamp
+            : undefined,
         session_id: this.sessionId,
         turn_id: this.turnId,
         message,

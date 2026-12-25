@@ -63,6 +63,7 @@ describe("TranscriptRecorder", () => {
     const recorder = new TranscriptRecorder({ store, request: req });
     await recorder.start();
     const assignedId = (req.input[0] as RecorderMessage).id;
+    expect(req.input[0]?.timestamp).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(assignedId).toMatch(/^msg_[0-9a-f]{32}$/);
     expect(
       store.findTurnForMessage({

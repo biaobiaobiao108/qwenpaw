@@ -136,8 +136,10 @@ export function canonicalRequestPayload(op: string, payload: Payload): Payload {
   if (op === "expand") return pick(payload, ["lo", "hi"]);
   if (op === "search") {
     const normalized: Payload = { ...payload };
-    if (normalized["k"] === undefined) normalized["k"] = 10;
+    if (normalized["k"] === undefined) normalized["k"] = 5;
+    normalized["detail"] ??= "summary";
     return pick(normalized, [
+      "detail",
       "query",
       "k",
       "kind",
@@ -223,7 +225,7 @@ export class RecallLoopGuard {
 }
 
 export const RECALL_HISTORY_DOC =
-  "Recall recorded turns in this conversation and context generation only. Use search (query or dates), expand (lo, hi), recall_tool (tool_call_id), or days_between (start, end). Continue with the same arguments and next_cursor as cursor.";
+  "Recall recorded turns in this conversation and context generation only. Use search (query or dates, default 5 hits with short excerpts; detail=full for full turns), expand (lo, hi), recall_tool (tool_call_id), or days_between (start, end). Continue with the same arguments and next_cursor as cursor.";
 
 function utf8Prefix(text: string, maxBytes: number): [string, number] {
   if (maxBytes <= 0) return ["", 0];
@@ -383,6 +385,33 @@ function renderRowBlocks(row: Row, body: string): string[] {
   return rendered;
 }
 
+function searchSummary(row: Row, query: string): string {
+  const turn = row.turn as Row[];
+  const hit = turn.find((r) => r.seq === row.seq) ?? row;
+  const title =
+    hit.headline ?? [...turn].reverse().find((r) => r.headline)?.headline;
+  const body = String(row.content ?? "").replace(/\s+/g, " ");
+  const terms = query
+    .slice(0, 1024)
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((t) => t && t !== "or");
+  const lower = body.toLowerCase();
+  const pos = Math.min(
+    ...terms.map((t) => lower.indexOf(t)).filter((i) => i >= 0),
+  );
+  const start = Number.isFinite(pos) ? Math.max(0, pos - 90) : 0;
+  const text = Array.from(body.slice(start, start + 600))
+    .slice(0, 300)
+    .join("");
+  return [
+    `— matched_seq=${row.seq} turn_seq=${row.turn_start_seq}–${row.turn_end_seq} role=${hit.role} kind=${hit.kind} created_at=${hit.created_at}`,
+    title ? "headline=" + Array.from(String(title)).slice(0, 120).join("") : "",
+    (start ? "…" : "") + text + (start + text.length < body.length ? "…" : ""),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
 export function renderRows(rows: Row[]): string {
   const parts: string[] = [];
   for (const row of rows) {
@@ -390,6 +419,10 @@ export function renderRows(rows: Row[]): string {
       parts.push(
         `[\u2026 truncated at ${String(row["_row_cap"])} rows \u2014 narrow the span]`,
       );
+      continue;
+    }
+    if (typeof row.summary === "string") {
+      parts.push(row.summary);
       continue;
     }
     const turn: unknown = row["turn"];
@@ -709,6 +742,10 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
         return finishRows(rows, label, cursor, requestFp, op, null);
       }
       if (op === "search") {
+        if (args.detail !== "full" && args.detail !== "summary")
+          throw new ValueError("detail must be summary or full");
+        if (!Number.isSafeInteger(args.k) || Number(args.k) < 1)
+          throw new ValueError("k must be a positive integer");
         const query = (args["query"] as string | null | undefined) ?? null;
         const createdOn =
           (args["created_on"] as string | null | undefined) ?? null;
@@ -723,11 +760,19 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
         }
         const rows = ms.search(query ?? "", {
           kind: (args["kind"] as string | null | undefined) ?? null,
-          k: Math.trunc(Number(args["k"] ?? 10)),
+          k: Math.trunc(Number(args["k"] ?? 5)),
           createdOn,
           createdFrom,
           createdTo,
         });
+        if (args.detail === "summary")
+          for (const row of rows) {
+            if (!Array.isArray(row.turn)) continue;
+            row.summary = searchSummary(row, query ?? "");
+            delete row.turn;
+            delete row.content;
+            delete row.metadata;
+          }
         let label = `search ${pyRepr(query ?? "")}`;
         if (createdOn) label += ` created_on=${pyRepr(createdOn)}`;
         else if (createdFrom || createdTo) {
@@ -836,7 +881,8 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
       lo: normalized.lo,
       hi: normalized.hi,
       query: input["query"] ?? null,
-      k: input["k"] ?? 10,
+      k: input["k"] ?? 5,
+      detail: input.detail ?? "summary",
       kind: input["kind"] ?? null,
       created_on: input["created_on"] ?? null,
       created_from: input["created_from"] ?? null,
@@ -926,7 +972,12 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
         lo: { type: ["integer", "string"] },
         hi: { type: ["integer", "string"] },
         query: { type: "string" },
-        k: { type: "integer", default: 10 },
+        k: { type: "integer", minimum: 1, default: 5 },
+        detail: {
+          type: "string",
+          enum: ["summary", "full"],
+          default: "summary",
+        },
         kind: { type: "string", enum: ["model_turn", "tool_result"] },
         created_on: { type: "string" },
         created_from: { type: "string" },

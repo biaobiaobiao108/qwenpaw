@@ -166,7 +166,12 @@ describe("makeRecallHistory", () => {
       sessionId: "s1",
       agentId: "agent-a",
     });
-    const text = await run(tool, { op: "search", query: "tank", k: 5 });
+    const text = await run(tool, {
+      op: "search",
+      query: "tank",
+      k: 5,
+      detail: "full",
+    });
     expect(text).toContain("matched_seq=");
     expect(text).toContain("tank pressure nominal");
   });
@@ -403,4 +408,38 @@ test("recall isolates agents, context generations and reused call IDs", async ()
     await expect(
       run(tool, { op: "search", query: "tank", [key]: true }),
     ).rejects.toThrow("scope");
+});
+test("summary search keeps match context and omits long bodies", async () => {
+  const h = new HistoryStore(dbPath);
+  for (const [i, content] of [
+    "hiddenPrefix" +
+      "x".repeat(800) +
+      " lighthouse " +
+      "y".repeat(500) +
+      "hiddenSuffix",
+    "next",
+  ].entries())
+    h.append({
+      sessionId: "s",
+      agentId: "a",
+      entry: entry({ content }),
+      dedupKey: String(i),
+    });
+  h.close();
+  const tool = makeRecallHistory({
+    historyDbPath: dbPath,
+    sessionId: "s",
+    agentId: "a",
+    loopGuard: new RecallLoopGuard(),
+  });
+  const args = { op: "search", query: "lighthouse" };
+  const summary = await run(tool, args);
+  expect(summary).toContain("lighthouse");
+  expect(summary).toContain("turn_seq=");
+  expect(summary).not.toContain("hiddenPrefix");
+  expect(summary).not.toContain("hiddenSuffix");
+  expect(await run(tool, { ...args, detail: "full" })).toContain(
+    "hiddenSuffix",
+  );
+  await expect(run(tool, { ...args, detail: "bad" })).rejects.toThrow("detail");
 });

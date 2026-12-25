@@ -2,6 +2,11 @@
 // keys, and legacy import with conflict quarantine.
 // bun:sqlite is synchronous, so locking collapses to busy_timeout
 // plus a small BEGIN IMMEDIATE retry.
+import {
+  repairTranscriptTimes,
+  timeMigration,
+  transcriptTime,
+} from "./transcript-time.ts";
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, statSync } from "node:fs";
@@ -644,6 +649,19 @@ export class HistoryStore {
     this.retentionTimer = first as unknown as ReturnType<typeof setInterval>;
   }
 
+  repairUserTimes(): number {
+    if (
+      !this.hasTable("transcript_messages") ||
+      this.migrationComplete("", timeMigration)
+    )
+      return 0;
+    return this.withImmediate(() =>
+      repairTranscriptTimes(this.conn, (args) =>
+        this.appendConversationFact(args),
+      ),
+    );
+  }
+
   private insertRow(
     sessionId: string,
     agentId: string | null,
@@ -667,7 +685,14 @@ export class HistoryStore {
           ? entry.metadata
           : null,
       ),
-      entry.createdAt ?? pythonUtcNow(),
+      entry.createdAt ??
+        (entry.role === "user" &&
+        entry.kind === "context_msg" &&
+        dedupKey &&
+        this.hasTable("transcript_messages")
+          ? transcriptTime(this.conn, sessionId, dedupKey)
+          : null) ??
+        pythonUtcNow(),
       dedupKey,
     ];
   }

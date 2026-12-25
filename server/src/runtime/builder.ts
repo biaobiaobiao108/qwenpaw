@@ -509,6 +509,7 @@ export class AgentBuilder {
       } else {
         history = new HistoryStore(dbPath);
       }
+      history.repairUserTimes();
       const guard = new RecallLoopGuard();
       const dialogOffloader = sc.offloadDialog
         ? new QwenPawOffloader(

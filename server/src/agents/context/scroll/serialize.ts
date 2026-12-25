@@ -279,7 +279,12 @@ export function msgToEntries(msg: Msg): LogEntry[] {
   const results = msg.content.filter(
     (b): b is ToolResultBlock => b.type === "tool_result",
   );
-  const createdAt = msg.timestamp ?? null;
+  const sourceTime = (msg as Msg & { created_at?: string }).created_at;
+  const createdAt =
+    msg.timestamp ??
+    (typeof sourceTime === "string" && Number.isFinite(Date.parse(sourceTime))
+      ? sourceTime
+      : null);
   const entries: LogEntry[] = [];
   if (nonResult.length > 0 || results.length === 0) {
     let name: string | null = null;

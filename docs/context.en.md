@@ -187,6 +187,10 @@ Scroll runs by default. If the history database is unavailable or policy blocks 
 
 ### Recall API
 
+`search` returns five matching turns by default. Each hit includes its sequence number, turn range, role, timestamp, an optional headline and an excerpt of up to 300 characters. Pass `detail="full"` for full turns or use `expand` for a specific range. Start a fresh query when switching detail levels.
+
+User messages retain their original timestamps. On first use, Scroll checks legacy archive times against earlier user records with the same session and message ID. Corrections are recorded as events and survive projection rebuilds.
+
 The recall API is the interface to episodic memory: it reads back the durable, verbatim history that working-memory eviction left behind. When scroll is active, QwenPaw injects one tool:
 
 - **`recall_history`** — the structured front door for the common reads. Each call is a bound, read-only query executed in-process, so it needs no sandbox and no approval on any platform:

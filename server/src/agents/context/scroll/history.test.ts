@@ -288,3 +288,34 @@ describe("HistoryStore", () => {
     check.close();
   });
 });
+test("transcript timestamps survive context generations and repeated repair", () => {
+  const store = new HistoryStore(dbPath);
+  const db = new Database(dbPath);
+  db.run(
+    "CREATE TABLE transcript_messages(session_id TEXT,message_id TEXT,role TEXT,created_at TEXT)",
+  );
+  const sessionId = "s\u001fcontext:1";
+  const time = "2026-01-01T08:00:00.001000+00:00";
+  store.append({
+    sessionId,
+    entry: entry({ createdAt: "2026-01-02T09:00:00.002000+00:00" }),
+    dedupKey: "old",
+  });
+  for (const id of ["old", "new"])
+    db.query("INSERT INTO transcript_messages VALUES ('s',?,'user',?)").run(
+      id,
+      time,
+    );
+  store.append({
+    sessionId,
+    entry: entry({ createdAt: null }),
+    dedupKey: "new",
+  });
+  expect(store.repairUserTimes()).toBe(1);
+  expect(store.repairUserTimes()).toBe(0);
+  expect(
+    db.query("SELECT created_at FROM conversation_history").values(),
+  ).toEqual([[time], [time]]);
+  store.close();
+  db.close();
+});
