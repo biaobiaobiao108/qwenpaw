@@ -232,12 +232,7 @@ export class CronManager {
     if (this.started) return;
     this.started = true;
     const data = this.store.load();
-    const validIds = new Set(
-      data.jobs
-        .map((j) => j.id)
-        .filter((v): v is string => typeof v === "string"),
-    );
-    this.store.pruneOrphanHistory(validIds);
+    this.store.pruneOrphanHistory();
     for (const job of data.jobs) {
       try {
         let current = job;

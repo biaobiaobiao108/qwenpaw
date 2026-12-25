@@ -164,11 +164,21 @@ test("editing and deleting another job preserves invalid and legacy records", as
     const invalid = { ...legacy, id: "invalid", text: "" };
     const original = { version: 1, jobs: [legacy, invalid] };
     await Bun.write(path, JSON.stringify(original));
+    await Bun.write(manager.store.historyPath("invalid"), "[{}]");
+    await Bun.write(manager.store.historyPath("removed"), "[{}]");
+    manager.start();
+    expect(await Bun.file(manager.store.historyPath("invalid")).exists()).toBe(
+      true,
+    );
+    expect(await Bun.file(manager.store.historyPath("removed")).exists()).toBe(
+      false,
+    );
     expect(manager.store.listJobs()).toHaveLength(1);
     manager.createOrReplaceJob(normalizeJob({ ...legacy, id: "new" }));
     manager.deleteJob("new");
     expect(await Bun.file(path).json()).toEqual(original);
   } finally {
+    manager.stop();
     rmSync(workspaceDir, { recursive: true, force: true });
   }
 });

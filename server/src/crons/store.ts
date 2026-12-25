@@ -136,10 +136,13 @@ export class JobsStore {
       void 0;
     }
   }
-  pruneOrphanHistory(validJobIds: Set<string>): void {
+  pruneOrphanHistory(): void {
     if (!existsSync(this.historyDir)) return;
     const valid = new Set(
-      [...validJobIds].map((id) => encodeURIComponent(id) + ".json"),
+      this.readDocument()
+        .jobs.map(storedId)
+        .filter((id): id is string => typeof id === "string")
+        .map((id) => encodeURIComponent(id) + ".json"),
     );
     for (const name of readdirSync(this.historyDir)) {
       if (name.endsWith(".json") && !valid.has(name)) {

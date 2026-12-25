@@ -6,7 +6,7 @@ When Save result to Inbox is enabled, Inbox shows the final answer and links to 
 
 Manual and scheduled runs share the same per-task limit (`runtime.max_concurrency`, default 1). Queued scheduled runs are skipped after their grace period. Each concurrent slot reuses its own session unless session sharing is enabled. Turns in a shared session still run in order.
 
-Both `0` and `7` mean Sunday in the weekday field. `0-7` covers the full week. Editing other tasks preserves invalid entries skipped when loading `jobs.json`.
+Both `0` and `7` mean Sunday in the weekday field. `0-7` covers the full week. Editing other tasks preserves invalid entries skipped when loading `jobs.json`. Their execution history survives restarts.
 
 One-time tasks interpret local times in the selected time zone. Daily repeats keep the same local time, so runs can be 23 or 25 hours apart across daylight saving changes. A failed run leaves the next scheduled run in place.
 
