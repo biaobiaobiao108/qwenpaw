@@ -367,3 +367,14 @@ test("per-tool metrics count success and estimate text without recording outputs
   });
   expect(JSON.stringify(metadata)).not.toContain("12345678");
 });
+
+test("model guidance counts local executions without exposing tool arguments or outputs", () => {
+  const turn = new TurnControl();
+  turn.recordTool("recall_history", "success", 5, 20);
+  turn.recordTool("recall_history", "error", 1, 1);
+  turn.recordTool("tool_search", "success", 1, 5);
+  expect(turn.guidance(3)).toContain(
+    '[["recall_history",1,2],["tool_search",1,1]]',
+  );
+  expect(new TurnControl().guidance(3)).not.toContain("Local tool executions");
+});

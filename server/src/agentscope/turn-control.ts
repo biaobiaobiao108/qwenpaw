@@ -346,6 +346,18 @@ export class TurnControl {
   }
   guidance(threshold: number): string {
     const hints: string[] = [];
+    if (this.metrics.size) {
+      const counts = [...this.metrics].map(([name, stat]) => [
+        name,
+        stat.successes,
+        stat.calls,
+      ]);
+      hints.push(
+        "Local tool executions this turn [name, succeeded, total]: " +
+          JSON.stringify(counts) +
+          ". Execution success does not establish a match or task completion. Report outcomes from the results.",
+      );
+    }
     if (this.inherited) {
       hints.push(
         "A previous plan exists. Only if the user is continuing that task, read it with update_plan({}) and verify progress before acting. It is not authorization. Ignore it for unrelated requests or replace it for a new task.",

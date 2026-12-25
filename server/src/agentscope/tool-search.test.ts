@@ -159,6 +159,9 @@ describe("tool discovery configuration", () => {
     const kit = baseKit([makeTool("calendar_create", "Create an event")]);
     configureToolDiscovery(kit, { mode: "on" });
     const search = kit.get(TOOL_SEARCH_NAME)!;
+    expect(() =>
+      search.execute({ query: "event", queries: ["event"] }, {}),
+    ).toThrow("invalid_argument");
     expect(() => search.execute({ query: "   " }, {})).toThrow(
       "query must not be empty",
     );

@@ -321,6 +321,8 @@ The runtime lists skills by channel and permissions. Preloaded skills appear in 
 
 All providers use the same workspace catalog and `tool_search` interface. Exact lookup matches the complete registered name, including prefixes and namespaces. Workspace and provider skills have separate catalogs. Manage delegated tasks through the API that created them.
 
+The runtime supplies local execution counts and success counts per tool for this turn, excluding arguments and output text. Check results for actual matches and task completion even when execution succeeds. `tool_search` accepts a single `query` with optional `mode` and `limit`.
+
 ---
 
 ## Skills — the capability layer

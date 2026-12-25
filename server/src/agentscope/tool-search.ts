@@ -319,6 +319,12 @@ export function configureToolDiscovery(
       safeRetry: true,
     },
     execute(input) {
+      if (
+        Object.keys(input).some((k) => !["mode", "query", "limit"].includes(k))
+      )
+        throw new ToolResultError(
+          "invalid_argument: use query, mode and limit only. Supply one query per call.",
+        );
       const query = typeof input.query === "string" ? input.query.trim() : "";
       if (!query) throw new ToolResultError("query must not be empty");
       let limit = DEFAULT_TOOL_SEARCH_LIMIT;
