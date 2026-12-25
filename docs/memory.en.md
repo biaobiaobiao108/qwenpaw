@@ -2,7 +2,7 @@
 
 Open Memory in the Agent configuration page in Console. The built-in `remelight` backend stores memory in the Agent workspace. Selecting `none` stops the manager and preserves existing files. Saved changes apply to subsequent requests.
 
-When you switch Agents, pending saves apply only to the original Agent.
+When you switch Agents, pending saves apply only to the original Agent. Copies receive independently encrypted credentials for embedding and reranking services.
 
 ## Writing and correcting facts
 

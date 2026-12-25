@@ -66,6 +66,27 @@ function storeKey(working: string, agent: string, config: Data) {
   );
   config.api_key = prefix + id;
 }
+export function copyMemoryCredentials(
+  working: string,
+  source: string,
+  target: string,
+  profile: Data,
+) {
+  const cfg = asRecord(asRecord(profile.running).reme_light_memory_config);
+  const copies = fields.map((field) => {
+    const config = asRecord(cfg[field]);
+    return {
+      field,
+      config: { ...config, api_key: readKey(working, source, config) },
+    };
+  });
+  for (const { field, config } of copies) {
+    if (!config.api_key) continue;
+    storeKey(working, target, config);
+    cfg[field] = config;
+  }
+}
+
 export function memoryProfile(working: string, agent: string, profile: Data) {
   const running = asRecord(profile.running);
   const cfg = structuredClone(asRecord(running.reme_light_memory_config));

@@ -1,3 +1,4 @@
+import { copyMemoryCredentials } from "./memory-settings.ts";
 import { patchJson } from "./json-file.ts";
 // List/backends, get/create/copy/update/delete agent, order, pin,
 // toggle, model-settings and backend-settings patches. Memory
@@ -884,6 +885,17 @@ export async function handleAgentsRoute(
           ? root.agents.language
           : "en",
     );
+    const copy = structuredClone(source.doc);
+    try {
+      copyMemoryCredentials(workingDir, agentId, newId, copy);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT")
+        return detail(
+          "Missing memory credentials. Re-enter them before copying this agent.",
+          422,
+        );
+      throw error;
+    }
     const copyBody: JsonObj = {
       copy_md_files: body["copy_md_files"] !== false,
       copy_skills: body["copy_skills"] === true,
@@ -900,7 +912,7 @@ export async function handleAgentsRoute(
       createJobsFile: copyBody["copy_jobs"] === true,
     });
     const doc: JsonObj = {
-      ...source.doc,
+      ...copy,
       id: newId,
       name: newName,
       workspace_dir: workspaceDir,

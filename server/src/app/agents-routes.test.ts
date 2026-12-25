@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { SecretStore } from "../security/secret-store.ts";
 import { resolveSecretDir } from "../envs/store.ts";
 import { ProviderStore } from "../providers/store.ts";
+import { stageSettings, memoryProfile } from "./memory-settings.ts";
 import { createFetchHandler } from "./server.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -261,6 +262,44 @@ describe("agents routes", () => {
       send({ enabled: false }, "PATCH"),
     );
     expect(toggle.status).toBe(200);
+  });
+
+  test("copy gives active and rollback memory settings independent credentials", async () => {
+    const { handler, dir, workspace } = await setup();
+    const path = join(workspace, "agent.json");
+    const doc = await Bun.file(path).json();
+    const running = {
+      reme_light_memory_config: {
+        embedding_model_config: { model_name: "new", api_key: "key-new" },
+        reranker_config: { api_key: "key-rank" },
+      },
+    };
+    stageSettings(dir, "default", workspace, running, {
+      reme_light_memory_config: {
+        embedding_model_config: { model_name: "old", api_key: "key-old" },
+      },
+    });
+    await Bun.write(path, JSON.stringify({ ...doc, running }));
+    const response = await call(
+      handler,
+      "/api/agents/default/copy",
+      send({}, "POST"),
+    );
+    expect(response.status).toBe(201);
+    const { id, workspace_dir } = (await response.json()) as JsonObj;
+    const copied = await Bun.file(join(workspace_dir, "agent.json")).json();
+    const cfg = copied.running.reme_light_memory_config;
+    expect(JSON.stringify(cfg)).not.toContain("key-");
+    expect(cfg.embedding_model_config.api_key).not.toBe(
+      running.reme_light_memory_config.embedding_model_config.api_key,
+    );
+    const read = () =>
+      memoryProfile(dir, id, copied).running
+        .reme_light_memory_config as JsonObj;
+    expect(read().embedding_model_config.api_key).toBe("key-new");
+    expect(read().reranker_config.api_key).toBe("key-rank");
+    cfg.embedding_model_config = cfg.pending_reindex_embedding_config;
+    expect(read().embedding_model_config.api_key).toBe("key-old");
   });
 
   test("copy creates a new agent without source channels", async () => {
