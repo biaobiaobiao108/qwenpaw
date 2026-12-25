@@ -525,16 +525,14 @@
   z-index: 4;
 }
 
-.historyMode :global {
-  .qwenpaw-chat-anywhere-layout-right {
-    background: transparent;
-  }
+.historyMode :global(.qwenpaw-chat-anywhere-layout-right) {
+  background: transparent;
+}
 
-  .qwenpaw-chat-anywhere-message-list-bubble-wrapper,
-  .qwenpaw-chat-anywhere-message-list-anchors {
-    visibility: hidden;
-    pointer-events: none;
-  }
+.historyMode :global(.qwenpaw-chat-anywhere-message-list-bubble-wrapper),
+.historyMode :global(.qwenpaw-chat-anywhere-message-list-anchors) {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .headerSpacer {

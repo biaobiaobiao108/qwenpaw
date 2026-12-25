@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import {
   isEntryStylePath,
@@ -79,6 +81,26 @@ describe("scopeModuleCss", () => {
     expect(css).toContain('url("data:qp-public,qwenpawBack.png")');
     expect(mapping.banner).toBeTruthy();
     expect(css).not.toContain("qwenpawBack_png");
+  });
+
+  it("keeps history-only message visibility rules scoped", () => {
+    const chatStylesPath = join(
+      import.meta.dir,
+      "../src/pages/Chat/index.module.css",
+    );
+    const { css, mapping } = scopeModuleCss(
+      readFileSync(chatStylesPath, "utf8"),
+      chatStylesPath,
+    );
+    const historyMode = mapping.historyMode;
+
+    expect(historyMode).toBeTruthy();
+    expect(css).toContain(
+      `.${historyMode} .qwenpaw-chat-anywhere-message-list-bubble-wrapper,`,
+    );
+    expect(css).toContain(
+      `.${historyMode} .qwenpaw-chat-anywhere-message-list-anchors {`,
+    );
   });
 });
 
