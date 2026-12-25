@@ -1,3 +1,4 @@
+import { CronManager } from "./manager.ts";
 import { describe, expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -280,7 +281,13 @@ describe("agent path", () => {
         },
       },
       streamQuery: async function* () {
-        yield { object: "message", status: "completed" };
+        yield { object: "message", status: "in_progress" };
+        yield {
+          object: "message",
+          status: "completed",
+          role: "assistant",
+          content: [{ type: "text", text: "daily report" }],
+        };
       },
     });
     const job = agentJob();
@@ -288,6 +295,12 @@ describe("agent path", () => {
     const result = await executor.execute(job);
     expect(result.delivery_status).toBe("suppressed");
     expect(sends).toBe(0);
+    expect(result.final_text).toBe("daily report");
+    const trace = await new InboxTraceStore(join(dir, "traces")).getTrace(
+      result.run_id!,
+    );
+    expect(trace?.events).toHaveLength(1);
+    expect(trace?.events[0]?.event).toMatchObject({ role: "assistant" });
   });
 
   test("delivery error recorded once, run still succeeds", async () => {
@@ -314,12 +327,22 @@ describe("agent path", () => {
   test("timeout finalizes trace and throws CronExecutionTimeout", async () => {
     const dir = mkdtempSync(join(tmpdir(), "qp-exec-"));
     const store = new InboxTraceStore(join(dir, "traces"));
+    let aborted = false;
     const executor = new CronExecutor({
       agentId: "default",
       traceStore: store,
       channelSender: { sendText: async () => undefined },
-      streamQuery: async function* () {
-        await new Promise((r) => setTimeout(r, 5000));
+      streamQuery: async function* (_, signal) {
+        await new Promise<void>((resolve) =>
+          signal.addEventListener(
+            "abort",
+            () => {
+              aborted = true;
+              resolve();
+            },
+            { once: true },
+          ),
+        );
         yield { object: "message", status: "completed" };
       },
     });
@@ -334,6 +357,7 @@ describe("agent path", () => {
     expect(caught).toBeInstanceOf(CronExecutionTimeout);
     const trace = await store.getTrace((caught as CronExecutionTimeout).runId);
     expect(trace?.status).toBe("timeout");
+    expect(aborted).toBe(true);
   });
 
   test("chat registration and touch when chat manager injected", async () => {
@@ -378,4 +402,93 @@ describe("agent path", () => {
     expect(caught).toBeInstanceOf(Error);
     expect((caught as Error).message).toContain("streamQuery is not available");
   });
+});
+
+for (const silent of [true, false])
+  test(
+    "manager retains the answer and trace for " +
+      (silent ? "silent" : "failed delivery"),
+    async () => {
+      const workspaceDir = mkdtempSync(join(tmpdir(), "qp-result-"));
+      const traceStore = new InboxTraceStore(join(workspaceDir, "traces"));
+      const executor = new CronExecutor({
+        agentId: "a",
+        traceStore,
+        channelSender: {
+          async sendText() {},
+          async sendEvent() {
+            throw Error("offline");
+          },
+        },
+        streamQuery: async function* () {
+          yield {
+            object: "message",
+            type: "message",
+            status: "completed",
+            role: "assistant",
+            content: [{ type: "text", text: "answer" }],
+          };
+          yield {
+            object: "message",
+            type: "plugin_call_output",
+            status: "completed",
+            content: "tool output",
+          };
+        },
+      });
+      const inbox = Promise.withResolvers<{
+        body: string;
+        payload: Record<string, unknown>;
+        eventType: string;
+      }>();
+      const manager = new CronManager({
+        agentId: "a",
+        workspaceDir,
+        executeJob: ({ job, signal }) => executor.execute(job, { signal }),
+        onInboxEvent: inbox.resolve,
+      });
+      const job = agentJob({ save_result_to_inbox: silent });
+      job.dispatch.silent = silent;
+      manager.createOrReplaceJob(job);
+      await manager.runJob(job.id!);
+      const event = await inbox.promise;
+      expect(event.eventType).toBe(
+        silent ? "cron_result" : "cron_delivery_failed_fallback",
+      );
+      expect(event.body).toBe("answer");
+      const trace = await traceStore.getTrace(String(event.payload.run_id));
+      expect(trace?.events).toHaveLength(2);
+      expect(trace?.meta.run_session_id).toBe(event.payload.run_session_id);
+      manager.stop();
+    },
+  );
+
+test("external cancellation interrupts a pending runtime query", async () => {
+  const started = Promise.withResolvers<void>();
+  const controller = new AbortController();
+  let interrupted = false;
+  const executor = new CronExecutor({
+    agentId: "a",
+    traceStore: new InboxTraceStore(mkdtempSync(join(tmpdir(), "qp-cancel-"))),
+    channelSender: { async sendText() {} },
+    streamQuery: async function* (_, signal) {
+      started.resolve();
+      await new Promise<void>((resolve) =>
+        signal.addEventListener(
+          "abort",
+          () => {
+            interrupted = true;
+            resolve();
+          },
+          { once: true },
+        ),
+      );
+      yield {};
+    },
+  });
+  const result = executor.execute(agentJob(), { signal: controller.signal });
+  await started.promise;
+  controller.abort();
+  await expect(result).rejects.toMatchObject({ name: "AbortError" });
+  expect(interrupted).toBe(true);
 });

@@ -1,6 +1,8 @@
 # Scheduled Tasks
 
 Deleting a task cancels queued runs and signals active runs to stop. Messages already sent cannot be recalled. Editing a task discards queued runs of the previous version.
+When Save result to Inbox is enabled, Inbox shows the final answer and links to the run trace, including for silent tasks. If channel delivery fails, Inbox receives the answer even when this setting is off. A timeout or deletion signals the runtime to cancel ongoing work.
+
 
 Both `0` and `7` mean Sunday in the weekday field. `0-7` covers the full week. Editing other tasks preserves invalid entries skipped when loading `jobs.json`.
 

@@ -32,9 +32,13 @@ export interface CronManagerDeps {
   workspaceDir: string;
   agentId: string;
   timezone?: string;
-  executeJob?: (
-    ctx: CronExecuteContext,
-  ) => Promise<{ delivery_status?: string; delivery_error?: string }>;
+  executeJob?: (ctx: CronExecuteContext) => Promise<{
+    delivery_status?: string;
+    delivery_error?: string | null;
+    final_text?: string;
+    run_id?: string | null;
+    session_id?: string;
+  }>;
   onInboxEvent?: (event: {
     agentId: string;
     sourceType: "cron" | "heartbeat";
@@ -612,6 +616,8 @@ export class CronManager {
     this.states.set(jobId, state);
     const controller = new AbortController();
     this.controllers.set(jobId, controller);
+    let resultBody = jobIn.text?.trim() ?? "";
+    let trace: Record<string, unknown> = {};
     let executionSucceeded = false;
     let deliveryFailed = false;
     let deliveryError: string | null = null;
@@ -626,15 +632,18 @@ export class CronManager {
       });
       const timeoutPromise = new Promise<never>((_, reject) => {
         timeoutId = setTimeout(() => {
-          controller.abort();
           const err = new Error(
             `TimeoutError: timed out after ${jobIn.runtime.timeout_seconds}s`,
           );
           (err as Error & { cronTimeout?: boolean }).cronTimeout = true;
           reject(err);
+          controller.abort(err);
         }, jobIn.runtime.timeout_seconds * 1000);
       });
       const result = await Promise.race([executePromise, timeoutPromise]);
+      resultBody = result.final_text?.trim() || resultBody;
+      if (result.run_id)
+        trace = { run_id: result.run_id, run_session_id: result.session_id };
       executionSucceeded = true;
       deliveryFailed = result?.delivery_status === "failed";
       deliveryError = result?.delivery_error ?? null;
@@ -712,8 +721,11 @@ export class CronManager {
               status: "error",
               severity: "error",
               title: `Cron result not delivered: ${jobIn.name}`,
-              body: "Task executed successfully, but channel delivery failed.",
+              body:
+                resultBody ||
+                "Task executed successfully, but channel delivery failed.",
               payload: {
+                ...trace,
                 job_id: jobId,
                 job_name: jobIn.name,
                 task_type: jobIn.task_type,
@@ -723,9 +735,7 @@ export class CronManager {
             });
           } else if (jobIn.save_result_to_inbox) {
             const body =
-              jobIn.task_type === "text"
-                ? (jobIn.text ?? "").trim()
-                : "Agent cron task finished successfully.";
+              resultBody || "Agent cron task finished without a text response.";
             this.deps.onInboxEvent?.({
               agentId: this.deps.agentId,
               sourceType: "cron",
@@ -736,6 +746,7 @@ export class CronManager {
               title: `Cron result: ${jobIn.name}`,
               body,
               payload: {
+                ...trace,
                 job_id: jobId,
                 job_name: jobIn.name,
                 task_type: jobIn.task_type,

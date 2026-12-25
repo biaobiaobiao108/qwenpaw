@@ -16,12 +16,7 @@ import {
   validateExecutionModel,
   type CronProviderLookup,
 } from "./execution-support.ts";
-import {
-  appendTraceFromSessionDelta,
-  readSessionMessages,
-  type InboxTraceStore,
-  type SessionStateRunnerLike,
-} from "./trace-store.ts";
+import type { InboxTraceStore } from "./trace-store.ts";
 
 export interface CronSendTextArgs {
   channel: string;
@@ -84,8 +79,10 @@ export interface CronExecutorDeps {
   agentId: string;
   traceStore: InboxTraceStore;
   channelSender: CronChannelSender;
-  streamQuery?: (req: Record<string, unknown>) => AsyncIterable<unknown>;
-  sessionRunner?: SessionStateRunnerLike;
+  streamQuery?: (
+    req: Record<string, unknown>,
+    signal: AbortSignal,
+  ) => AsyncIterable<unknown>;
   chatManager?: CronChatManagerLike | null | undefined;
   taskTracker?: CronTaskTrackerLike | null | undefined;
   taskOwner?: unknown;
@@ -136,6 +133,24 @@ function eventToSse(event: unknown): string {
     return `data: ${ensureAsciiJson(event)}\n\n`;
   }
   return `data: ${ensureAsciiJson({ text: String(event) })}\n\n`;
+}
+
+interface RunOutput {
+  deliveryError: string | null;
+  finalNoContent: boolean;
+  finalText: string;
+  events: Array<{ at: number; event: unknown }>;
+}
+
+function answerText(content: unknown): string {
+  if (typeof content === "string") return content.trim();
+  if (!Array.isArray(content)) return "";
+  return content
+    .map(asRecord)
+    .filter((b) => b.type === "text" && typeof b.text === "string")
+    .map((b) => b.text)
+    .join("\n")
+    .trim();
 }
 
 export class CronExecutor {
@@ -237,13 +252,19 @@ export class CronExecutor {
       }
     }
 
-    const state: { deliveryError: string | null; finalNoContent: boolean } = {
+    const controller = new AbortController();
+    const signal = opts.signal
+      ? AbortSignal.any([controller.signal, opts.signal])
+      : controller.signal;
+    const state: RunOutput = {
+      events: [],
+      finalText: "",
       deliveryError: null,
       finalNoContent: false,
     };
     const deliver = async (event: unknown): Promise<void> => {
       try {
-        opts.signal?.throwIfAborted();
+        signal.throwIfAborted();
         const sendEvent = this.deps.channelSender.sendEvent;
         if (!sendEvent) throw new Error("channel sendEvent is not available");
         await sendEvent.call(this.deps.channelSender, {
@@ -263,15 +284,6 @@ export class CronExecutor {
       }
     };
 
-    const runner = this.deps.sessionRunner ?? {};
-    const baselineMessages = await readSessionMessages({
-      runner,
-      sessionId: runSessionId,
-      userId: runUserId,
-      channel: targetChannel,
-    });
-    const baselineCount = baselineMessages.length;
-
     await this.deps.traceStore.createTrace(runId, {
       job_id: job.id,
       job_name: job.name,
@@ -284,24 +296,15 @@ export class CronExecutor {
       silent: job.dispatch.silent,
     });
 
-    const startedAt = Date.now();
     const appendDelta = () =>
-      appendTraceFromSessionDelta({
-        store: this.deps.traceStore,
-        runId,
-        runner,
-        sessionId: runSessionId,
-        userId: runUserId,
-        channel: targetChannel,
-        baselineCount,
-      });
-
+      this.deps.traceStore.appendTraceEvents(runId, state.events.splice(0));
     try {
       const events = this.runEvents({
         job,
         req,
         deliver,
         state,
+        signal,
       });
       const top = this.consumeTop({
         events,
@@ -313,18 +316,19 @@ export class CronExecutor {
         await drainWithTimeout({
           iterator: top[Symbol.asyncIterator](),
           timeoutSeconds: job.runtime.timeout_seconds,
-          signal: opts.signal,
+          signal,
         });
       } catch (exc) {
         if (
           exc instanceof Error &&
           exc.name === "AbortError" &&
-          Date.now() - startedAt >= job.runtime.timeout_seconds * 1000 - 250
+          signal.reason?.cronTimeout === true
         ) {
           throw new CronRunTimeout(job.runtime.timeout_seconds);
         }
         throw exc;
       }
+      signal.throwIfAborted();
       await appendDelta();
       await this.deps.traceStore.finalizeTrace(runId, "success");
       const deliveryStatus: CronExecuteResult["delivery_status"] = job.dispatch
@@ -339,10 +343,12 @@ export class CronExecutor {
         task_type: "agent",
         run_id: runId,
         session_id: runSessionId,
+        final_text: state.finalText,
         delivery_status: deliveryStatus,
         delivery_error: state.deliveryError,
       };
     } catch (exc) {
+      controller.abort();
       if (exc instanceof CronRunTimeout) {
         console.warn(
           `cron execute: job_id=${job.id ?? ""} timed out after ${job.runtime.timeout_seconds}s`,
@@ -388,7 +394,8 @@ export class CronExecutor {
     job: CronJobSpec;
     req: Record<string, unknown>;
     deliver: (event: unknown) => Promise<void>;
-    state: { deliveryError: string | null; finalNoContent: boolean };
+    state: RunOutput;
+    signal: AbortSignal;
   }): AsyncGenerator<unknown> {
     const { job, req, deliver, state } = args;
     validateExecutionModel(req, this.deps.providerLookup);
@@ -411,11 +418,28 @@ export class CronExecutor {
     }
     let finalEvent: unknown;
     let hasFinal = false;
-    for await (const event of streamQuery(req)) {
+    args.signal.throwIfAborted();
+    for await (const event of streamQuery(req, args.signal)) {
+      args.signal.throwIfAborted();
+      const msg = asRecord(event);
+      const answer =
+        isCompletedMessage(event) &&
+        (msg.role === undefined || msg.role === "assistant") &&
+        (msg.type === undefined || msg.type === "message");
+      if (isCompletedMessage(event) && msg.type !== "reasoning") {
+        state.events.push({ at: Date.now() / 1000, event });
+        if (answer) state.finalText = answerText(msg.content);
+      }
+      if (msg.object === "response" && msg.status === "failed")
+        throw new Error(
+          String(asRecord(msg.error).message || "Cron agent failed"),
+        );
+      if (msg.object === "response" && msg.status === "cancelled")
+        throw new DOMException("execution cancelled", "AbortError");
       yield event;
       if (job.dispatch.silent) continue;
       if (job.dispatch.mode === "final") {
-        if (isCompletedMessage(event)) {
+        if (answer) {
           finalEvent = event;
           hasFinal = true;
         }

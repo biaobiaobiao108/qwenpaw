@@ -671,11 +671,12 @@ export function startServer(opts: StartOptions = {}) {
           providerStore.getById(providerId) as unknown as {
             models?: Array<{ id: string }>;
           } | null,
-        streamQuery: (req) =>
+        streamQuery: (req, signal) =>
           streamQueryFor(agentId, workspaceDir).streamQuery(
             req as Parameters<
               ReturnType<typeof streamQueryFor>["streamQuery"]
             >[0],
+            signal,
           ),
       });
       cronExecutors.set(agentId, executor);
@@ -1645,18 +1646,10 @@ export function startServer(opts: StartOptions = {}) {
         agentId,
         timezone,
         onInboxEvent: appendInbox,
-        executeJob: async (ctx) => {
-          const result = await cronExecutorFor(agentId, workspaceDir).execute(
-            ctx.job,
-            { signal: ctx.signal },
-          );
-          return {
-            delivery_status: result.delivery_status,
-            ...(result.delivery_error !== null
-              ? { delivery_error: result.delivery_error }
-              : {}),
-          };
-        },
+        executeJob: (ctx) =>
+          cronExecutorFor(agentId, workspaceDir).execute(ctx.job, {
+            signal: ctx.signal,
+          }),
         runHeartbeat: async (heartbeatAgentId) => {
           try {
             await runHeartbeatOnce({
