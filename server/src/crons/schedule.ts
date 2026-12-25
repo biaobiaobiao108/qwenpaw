@@ -27,13 +27,13 @@ function parseField(
   opts: { wrapRange?: boolean } = {},
 ): ParsedField {
   const values = new Set<number>();
-  const norm = (v: string): number | null => {
+  const norm = (v: string, inRange = false): number | null => {
     const lower = v.trim().toLowerCase();
     if (names && lower in names) return names[lower]!;
     const n = Number(lower);
     if (!Number.isInteger(n)) return null;
     // Standard crontab allows 7 for Sunday in the dow field.
-    if (names && n === 7) return 0;
+    if (names && n === 7 && !inRange) return 0;
     return n;
   };
   for (const partRaw of raw.split(",")) {
@@ -53,11 +53,16 @@ function parseField(
       sequence = range(min, max);
     } else if (base.includes("-")) {
       const [a, b] = base.split("-");
-      const av = norm(a ?? "");
-      const bv = norm(b ?? "");
+      const av = norm(a ?? "", true);
+      const bv = norm(b ?? "", true);
       if (av === null || bv === null)
         throw new Error(`Invalid cron range: ${part}`);
-      if (av < min || av > max || bv < min || bv > max)
+      if (
+        av < min ||
+        av > (names ? 7 : max) ||
+        bv < min ||
+        bv > (names ? 7 : max)
+      )
         throw new Error(`Cron value out of range: ${part}`);
       if (bv < av) {
         // Only day-of-week ranges wrap (fri-sun); other fields must
@@ -76,7 +81,8 @@ function parseField(
       sequence = step > 1 ? range(v, max) : [v];
     }
     for (let i = 0; i < sequence.length; i += step) {
-      values.add(sequence[i]!);
+      const value = sequence[i]!;
+      values.add(names && value === 7 ? 0 : value);
     }
   }
   return { matches: (v: number) => values.has(v) };

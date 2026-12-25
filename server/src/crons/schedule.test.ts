@@ -10,6 +10,17 @@ describe("cron day-of-week numbering (0-6, 0=Sunday)", () => {
     expect(parseCronExpression("0 9 * * 1").dow.matches(0)).toBe(false);
   });
 
+  test("expands numeric Sunday endpoints before stepping", () => {
+    const days = (raw: string) =>
+      [0, 1, 2, 3, 4, 5, 6].filter(
+        parseCronExpression("0 9 * * " + raw).dow.matches,
+      );
+    expect(days("0-7")).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(days("1-7/2")).toEqual([0, 1, 3, 5]);
+    expect(days("0-7/2")).toEqual([0, 2, 4, 6]);
+    expect(days("7-2")).toEqual([0, 1, 2]);
+    expect(days("7-7")).toEqual([0]);
+  });
   test("fri-sun wraps across the week boundary", () => {
     const dow = parseCronExpression("0 9 * * fri-sun").dow;
     expect(dow.matches(5)).toBe(true);

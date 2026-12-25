@@ -2,6 +2,8 @@
 
 Deleting a task cancels queued runs and signals active runs to stop. Messages already sent cannot be recalled. Editing a task discards queued runs of the previous version.
 
+Both `0` and `7` mean Sunday in the weekday field. `0-7` covers the full week. Editing other tasks preserves invalid entries skipped when loading `jobs.json`.
+
 One-time tasks interpret local times in the selected time zone. Daily repeats keep the same local time, so runs can be 23 or 25 hours apart across daylight saving changes. A failed run leaves the next scheduled run in place.
 
 In QwenPaw, scheduled tasks (cron jobs) let the system run actions automatically at specific times, for example:

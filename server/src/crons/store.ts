@@ -41,6 +41,9 @@ function writeJsonAtomicSorted(path: string, payload: unknown): void {
 function readJsonFile(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8")) as unknown;
 }
+function storedId(job: unknown) {
+  return job && typeof job === "object" && "id" in job ? job.id : undefined;
+}
 export class JobsStore {
   readonly path: string;
   readonly historyDir: string;
@@ -48,16 +51,21 @@ export class JobsStore {
     this.path = jobsPath;
     this.historyDir = join(jobsPath, "..", "jobs_history");
   }
-  load(): JobsFileData {
+  private readDocument(): Record<string, unknown> & { jobs: unknown[] } {
     if (!existsSync(this.path)) return { version: 2, jobs: [] };
     const data = readJsonFile(this.path);
     const doc =
       typeof data === "object" && data !== null && !Array.isArray(data)
         ? (data as Record<string, unknown>)
         : {};
-    const rawJobs = Array.isArray(doc.jobs) ? doc.jobs : [];
+    if (!Array.isArray(doc.jobs))
+      throw new Error("Invalid jobs file: " + this.path);
+    return { ...doc, jobs: doc.jobs };
+  }
+  load(): JobsFileData {
+    const doc = this.readDocument();
     const jobs: CronJobSpec[] = [];
-    for (const raw of rawJobs) {
+    for (const raw of doc.jobs) {
       try {
         jobs.push(normalizeJob(raw, { legacyRuntime: true }));
       } catch (exc) {
@@ -71,31 +79,26 @@ export class JobsStore {
       jobs,
     };
   }
-  save(data: JobsFileData): void {
-    writeJsonAtomicSorted(this.path, {
-      version: data.version,
-      jobs: data.jobs,
-    });
-  }
   listJobs(): CronJobSpec[] {
     return this.load().jobs;
   }
   getJob(jobId: string): CronJobSpec | null {
     return this.load().jobs.find((j) => j.id === jobId) ?? null;
   }
+  // Mutate the stored document directly so skipped and legacy records survive.
   upsertJob(spec: CronJobSpec): void {
-    const data = this.load();
-    const index = data.jobs.findIndex((j) => j.id === spec.id);
+    const data = this.readDocument();
+    const index = data.jobs.findIndex((j) => storedId(j) === spec.id);
     if (index >= 0) data.jobs[index] = spec;
     else data.jobs.push(spec);
-    this.save(data);
+    writeJsonAtomicSorted(this.path, data);
   }
   deleteJob(jobId: string): boolean {
-    const data = this.load();
+    const data = this.readDocument();
     const before = data.jobs.length;
-    data.jobs = data.jobs.filter((j) => j.id !== jobId);
+    data.jobs = data.jobs.filter((j) => storedId(j) !== jobId);
     if (data.jobs.length === before) return false;
-    this.save(data);
+    writeJsonAtomicSorted(this.path, data);
     return true;
   }
   historyPath(jobId: string): string {

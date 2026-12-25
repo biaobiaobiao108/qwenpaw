@@ -149,3 +149,26 @@ for (const action of ["delete", "edit", "history failure", "stop"])
       rmSync(workspaceDir, { recursive: true, force: true });
     }
   });
+
+test("editing and deleting another job preserves invalid and legacy records", async () => {
+  const workspaceDir = mkdtempSync(join(tmpdir(), "qp-store-"));
+  const manager = new CronManager({ workspaceDir, agentId: "a" });
+  try {
+    const path = manager.store.path;
+    const legacy = {
+      id: "old",
+      task_type: "text",
+      text: "existing",
+      schedule: { cron: "0 9 * * *" },
+    };
+    const invalid = { ...legacy, id: "invalid", text: "" };
+    const original = { version: 1, jobs: [legacy, invalid] };
+    await Bun.write(path, JSON.stringify(original));
+    expect(manager.store.listJobs()).toHaveLength(1);
+    manager.createOrReplaceJob(normalizeJob({ ...legacy, id: "new" }));
+    manager.deleteJob("new");
+    expect(await Bun.file(path).json()).toEqual(original);
+  } finally {
+    rmSync(workspaceDir, { recursive: true, force: true });
+  }
+});
