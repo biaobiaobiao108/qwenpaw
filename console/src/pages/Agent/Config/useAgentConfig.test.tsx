@@ -8,12 +8,16 @@ import { SettingsRuntimeConfigContext } from "../../SettingsCenter/SettingsSearc
 // objects are available inside them.
 const hoisted = vi.hoisted(() => {
   const mockSetFieldsValue = vi.fn();
+  const mockSetFieldValue = vi.fn();
   const mockValidateFields = vi.fn();
   const mockGetFieldsValue = vi.fn();
+  const mockGetFieldValue = vi.fn();
   const mockFormInstance = {
     setFieldsValue: mockSetFieldsValue,
+    setFieldValue: mockSetFieldValue,
     validateFields: mockValidateFields,
     getFieldsValue: mockGetFieldsValue,
+    getFieldValue: mockGetFieldValue,
   };
   const messageMock = {
     success: vi.fn(),
@@ -35,8 +39,10 @@ const hoisted = vi.hoisted(() => {
   const agentState = { selectedAgent: "agent-1" };
   return {
     mockSetFieldsValue,
+    mockSetFieldValue,
     mockValidateFields,
     mockGetFieldsValue,
+    mockGetFieldValue,
     mockFormInstance,
     messageMock,
     apiMocks,
@@ -95,8 +101,10 @@ import { useAgentConfig } from "./useAgentConfig";
 
 const {
   mockSetFieldsValue,
+  mockSetFieldValue,
   mockValidateFields,
   mockGetFieldsValue,
+  mockGetFieldValue,
   apiMocks,
   messageMock,
   modalConfirmMock,
@@ -150,8 +158,10 @@ describe("useAgentConfig", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockSetFieldsValue.mockReset();
+    mockSetFieldValue.mockReset();
     mockValidateFields.mockReset();
     mockGetFieldsValue.mockReset();
+    mockGetFieldValue.mockReset();
     apiMocks.getAgentRunningConfig.mockReset();
     apiMocks.getAgentLanguage.mockReset();
     apiMocks.getUserTimezone.mockReset();
@@ -330,6 +340,45 @@ describe("useAgentConfig", () => {
     });
 
     expect(onConfigLoaded).toHaveBeenCalledWith(savedConfig);
+  });
+
+  it("masks submitted memory credentials after saving them", async () => {
+    const submitted = makeConfig({
+      reme_light_memory_config: {
+        embedding_model_config: { api_key: "embedding-secret" },
+        reranker_config: { api_key: "reranker-secret" },
+      } as Config["reme_light_memory_config"],
+    });
+    const saved = makeConfig({
+      reme_light_memory_config: {
+        embedding_model_config: { api_key: "***" },
+        reranker_config: { api_key: "***" },
+      } as Config["reme_light_memory_config"],
+    });
+    mockGetFieldsValue.mockReturnValue(submitted);
+    apiMocks.updateAgentRunningConfig.mockResolvedValue(saved);
+    mockGetFieldValue.mockImplementation((path: string[]) =>
+      path.at(-1) === "api_key" && path[1] === "embedding_model_config"
+        ? "embedding-secret"
+        : path.at(-1) === "api_key"
+          ? "reranker-secret"
+          : undefined,
+    );
+    const { result } = renderConfigHook();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.handleSave(true);
+    });
+
+    expect(mockSetFieldValue).toHaveBeenCalledWith(
+      ["reme_light_memory_config", "embedding_model_config", "api_key"],
+      "***",
+    );
+    expect(mockSetFieldValue).toHaveBeenCalledWith(
+      ["reme_light_memory_config", "reranker_config", "api_key"],
+      "***",
+    );
   });
 
   it("updates settings search only after a successful config load or save", async () => {

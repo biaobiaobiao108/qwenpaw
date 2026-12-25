@@ -5,12 +5,20 @@ import type {
   AgentRequest,
   AgentsRunningConfig,
   EmbeddingModelConfig,
+  RerankerConfig,
 } from "../types";
 
 export interface EmbeddingTestResponse {
   success: boolean;
   configured_dimensions: number;
   actual_dimensions: number | null;
+  latency_ms: number;
+  message: string;
+}
+
+export interface RerankerTestResponse {
+  success: boolean;
+  result_count: number | null;
   latency_ms: number;
   message: string;
 }
@@ -91,6 +99,13 @@ export const agentApi = {
       method: "POST",
       body: JSON.stringify(config),
       timeout: Math.max(30, (config.health_check_timeout ?? 15) * 2 + 5) * 1000,
+    }),
+
+  testReranker: (config: RerankerConfig) =>
+    request<RerankerTestResponse>("/workspace/rerank/test", {
+      method: "POST",
+      body: JSON.stringify(config),
+      timeout: Math.max(30, (config.timeout ?? 10) * 2 + 5) * 1000,
     }),
 
   getAgentLanguage: () => request<{ language: string }>("/workspace/language"),

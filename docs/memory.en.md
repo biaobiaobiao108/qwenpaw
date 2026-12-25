@@ -49,7 +49,7 @@ The `memory_search` tool is available by default. Optional automatic recall inse
 
 Local search uses SQLite FTS5 with individual and adjacent pairs of Chinese characters. Optional embedding services receive memory excerpts and queries. Rerankers receive queries and candidate excerpts. Use trusted services only. Keyword search remains available during outages. Console sessions share the Agent's memory. Built-in channel writes and retrieval are scoped by channel, user and session under `channels/<identifier>/`. These limits apply to memory operations. Workspace file tools have separate permissions. Use separate Agents for distinct trust boundaries.
 
-Enter the embedding model, endpoint, key and dimensions in Console. Test before saving. OpenAI-compatible endpoints accept a base URL or a full `/embeddings` URL. Reranking uses `/rerank`. Service keys are encrypted in the secrets volume. Re-enter the key when changing endpoints. After changing models or dimensions, undo the pending change or rebuild the embedding index. Local search runs until the rebuild succeeds. If it fails, check the endpoint, key and dimensions before retrying.
+Enter the embedding model, endpoint, key and dimensions in Console. Embedding and reranking services can be tested separately. OpenAI-compatible endpoints accept a base URL or a full `/embeddings` URL; reranking accepts a base URL or a full `/rerank` URL. Changes save automatically. Service keys are encrypted in the secrets volume. Re-enter the key when changing endpoints. After changing models or dimensions, undo the pending change or rebuild the embedding index. Local search runs until the rebuild succeeds. If it fails, check the endpoint, key and dimensions before retrying.
 
 ## Scheduled maintenance
 

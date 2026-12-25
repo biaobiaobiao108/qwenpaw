@@ -32,7 +32,7 @@ export function getEmbeddingServiceFingerprint(
   if (!config) return "";
   return JSON.stringify([
     config.backend || "",
-    config.api_key || "",
+    Boolean(config.api_key?.trim()),
     config.base_url?.trim().replace(/\/+$/, "") || "",
     config.model_name?.trim() || "",
     config.dimensions || 0,
@@ -46,7 +46,7 @@ export function getEmbeddingConfigFingerprint(
   if (!config) return "";
   return JSON.stringify([
     config.backend || "",
-    config.api_key || "",
+    Boolean(config.api_key?.trim()),
     config.base_url?.trim().replace(/\/+$/, "") || "",
     config.model_name?.trim() || "",
     config.dimensions || 0,

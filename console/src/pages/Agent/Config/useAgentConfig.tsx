@@ -198,6 +198,35 @@ export function useAgentConfig(
             )
           : await api.updateAgentRunningConfig(configToSave);
 
+        for (const path of [
+          ["reme_light_memory_config", "embedding_model_config", "api_key"],
+          ["reme_light_memory_config", "reranker_config", "api_key"],
+        ]) {
+          const submitted = path.reduce<unknown>(
+            (value, key) =>
+              value && typeof value === "object"
+                ? (value as Record<string, unknown>)[key]
+                : undefined,
+            configToSave,
+          );
+          const saved = path.reduce<unknown>(
+            (value, key) =>
+              value && typeof value === "object"
+                ? (value as Record<string, unknown>)[key]
+                : undefined,
+            savedConfig,
+          );
+          if (
+            typeof submitted === "string" &&
+            submitted &&
+            submitted !== "***" &&
+            typeof saved === "string" &&
+            saved &&
+            form.getFieldValue(path) === submitted
+          )
+            form.setFieldValue(path, "***");
+        }
+
         // Update original config after successful save
         originalConfigRef.current = savedConfig;
         updateSearchConfig(selectedAgent, savedConfig);

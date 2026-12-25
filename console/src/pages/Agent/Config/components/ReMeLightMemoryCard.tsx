@@ -1,4 +1,4 @@
-import { Switch, Input } from "antd";
+import { Button, Input, Switch } from "antd";
 import { AppForm } from "../../../../components/ui/AppForm";
 import { AppCard } from "../../../../components/ui/AppCard";
 import { MemoryCenterButton } from "./MemoryCenter";
@@ -17,8 +17,8 @@ import {
   ListTodo,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { agentsApi } from "@/api";
-import type { ReMeLightMemoryConfig } from "@/api/types/agent";
+import { agentsApi, api } from "@/api";
+import type { ReMeLightMemoryConfig, RerankerConfig } from "@/api/types/agent";
 import { useAppMessage } from "@/hooks/useAppMessage";
 import { useAgentStore } from "@/stores/agentStore";
 import styles from "../index.module.css";
@@ -27,6 +27,26 @@ import { ReMeStatusModal } from "./ReMeStatusModal";
 import { MemoryModelChoice } from "./MemoryModelChoice";
 
 const AUTO_FIN_MAX_WINDOW_HOURS = 168;
+
+type RerankerCheck = {
+  fingerprint: string;
+  success: boolean;
+  resultCount: number | null;
+  latency: number;
+};
+
+function rerankerFingerprint(
+  agentId: string,
+  config: Partial<RerankerConfig> | undefined,
+) {
+  return JSON.stringify([
+    agentId,
+    Boolean(config?.api_key?.trim()),
+    config?.base_url?.trim().replace(/\/+$/, "") || "",
+    config?.model_name?.trim() || "",
+    !!config?.enabled,
+  ]);
+}
 
 export function ReMeLightMemoryCard() {
   const { t } = useTranslation();
@@ -48,6 +68,10 @@ export function ReMeLightMemoryCard() {
     null,
   );
   const [dailyPaperExpanded, setDailyPaperExpanded] = useState(false);
+  const [testingReranker, setTestingReranker] = useState(false);
+  const [rerankerCheck, setRerankerCheck] = useState<RerankerCheck | null>(
+    null,
+  );
   const [autoFinExpanded, setAutoFinExpanded] = useState(() =>
     Boolean(
       form.getFieldValue(["reme_light_memory_config", "auto_fin_cron_enabled"]),
@@ -57,6 +81,15 @@ export function ReMeLightMemoryCard() {
   const remeConfig = AppForm.useWatch(["reme_light_memory_config"], form) as
     ReMeLightMemoryConfig | undefined;
   const rerankerEnabled = remeConfig?.reranker_config?.enabled ?? false;
+  const rerankerConfig = remeConfig?.reranker_config;
+  const currentRerankerFingerprint = rerankerFingerprint(
+    selectedAgent || "default",
+    rerankerConfig,
+  );
+  const currentRerankerCheck =
+    rerankerCheck?.fingerprint === currentRerankerFingerprint
+      ? rerankerCheck
+      : null;
 
   // Reset to the default expansion state whenever the enable/disable signal,
   // the selected Agent, or a config load changes. This keeps the details
@@ -125,6 +158,77 @@ export function ReMeLightMemoryCard() {
         errors: [],
       },
     ]);
+  };
+
+  const testReranker = async () => {
+    try {
+      await form.validateFields([
+        rerankerPath("base_url"),
+        rerankerPath("model_name"),
+      ]);
+    } catch {
+      return;
+    }
+
+    const config = form.getFieldValue([
+      "reme_light_memory_config",
+      "reranker_config",
+    ]) as RerankerConfig | undefined;
+    if (
+      !rerankerEnabled ||
+      !config?.base_url?.trim() ||
+      !config.model_name?.trim()
+    )
+      return;
+
+    const fingerprint = rerankerFingerprint(selectedAgent || "default", config);
+    const isCurrent = () =>
+      rerankerFingerprint(
+        useAgentStore.getState().selectedAgent || "default",
+        form.getFieldValue(["reme_light_memory_config", "reranker_config"]) as
+          RerankerConfig | undefined,
+      ) === fingerprint;
+    setTestingReranker(true);
+    try {
+      const result = await api.testReranker(config);
+      if (!isCurrent()) return;
+      const check: RerankerCheck = {
+        fingerprint,
+        success: result.success,
+        resultCount: result.result_count,
+        latency: result.latency_ms,
+      };
+      setRerankerCheck(check);
+      if (result.success) {
+        modal.success({
+          title: t("agentConfig.rerankerTestSuccess"),
+          content: t("agentConfig.rerankerTestSuccessDetail", {
+            count: result.result_count,
+            latency: result.latency_ms,
+          }),
+        });
+      } else {
+        modal.error({
+          title: t("agentConfig.rerankerTestFailed"),
+          content: result.message,
+        });
+      }
+    } catch (error) {
+      if (!isCurrent()) return;
+      const detail = error instanceof Error ? error.message : String(error);
+      setRerankerCheck({
+        fingerprint,
+        success: false,
+        resultCount: null,
+        latency: 0,
+      });
+      modal.error({
+        title: t("agentConfig.rerankerTestFailed"),
+        content: detail,
+      });
+    } finally {
+      setTestingReranker(false);
+    }
   };
 
   const rebuildMemoryIndex = () => {
@@ -977,6 +1081,37 @@ export function ReMeLightMemoryCard() {
               id="reranker-details"
               style={{ display: rerankerExpanded ? undefined : "none" }}
             >
+              <div className={styles.rerankerServiceCheck}>
+                <div>
+                  <strong>{t("agentConfig.rerankerVerificationStatus")}</strong>
+                  <span
+                    className={
+                      currentRerankerCheck?.success
+                        ? styles.rerankerCheckPassed
+                        : currentRerankerCheck
+                          ? styles.rerankerCheckFailed
+                          : undefined
+                    }
+                  >
+                    {currentRerankerCheck?.success
+                      ? t("agentConfig.rerankerVerificationMetrics", {
+                          count: currentRerankerCheck.resultCount,
+                          latency: currentRerankerCheck.latency,
+                        })
+                      : currentRerankerCheck
+                        ? t("agentConfig.rerankerCheckFailed")
+                        : t("agentConfig.rerankerNotVerified")}
+                  </span>
+                </div>
+                <Button
+                  size="small"
+                  loading={testingReranker}
+                  disabled={!rerankerEnabled || testingReranker}
+                  onClick={() => void testReranker()}
+                >
+                  {t("agentConfig.rerankerTestConnection")}
+                </Button>
+              </div>
               <SettingsField
                 label={t("agentConfig.rerankerBaseUrl")}
                 name={[

@@ -6,6 +6,7 @@ import { asRecord } from "../runtime/model-selection.ts";
 import {
   resolveEmbedding,
   resolveReMeLightSettings,
+  resolveReranker,
 } from "../agents/memory/memory-config.ts";
 import { parseCronExpression } from "../crons/schedule.ts";
 import { memoryPath } from "../agents/memory/memory-index.ts";
@@ -25,11 +26,11 @@ function pathFor(working: string, agent: string, id: string) {
   );
   return join(dir, id);
 }
-function endpoint(config: Data) {
-  return JSON.stringify([
-    config.backend ?? "openai",
-    resolveEmbedding(config).baseUrl,
-  ]);
+function endpoint(config: Data, includeBackend = true) {
+  const baseUrl = resolveEmbedding(config).baseUrl;
+  return JSON.stringify(
+    includeBackend ? [config.backend ?? "openai", baseUrl] : baseUrl,
+  );
 }
 function readKey(working: string, agent: string, config: Data) {
   const ref = config.api_key;
@@ -74,15 +75,41 @@ export function testSettings(
   body: Data,
   running: Data,
 ) {
-  const old = asRecord(
-    asRecord(running.reme_light_memory_config).embedding_model_config,
+  const cfg = asRecord(running.reme_light_memory_config);
+  return resolveEmbedding(
+    resolveTestKey(
+      working,
+      agent,
+      body,
+      asRecord(cfg.embedding_model_config),
+      true,
+    ),
   );
+}
+export function testRerankSettings(
+  working: string,
+  agent: string,
+  body: Data,
+  running: Data,
+) {
+  const cfg = asRecord(running.reme_light_memory_config);
+  return resolveReranker(
+    resolveTestKey(working, agent, body, asRecord(cfg.reranker_config), false),
+  );
+}
+function resolveTestKey(
+  working: string,
+  agent: string,
+  body: Data,
+  old: Data,
+  includeBackend: boolean,
+) {
   if (body.api_key === "***") {
-    if (endpoint(body) !== endpoint(old))
+    if (endpoint(body, includeBackend) !== endpoint(old, includeBackend))
       throw Error("Re-enter key for changed endpoint");
     body.api_key = readKey(working, agent, old);
   }
-  return resolveEmbedding(body);
+  return body;
 }
 export function displaySettings(running: Data) {
   const cfg = asRecord(running.reme_light_memory_config);

@@ -747,6 +747,43 @@
   }
 }
 
+.rerankerServiceCheck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 10px;
+  background: var(--app-fill-subtle);
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    color: var(--app-text);
+    font-size: var(--app-font-secondary);
+    font-weight: 600;
+  }
+
+  span {
+    margin-top: 2px;
+    color: var(--app-text-secondary);
+    font-size: var(--app-font-caption);
+  }
+}
+
+.rerankerCheckPassed {
+  color: var(--app-success-text) !important;
+}
+
+.rerankerCheckFailed {
+  color: var(--app-error-text) !important;
+}
+
 .memorySettingRow {
   display: flex;
   align-items: center;
@@ -1167,6 +1204,11 @@
 
   .memorySettingRow {
     align-items: stretch;
+    flex-direction: column;
+  }
+
+  .rerankerServiceCheck {
+    align-items: flex-start;
     flex-direction: column;
   }
 

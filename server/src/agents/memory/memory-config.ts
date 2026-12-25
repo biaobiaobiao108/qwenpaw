@@ -119,6 +119,18 @@ export function resolveEmbedding(raw: unknown): EmbeddingSettings {
   };
 }
 
+export function resolveReranker(raw: unknown): RerankerSettings {
+  const rec = asRecord(raw);
+  return {
+    enabled: boolField(rec, "enabled", false),
+    apiKey: strField(rec, "api_key", ""),
+    baseUrl: strField(rec, "base_url", ""),
+    modelName: strField(rec, "model_name", ""),
+    candidateMultiplier: intField(rec, "candidate_multiplier", 3),
+    timeoutSeconds: floatField(rec, "timeout", 10),
+  };
+}
+
 export function resolveReMeLightSettings(
   profile: JsonRecord,
 ): ReMeLightSettings {
@@ -179,13 +191,6 @@ export function resolveReMeLightSettings(
         ? resolveEmbedding(cfg["pending_reindex_embedding_config"])
         : null,
     embedding: resolveEmbedding(cfg["embedding_model_config"]),
-    reranker: {
-      enabled: boolField(rerankerCfg, "enabled", false),
-      apiKey: strField(rerankerCfg, "api_key", ""),
-      baseUrl: strField(rerankerCfg, "base_url", ""),
-      modelName: strField(rerankerCfg, "model_name", ""),
-      candidateMultiplier: intField(rerankerCfg, "candidate_multiplier", 3),
-      timeoutSeconds: floatField(rerankerCfg, "timeout", 10),
-    },
+    reranker: resolveReranker(rerankerCfg),
   };
 }

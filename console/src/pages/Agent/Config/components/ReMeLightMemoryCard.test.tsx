@@ -1442,12 +1442,14 @@ describe("reranker validation", () => {
     enabled = false,
     base_url = "",
     model_name = "",
+    api_key = "",
     configLoadRevision = 0,
     formRef,
   }: {
     enabled?: boolean;
     base_url?: string;
     model_name?: string;
+    api_key?: string;
     configLoadRevision?: number;
     formRef: React.MutableRefObject<ReturnType<typeof Form.useForm>[0] | null>;
   }) {
@@ -1466,7 +1468,7 @@ describe("reranker validation", () => {
                 enabled,
                 base_url,
                 model_name,
-                api_key: "",
+                api_key,
                 candidate_multiplier: 3,
                 timeout: 10,
               },
@@ -1507,6 +1509,49 @@ describe("reranker validation", () => {
       .catch((e) => e.errorFields ?? []);
 
     expect(errors).toHaveLength(2);
+  });
+
+  it("tests the configured reranker service and shows the result", async () => {
+    const testReranker = vi.spyOn(api, "testReranker").mockResolvedValue({
+      success: true,
+      result_count: 2,
+      latency_ms: 42,
+      message: "OK",
+    });
+    const formRef = {
+      current: null as ReturnType<typeof Form.useForm>[0] | null,
+    };
+    renderWithProviders(
+      <RerankerForm
+        formRef={formRef}
+        enabled={true}
+        base_url="https://api.siliconflow.cn/v1/rerank"
+        model_name="Qwen/Qwen3-Reranker-4B"
+        api_key="secret"
+      />,
+    );
+
+    expect(
+      screen.getByText("agentConfig.rerankerNotVerified"),
+    ).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "agentConfig.rerankerTestConnection",
+        }),
+      );
+    });
+
+    expect(testReranker).toHaveBeenCalledWith(
+      expect.objectContaining({
+        base_url: "https://api.siliconflow.cn/v1/rerank",
+        model_name: "Qwen/Qwen3-Reranker-4B",
+        api_key: "secret",
+      }),
+    );
+    expect(
+      await screen.findByText("agentConfig.rerankerVerificationMetrics"),
+    ).toBeInTheDocument();
   });
 
   it("does not require base_url and model_name when reranker is disabled", async () => {
@@ -2041,6 +2086,18 @@ describe("getEmbeddingServiceFingerprint", () => {
         ...base,
         base_url: " https://example.com/v1 ",
       }),
+    );
+  });
+
+  it("treats masked and plaintext credentials as the same saved capability", () => {
+    expect(getEmbeddingServiceFingerprint(base)).toBe(
+      getEmbeddingServiceFingerprint({ ...base, api_key: "***" }),
+    );
+    expect(getEmbeddingConfigFingerprint(base)).toBe(
+      getEmbeddingConfigFingerprint({ ...base, api_key: "***" }),
+    );
+    expect(getEmbeddingConfigFingerprint(base)).not.toBe(
+      getEmbeddingConfigFingerprint({ ...base, api_key: "" }),
     );
   });
 

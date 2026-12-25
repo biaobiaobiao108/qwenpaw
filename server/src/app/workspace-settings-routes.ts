@@ -1,8 +1,9 @@
 import { patchJson } from "./json-file.ts";
-import { embed } from "../agents/memory/model-search.ts";
+import { embed, rerank } from "../agents/memory/model-search.ts";
 import {
   displaySettings,
   stageSettings,
+  testRerankSettings,
   testSettings,
 } from "./memory-settings.ts";
 import { lightContextConfigForUi } from "../agents/context/light-context-config.ts";
@@ -501,6 +502,38 @@ export async function handleWorkspaceSettingsRoute(
       actual_dimensions: actual,
       latency_ms: Math.round(performance.now() - start),
       message: success ? "OK" : "Embedding dimension mismatch",
+    });
+  }
+  if (rest === "rerank/test" && method === "POST") {
+    const resolved = await resolveAgent(req, workingDir);
+    if (resolved instanceof Response) return resolved;
+    const loaded = await loadAgentDoc(workingDir, resolved.agentId);
+    if (!loaded) return detail("Agent not found", 404);
+    const body = await readJsonBody(req);
+    const start = performance.now();
+    let count: number;
+    try {
+      const config = testRerankSettings(
+        workingDir,
+        resolved.agentId,
+        body,
+        (loaded.doc.running ?? {}) as Record<string, unknown>,
+      );
+      count = (await rerank(config, "QwenPaw memory test", ["alpha", "beta"]))
+        .length;
+    } catch {
+      return json({
+        success: false,
+        result_count: null,
+        latency_ms: Math.round(performance.now() - start),
+        message: "Reranker request failed. Check endpoint and key.",
+      });
+    }
+    return json({
+      success: true,
+      result_count: count,
+      latency_ms: Math.round(performance.now() - start),
+      message: "OK",
     });
   }
   if (rest === "running-config" && method === "GET") {

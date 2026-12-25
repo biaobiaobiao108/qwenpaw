@@ -490,6 +490,16 @@ test("memory credentials stay in secret storage, survive masked saves and cannot
     fetch(req) {
       if (req.headers.get("authorization") !== "Bearer synthetic-test-key")
         return new Response(null, { status: 401 });
+      if (new URL(req.url).pathname.endsWith("/rerank")) {
+        if (req.headers.get("authorization") !== "Bearer synthetic-test-key")
+          return new Response(null, { status: 401 });
+        return Response.json({
+          results: [
+            { index: 0, relevance_score: 0.8 },
+            { index: 1, relevance_score: 0.2 },
+          ],
+        });
+      }
       return Response.json({ data: [{ embedding: [1, 2] }] });
     },
   });
@@ -530,6 +540,16 @@ test("memory credentials stay in secret storage, survive masked saves and cannot
         })
       ).json();
     expect((await probe()).actual_dimensions).toBe(2);
+    const rerankProbe = await call(s.handler, "/api/workspace/rerank/test", {
+      ...put(memory.reranker_config),
+      method: "POST",
+    });
+    expect(rerankProbe.status).toBe(200);
+    expect(await rerankProbe.json()).toMatchObject({
+      success: true,
+      result_count: 2,
+      message: "OK",
+    });
     memory.embedding_model_config.base_url += "/changed";
     expect((await probe()).success).toBe(false);
     expect((await call(s.handler, path, put(running))).status).toBe(422);

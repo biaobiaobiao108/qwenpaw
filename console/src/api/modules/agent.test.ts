@@ -95,6 +95,23 @@ describe("agentApi", () => {
     });
   });
 
+  it("testReranker sends unsaved reranker config", async () => {
+    const config = {
+      enabled: true,
+      api_key: "key",
+      base_url: "https://example.com/v1/rerank",
+      model_name: "reranker-model",
+      candidate_multiplier: 3,
+      timeout: 12,
+    };
+    await agentApi.testReranker(config);
+    expect(request).toHaveBeenCalledWith("/workspace/rerank/test", {
+      method: "POST",
+      body: JSON.stringify(config),
+      timeout: 30 * 1000,
+    });
+  });
+
   it("updateAgentLanguage sends PUT with language in body", async () => {
     vi.mocked(request).mockResolvedValue({
       language: "zh",
