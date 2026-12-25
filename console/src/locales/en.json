@@ -1911,6 +1911,8 @@
     "dispatchMode": "Delivery Mode",
     "silentDelivery": "Silent delivery",
     "runtimeShareSession": "Share Session",
+    "runtimeMaxConcurrency": "Maximum concurrent runs",
+    "runtimeMaxConcurrencyHelp": "Additional runs of this task wait for a free slot. Turns in a shared session still run in order.",
     "runtimeTimeoutSeconds": "Timeout (seconds)",
     "runtimeMisfireGraceSeconds": "Misfire Grace (seconds)",
     "runtimeToolSafety": "Tool Approval Check",

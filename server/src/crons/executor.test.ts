@@ -492,3 +492,16 @@ test("external cancellation interrupts a pending runtime query", async () => {
   await expect(result).rejects.toMatchObject({ name: "AbortError" });
   expect(interrupted).toBe(true);
 });
+
+test("only independent jobs use separate concurrent sessions", async () => {
+  const { executor } = makeExecutor({
+    sendText: async () => {},
+    sendEvent: async () => {},
+  });
+  const job = agentJob();
+  expect((await executor.execute(job, { slot: 1 })).session_id).toBe(
+    "cron:s1:job:job1:slot:1",
+  );
+  job.runtime.share_session = true;
+  expect((await executor.execute(job, { slot: 1 })).session_id).toBe("s1");
+});

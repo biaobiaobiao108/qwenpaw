@@ -1648,6 +1648,7 @@ export function startServer(opts: StartOptions = {}) {
         onInboxEvent: appendInbox,
         executeJob: (ctx) =>
           cronExecutorFor(agentId, workspaceDir).execute(ctx.job, {
+            slot: ctx.slot,
             signal: ctx.signal,
           }),
         runHeartbeat: async (heartbeatAgentId) => {

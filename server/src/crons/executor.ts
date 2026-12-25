@@ -162,7 +162,7 @@ export class CronExecutor {
 
   async execute(
     job: CronJobSpec,
-    opts: { signal?: AbortSignal | undefined } = {},
+    opts: { signal?: AbortSignal | undefined; slot?: number } = {},
   ): Promise<CronExecuteResult> {
     opts.signal?.throwIfAborted();
     const targetUserId = job.dispatch.target.user_id;
@@ -227,6 +227,7 @@ export class CronExecutor {
         targetSessionId,
         jobId: job.id,
       });
+      if (opts.slot) req["session_id"] += ":slot:" + opts.slot;
       req["session_source"] = "cron";
     }
     const runSessionId = req["session_id"] as string;

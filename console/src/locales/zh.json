@@ -1718,6 +1718,8 @@
     "dispatchMode": "分发模式",
     "silentDelivery": "静默投递",
     "runtimeShareSession": "共用会话",
+    "runtimeMaxConcurrency": "最大并发数",
+    "runtimeMaxConcurrencyHelp": "同一任务可同时运行的次数，超出后排队。共享会话中的对话仍按顺序执行。",
     "runtimeTimeoutSeconds": "超时时间（秒）",
     "runtimeMisfireGraceSeconds": "错过执行宽限期（秒）",
     "runtimeToolSafety": "工具审批检查",

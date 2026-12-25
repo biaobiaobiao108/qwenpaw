@@ -172,3 +172,52 @@ test("editing and deleting another job preserves invalid and legacy records", as
     rmSync(workspaceDir, { recursive: true, force: true });
   }
 });
+
+test("concurrent runs reuse free slots, keep separate histories and abort together", async () => {
+  const workspaceDir = mkdtempSync(join(tmpdir(), "qp-parallel-"));
+  const gates = Array.from({ length: 4 }, () => Promise.withResolvers<void>());
+  const runs: Array<{ slot: number; signal: AbortSignal }> = [];
+  const manager = new CronManager({
+    workspaceDir,
+    agentId: "a",
+    executeJob: async (ctx) => {
+      const gate = gates[runs.length]!;
+      runs.push(ctx);
+      await gate.promise;
+      return {};
+    },
+  });
+  try {
+    manager.createOrReplaceJob(
+      normalizeJob({
+        id: "a",
+        task_type: "text",
+        text: "message",
+        schedule: { cron: "0 8 * * *" },
+        runtime: { max_concurrency: 2 },
+      }),
+    );
+    for (let i = 0; i < 4; i++) await manager.runJob("a");
+    expect(runs.map((r) => r.slot)).toEqual([0, 1]);
+    gates[1]!.resolve();
+    await Bun.sleep(0);
+    expect(runs.map((r) => r.slot)).toEqual([0, 1, 1]);
+    expect(manager.getState("a").last_status).toBe("running");
+    gates[0]!.resolve();
+    await Bun.sleep(0);
+    expect(manager.getHistory("a")).toHaveLength(2);
+    expect(runs.map((r) => r.slot)).toEqual([0, 1, 1, 0]);
+    manager.deleteJob("a");
+    expect(runs.map((r) => r.signal.aborted)).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+  } finally {
+    manager.stop();
+    for (const gate of gates) gate.resolve();
+    await Bun.sleep(0);
+    rmSync(workspaceDir, { recursive: true, force: true });
+  }
+});

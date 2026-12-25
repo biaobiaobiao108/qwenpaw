@@ -998,6 +998,15 @@ export function JobDrawer({
                   </AppForm.Item>
 
                   <AppForm.Item
+                    name={["runtime", "max_concurrency"]}
+                    data-settings-target="cronJobs.runtimeMaxConcurrency"
+                    label={t("cronJobs.runtimeMaxConcurrency")}
+                    tooltip={t("cronJobs.runtimeMaxConcurrencyHelp")}
+                  >
+                    <InputNumber min={1} precision={0} />
+                  </AppForm.Item>
+
+                  <AppForm.Item
                     name={["runtime", "timeout_seconds"]}
                     data-settings-target="cronJobs.runtimeTimeoutSeconds"
                     label={t("cronJobs.runtimeTimeoutSeconds")}

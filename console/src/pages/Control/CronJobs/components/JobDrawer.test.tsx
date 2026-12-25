@@ -611,6 +611,9 @@ describe("JobDrawer request input validation", () => {
         },
       });
     });
+    fireEvent.change(screen.getByLabelText("cronJobs.runtimeMaxConcurrency"), {
+      target: { value: "2" },
+    });
     fireEvent.change(
       screen.getByPlaceholderText("cronJobs.requestTextPlaceholder"),
       {
@@ -619,6 +622,7 @@ describe("JobDrawer request input validation", () => {
     );
     fireEvent.click(screen.getByText("common.create"));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0].runtime.max_concurrency).toBe(2);
     expect(JSON.parse(onSubmit.mock.calls[0][0].request.input)).toEqual([
       { role: "user", content: [{ type: "text", text: "杭州今天天气如何？" }] },
     ]);

@@ -13,9 +13,6 @@ import {
   parseCronExpression,
 } from "./schedule.ts";
 import { JobsStore } from "./store.ts";
-// Execution is injected (executeJob); without a runner the route
-// layer reports 501. History: semaphore of 1,
-// running/success/error/cancelled states, capped at 50.
 export const CRON_HISTORY_LIMIT = 50;
 export class PermissionError extends Error {
   constructor(message: string) {
@@ -27,6 +24,7 @@ export interface CronExecuteContext {
   job: CronJobSpec;
   trigger: "scheduled" | "manual";
   signal: AbortSignal;
+  slot: number;
 }
 export interface CronManagerDeps {
   workspaceDir: string;
@@ -178,22 +176,31 @@ function assertPromotionWorkspaceLocal(job: CronJobSpec): void {
       "The explicit local project_dir must be an existing directory before promotion",
     );
 }
-class Semaphore {
+class JobRuns {
   revision = 0;
-  private held = false;
+  active = new Map<number, AbortController>();
   private waiters: Array<() => void> = [];
-  async acquire(): Promise<void> {
-    if (!this.held) {
-      this.held = true;
-      return;
+  async acquire(limit: number) {
+    const revision = this.revision;
+    while (this.active.size >= limit) {
+      await new Promise<void>((resolve) => this.waiters.push(resolve));
+      if (revision !== this.revision) return null;
     }
-    await new Promise<void>((resolve) => this.waiters.push(resolve));
-    this.held = true;
+    let slot = 0;
+    while (this.active.has(slot)) slot++;
+    const controller = new AbortController();
+    this.active.set(slot, controller);
+    return { slot, controller, revision };
   }
-  release(): void {
-    const next = this.waiters.shift();
-    if (next) next();
-    else this.held = false;
+  release(slot: number) {
+    this.active.delete(slot);
+    this.waiters.shift()?.();
+  }
+  invalidate(cancel = false) {
+    this.revision++;
+    for (const wake of this.waiters.splice(0)) wake();
+    if (cancel)
+      for (const controller of this.active.values()) controller.abort();
   }
 }
 interface TimerEntry {
@@ -208,8 +215,7 @@ export class CronManager {
   private timers = new Map<string, TimerEntry>();
   private states = new Map<string, CronJobState>();
   private historyCache = new Map<string, CronExecutionRecord[]>();
-  private semaphores = new Map<string, Semaphore>();
-  private controllers = new Map<string, AbortController>();
+  private runs = new Map<string, JobRuns>();
   private started = false;
   private heartbeatTimer: ReturnType<typeof setTimeout> | null = null;
   constructor(deps: CronManagerDeps) {
@@ -265,9 +271,8 @@ export class CronManager {
     this.timers.clear();
     if (this.heartbeatTimer) clearTimeout(this.heartbeatTimer);
     this.heartbeatTimer = null;
-    for (const controller of this.controllers.values()) controller.abort();
-    this.controllers.clear();
-    this.semaphores.clear();
+    for (const runs of this.runs.values()) runs.invalidate(true);
+    this.runs.clear();
   }
   rescheduleHeartbeat(): void {
     if (this.heartbeatTimer) clearTimeout(this.heartbeatTimer);
@@ -309,6 +314,9 @@ export class CronManager {
     const entry = this.timers.get(jobId);
     return {
       ...state,
+      last_status: this.runs.get(jobId)?.active.size
+        ? "running"
+        : state.last_status,
       next_run_at:
         entry && !entry.paused && entry.fireAt !== null
           ? new Date(entry.fireAt).toISOString().replace(/Z$/, "+00:00")
@@ -359,21 +367,19 @@ export class CronManager {
       if (this.started && previous) this.register(previous);
       throw exc;
     }
-    const sem = this.semaphores.get(jobId);
-    if (sem) sem.revision++;
+    this.runs.get(jobId)?.invalidate();
     return next;
   }
   deleteJob(jobId: string): boolean {
     if (!this.store.deleteJob(jobId)) return false;
-    this.controllers.get(jobId)?.abort();
-    this.controllers.delete(jobId);
+    this.runs.get(jobId)?.invalidate(true);
     const entry = this.timers.get(jobId);
     if (entry?.timer) clearTimeout(entry.timer);
     this.timers.delete(jobId);
     this.states.delete(jobId);
     this.historyCache.delete(jobId);
     this.store.deleteHistory(jobId);
-    this.semaphores.delete(jobId);
+    this.runs.delete(jobId);
     return true;
   }
   pauseJob(jobId: string): void {
@@ -490,26 +496,13 @@ export class CronManager {
     const { jobId } = entry;
     const job = this.store.getJob(jobId);
     if (!job?.enabled || requiresPortabilityReview(job)) return;
+    const parallel = job.runtime.max_concurrency > 1;
+    if (parallel) this.arm(job, entry, scheduledAt);
     try {
-      const now = Date.now();
-      const lateSeconds = Math.max(
-        0,
-        Math.floor((now - scheduledAt.getTime()) / 1000),
-      );
-      const grace = job.runtime.misfire_grace_seconds;
-      if (lateSeconds > grace) {
-        await this.recordSkipped(
-          job,
-          `missed scheduled run at ${scheduledAt.toISOString().replace(/Z$/, "+00:00")}: late by ${lateSeconds}s, grace=${grace}s`,
-        );
-        return;
-      }
-      await this.executeOnce(job, "scheduled");
+      await this.executeOnce(job, "scheduled", scheduledAt);
     } finally {
-      // Editing or resuming installs a new entry which owns its own timer.
-      if (this.timers.get(jobId) === entry && !entry.paused) {
+      if (!parallel && this.timers.get(jobId) === entry && !entry.paused)
         this.arm(job, entry, scheduledAt);
-      }
     }
   }
   private async recordSkipped(
@@ -584,38 +577,53 @@ export class CronManager {
   private async executeOnce(
     jobIn: CronJobSpec,
     trigger: "scheduled" | "manual",
+    scheduledAt?: Date,
   ): Promise<void> {
     const jobId = jobIn.id!;
     if (requiresPortabilityReview(jobIn))
       throw new PermissionError(
         `Imported cron job requires explicit promotion before execution or enablement: ${jobId}`,
       );
-    let sem = this.semaphores.get(jobId);
-    if (!sem) {
-      sem = new Semaphore();
-      this.semaphores.set(jobId, sem);
+    let runs = this.runs.get(jobId);
+    if (!runs) {
+      runs = new JobRuns();
+      this.runs.set(jobId, runs);
     }
-    const revision = sem.revision;
-    await sem.acquire();
+    const run = await runs.acquire(jobIn.runtime.max_concurrency);
+    if (!run) return;
     try {
-      if (this.semaphores.get(jobId) !== sem || revision !== sem.revision)
-        return;
+      if (run.revision !== runs.revision) return;
       if (trigger === "scheduled" && !this.store.getJob(jobId)?.enabled) return;
-      await this.runAcquired(jobIn, trigger);
+      if (scheduledAt) {
+        const job = jobIn;
+        const now = Date.now();
+        const lateSeconds = Math.max(
+          0,
+          Math.floor((now - scheduledAt.getTime()) / 1000),
+        );
+        const grace = job.runtime.misfire_grace_seconds;
+        if (lateSeconds > grace) {
+          await this.recordSkipped(
+            job,
+            `missed scheduled run at ${scheduledAt.toISOString().replace(/Z$/, "+00:00")}: late by ${lateSeconds}s, grace=${grace}s`,
+          );
+          return;
+        }
+      }
+      await this.runAcquired(jobIn, trigger, run.slot, run.controller);
     } finally {
-      sem.release();
+      runs.release(run.slot);
     }
   }
   private async runAcquired(
     jobIn: CronJobSpec,
     trigger: "scheduled" | "manual",
+    slot: number,
+    controller: AbortController,
   ): Promise<void> {
     const jobId = jobIn.id!;
-    const state = this.states.get(jobId) ?? emptyJobState();
-    state.last_status = "running";
-    this.states.set(jobId, state);
-    const controller = new AbortController();
-    this.controllers.set(jobId, controller);
+    const state = emptyJobState();
+
     let resultBody = jobIn.text?.trim() ?? "";
     let trace: Record<string, unknown> = {};
     let executionSucceeded = false;
@@ -628,6 +636,7 @@ export class CronManager {
       const executePromise = this.deps.executeJob({
         job: jobIn,
         trigger,
+        slot,
         signal: controller.signal,
       });
       const timeoutPromise = new Promise<never>((_, reject) => {
@@ -691,8 +700,7 @@ export class CronManager {
       throw exc;
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
-      if (this.controllers.get(jobId) === controller) {
-        this.controllers.delete(jobId);
+      if (this.runs.get(jobId)?.active.get(slot) === controller) {
         state.last_run_at = this.nowInJobTimezone(jobIn);
         this.states.set(jobId, state);
         const record: CronExecutionRecord = {
