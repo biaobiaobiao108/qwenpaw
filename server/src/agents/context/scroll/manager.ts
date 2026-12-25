@@ -1672,6 +1672,8 @@ export class ScrollContextManager {
       const msg = context[idx] as Msg;
       if (this.syntheticIds.has(msg.id)) continue;
       if (msg.role !== "user") continue;
+      // AgentLoop stores tool replies in user envelopes within the same turn.
+      if (msg.content.every((block) => block.type === "tool_result")) continue;
       if (ScrollContextManager.isContinuationStub(msg)) continue;
       return context.slice(idx).filter((m) => !this.syntheticIds.has(m.id));
     }

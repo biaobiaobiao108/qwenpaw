@@ -189,6 +189,10 @@ Scroll runs by default. If the history database is unavailable or policy blocks 
 
 `search` returns five matching turns by default. Each hit includes its sequence number, turn range, role, timestamp, an optional headline and an excerpt of up to 300 characters. Pass `detail="full"` for full turns or use `expand` for a specific range. Start a fresh query when switching detail levels.
 
+Only `search` accepts `detail`. `expand` returns original records by sequence number and rejects `detail` with `invalid_argument`. Each record identifies its source. Archived tool outputs appear as quotations. Check current records directly before relying on timestamps or sequence numbers quoted in an earlier snapshot.
+
+Within a user turn, the runtime blocks duplicate page requests. If a different query returns a single page of previously seen records, it returns a short match notice. New content, full turns following summaries and cursor continuations remain available. A new user message resets this tracking.
+
 User messages retain their original timestamps. On first use, Scroll checks legacy archive times against earlier user records with the same session and message ID. Corrections are recorded as events and survive projection rebuilds.
 
 The recall API is the interface to episodic memory: it reads back the durable, verbatim history that working-memory eviction left behind. When scroll is active, QwenPaw injects one tool:

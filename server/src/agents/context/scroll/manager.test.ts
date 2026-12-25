@@ -437,3 +437,38 @@ test("failed summaries keep bounded recall ranges across restart", async () => {
   next.close();
   history.close();
 });
+
+test("tool result envelopes do not reset the active user turn", () => {
+  const history = new HistoryStore(dbPath);
+  const ids: (string | null)[] = [];
+  const mgr = new ScrollContextManager({
+    history,
+    sessionId: "s",
+    agentId: "a",
+    ownsHistory: false,
+    recallLoopGuard: {
+      beginTurn(id) {
+        ids.push(id);
+      },
+    },
+  });
+  const agent = fakeAgent([userTurn("first", "check")]);
+  mgr.onSave(agent);
+  const result = userTurn("result", "");
+  result.content = [
+    {
+      type: "tool_result",
+      name: "recall_history",
+      id: "call",
+      output: "ok",
+      state: "success",
+    },
+  ];
+  agent.state.context.push(result);
+  mgr.onSave(agent);
+  agent.state.context.push(userTurn("second", "check again"));
+  mgr.onSave(agent);
+  expect(ids).toEqual(["first", "first", "second"]);
+  mgr.close();
+  history.close();
+});

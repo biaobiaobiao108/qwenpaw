@@ -26,6 +26,64 @@ export const RECALL_OPS = [
   "days_between",
 ] as const;
 export type RecallOp = (typeof RECALL_OPS)[number];
+const OP_FIELDS: Record<RecallOp, readonly string[]> = {
+  search: [
+    "query",
+    "k",
+    "detail",
+    "kind",
+    "created_on",
+    "created_from",
+    "created_to",
+    "cursor",
+  ],
+  expand: ["lo", "hi", "cursor"],
+  recall_tool: ["tool_call_id", "cursor"],
+  days_between: ["start", "end", "inclusive"],
+};
+
+function validateRecallFields(op: string, input: Payload) {
+  if (!Object.hasOwn(OP_FIELDS, op))
+    throw new ToolResultError(
+      "RECALL FAILED — unknown op " +
+        pyRepr(op) +
+        ". Use one of: " +
+        RECALL_OPS.join(", "),
+    );
+  const allowed = OP_FIELDS[op as RecallOp];
+  for (const [key, value] of Object.entries(input)) {
+    if (key === "op" || value === null || value === undefined) continue;
+    if (!allowed.includes(key)) {
+      const hint =
+        key === "detail"
+          ? "detail applies only to search. Omit it to retrieve original records."
+          : key === "cursor"
+            ? "This operation does not paginate."
+            : "Allowed fields: " + allowed.join(", ");
+      throw new ToolResultError(
+        "invalid_argument: " + op + " does not accept " + key + ". " + hint,
+      );
+    }
+    if (
+      key === "inclusive"
+        ? typeof value !== "boolean"
+        : key !== "lo" &&
+          key !== "hi" &&
+          key !== "k" &&
+          typeof value !== "string"
+    )
+      throw new ToolResultError("invalid_argument: invalid type for " + key);
+  }
+  if (
+    input.kind != null &&
+    input.kind !== "model_turn" &&
+    input.kind !== "tool_result"
+  )
+    throw new ToolResultError(
+      "invalid_argument: kind must be model_turn or tool_result",
+    );
+}
+
 export const RECALL_PAGE_METADATA_KEY = "qwenpaw_recall_page";
 const RECALL_BLOCKED_NOTICE =
   "RECALL LOOP BLOCKED \u2014 this exact recall page already completed in the " +
@@ -171,6 +229,14 @@ export class RecallLoopGuard {
   turnId: string | null = null;
   blocked = new Set<string>();
   private generation = 0;
+  private seenRows = new Set<string>();
+  // Only track complete, single-page observations. A cursor must remain replayable after snapshot changes.
+  repeatedRows(rows: Row[]): boolean {
+    const keys = rows.map((row) => resultFingerprint([row]));
+    const repeated = keys.every((key) => this.seenRows.has(key));
+    for (const key of keys) this.seenRows.add(key);
+    return repeated;
+  }
   private inFlight = new Map<string, number>();
 
   static key(op: string, payload: Payload): string {
@@ -186,6 +252,7 @@ export class RecallLoopGuard {
       this.turnId = turnId;
       this.generation += 1;
       this.blocked.clear();
+      this.seenRows.clear();
       this.inFlight.clear();
     }
   }
@@ -225,7 +292,7 @@ export class RecallLoopGuard {
 }
 
 export const RECALL_HISTORY_DOC =
-  "Recall recorded turns in this conversation and context generation only. Use search (query or dates, default 5 hits with short excerpts; detail=full for full turns), expand (lo, hi), recall_tool (tool_call_id), or days_between (start, end). Continue with the same arguments and next_cursor as cursor.";
+  "Recall recorded turns in this conversation and context generation only. Use search (query or dates, default 5 hits with short excerpts; detail=full for full turns), expand (lo, hi; always original records, omit detail), recall_tool (tool_call_id), or days_between (start, end). Continue with the same arguments and next_cursor as cursor.";
 
 function utf8Prefix(text: string, maxBytes: number): [string, number] {
   if (maxBytes <= 0) return ["", 0];
@@ -385,6 +452,13 @@ function renderRowBlocks(row: Row, body: string): string[] {
   return rendered;
 }
 
+function evidenceSource(row: Row): string {
+  if (row.kind === "tool_result") return "archived tool output";
+  if (row.role === "assistant") return "past assistant response";
+  if (row.role === "user") return "past user message";
+  return "history";
+}
+
 function searchSummary(row: Row, query: string): string {
   const turn = row.turn as Row[];
   const hit = turn.find((r) => r.seq === row.seq) ?? row;
@@ -405,7 +479,7 @@ function searchSummary(row: Row, query: string): string {
     .slice(0, 300)
     .join("");
   return [
-    `— matched_seq=${row.seq} turn_seq=${row.turn_start_seq}–${row.turn_end_seq} role=${hit.role} kind=${hit.kind} created_at=${hit.created_at}`,
+    `— matched_seq=${row.seq} turn_seq=${row.turn_start_seq}–${row.turn_end_seq} source=[${evidenceSource(hit)}] role=${hit.role} kind=${hit.kind} created_at=${hit.created_at}`,
     title ? "headline=" + Array.from(String(title)).slice(0, 120).join("") : "",
     (start ? "…" : "") + text + (start + text.length < body.length ? "…" : ""),
   ]
@@ -464,12 +538,17 @@ export function renderRows(rows: Row[]): string {
     )
       .map((k) => `${k}=${String(row[k])}`)
       .join(" ");
-    const head = `\u2014 seq=${String(row["seq"])}` + (meta ? ` ${meta}` : "");
+    const head =
+      `— seq=${String(row.seq)} [${evidenceSource(row)}]` +
+      (meta ? ` ${meta}` : "");
     const body = String(row["content"] ?? "").trimEnd();
     const rowParts = [head];
     if (body) rowParts.push(body);
     rowParts.push(...renderRowBlocks(row, body));
-    parts.push(rowParts.join("\n"));
+    if (row.kind === "tool_result") {
+      const quoted = rowParts.slice(1).join("\n").replace(/^/gm, "> ");
+      parts.push(head + "\n" + quoted + "\n[end archived tool output]");
+    } else parts.push(rowParts.join("\n"));
   }
   return parts.join("\n\n");
 }
@@ -550,6 +629,12 @@ function parseCursor(
   return [rowIndex, charOffset];
 }
 
+function pageContinuation(cursor: string) {
+  return (
+    "\n\n[recall page incomplete] Continue with the same operation " +
+    `and cursor="${cursor}". Do not repeat the previous cursor.`
+  );
+}
 function renderPage(
   rows: Row[],
   opts: {
@@ -575,7 +660,18 @@ function renderPage(
   const intro = `${rows.length} row(s) for ${boundedLabel}; recall page:`;
   const parts: string[] = [intro];
   let used = Buffer.byteLength(intro, "utf8");
-  const contentLimit = Math.max(128, opts.maxBytes - 512);
+  const contentLimit =
+    opts.maxBytes -
+    Buffer.byteLength(
+      pageContinuation(
+        encodeCursor(
+          Number.MAX_SAFE_INTEGER,
+          Number.MAX_SAFE_INTEGER,
+          opts.requestFingerprint,
+          resultFp,
+        ),
+      ),
+    );
   let nextCursor: string | null = null;
   while (rowIndex < rows.length) {
     let rendered = renderRows([rows[rowIndex] as Row]);
@@ -589,7 +685,16 @@ function renderPage(
     const separator = "\n\n";
     const available =
       contentLimit - used - Buffer.byteLength(separator, "utf8");
-    if (available <= 0) {
+    if (available < 4 && parts.length > 1) {
+      nextCursor = encodeCursor(
+        rowIndex,
+        charOffset,
+        opts.requestFingerprint,
+        resultFp,
+      );
+      break;
+    }
+    if (available < 4) {
       throw new ValueError(
         "recall page byte limit is too small to make progress",
       );
@@ -612,10 +717,7 @@ function renderPage(
     break;
   }
   if (nextCursor) {
-    parts.push(
-      "\n\n[recall page incomplete] Continue with the same operation " +
-        `and cursor="${nextCursor}". Do not repeat the previous cursor.`,
-    );
+    parts.push(pageContinuation(nextCursor));
   } else {
     parts.push("\n\n[recall page complete]");
   }
@@ -710,14 +812,6 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
     args: Payload,
     requestFp: string,
   ): [string, boolean, RecallPage | null, DataBlock[]] => {
-    if (!(RECALL_OPS as readonly string[]).includes(op)) {
-      return [
-        `RECALL FAILED \u2014 unknown op ${pyRepr(op)}. Use one of: ${RECALL_OPS.join(", ")}.`,
-        false,
-        null,
-        [],
-      ];
-    }
     const ms = new MemorySpace({
       historyDbPath: deps.historyDbPath,
       scopedRecall: true,
@@ -807,14 +901,6 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
           [],
         ];
       }
-      if (cursor !== null) {
-        return [
-          'RECALL FAILED \u2014 op="days_between" does not paginate; omit cursor.',
-          false,
-          null,
-          [],
-        ];
-      }
       const difference = ms.daysBetween(start, end, { inclusive });
       return [
         `days_between(start=${pyRepr(start)}, end=${pyRepr(end)}, inclusive=${inclusive}) = ${difference}`,
@@ -850,6 +936,29 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
       maxBytes: pageMaxBytes,
       requestFingerprint: requestFp,
     });
+    if (
+      (op === "search" || op === "expand") &&
+      !cursor &&
+      page.complete &&
+      rows.every((row) => typeof row.seq === "number") &&
+      loopGuard?.repeatedRows(rows)
+    ) {
+      const seqs = rows
+        .slice(0, 12)
+        .map((row) => row.seq)
+        .join(", ");
+      return [
+        "[Already retrieved this turn] " +
+          rows.length +
+          " matching records (seq " +
+          seqs +
+          (rows.length > 12 ? ", …" : "") +
+          "). No new evidence. Use earlier results, expand missing details, or finish.",
+        true,
+        page,
+        [],
+      ];
+    }
     const media =
       op === "recall_tool" && toolCallId && !cursor
         ? recallToolMedia(rows, toolCallId)
@@ -867,6 +976,7 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
     )
       throw new ToolResultError("Recall scope is fixed by the runtime");
     const op = String(input["op"] ?? "");
+    validateRecallFields(op, input);
     const normalized = normalizeExpandArgs(
       op,
       input["lo"] ?? null,
@@ -972,11 +1082,16 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
         lo: { type: ["integer", "string"] },
         hi: { type: ["integer", "string"] },
         query: { type: "string" },
-        k: { type: "integer", minimum: 1, default: 5 },
+        k: {
+          type: "integer",
+          minimum: 1,
+          description: "Search only. Defaults to 5.",
+        },
         detail: {
           type: "string",
           enum: ["summary", "full"],
-          default: "summary",
+          description:
+            "Search only. Defaults to summary. Use full for complete turns.",
         },
         kind: { type: "string", enum: ["model_turn", "tool_result"] },
         created_on: { type: "string" },
@@ -985,10 +1100,11 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
         tool_call_id: { type: "string" },
         start: { type: "string" },
         end: { type: "string" },
-        inclusive: { type: "boolean", default: false },
+        inclusive: { type: "boolean", description: "days_between only." },
         cursor: { type: "string" },
       },
       required: ["op"],
+      additionalProperties: false,
     },
     execute,
   };

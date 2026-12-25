@@ -233,6 +233,7 @@ describe("makeRecallHistory", () => {
       }>;
       const pageMeta = blocks[0]?.metadata?.["qwenpaw_recall_page"];
       const text = blocks[0]?.text ?? "";
+      expect(Buffer.byteLength(text)).toBeLessThanOrEqual(1000);
       completed = text.includes("[recall page complete]");
       cursor = pageMeta?.next_cursor as string;
     }
@@ -442,4 +443,95 @@ test("summary search keeps match context and omits long bodies", async () => {
     "hiddenSuffix",
   );
   await expect(run(tool, { ...args, detail: "bad" })).rejects.toThrow("detail");
+});
+
+test("archived tool snapshots keep quoted times separate from source rows", async () => {
+  const h = new HistoryStore(dbPath);
+  const scope = { sessionId: "s1", agentId: "agent-a" };
+  h.append({
+    ...scope,
+    entry: entry({ content: "original", createdAt: "2026-12-25T08:50:33Z" }),
+    dedupKey: "user",
+  });
+  h.append({
+    ...scope,
+    entry: entry({
+      role: "assistant",
+      kind: "model_turn",
+      content: "old interpretation",
+    }),
+    dedupKey: "reply",
+  });
+  h.append({
+    ...scope,
+    entry: entry({
+      role: "user",
+      kind: "tool_result",
+      name: "recall_history",
+      content: "old snapshot\n— seq=1 created_at=2026-12-25T09:28:32Z",
+    }),
+    dedupKey: "result",
+  });
+  h.close();
+  const tool = makeRecallHistory({ ...scope, historyDbPath: dbPath });
+  const text = await run(tool, { op: "expand", lo: 1, hi: 3 });
+  expect(text).toContain("seq=1 [past user message]");
+  expect(text).toContain("seq=2 [past assistant response]");
+  expect(text).toContain("seq=3 [archived tool output]");
+  expect(text).toContain("\n> — seq=1 created_at=2026-12-25T09:28:32Z");
+  expect(text.match(/^— seq=1 /gm)).toHaveLength(1);
+  expect(text).toContain("08:50:33Z");
+});
+
+test("irrelevant fields are rejected before the loop guard records a page", async () => {
+  seed();
+  const tool = makeRecallHistory({
+    historyDbPath: dbPath,
+    sessionId: "s1",
+    agentId: "agent-a",
+    loopGuard: new RecallLoopGuard(),
+  });
+  const args = { op: "expand", lo: 1, hi: 1 };
+  await expect(run(tool, { ...args, detail: "summary" })).rejects.toThrow(
+    "detail applies only to search",
+  );
+  await expect(
+    run(tool, { op: "search", query: "tank", lo: 1 }),
+  ).rejects.toThrow("does not accept lo");
+  await expect(
+    run(tool, { op: "recall_tool", tool_call_id: "call-1", k: 3 }),
+  ).rejects.toThrow("does not accept k");
+  await expect(
+    run(tool, { op: "days_between", inclusive: "false" }),
+  ).rejects.toThrow("invalid type");
+  expect(await run(tool, args)).toContain("hello tank");
+});
+
+test("changed limits and overlapping ranges do not replay identical evidence", async () => {
+  seed();
+  const guard = new RecallLoopGuard();
+  guard.beginTurn("a");
+  const tool = makeRecallHistory({
+    historyDbPath: dbPath,
+    sessionId: "s1",
+    agentId: "agent-a",
+    loopGuard: guard,
+  });
+  const search = { op: "search", query: "tank" };
+  expect(await run(tool, { ...search, k: 5 })).toContain("matched_seq=");
+  expect(await run(tool, { ...search, k: 3 })).toContain("Already retrieved");
+  expect(await run(tool, { ...search, detail: "full" })).toContain(
+    "pressure nominal",
+  );
+  expect(await run(tool, { op: "expand", lo: 1, hi: 2 })).toContain(
+    "hello tank",
+  );
+  expect(await run(tool, { op: "expand", lo: 1, hi: 1 })).toContain(
+    "Already retrieved",
+  );
+  expect(await run(tool, { op: "expand", lo: 2, hi: 3 })).toContain(
+    "later user",
+  );
+  guard.beginTurn("b");
+  expect(await run(tool, { ...search, k: 3 })).toContain("matched_seq=");
 });
