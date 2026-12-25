@@ -13,6 +13,8 @@ import {
 describe("headline protocol", () => {
   test("extractHeadline trims and caps", () => {
     expect(extractHeadline("x\n⟦  My Headline  ⟧\ny")).toBe("My Headline");
+    expect(extractHeadline("⟦ a ⟧\n⟦ b ⟧")).toBeNull();
+    expect(stripHeadline("ok\n⟦ a ⟧\n⟦ b ⟧")).toBe("ok");
     expect(extractHeadline("no fence")).toBeNull();
     expect(extractHeadline("⟦   ⟧")).toBeNull();
     expect(extractHeadline(null)).toBeNull();

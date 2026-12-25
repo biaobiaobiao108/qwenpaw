@@ -187,3 +187,15 @@ describe("tool discovery configuration", () => {
     expect(configureToolDiscovery(kit, { mode: "on" })).toBe(false);
   });
 });
+
+test("exact lookup distinguishes direct, missing and newly loaded tools", () => {
+  const kit = baseKit([makeTool("calendar_create", "create event")]);
+  configureToolDiscovery(kit, { mode: "on" });
+  kit.startReply("test");
+  const find = (query: string) =>
+    JSON.parse(String(kit.get(TOOL_SEARCH_NAME)!.execute({ query }, {})));
+  expect(find("read_file").available).toEqual(["read_file"]);
+  expect(find("calendar_missing").not_found).toBe("calendar_missing");
+  expect(find("calendar_create").loaded).toEqual(["calendar_create"]);
+  expect(find("calendar_create").available).toEqual(["calendar_create"]);
+});

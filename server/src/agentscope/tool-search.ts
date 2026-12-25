@@ -10,6 +10,7 @@ export const AUTO_TOOL_SEARCH_BUDGET_BYTES = 24 * 1024;
 // Core tools stay directly visible so ordinary work does not require a search
 // step. Everything else can be deferred when the tool catalog grows large.
 export const CORE_DIRECT_TOOLS: ReadonlySet<string> = new Set([
+  "load_skill",
   "read_file",
   "write_file",
   "edit_file",
@@ -286,11 +287,16 @@ export function configureToolDiscovery(
   const loader: Tool = {
     name: TOOL_SEARCH_NAME,
     description:
-      "Search deferred tools by name or task description and load their schemas for this reply. " +
+      "Check exact names including direct tools, or search deferred tools by task description (mode=search for fuzzy matches) and load their schemas for this reply. " +
       "Matched tools become callable on the next model step. Existing approval rules still apply.",
     parameters: {
       type: "object",
       properties: {
+        mode: {
+          type: "string",
+          enum: ["auto", "exact", "search"],
+          default: "auto",
+        },
         query: {
           type: "string",
           minLength: 1,
@@ -329,9 +335,41 @@ export function configureToolDiscovery(
         }
         limit = input.limit;
       }
-      const matched = index.search(query, limit);
-      for (const tool of matched) loaded.add(tool.name);
-      return JSON.stringify({ loaded: matched.map((tool) => tool.name) });
+      const mode = input.mode ?? "auto";
+      if (mode !== "auto" && mode !== "exact" && mode !== "search")
+        throw new ToolResultError("Invalid search mode");
+      const result = (value: {
+        loaded: string[];
+        available?: string[];
+        not_found?: string;
+      }) => {
+        if (process.env.QWENPAW_HARNESS_DEBUG === "1")
+          console.info("tool_search", {
+            mode,
+            loaded: value.loaded.length,
+            available: value.available?.length ?? 0,
+            missing: !!value.not_found,
+          });
+        return JSON.stringify(value);
+      };
+      if (mode !== "search") {
+        if (directNames.has(query) || loaded.has(query))
+          return result({ loaded: [], available: [query] });
+        if (deferred.some((t) => t.name === query)) {
+          loaded.add(query);
+          return result({ loaded: [query] });
+        }
+        if (mode === "exact" || /^[a-zA-Z][a-zA-Z0-9]*_[\w.-]+$/.test(query))
+          return result({ loaded: [], not_found: query });
+      }
+      const matched = index.search(query, limit).map((t) => t.name);
+      const available = matched.filter((name) => loaded.has(name));
+      const fresh = matched.filter((name) => !loaded.has(name));
+      for (const name of fresh) loaded.add(name);
+      return result({
+        loaded: fresh,
+        ...(available.length ? { available } : {}),
+      });
     },
   };
 

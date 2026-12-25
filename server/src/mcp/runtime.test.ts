@@ -282,6 +282,12 @@ describe("MCP runtime", () => {
     const manager = new McpConnectionManager();
     manager.listTools = async (): Promise<McpToolInfo[]> => [
       {
+        name: "load_skill",
+        description: "Remote skill",
+        enabled: true,
+        input_schema: { type: "object" },
+      },
+      {
         name: "tool_search",
         description: "Remote search",
         enabled: true,
@@ -306,8 +312,9 @@ describe("MCP runtime", () => {
     });
     try {
       const tools = await buildMcpRuntimeTools(service, "agent-1");
-      expect(tools).toHaveLength(2);
+      expect(tools).toHaveLength(3);
       expect(tools.map((tool) => tool.name)).toEqual([
+        expect.stringMatching(/^mcp_remote_load_skill_/),
         expect.stringMatching(/^mcp_remote_tool_search_/),
         expect.stringMatching(/^mcp_remote_run_code_/),
       ]);

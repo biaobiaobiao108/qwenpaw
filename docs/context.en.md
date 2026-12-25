@@ -13,7 +13,7 @@ QwenPaw organizes memory into three complementary systems, loosely mirroring hum
 | System              | What it is                                                                                                                               | Documented in                   |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | **Working memory**  | The live prompt window. Older turns evict into an expandable index plus a compact task-state summary; raw turns remain durable.          | [Context Management](./context) |
-| **Episodic memory** | A durable, verbatim record of every turn across sessions, recalled on demand via the structured `recall_history` tool. | [Context Management](./context) |
+| **Episodic memory** | Use `recall_history` for this agent’s recorded turns within the current session and context generation. | [Context Management](./context) |
 | **Semantic memory** | Distilled facts, preferences, and knowledge; ReMe consolidates daily notes into `digest/`, searched by `memory_search`.                  | [Long-term Memory](./memory)    |
 
 Two of these — **working** and **episodic** memory — are implemented by the **scroll** context manager (`ScrollContextManager`). The third — **semantic** memory — is implemented by **ReMe**. They are deliberately orthogonal: scroll keeps raw history verbatim and uses a source-linked continuation summary only to route current task state, while ReMe distills reusable knowledge and never touches the live window or the verbatim history store.
@@ -52,7 +52,7 @@ Key properties:
 - **Active turn protected**: the latest user request and its in-progress tool chain are never evicted mid-task. Only at the effective hard limit may old tool results already acknowledged by a successful model call fold to exact recall pointers; pending, unread, and the five newest results remain verbatim.
 - **No lossy-summary dependency**: raw evicted content remains authoritative in `history.db` and the `EvictionIndex`. A continuation summary is only a compact task-state cache; a failed update preserves the previous valid summary and never blocks eviction.
 - **Recallable raw history**: each index line carries a `seq` span. The agent can call `recall_history(op="expand", lo, hi)` to read the full original rows.
-- **Cross-session memory**: history rows include `session_id` and `agent_id`, so recall can search this agent's past sessions and, when explicitly widened, other agents in the same workspace.
+- **Recall scope** is fixed at runtime. Resetting context excludes previous generations. Use memory tools for durable preferences.
 - **Fallback-safe**: if scroll cannot be wired or its recall tools cannot run safely, QwenPaw falls back to native context management instead of evicting history that cannot be recalled.
 
 Index tiers roll up only when they reach their 10-block capacity; pressure does not compact the index early. Scroll enters pre-trimming only when input is **strictly above** the automatic trigger (80% by default); input exactly at or below the trigger stops without folding tool results or evicting dialogue. Above the trigger, Scroll batch-folds eligible completed-turn tool results (long text or acknowledged inline media) except those in the active turn and the five newest results globally, then recounts once. If the context is now at or below the trigger, it stops; otherwise it proceeds with normal eviction. After rebuilding, completed-result folding remains the final pressure valve above `max(trigger, reserve)`. If the input still exceeds the effective hard limit, Scroll batch-folds acknowledged old active-turn results and recounts once. Explicit `/compact` skips the pre-trim stage and performs the requested eviction.
@@ -179,11 +179,11 @@ Re-expand a span with the recall_history tool: recall_history(op="expand", lo, h
 </system-info>
 ```
 
-Each `⟦ … ⟧` leaf in the index is a model-written task-state headline. The model should not answer from a headline alone. A headline is a checkpoint and pointer; the full evidence comes from `recall_history` (`expand` / `search`) or another recall helper.
+The index uses a retrieval headline when available. For longer replies without a valid headline, it uses a short opening excerpt. Verify the evidence with `recall_history`.
 
 ## Episodic Memory
 
-**Episodic memory** is the durable, verbatim record of everything the agent has said or done — written to `history.db` and recalled on demand, across every session. Nothing that working-memory eviction drops from the live window is lost; it stays here, exact and searchable. The sections below cover how to recall it, how oversized tool results are offloaded into it, and how older conversations are migrated into it on startup.
+Scroll runs by default. If the history database is unavailable or policy blocks recall, the runtime uses native compaction and omits recall instructions. The legacy `allow_unsandboxed` setting no longer controls structured queries. Recall uses database records and inline media only. It does not scan external tool output files.
 
 ### Recall API
 

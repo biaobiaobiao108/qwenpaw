@@ -1,6 +1,6 @@
 import { preferencesCommand, preferencePrompt } from "./preferences.ts";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { writeFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { textMsg } from "../agentscope/message.ts";
@@ -694,7 +694,7 @@ describe("AgentBuilder scroll wiring", () => {
     return toolkit ? toolkit.list().map((t) => t.name) : [];
   }
 
-  test("scroll + governor registers recall tools and persists ephemeral history", async () => {
+  test("scroll registers recall tools and persists ephemeral history", async () => {
     const { existsSync } = await import("node:fs");
     const builder = new AgentBuilder({
       modelSource: fakeSource([openaiRecord], {
@@ -702,7 +702,6 @@ describe("AgentBuilder scroll wiring", () => {
         model: "gpt-4o-mini",
       }),
       workingDir: dir,
-      governor: { sandboxUsable: true },
       scrollEphemeral: true,
       fetchFn: capturingFetch([]),
     });
@@ -716,7 +715,7 @@ describe("AgentBuilder scroll wiring", () => {
     expect(existsSync(join(dir, "history.db"))).toBe(true);
   });
 
-  test("scroll without governor or unsandboxed opt-in falls back to native", async () => {
+  test("structured recall works without governor or opt-in", async () => {
     const builder = new AgentBuilder({
       modelSource: fakeSource([openaiRecord], {
         provider_id: "openai",
@@ -729,7 +728,7 @@ describe("AgentBuilder scroll wiring", () => {
     const agent = await builder.build(
       makeCtx({ agentConfig: scrollProfile() }),
     );
-    expect(toolNames(agent)).not.toContain("recall_history");
+    expect(toolNames(agent)).toContain("recall_history");
   });
 
   test("env + config opt-in enables scroll without governor", async () => {
@@ -758,6 +757,54 @@ describe("AgentBuilder scroll wiring", () => {
     }
   });
 
+  test("restricted agents receive neither scroll instructions nor inaccessible skills", async () => {
+    const path = join(dir, "skills", "sample");
+    mkdirSync(path, { recursive: true });
+    writeFileSync(
+      join(path, "SKILL.md"),
+      "---\nname: sample\ndescription: sample instructions\n---\nprivate skill body",
+    );
+    for (const restricted of [true, false]) {
+      const captured: CapturedRequest[] = [];
+      const builder = new AgentBuilder({
+        modelSource: fakeSource([openaiRecord], null),
+        workingDir: dir,
+        scrollEphemeral: true,
+        effectiveSkills: ["sample"],
+        fetchFn: capturingFetch(captured),
+      });
+      const agent = await builder.build(
+        makeCtx({
+          agentConfig: scrollProfile(),
+          request: {
+            channel: "console",
+            user_id: "u1",
+            request_context: restricted
+              ? { subagent_allowed_tools: ["read_file"] }
+              : {},
+          },
+        }),
+      );
+      await runOnce(agent);
+      const system = (captured[0]!.body.messages as { content: string }[])[0]!
+        .content;
+      for (const name of ["recall_history", "load_skill"]) {
+        expect(toolNames(agent).includes(name)).toBe(!restricted);
+        expect(system.includes(name)).toBe(!restricted);
+      }
+      if (!restricted) {
+        const loader = agent.toolkit.get("load_skill")!;
+        expect(await loader.execute({ name: "sample" }, {})).toContain(
+          "private skill body",
+        );
+        await expect(
+          Promise.resolve(loader.execute({ name: "../sample" }, {})),
+        ).rejects.toThrow("Skill unavailable");
+      }
+      expect(system).not.toContain("private skill body");
+      expect(system.includes("sample instructions")).toBe(!restricted);
+    }
+  });
   test("visual compact enabled registers recall_context bound to live state", async () => {
     const builder = new AgentBuilder({
       modelSource: fakeSource([openaiRecord], {
@@ -1013,12 +1060,18 @@ test("the built toolkit applies the configured denied list to extra tools", asyn
   await Bun.write(
     join(dir, "config.json"),
     JSON.stringify({
-      security: { tool_guard: { enabled: true, denied_tools: ["sample"] } },
+      security: {
+        tool_guard: {
+          enabled: true,
+          denied_tools: ["sample", "recall_history", "tool_search"],
+        },
+      },
     }),
   );
   let calls = 0;
   const builder = new AgentBuilder({
     workingDir: dir,
+    scrollEphemeral: true,
     modelSource: fakeSource([openaiRecord], null),
     extraTools: [
       {
@@ -1033,9 +1086,9 @@ test("the built toolkit applies the configured denied list to extra tools", asyn
     ],
   });
   const agent = await builder.build(makeCtx({ agentConfig: profile() }));
-  await expect(
-    Promise.resolve(agent.toolkit.get("sample")!.execute({}, {})),
-  ).rejects.toThrow();
+  expect(agent.toolkit.get("sample")).toBeUndefined();
+  expect(agent.toolkit.get("recall_history")).toBeUndefined();
+  expect(agent.toolkit.get("tool_search")).toBeUndefined();
   expect(calls).toBe(0);
 });
 

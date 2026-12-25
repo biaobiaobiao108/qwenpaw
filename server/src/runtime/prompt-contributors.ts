@@ -239,24 +239,29 @@ export class DirectoryContextContributor extends SyncPromptContributor {
   }
 }
 
+export interface RuntimeCapabilities {
+  readonly strategy: "scroll" | "native";
+  readonly fallback: "policy" | "whitelist" | "history_unavailable" | undefined;
+  readonly direct: readonly string[];
+  readonly deferred: readonly string[];
+  readonly hostedSearch: boolean;
+  readonly preloaded: readonly string[];
+  readonly skills: readonly { name: string; description: string }[];
+}
+function capabilitiesOf(ctx: HookContext) {
+  return extrasOf(ctx)["capabilities"] as RuntimeCapabilities | undefined;
+}
 export class ScrollContextContributor extends SyncPromptContributor {
   readonly name = "scroll_context";
   override priority = 86;
   contributeSync(ctx: HookContext): string | null {
-    const agentConfig = extrasOf(ctx)["agent_config"] as
-      Record<string, unknown> | null | undefined;
-    if (!agentConfig) return null;
-    let strategy: unknown;
-    try {
-      const running = agentConfig["running"] as
-        Record<string, unknown> | undefined;
-      const light = running?.["light_context_config"] as
-        Record<string, unknown> | undefined;
-      strategy = light?.["strategy"];
-    } catch {
+    const caps = capabilitiesOf(ctx);
+    if (caps?.strategy !== "scroll" || !caps.direct.includes("recall_history"))
       return null;
-    }
-    if (strategy !== "scroll") return null;
+    const agentConfig = extrasOf(ctx)["agent_config"] as Record<
+      string,
+      unknown
+    >;
     const language = String(agentConfig["language"] ?? "en");
     return buildScrollSystemPrompt(language);
   }
@@ -295,10 +300,16 @@ export class PreloadedSkillsContributor extends SyncPromptContributor {
     const skills =
       (extrasOf(ctx)["preloaded_skills"] as PreloadedSkillLike[] | undefined) ??
       [];
-    if (!skills.length) return null;
+    const catalog = capabilitiesOf(ctx)?.skills ?? [];
+    const directory = catalog.length
+      ? "Use load_skill before following a relevant skill. Available skills: " +
+        JSON.stringify(catalog)
+      : "";
+    if (!skills.length) return directory || null;
     const parts: string[] = [
+      directory,
       "<preloaded-skills>",
-      "The following Skills are already loaded. Follow their instructions directly when relevant, and do not load them again with the Skill Viewer.",
+      "The following Skills are already loaded. Follow their instructions directly when relevant, and do not load them again.",
     ];
     for (const skill of skills) {
       parts.push(

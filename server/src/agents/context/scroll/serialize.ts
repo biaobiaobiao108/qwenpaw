@@ -1,5 +1,7 @@
 // Stored blocks use AgentScope dump shapes (tool_call / data) so
 // history databases stay readable across implementations.
+import { redactSecrets } from "./continuation-summary.ts";
+import { stripHeadline } from "../../../utils/strip-headline.ts";
 import type {
   ContentBlock,
   Msg,
@@ -17,9 +19,6 @@ const CLOSE = "[⟧〛]";
 const HEADLINE_RE = new RegExp(
   `^[ \\t]*(?:<!--)?[ \\t]*${OPEN}[ \\t]*(.+?)[ \\t]*${CLOSE}[ \\t]*(?:-->)?[ \\t]*$`,
   "m",
-);
-const TRAILING_HEADLINE_RE = new RegExp(
-  `(?:<!--[ \t]*${OPEN}|(?:^|\n)[ \t]*${OPEN})[^\r\n]*(?![\\s\\S])`,
 );
 const LEGACY_START_RE = new RegExp(`<!--\\s*${OPEN}`);
 const PLAIN_START_RE = new RegExp(`(?:^|\\n)[ \\t]*${OPEN}`);
@@ -42,6 +41,8 @@ export function extractHeadline(
 ): string | null {
   if (text) {
     const match = HEADLINE_RE.exec(text);
+    if (match && HEADLINE_RE.test(text.slice(match.index + match[0].length)))
+      return null;
     if (match && match[1]!.trim()) {
       return Array.from(match[1]!.trim()).slice(0, HEADLINE_MAX).join("");
     }
@@ -49,23 +50,7 @@ export function extractHeadline(
   return null;
 }
 
-export function stripHeadline(
-  text: string | null | undefined,
-): string | null | undefined {
-  if (!text) return text;
-  let match = HEADLINE_RE.exec(text);
-  if (!match || !match[1]!.trim()) {
-    match = TRAILING_HEADLINE_RE.exec(text);
-    if (!match) return text;
-  }
-  const start = match.index;
-  const end = start + match[0].length;
-  const cleaned = (text.slice(0, start) + text.slice(end)).replace(
-    /\n{3,}/g,
-    "\n\n",
-  );
-  return cleaned.trim();
-}
+export { stripHeadline };
 
 function possibleLegacyStartPrefix(value: string): boolean {
   const marker = "<!--";
@@ -309,7 +294,13 @@ export function msgToEntries(msg: Msg): LogEntry[] {
     }
     const dumped = nonResult.map((b) => dumpBlock(b));
     let text = msgTextContent(msg);
-    const headline = msg.role === "assistant" ? extractHeadline(text) : null;
+    const headline =
+      msg.role === "assistant"
+        ? (extractHeadline(text) ??
+          (!toolCallId && text.length >= 80
+            ? stripHeadline(text)?.replace(/\s+/g, " ").slice(0, 120) || null
+            : null))
+        : null;
     const media = dumped
       .map((d) => mediaRef(d))
       .filter((r): r is string => r !== null);
@@ -341,7 +332,7 @@ export function msgToEntries(msg: Msg): LogEntry[] {
         content: text,
         toolCallId,
         toolInput,
-        headline,
+        headline: headline ? redactSecrets(headline) : null,
         blocks: dumped.length > 0 ? dumped : null,
         metadata: persistedMetadata,
         createdAt,

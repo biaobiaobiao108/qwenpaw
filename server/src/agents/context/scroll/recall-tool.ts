@@ -19,20 +19,6 @@ import {
 } from "./memoryspace.ts";
 import { pyRepr } from "../../tools/agent-api.ts";
 
-const UNSANDBOXED_ENV = "QWENPAW_ALLOW_UNSANDBOXED_RECALL";
-const UNSANDBOXED_TRUTHY = new Set(["1", "true", "yes", "on"]);
-
-// The per-agent allow_unsandboxed flag counts only when the
-// deployment-layer env var also grants it. agent.json alone can
-// never enable unsandboxed recall.
-export function scrollUnsandboxedAllowed(
-  configAllowUnsandboxed: boolean,
-): boolean {
-  const granted = (process.env[UNSANDBOXED_ENV] ?? "").trim().toLowerCase();
-  if (!UNSANDBOXED_TRUTHY.has(granted)) return false;
-  return configAllowUnsandboxed === true;
-}
-
 export const RECALL_OPS = [
   "expand",
   "search",
@@ -151,15 +137,10 @@ export function canonicalRequestPayload(op: string, payload: Payload): Payload {
   if (op === "search") {
     const normalized: Payload = { ...payload };
     if (normalized["k"] === undefined) normalized["k"] = 10;
-    if (normalized["all_agents"] === undefined)
-      normalized["all_agents"] = false;
     return pick(normalized, [
       "query",
       "k",
       "kind",
-      "all_agents",
-      "session_id",
-      "agent_id",
       "created_on",
       "created_from",
       "created_to",
@@ -242,7 +223,7 @@ export class RecallLoopGuard {
 }
 
 export const RECALL_HISTORY_DOC =
-  'Recall your recorded conversation history (raw turns) — structured.\n\nRead back verbatim turns from the durable log: this session\'s turns that\nscrolled out of context (seq spans come from the [context compressed] map)\nplus your earlier sessions. Pick an op:\n\n  • op="expand", lo=180, hi=184 — turns in the seq span [lo, hi], oldest\n    first. Results are explicit pages that never silently truncate; pass the\n    returned cursor unchanged to continue.\n  • op="search", query="flight number", k=10 — full-text search over your\n    whole history (across your past sessions). Whether the keyword matches a\n    user, assistant, or tool-result row, each result includes that row\'s full\n    user-bounded turn. Query with keywords, not full sentences (all terms\n    must appear); use OR for alternatives and a generous k to cast a wide net:\n    query="tank OR aquarium OR goldfish", k=20. Your current in-progress turn\n    is never a hit — it is already in front of you.\n    Optional: kind="model_turn"/"tool_result"; all_agents=true to span every\n    agent; session_id/agent_id to pin a specific one (take precedence). If a\n    question asks what happened on a date, pass created_on="YYYY-MM-DD"; use\n    created_from/created_to for an inclusive date range. Date filters use the\n    source message\'s created_at and may be used with an empty query. If a\n    large tool result was saved outside the DB, search can return a saved tool\n    output match with file_path and nearby matching lines.\n  • op="recall_tool", tool_call_id="call_abc" — a tool call and its result.\n    For truncated large outputs, this also reports the saved full-output file.\n    The first page includes all archived inline media from that tool result;\n    continuation pages contain text only. Images are restored from history,\n    not reloaded from their original paths. URL-only media remains a reference.\n    This reads the current agent\'s history across sessions. Search/expand\n    show text and media references; use the tool-call ID to view tool media.\n  • op="days_between", start="2024-11-01", end="2024-12-16" — signed\n    calendar-day difference (end minus start). Accepts strict ISO dates and\n    timestamps, including Z or +/-HH:MM timezones. Set inclusive=true to count\n    both endpoints while preserving direction. This operation never pages.\n\nSearch turns show their matched seq(s), actual complete seq span, loaded end,\nand whether the turn payload is complete. Other ops return individual rows\nwith their seq. A page ending in next_cursor is incomplete; continue with the\nSAME arguments plus cursor=next_cursor. Never retry the same cursor. The\ncursor is bound to the original arguments and result snapshot; changing the\nquery, range, filters, or k fails. An empty result is stated explicitly and\nmeans the history genuinely holds nothing for that span/query. For anything\nbeyond these operations, use another recall tool if one is\navailable to you.\n\nArgs:\n    op (str): One of "expand", "search", "recall_tool", "days_between".\n    lo (int | str): expand only — first positive seq of the span; an ASCII\n        decimal integer string is accepted for model compatibility.\n    hi (int | str): expand only — last positive seq of the span; an ASCII\n        decimal integer string is accepted for model compatibility.\n    query (str): search only — keyword query (OR supported).\n    k (int): search only — max hits to return (default 10).\n    kind (str): search only — optional row-kind filter\n        ("model_turn" / "tool_result").\n    all_agents (bool): search only — span every agent\'s history.\n    session_id (str): search only — pin one conversation\n        (e.g. "cron:<job>").\n    agent_id (str): search only — pin one agent\'s history.\n    created_on (str): search only — exact ISO calendar date.\n    created_from (str): search only — inclusive ISO start date.\n    created_to (str): search only — inclusive ISO end date.\n    tool_call_id (str): recall_tool only — the tool call to re-read.\n    start (str): days_between only — strict ISO start date/timestamp.\n    end (str): days_between only — strict ISO end date/timestamp.\n    inclusive (bool): days_between only — include both endpoints.\n    cursor (str): Opaque continuation cursor returned by a previous page.\n';
+  "Recall recorded turns in this conversation and context generation only. Use search (query or dates), expand (lo, hi), recall_tool (tool_call_id), or days_between (start, end). Continue with the same arguments and next_cursor as cursor.";
 
 function utf8Prefix(text: string, maxBytes: number): [string, number] {
   if (maxBytes <= 0) return ["", 0];
@@ -706,6 +687,7 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
     }
     const ms = new MemorySpace({
       historyDbPath: deps.historyDbPath,
+      scopedRecall: true,
       sessionId: deps.sessionId,
       agentId: deps.agentId ?? null,
     });
@@ -740,9 +722,6 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
           );
         }
         const rows = ms.search(query ?? "", {
-          sessionId: (args["session_id"] as string | null | undefined) ?? null,
-          agentId: (args["agent_id"] as string | null | undefined) ?? null,
-          allAgents: Boolean(args["all_agents"] ?? false),
           kind: (args["kind"] as string | null | undefined) ?? null,
           k: Math.trunc(Number(args["k"] ?? 10)),
           createdOn,
@@ -836,6 +815,12 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
   const execute = async (
     input: Record<string, unknown>,
   ): Promise<ToolOutput> => {
+    if (
+      ["all_agents", "agent_id", "session_id"].some((key) =>
+        Object.hasOwn(input, key),
+      )
+    )
+      throw new ToolResultError("Recall scope is fixed by the runtime");
     const op = String(input["op"] ?? "");
     const normalized = normalizeExpandArgs(
       op,
@@ -853,9 +838,6 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
       query: input["query"] ?? null,
       k: input["k"] ?? 10,
       kind: input["kind"] ?? null,
-      all_agents: input["all_agents"] ?? false,
-      session_id: input["session_id"] ?? null,
-      agent_id: input["agent_id"] ?? null,
       created_on: input["created_on"] ?? null,
       created_from: input["created_from"] ?? null,
       created_to: input["created_to"] ?? null,
@@ -908,6 +890,12 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
           ),
         );
       }
+      if (process.env.QWENPAW_HARNESS_DEBUG === "1")
+        console.info("recall", {
+          ok,
+          op: RECALL_OPS.some((name) => name === op) ? op : "unknown",
+          paged: page !== null,
+        });
       const bounded = boundObservation(text, pageMaxBytes);
       if (!ok) throw new ToolResultError(bounded);
       if (page !== null || media.length > 0) {
@@ -940,9 +928,6 @@ export function makeRecallHistory(deps: RecallHistoryDeps): Tool {
         query: { type: "string" },
         k: { type: "integer", default: 10 },
         kind: { type: "string", enum: ["model_turn", "tool_result"] },
-        all_agents: { type: "boolean", default: false },
-        session_id: { type: "string" },
-        agent_id: { type: "string" },
         created_on: { type: "string" },
         created_from: { type: "string" },
         created_to: { type: "string" },

@@ -1,11 +1,4 @@
-// ``main`` is a scratch database the model owns read/write; durable
-// history is ATTACHed as schema ``hist`` and read through bounded
-// search/expand helpers. bun:sqlite ATTACH takes a plain resolved
-// path (no URI filenames), so every model-facing statement passes a
-// guard rejecting ATTACH/DETACH, writes to ``hist.``, and reads of
-// ``hist.event_log`` / ``hist.content_objects``. Search timeouts are
-// enforced at page boundaries; sqlQuery materializes rows before
-// applying the row cap.
+// Scoped recall uses only fixed queries and disables external file scans.
 import { Database } from "bun:sqlite";
 import { closeSync, openSync, readSync, realpathSync, statSync } from "node:fs";
 import { dirname } from "node:path";
@@ -399,6 +392,7 @@ function guardModelSql(sql: string): void {
 }
 
 export interface MemorySpaceDeps {
+  scopedRecall?: boolean;
   historyDbPath?: string | null;
   sessionId?: string | null;
   agentId?: string | null;
@@ -419,6 +413,7 @@ export interface ScopeFilter {
 type CreatedBounds = [string | null, string | null];
 
 export class MemorySpace {
+  private readonly scopedRecall: boolean;
   private readonly conn: Database;
   private readonly rowCap: number;
   private readonly sessionIdValue: string | null;
@@ -435,6 +430,9 @@ export class MemorySpace {
   private floorComputed = false;
 
   constructor(deps: MemorySpaceDeps = {}) {
+    this.scopedRecall = deps.scopedRecall === true;
+    if (this.scopedRecall && (!deps.sessionId || !deps.agentId))
+      throw new Error("Missing recall scope");
     const main = deps.scratchDbPath
       ? pythonResolve(deps.scratchDbPath)
       : ":memory:";
@@ -465,8 +463,9 @@ export class MemorySpace {
     this.sessionSuffix = sanitizeSuffix(this.sessionIdValue);
     if (deps.historyDbPath) {
       const absPath = pythonResolve(deps.historyDbPath);
-      this.historyRoot = dirname(absPath);
+      this.historyRoot = this.scopedRecall ? null : dirname(absPath);
       this.conn.query("ATTACH DATABASE ? AS hist").run(absPath);
+      if (this.scopedRecall) this.conn.run("PRAGMA query_only=ON");
     } else {
       this.historyRoot = null;
     }
@@ -531,7 +530,11 @@ export class MemorySpace {
       params.push(this.sessionIdValue);
     }
     if (this.agentIdValue) {
-      where.push("(agent_id = ? OR agent_id IS NULL)");
+      where.push(
+        this.scopedRecall
+          ? "agent_id = ?"
+          : "(agent_id = ? OR agent_id IS NULL)",
+      );
       params.push(this.agentIdValue);
     }
     return this.select(
@@ -546,7 +549,11 @@ export class MemorySpace {
   recallTool(toolCallId: string, opts: { allAgents?: boolean } = {}): Row[] {
     const where: string[] = ["tool_call_id = ?"];
     const params: unknown[] = [String(toolCallId)];
-    if (!opts.allAgents && this.agentIdValue) {
+    if (this.scopedRecall) {
+      where.push("session_id = ?");
+      params.push(this.sessionIdValue);
+    }
+    if ((this.scopedRecall || !opts.allAgents) && this.agentIdValue) {
       where.push("agent_id = ?");
       params.push(this.agentIdValue);
     }
@@ -611,6 +618,11 @@ export class MemorySpace {
     sessionId: string | null,
     agentId: string | null,
   ): ScopeFilter[] {
+    if (this.scopedRecall)
+      return [
+        { col: "agent_id", val: this.agentIdValue! },
+        { col: "session_id", val: this.sessionIdValue! },
+      ];
     if (sessionId !== null || agentId !== null) {
       const pinned: ScopeFilter[] = [];
       if (sessionId !== null)

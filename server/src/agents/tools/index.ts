@@ -71,6 +71,9 @@ export const BUILTIN_TOOL_DEF_MAP: Map<string, Tool> = new Map(
   BUILTIN_TOOL_DEFS.map((t) => [t.name, t]),
 );
 
+if (BUILTIN_TOOL_DEF_MAP.size !== BUILTIN_TOOL_DEFS.length)
+  throw new Error("Duplicate built-in tool name");
+
 export function buildBuiltinToolRegistry(): ToolRegistry {
   const registry = new ToolRegistry();
   registry.registerMany(getBuiltinToolDescriptors());
@@ -215,6 +218,9 @@ export function buildToolkit(opts: BuildToolkitOptions): Toolkit {
   tools = applySubagentToolWhitelist(tools, opts.subagentAllowedTools);
   tools.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const toolkit = new Toolkit();
-  for (const tool of tools) toolkit.register(tool);
+  for (const tool of tools) {
+    if (toolkit.get(tool.name)) throw new Error("Duplicate tool: " + tool.name);
+    toolkit.register(tool);
+  }
   return toolkit;
 }

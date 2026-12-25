@@ -363,3 +363,44 @@ describe("makeRecallHistory", () => {
     ).rejects.toThrow("recall results changed since the previous page");
   });
 });
+
+test("recall isolates agents, context generations and reused call IDs", async () => {
+  seed();
+  const store = new HistoryStore(dbPath);
+  for (const [sessionId, agentId] of [
+    ["s1\u001fcontext:1", "agent-a"],
+    ["s1", "agent-b"],
+    ["other", "agent-a"],
+  ] as const) {
+    store.append({
+      sessionId,
+      agentId,
+      entry: entry({
+        kind: "tool_result",
+        role: "tool",
+        toolCallId: "call-1",
+        content: "tank forbidden",
+      }),
+      dedupKey: sessionId + agentId,
+    });
+  }
+  store.close();
+  const tool = makeRecallHistory({
+    historyDbPath: dbPath,
+    sessionId: "s1",
+    agentId: "agent-a",
+  });
+  for (const args of [
+    { op: "search", query: "tank" },
+    { op: "expand", lo: 1, hi: 100 },
+    { op: "recall_tool", tool_call_id: "call-1" },
+  ]) {
+    const result = await run(tool, args);
+    expect(result).toContain("tank");
+    expect(result).not.toContain("forbidden");
+  }
+  for (const key of ["agent_id", "session_id", "all_agents"])
+    await expect(
+      run(tool, { op: "search", query: "tank", [key]: true }),
+    ).rejects.toThrow("scope");
+});

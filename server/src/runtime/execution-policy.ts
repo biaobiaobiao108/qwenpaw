@@ -95,5 +95,9 @@ export function executionPolicy(opts: {
       },
     };
   }
-  return { wrap, allowHostedSearch };
+  return {
+    wrap,
+    allowHostedSearch,
+    isDenied: (name: string) => engine.isDenied(name),
+  };
 }

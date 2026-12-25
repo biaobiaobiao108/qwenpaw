@@ -315,7 +315,9 @@ QwenPaw 把两个容易混为一谈的概念分开：**记忆**（智能体跨�
 
 **记忆**通过带 owner 信息的 backend registry 选择。内置默认后端基于 [ReMe](https://github.com/agentscope-ai/ReMe)，在透明的 workspace Markdown 文件上用后台任务执行召回、写入和整合（“做梦”）。也可由已注册的替代后端拥有远程存储、配置校验、工具和检索行为。每个 workspace 会向选中的 backend 传入稳定上下文，其中包含 Agent 身份、workspace、语言和该 Agent 的后端配置；backend 不可用时会明确失败，不会回退到其他记忆存储。参见[记忆](./memory)、 [记忆演化与主动交互](./memory-evolving-and-proactive)。
 
-**上下文**管理同样可插拔。默认情况下，窗口一满，QwenPaw 就把较早的对话轮次总结掉。可选的 **Scroll 策略**换了个思路：它把每一轮都存进持久化存储，给已经滚出窗口的内容留一份精简索引，再给智能体一个工具，按需就能回放早先的任意一段对话——长对话因此能完整找回。参见[上下文](./context)。
+默认使用 [Scroll](./context) 管理上下文。模型可按索引查询当前会话、当前上下文代次内本 Agent 已保存的历史。
+
+运行时按频道和权限生成技能目录。预加载技能直接进入提示词，其他技能用 `load_skill` 按目录名读取。`tool_search` 的 `exact` 模式按完整工具名查询，`search` 模式按关键词查找延迟工具，默认 `auto` 优先匹配完整名称。返回的 `available` 表示已可用，`loaded` 表示新加载，`not_found` 表示精确查询未命中。设置 `QWENPAW_HARNESS_DEBUG=1` 可记录上下文策略、工具数量和提示词字节数。
 
 ---
 
