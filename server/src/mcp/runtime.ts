@@ -545,6 +545,7 @@ export async function buildMcpRuntimeTools(
     "memory_search",
     "memory_get",
     "tool_search",
+    "qwenpaw_tool_search",
     "load_skill",
     "memory_list_tags",
     // Keep MCP tool names distinct from historical run_code transcript cards.

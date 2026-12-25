@@ -1123,3 +1123,66 @@ test("legacy coding flags cannot replace the standard toolkit or prompt", async 
   await runOnce(agent);
   expect(JSON.stringify(captured[0]?.body)).not.toContain("Use run_code");
 });
+
+test("workspace prompts and browser references do not require obsolete tool names", async () => {
+  for (const file of [
+    "browser/tool.ts",
+    "browser/browser-worker.ts",
+    "agents/skills/browser-en/SKILL.md",
+    "agents/skills/browser-zh/SKILL.md",
+    "runtime/conversation-commands.ts",
+    "runtime/protected-prompt.ts",
+    "runtime/prompt-contributors.ts",
+  ]) {
+    const text = await Bun.file(join(import.meta.dir, "..", file)).text();
+    expect(text, file).not.toMatch(
+      /\bSkill (?:tool|Viewer|工具)|\brun_mcp\b|No skills are listed|client_read_file/,
+    );
+  }
+});
+
+test("Magpie workspace discovery uses a separate name and honors tool_search denial", async () => {
+  for (const blocked of [false, true]) {
+    const captured: CapturedRequest[] = [];
+    await Bun.write(
+      join(dir, "config.json"),
+      JSON.stringify({
+        security: {
+          tool_guard: {
+            enabled: true,
+            denied_tools: blocked ? ["tool_search"] : [],
+          },
+        },
+      }),
+    );
+    const builder = new AgentBuilder({
+      workingDir: dir,
+      modelSource: fakeSource([{ ...openaiRecord, id: "magpie" }], null),
+      fetchFn: capturingFetch(captured),
+      extraTools: [
+        {
+          name: "sample__echo",
+          description: "sample",
+          parameters: {},
+          execute: () => "ok",
+        },
+      ],
+    });
+    const agent = await builder.build(
+      makeCtx({
+        agentConfig: profile({
+          active_model: { provider_id: "magpie", model: "test" },
+          tools: { dynamic_loading: true },
+        }),
+      }),
+    );
+    await runOnce(agent);
+    expect(agent.toolkit.get("tool_search")).toBeUndefined();
+    expect(Boolean(agent.toolkit.get("qwenpaw_tool_search"))).toBe(!blocked);
+    expect(
+      JSON.stringify(captured[0]?.body.messages).includes(
+        "Use qwenpaw_tool_search",
+      ),
+    ).toBe(!blocked);
+  }
+});

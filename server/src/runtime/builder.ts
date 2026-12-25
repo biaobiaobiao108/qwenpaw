@@ -2,6 +2,8 @@ import { executionPolicy } from "./execution-policy.ts";
 import { nativeSearch, searchMode } from "../providers/native-search.ts";
 import {
   CORE_DIRECT_TOOLS,
+  TOOL_SEARCH_NAME,
+  WORKSPACE_SEARCH_NAME,
   configureToolDiscovery,
 } from "../agentscope/tool-search.ts";
 import { preferencePrompt } from "./preferences.ts";
@@ -1123,10 +1125,17 @@ export class AgentBuilder {
       !policy.allowHostedSearch || restricted || toolkit.get("web_search")
         ? null
         : nativeSearch(preset, activeSlot.model, mode);
+    // Magpie exposes its own tool_search before dispatch to the client.
+    const discoveryName =
+      activeSlot.provider_id.toLowerCase() === "magpie"
+        ? WORKSPACE_SEARCH_NAME
+        : TOOL_SEARCH_NAME;
     const discovery =
       !restricted &&
-      !policy.isDenied("tool_search") &&
+      !policy.isDenied(TOOL_SEARCH_NAME) &&
+      !policy.isDenied(discoveryName) &&
       configureToolDiscovery(toolkit, {
+        name: discoveryName,
         mode: toolLoadingMode,
         wrap: (tool) => policy.wrap(this.deps.wrapTool?.(tool) ?? tool),
       });
@@ -1166,6 +1175,15 @@ export class AgentBuilder {
       capabilities,
     });
     sysPrompt += preferencePrompt(ctx);
+    if (discoveryName === WORKSPACE_SEARCH_NAME && capabilities.direct.length) {
+      sysPrompt +=
+        "\nQwenPaw direct function names: " +
+        JSON.stringify(capabilities.direct) +
+        ". A provider client_ prefix is a transport label unless listed literally. For workspace capability checks, verify each requested name with " +
+        (discovery
+          ? "qwenpaw_tool_search in exact mode and report only the name it returns."
+          : "the listed schemas.");
+    }
     const delegation = Object.entries({
       spawn_subagent: "delegate within this workspace",
       chat_with_agent: "ask a configured agent synchronously",
@@ -1177,7 +1195,9 @@ export class AgentBuilder {
       .filter(([name]) => names.includes(name))
       .map(([name, usage]) => name + ": " + usage);
     if (delegation.length)
-      sysPrompt += "\nAgent tools: " + delegation.join("; ");
+      sysPrompt +=
+        "\nPrefer these QwenPaw tools for workspace delegation. Keep task IDs with the API that issued them. " +
+        delegation.join("; ");
     if (requestContext.source === "portability_adaptation") {
       sysPrompt += PORTABILITY_ADAPTATION_SYSTEM_RULES;
     }

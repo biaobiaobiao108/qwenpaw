@@ -33,7 +33,7 @@ import type {
   ThinkingPreference,
 } from "../providers/thinking.ts";
 import type { Toolkit, ToolContext } from "./toolkit.ts";
-import { TOOL_SEARCH_NAME } from "./tool-search.ts";
+import { TOOL_SEARCH_NAME, WORKSPACE_SEARCH_NAME } from "./tool-search.ts";
 import type { AgentScopeEvent } from "../runtime/envelope.ts";
 import type { SteerControl } from "../runtime/steer.ts";
 import { SteerOutput } from "../runtime/steer.ts";
@@ -796,6 +796,9 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
             ),
           }
         : null;
+      const discoveryName = this.toolkitRef.get(WORKSPACE_SEARCH_NAME)
+        ? WORKSPACE_SEARCH_NAME
+        : TOOL_SEARCH_NAME;
       const planGuidance = this.toolkitRef.get("update_plan")
         ? "For complex tasks, use update_plan to track concrete milestones and validation. Revise the plan after new evidence. Report incomplete or blocked work honestly. Answer simple requests directly."
         : "";
@@ -803,8 +806,8 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       const system = [
         this.system,
         planGuidance,
-        this.toolkitRef.selectForReply && this.toolkitRef.get(TOOL_SEARCH_NAME)
-          ? `Some tools are loaded on demand. Use ${TOOL_SEARCH_NAME} to find and load a tool schema before calling an unavailable tool.`
+        this.toolkitRef.selectForReply && this.toolkitRef.get(discoveryName)
+          ? `Some tools are loaded on demand. Use ${discoveryName} exclusively for QwenPaw workspace tool lookup. Load the schema before calling a deferred tool. Use returned names directly.`
           : "",
         turn.guidance(this.unchangedRoundLimit),
       ]

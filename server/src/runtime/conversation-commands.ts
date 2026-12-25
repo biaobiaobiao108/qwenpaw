@@ -249,7 +249,7 @@ export function buildSkillInjection(args: {
     `<dir>${args.skillDir}</dir>\n` +
     `<content>\n` +
     `This skill has already been loaded because the user invoked ` +
-    `it directly above. Do not call the Skill tool to read it ` +
+    `it directly above. Do not load it ` +
     `again. Follow the skill instructions to fulfill the user's ` +
     `request above. Relative paths inside the skill (e.g. ` +
     `\`scripts/\`) resolve against the directory above.\n\n` +

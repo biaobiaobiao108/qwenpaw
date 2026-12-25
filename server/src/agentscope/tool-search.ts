@@ -3,6 +3,7 @@ import type { Tool, Toolkit } from "./toolkit.ts";
 import { ToolResultError } from "./toolkit.ts";
 
 export const TOOL_SEARCH_NAME = "tool_search";
+export const WORKSPACE_SEARCH_NAME = "qwenpaw_tool_search";
 export const DEFAULT_TOOL_SEARCH_LIMIT = 8;
 export const MAX_TOOL_SEARCH_LIMIT = 8;
 export const AUTO_TOOL_SEARCH_BUDGET_BYTES = 24 * 1024;
@@ -39,6 +40,7 @@ export const CORE_DIRECT_TOOLS: ReadonlySet<string> = new Set([
   "chat_with_agent",
   "submit_to_agent",
   TOOL_SEARCH_NAME,
+  WORKSPACE_SEARCH_NAME,
 ]);
 
 export interface SearchableTool {
@@ -248,6 +250,7 @@ function toolDefinitions(tools: readonly Tool[]): ToolDef[] {
 }
 
 export interface ToolDiscoveryOptions {
+  name?: typeof TOOL_SEARCH_NAME | typeof WORKSPACE_SEARCH_NAME;
   mode?: "auto" | "on" | "off";
   budgetBytes?: number;
   wrap?: (tool: Tool) => Tool;
@@ -262,7 +265,8 @@ export function configureToolDiscovery(
   opts: ToolDiscoveryOptions = {},
 ): boolean {
   const mode = opts.mode ?? "auto";
-  if (mode === "off" || kit.get(TOOL_SEARCH_NAME)) return false;
+  const name = opts.name ?? TOOL_SEARCH_NAME;
+  if (mode === "off" || kit.get(name)) return false;
   const tools = kit.list();
   const budget = opts.budgetBytes ?? AUTO_TOOL_SEARCH_BUDGET_BYTES;
   if (mode === "auto" && toolCatalogBytes(tools) <= budget) return false;
@@ -285,10 +289,10 @@ export function configureToolDiscovery(
   });
   const loaded = new Set<string>();
   const loader: Tool = {
-    name: TOOL_SEARCH_NAME,
+    name,
     description:
-      "Check exact names including direct tools, or search deferred tools by task description (mode=search for fuzzy matches) and load their schemas for this reply. " +
-      "Matched tools become callable on the next model step. Existing approval rules still apply.",
+      "Check QwenPaw names including direct tools, or search deferred tools by task description (mode=search for fuzzy matches) and load their schemas for this reply. " +
+      "Call returned names directly on the next step. Preserve double underscores. Existing approval rules still apply.",
     parameters: {
       type: "object",
       properties: {
@@ -359,6 +363,15 @@ export function configureToolDiscovery(
           loaded.add(query);
           return result({ loaded: [query] });
         }
+        if (name === WORKSPACE_SEARCH_NAME && query.startsWith("client_")) {
+          const local = query.slice(7);
+          if (deferred.some((t) => t.name === local) && !loaded.has(local)) {
+            loaded.add(local);
+            return result({ loaded: [local] });
+          }
+          if (directNames.has(local) || loaded.has(local))
+            return result({ loaded: [], available: [local] });
+        }
         if (mode === "exact" || /^[a-zA-Z][a-zA-Z0-9]*_[\w.-]+$/.test(query))
           return result({ loaded: [], not_found: query });
       }
@@ -375,7 +388,7 @@ export function configureToolDiscovery(
 
   const wrapped = opts.wrap ? opts.wrap(loader) : loader;
   kit.register(wrapped);
-  directNames.add(TOOL_SEARCH_NAME);
+  directNames.add(name);
   kit.selectForReply = () => {
     loaded.clear();
     return (name) => directNames.has(name) || loaded.has(name);

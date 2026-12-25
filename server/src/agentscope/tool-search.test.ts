@@ -199,3 +199,21 @@ test("exact lookup distinguishes direct, missing and newly loaded tools", () => 
   expect(find("calendar_create").loaded).toEqual(["calendar_create"]);
   expect(find("calendar_create").available).toEqual(["calendar_create"]);
 });
+
+test("provider prefixes never replace registered names or expose absent tools", () => {
+  const kit = baseKit([
+    makeTool("client_write_file", "literal"),
+    makeTool("server__publish", "namespace"),
+  ]);
+  configureToolDiscovery(kit, { mode: "on", name: "qwenpaw_tool_search" });
+  const find = (query: string) =>
+    JSON.parse(
+      String(
+        kit.get("qwenpaw_tool_search")!.execute({ mode: "exact", query }, {}),
+      ),
+    );
+  expect(find("client_read_file").available).toEqual(["read_file"]);
+  expect(find("client_write_file").loaded).toEqual(["client_write_file"]);
+  expect(find("server__publish").loaded).toEqual(["server__publish"]);
+  expect(find("run_mcp").not_found).toBe("run_mcp");
+});

@@ -190,7 +190,7 @@ async function executeRequest(
         reason: "code did not parse as JavaScript",
         detail: err instanceof Error ? err.message : String(err),
         teaching:
-          "This tool runs module-level async JavaScript. Write it like:\nconst browser = await Browser.connect()\nconst page = await browser.open(url)\nconst obs = await page.snapshot()\nre-load the browser skill (Skill tool) for the full API.",
+          'This tool runs module-level async JavaScript. Write it like:\nconst browser = await Browser.connect()\nconst page = await browser.open(url)\nconst obs = await page.snapshot()\nIf available, use load_skill(name="browser") for the full API.',
       },
       handoff: null,
     };

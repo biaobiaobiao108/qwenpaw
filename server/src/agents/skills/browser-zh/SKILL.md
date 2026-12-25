@@ -2,7 +2,7 @@
 name: browser
 description: "用异步 JavaScript 调用 QwenPaw 内置 Browser SDK 驱动无头浏览器。完整参考在下方；上下文压缩后请重新加载此 browser skill。"
 metadata:
-  builtin_skill_version: "0.4"
+  builtin_skill_version: "0.5"
   qwenpaw:
     emoji: "🌐"
     requires: {}
@@ -14,7 +14,7 @@ metadata:
 
 尊重人工边界：登录、验证码、2FA 或任何必须由人完成的步骤，停下来向用户报告。当前部署是无头浏览器：browser.handoff() 会抛错而不是打开可见窗口，没有可交接的界面。绝不自动化这些流程。浏览器完不成时，不要拿其他渠道（如模型内置搜索）的数据顶替并仍说成浏览器结果—— 如实写明每个数据的来源。
 
-这是 QwenPaw 内置的 Browser SDK，不是 Playwright。它是封闭的 API 表面：未列出的方法不存在。完整参考在下方；若上下文中不再保留，请用 Skill 工具重新加载此 browser skill。
+这是 QwenPaw 内置的 Browser SDK，不是 Playwright。它是封闭的 API 表面：未列出的方法不存在。完整参考在下方；若上下文中不再保留，且技能目录中有 browser，可用 `load_skill(name="browser")` 重新加载。
 
 <!-- BEGIN GENERATED: browser-manual -->
 

@@ -319,6 +319,8 @@ QwenPaw separates two things that are easy to conflate: **memory** (what the age
 
 The runtime lists skills by channel and permissions. Preloaded skills appear in the prompt. Use `load_skill` with the directory name for other listed skills. In `tool_search`, `exact` checks a full name, `search` finds deferred tools by keyword, and the default `auto` checks full names first. Results distinguish `available`, newly `loaded`, and `not_found` for exact misses. Set `QWENPAW_HARNESS_DEBUG=1` to log context strategy, tool counts and prompt bytes.
 
+For provider ID `magpie`, QwenPaw uses `qwenpaw_tool_search` to avoid a collision with the upstream `tool_search`. Exact matches take precedence. A lookup with a `client_` prefix can also resolve an available workspace tool. Call the returned name including its MCP namespace. Workspace and provider skills have independent catalogs. Manage delegated tasks through the API that created them.
+
 ---
 
 ## Skills — the capability layer
