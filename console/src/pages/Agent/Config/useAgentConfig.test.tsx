@@ -237,6 +237,44 @@ describe("useAgentConfig", () => {
     expect(result.current.loading).toBe(false);
   });
 
+  it("keeps a late save out of the next agent's form and merge base", async () => {
+    const first = makeConfig();
+    first.reme_light_memory_config.memory_model = {
+      provider_id: "p",
+      model: "private",
+    };
+    const second = makeConfig();
+    const saved = Promise.withResolvers<Config>();
+    apiMocks.getAgentRunningConfig
+      .mockResolvedValueOnce(first)
+      .mockResolvedValueOnce(second);
+    apiMocks.updateAgentRunningConfig
+      .mockReturnValueOnce(saved.promise)
+      .mockResolvedValueOnce(second);
+    const loaded = vi.fn();
+    const view = renderConfigHook(loaded);
+    await waitFor(() => expect(loaded).toHaveBeenCalledWith(first));
+    let pending: Promise<unknown>;
+    await act(async () => {
+      pending = view.result.current.handleSave(true);
+    });
+    agentState.selectedAgent = "agent-2";
+    view.rerender();
+    await waitFor(() => expect(loaded).toHaveBeenCalledWith(second));
+    await act(async () => {
+      saved.resolve(first);
+      await pending;
+    });
+    expect(loaded).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await view.result.current.handleSave(true);
+    });
+    expect(
+      apiMocks.updateAgentRunningConfig.mock.calls[1]![0]
+        .reme_light_memory_config.memory_model,
+    ).toBeUndefined();
+  });
+
   it("ignores a stale config response after switching away and back", async () => {
     let resolveDisabledAgent!: (config: Config) => void;
     const disabledAgentConfig = new Promise<Config>((resolve) => {

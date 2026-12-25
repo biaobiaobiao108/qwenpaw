@@ -44,6 +44,7 @@ export function useAgentConfig(
       requestId === latestConfigRequestRef.current &&
       (useAgentStore.getState().selectedAgent || "default") === requestedAgent;
 
+    setSaving(false);
     setLoading(true);
     setError(null);
     try {
@@ -120,6 +121,11 @@ export function useAgentConfig(
 
   const handleSave = useCallback(
     async (automatic = false) => {
+      const requestId = latestConfigRequestRef.current;
+      const isCurrent = () =>
+        requestId === latestConfigRequestRef.current &&
+        (useAgentStore.getState().selectedAgent || "default") ===
+          (selectedAgent || "default");
       try {
         await form.validateFields();
         setSaving(true);
@@ -198,6 +204,7 @@ export function useAgentConfig(
             )
           : await api.updateAgentRunningConfig(configToSave);
 
+        if (!isCurrent()) return;
         for (const path of [
           ["reme_light_memory_config", "embedding_model_config", "api_key"],
           ["reme_light_memory_config", "reranker_config", "api_key"],
@@ -240,7 +247,7 @@ export function useAgentConfig(
           err instanceof Error ? err.message : t("agentConfig.saveFailed");
         message.error(errMsg);
       } finally {
-        setSaving(false);
+        if (isCurrent()) setSaving(false);
       }
     },
     [

@@ -35,6 +35,11 @@ import {
 } from "@/utils/modelContext";
 
 function AgentConfigPage() {
+  const { selectedAgent } = useAgentStore();
+  return <AgentConfigForm key={selectedAgent || "default"} />;
+}
+
+function AgentConfigForm() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const setSection = (key: string | null) => {

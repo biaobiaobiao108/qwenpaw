@@ -2,6 +2,8 @@
 
 Open Memory in the Agent configuration page in Console. The built-in `remelight` backend stores memory in the Agent workspace. Selecting `none` stops the manager and preserves existing files. Saved changes apply to subsequent requests.
 
+When you switch Agents, pending saves apply only to the original Agent.
+
 ## Writing and correcting facts
 
 The default interval is five ordinary conversation turns. A request starting with “Remember” or “Please remember” can trigger an earlier submission. Set `auto_memory_interval` to zero to disable periodic writes. In Console, `/reme auto_memory count=2` submits the last two reply groups. Manual commands and context compression can trigger additional writes.
