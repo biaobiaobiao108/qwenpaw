@@ -509,160 +509,6 @@
   }
 }
 
-.memoryCapabilityTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.memoryDevelopingBadge {
-  display: inline-flex !important;
-  align-items: center;
-  width: fit-content;
-  margin: 0 !important;
-  padding: 2px 7px;
-  border: 1px solid var(--app-info-border);
-  border-radius: 999px;
-  background: var(--app-info-bg);
-  color: var(--app-info-text) !important;
-  font-size: var(--app-font-caption) !important;
-  font-weight: 650 !important;
-  line-height: 1.35;
-  letter-spacing: 0.02em !important;
-  text-transform: none !important;
-}
-
-.memorySourceCard {
-  overflow: hidden;
-  border: 1px solid var(--app-border);
-  border-radius: 12px;
-  background: var(--app-surface);
-
-  + .memorySourceCard {
-    margin-top: 12px;
-  }
-}
-
-.memorySourceHeader {
-  display: flex;
-  min-height: 70px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 12px 14px;
-}
-
-.memorySourceToggle {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: center;
-  gap: 10px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  > span:last-child {
-    min-width: 0;
-  }
-
-  strong,
-  small {
-    display: block;
-  }
-
-  strong {
-    margin-bottom: 4px;
-    color: var(--app-text);
-    font-size: var(--app-font-secondary);
-    font-weight: 650;
-  }
-
-  small {
-    color: var(--app-text-secondary);
-    font-size: var(--app-font-caption);
-    line-height: 1.45;
-  }
-
-  &:focus-visible {
-    border-radius: 8px;
-    outline: 2px solid var(--app-accent-border);
-    outline-offset: 4px;
-  }
-}
-
-.memorySourceChevron {
-  display: inline-flex;
-  width: 22px;
-  height: 22px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
-  background: var(--app-fill-subtle);
-  color: var(--app-text-secondary);
-  font-size: var(--app-font-title);
-  line-height: 1;
-  transform: rotate(0deg);
-  transition: transform 0.2s ease;
-}
-
-.memorySourceChevronExpanded {
-  transform: rotate(90deg);
-}
-
-.memorySourceActions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 9px;
-
-  > a {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    color: var(--app-accent-text);
-    font-size: var(--app-font-caption);
-    font-weight: 600;
-    text-decoration: none;
-
-    &:hover {
-      color: var(--app-accent);
-    }
-  }
-
-  code {
-    padding: 3px 8px;
-    border: 1px solid var(--app-border);
-    border-radius: 999px;
-    background: var(--app-fill-faint);
-    color: var(--app-text-secondary);
-    font-size: var(--app-font-caption);
-  }
-}
-
-.memorySourceContent {
-  padding: 16px 14px 0;
-  border-top: 1px solid var(--app-border-subtle);
-  background: var(--app-fill-faint);
-}
-
-.memorySourceDisclaimer {
-  margin: -2px 0 16px;
-  color: var(--app-text-tertiary);
-  font-size: var(--app-font-caption);
-  line-height: 1.55;
-}
-
-.memoryCapabilityDivider {
-  height: 1px;
-  margin: 22px 0 20px;
-  background: linear-gradient(90deg, var(--app-border), var(--app-fill-faint));
-}
-
 .memorySectionHeader {
   display: flex;
   align-items: flex-start;
@@ -1212,16 +1058,6 @@
     flex-direction: column;
   }
 
-  .memorySourceHeader {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .memorySourceActions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-
   .memoryInlineField {
     flex-basis: auto;
     width: 100%;
@@ -1549,10 +1385,6 @@
 .memoryToggleRow > :global(.qwenpaw-flex) {
   flex-shrink: 0;
 }
-.memorySourceHeader {
-  align-items: center;
-}
-
 .contextSections {
   background: transparent !important;
   border: 0 !important;
@@ -1588,14 +1420,6 @@
     width: auto !important;
     min-width: 144px;
   }
-}
-.memorySourceCard {
-  border: 0;
-  border-top: 1px solid var(--app-border-subtle);
-  border-radius: 0;
-}
-.memorySourceHeader {
-  padding-inline: 0;
 }
 @media (max-width: 600px) {
   .memoryConfigPanel :global(.ant-form-item-row),

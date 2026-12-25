@@ -34,14 +34,6 @@ export interface ReMeLightSettings {
   autoMemoryGenerateTags: boolean;
   dreamCronEnabled: boolean;
   dreamCron: string;
-  dailyPaperCronEnabled: boolean;
-  dailyPaperCron: string;
-  dailyPaperUseHfMirror: boolean;
-  dailyPaperTopics: string;
-  autoFinCronEnabled: boolean;
-  autoFinCron: string;
-  autoFinTopics: string;
-  autoFinWindowHours: number;
   autoMemorySearchEnabled: boolean;
   autoMemorySearchMaxResults: number;
   memorySearchEnabled: boolean;
@@ -168,18 +160,6 @@ export function resolveReMeLightSettings(
     autoMemoryGenerateTags: boolField(cfg, "auto_memory_generate_tags", false),
     dreamCronEnabled: boolField(cfg, "dream_cron_enabled", true),
     dreamCron: strField(cfg, "dream_cron", "0 23 * * *"),
-    dailyPaperCronEnabled: boolField(cfg, "daily_paper_cron_enabled", false),
-    dailyPaperCron: strField(cfg, "daily_paper_cron", "0 9 * * *"),
-    dailyPaperUseHfMirror: boolField(cfg, "daily_paper_use_hf_mirror", false),
-    dailyPaperTopics: strField(cfg, "daily_paper_topics", ""),
-    autoFinCronEnabled: boolField(cfg, "auto_fin_cron_enabled", false),
-    autoFinCron: strField(cfg, "auto_fin_cron", "0 18 * * *"),
-    autoFinTopics: strField(
-      cfg,
-      "auto_fin_topics",
-      "gold,robotics,semiconductors",
-    ),
-    autoFinWindowHours: floatField(cfg, "auto_fin_window_hours", 24),
     autoMemorySearchEnabled: boolField(searchCfg, "enabled", false),
     autoMemorySearchMaxResults: intField(searchCfg, "max_results", 2),
     memorySearchEnabled: boolField(cfg, "memory_search_enabled", true),

@@ -355,6 +355,10 @@ describe("graph and status actions", () => {
     await expect(mgr.runAction("nope")).rejects.toThrow(
       "Unknown or unavailable memory action: nope",
     );
+    for (const action of ["daily_paper", "auto_fin"])
+      await expect(mgr.runAction(action)).rejects.toThrow(
+        `Unknown or unavailable memory action: ${action}`,
+      );
     await expect(mgr.runAction("search", {})).rejects.toThrow(
       /required property/,
     );

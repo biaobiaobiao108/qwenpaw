@@ -406,6 +406,44 @@ describe("running config and prompt files", () => {
       dig(body, "light_context_config", "token_count_estimate_divisor"),
     ).toBe(4);
   });
+  test("removes retired external knowledge settings from API and disk", async () => {
+    const s = await setup();
+    const path = join(s.workspaceDir, "agent.json");
+    const doc = agentDoc(s.workspaceDir);
+    const running = doc.running as Record<string, unknown>;
+    running.reme_light_memory_config = {
+      dream_cron_enabled: false,
+      daily_paper_cron_enabled: true,
+      auto_fin_topics: "gold",
+    };
+    await Bun.write(path, JSON.stringify(doc));
+
+    const loaded = (await (
+      await call(s.handler, "/api/workspace/running-config")
+    ).json()) as Record<string, unknown>;
+    const memory = dig(loaded, "reme_light_memory_config") as Record<
+      string,
+      unknown
+    >;
+    expect(memory).not.toHaveProperty("daily_paper_cron_enabled");
+    expect(memory).not.toHaveProperty("auto_fin_topics");
+
+    memory.daily_paper_cron_enabled = true;
+    memory.auto_fin_topics = "gold";
+    const res = await call(
+      s.handler,
+      "/api/workspace/running-config",
+      put({ ...loaded, reme_light_memory_config: memory }),
+    );
+    expect(res.status).toBe(200);
+    const saved = dig(
+      agentDoc(s.workspaceDir),
+      "running",
+      "reme_light_memory_config",
+    ) as Record<string, unknown>;
+    expect(saved).not.toHaveProperty("daily_paper_cron_enabled");
+    expect(saved).not.toHaveProperty("auto_fin_topics");
+  });
   test("PUT rejects unknown backend and restores masked secrets", async () => {
     const s = await setup();
     const bad = await call(

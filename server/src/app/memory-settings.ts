@@ -17,6 +17,12 @@ const fields = [
   "pending_reindex_embedding_config",
 ];
 const prefix = "memory-secret:";
+function stripExternalKnowledgeSettings(config: Data) {
+  for (const key of Object.keys(config)) {
+    if (key.startsWith("daily_paper_") || key.startsWith("auto_fin_"))
+      delete config[key];
+  }
+}
 function pathFor(working: string, agent: string, id: string) {
   if (!/^[a-f0-9-]{36}$/.test(id)) throw Error("Invalid memory credential");
   const dir = join(
@@ -118,8 +124,6 @@ export function displaySettings(running: Data) {
   const r = s.reranker;
   const result: Data = {
     needs_reindex: false,
-    daily_paper_topics: s.dailyPaperTopics,
-    daily_paper_use_hf_mirror: s.dailyPaperUseHfMirror,
     auto_memory_interval: s.autoMemoryInterval,
     auto_memory_generate_tags: s.autoMemoryGenerateTags,
     auto_memory_include_images: s.autoMemoryIncludeImages,
@@ -130,12 +134,6 @@ export function displaySettings(running: Data) {
     memory_search_enabled: s.memorySearchEnabled,
     dream_cron_enabled: s.dreamCronEnabled,
     dream_cron: s.dreamCron,
-    daily_paper_cron_enabled: s.dailyPaperCronEnabled,
-    daily_paper_cron: s.dailyPaperCron,
-    auto_fin_cron_enabled: s.autoFinCronEnabled,
-    auto_fin_cron: s.autoFinCron,
-    auto_fin_topics: s.autoFinTopics,
-    auto_fin_window_hours: s.autoFinWindowHours,
     ...cfg,
     embedding_model_config: {
       backend: e.backend,
@@ -160,15 +158,11 @@ export function displaySettings(running: Data) {
       api_key: r.apiKey ? "***" : "",
     },
   };
-  for (const action of [
-    "auto_memory",
-    "auto_dream",
-    "daily_paper",
-    "auto_fin",
-  ]) {
+  for (const action of ["auto_memory", "auto_dream"]) {
     const field = action + "_inbox_push_enabled";
     result[field] = cfg[field] ?? cfg.inbox_push_enabled ?? true;
   }
+  stripExternalKnowledgeSettings(result);
   delete result.pending_reindex_embedding_config;
   return result;
 }
@@ -183,17 +177,13 @@ export function stageSettings(
   const cfg = structuredClone(
     asRecord(submitted.reme_light_memory_config ?? old),
   );
+  stripExternalKnowledgeSettings(cfg);
   const s = resolveReMeLightSettings({
     running: { reme_light_memory_config: cfg },
   });
   for (const dir of [s.dailyDir, s.digestDir, s.metadataDir])
     memoryPath(ws, dir);
-  for (const cron of [
-    s.dreamCronEnabled && s.dreamCron,
-    s.dailyPaperCronEnabled && s.dailyPaperCron,
-    s.autoFinCronEnabled && s.autoFinCron,
-  ])
-    if (cron) parseCronExpression(cron);
+  if (s.dreamCronEnabled && s.dreamCron) parseCronExpression(s.dreamCron);
   for (const field of fields.slice(0, 2)) {
     const config = asRecord(cfg[field]);
     const prev = asRecord(old[field]);

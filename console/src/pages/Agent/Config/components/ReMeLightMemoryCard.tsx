@@ -11,7 +11,6 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ChevronRight,
-  ExternalLink,
   Gauge,
   HeartPulse,
   ListTodo,
@@ -25,8 +24,6 @@ import styles from "../index.module.css";
 import { useMemoryMaintenance } from "../memoryMaintenanceContext";
 import { ReMeStatusModal } from "./ReMeStatusModal";
 import { MemoryModelChoice } from "./MemoryModelChoice";
-
-const AUTO_FIN_MAX_WINDOW_HOURS = 168;
 
 type RerankerCheck = {
   fingerprint: string;
@@ -67,15 +64,9 @@ export function ReMeLightMemoryCard() {
   const [statusView, setStatusView] = useState<"tasks" | "diagnostics" | null>(
     null,
   );
-  const [dailyPaperExpanded, setDailyPaperExpanded] = useState(false);
   const [testingReranker, setTestingReranker] = useState(false);
   const [rerankerCheck, setRerankerCheck] = useState<RerankerCheck | null>(
     null,
-  );
-  const [autoFinExpanded, setAutoFinExpanded] = useState(() =>
-    Boolean(
-      form.getFieldValue(["reme_light_memory_config", "auto_fin_cron_enabled"]),
-    ),
   );
 
   const remeConfig = AppForm.useWatch(["reme_light_memory_config"], form) as
@@ -319,16 +310,8 @@ export function ReMeLightMemoryCard() {
   const autoMemoryInterval = Number(remeConfig?.auto_memory_interval ?? 0);
   const autoMemoryEnabled = autoMemoryInterval > 0;
   const dreamCronEnabled = remeConfig?.dream_cron_enabled ?? true;
-  const dailyPaperCronEnabled = remeConfig?.daily_paper_cron_enabled ?? false;
-  const autoFinCronEnabled = remeConfig?.auto_fin_cron_enabled ?? false;
   const autoSearchEnabled =
     remeConfig?.auto_memory_search_config?.enabled ?? false;
-
-  useEffect(() => {
-    if (autoFinCronEnabled) {
-      setAutoFinExpanded(true);
-    }
-  }, [autoFinCronEnabled]);
 
   const toggleAutoMemory = (enabled: boolean) => {
     form.setFieldValue(
@@ -558,318 +541,6 @@ export function ReMeLightMemoryCard() {
             >
               <Switch aria-label={t("agentConfig.memoryTagsTitle")} />
             </SettingsField>
-          </div>
-
-          <div className={styles.memoryCapabilityDivider} />
-          <div className={styles.memoryCapabilityHeader}>
-            <div className={styles.memoryCapabilityTitleRow}>
-              <h4>{t("agentConfig.memoryExternalSourcesTitle")}</h4>
-              <span className={styles.memoryDevelopingBadge}>
-                {t("agentConfig.memoryExternalSourcesDevelopingLabel")}
-              </span>
-            </div>
-          </div>
-
-          <div className={styles.memorySourceCard}>
-            <div className={styles.memorySourceHeader}>
-              <button
-                type="button"
-                className={styles.memorySourceToggle}
-                aria-expanded={dailyPaperExpanded}
-                onClick={() => setDailyPaperExpanded((expanded) => !expanded)}
-              >
-                <span
-                  className={`${styles.memorySourceChevron} ${
-                    dailyPaperExpanded ? styles.memorySourceChevronExpanded : ""
-                  }`}
-                  aria-hidden="true"
-                >
-                  <ChevronRight size={18} />
-                </span>
-                <span>
-                  <strong>{t("agentConfig.memoryDailyPaperTitle")}</strong>
-                  <small>{t("agentConfig.memoryDailyPaperDescription")}</small>
-                </span>
-              </button>
-              <div className={styles.memorySourceActions}>
-                <a
-                  href="https://qwenpaw.agentscope.io/docs/memory"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {t("agentConfig.dailyPaperDocumentation")}
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-                <code>daily-paper</code>
-                <SettingsField
-                  name={[
-                    "reme_light_memory_config",
-                    "daily_paper_cron_enabled",
-                  ]}
-                  valuePropName="checked"
-                  noStyle
-                >
-                  <Switch
-                    aria-label={t("agentConfig.memoryDailyPaperTitle")}
-                    onChange={(enabled) => {
-                      if (enabled) setDailyPaperExpanded(true);
-                    }}
-                  />
-                </SettingsField>
-              </div>
-            </div>
-
-            {dailyPaperExpanded && (
-              <div className={styles.memorySourceContent}>
-                <SettingsField
-                  label={t("agentConfig.dailyPaperCron")}
-                  name={["reme_light_memory_config", "daily_paper_cron"]}
-                  tooltip={t("agentConfig.dailyPaperCronTooltip")}
-                  rules={
-                    dailyPaperCronEnabled
-                      ? [
-                          {
-                            required: true,
-                            whitespace: true,
-                            message: t("agentConfig.dailyPaperCronRequired"),
-                          },
-                          {
-                            validator: (_, value?: string) => {
-                              if (
-                                !value?.trim() ||
-                                isValidDreamCronShape(value)
-                              ) {
-                                return Promise.resolve();
-                              }
-                              return Promise.reject(
-                                new Error(
-                                  t("agentConfig.dailyPaperCronInvalid"),
-                                ),
-                              );
-                            },
-                          },
-                        ]
-                      : []
-                  }
-                >
-                  <SchedulePicker disabled={!dailyPaperCronEnabled} />
-                </SettingsField>
-
-                <SettingsField
-                  label={t("agentConfig.dailyPaperTopics")}
-                  name={["reme_light_memory_config", "daily_paper_topics"]}
-                  tooltip={t("agentConfig.dailyPaperTopicsTooltip")}
-                >
-                  <Input
-                    disabled={!dailyPaperCronEnabled}
-                    placeholder={t("agentConfig.dailyPaperTopicsPlaceholder")}
-                  />
-                </SettingsField>
-
-                <div className={styles.memoryToggleRow}>
-                  <div>
-                    <strong>{t("agentConfig.dailyPaperUseHfMirror")}</strong>
-                    <span>
-                      {t("agentConfig.dailyPaperUseHfMirrorDescription")}
-                    </span>
-                  </div>
-                  <SettingsField
-                    name={[
-                      "reme_light_memory_config",
-                      "daily_paper_use_hf_mirror",
-                    ]}
-                    valuePropName="checked"
-                    noStyle
-                  >
-                    <Switch
-                      aria-label={t("agentConfig.dailyPaperUseHfMirror")}
-                      disabled={!dailyPaperCronEnabled}
-                    />
-                  </SettingsField>
-                </div>
-
-                <div className={styles.memoryToggleRow}>
-                  <div>
-                    <strong>{t("agentConfig.memoryNotifyTitle")}</strong>
-                    <span>{t("agentConfig.dailyPaperNotifyDescription")}</span>
-                  </div>
-                  <SettingsField
-                    name={[
-                      "reme_light_memory_config",
-                      "daily_paper_inbox_push_enabled",
-                    ]}
-                    initialValue
-                    valuePropName="checked"
-                    noStyle
-                  >
-                    <Switch
-                      aria-label={`${t(
-                        "agentConfig.memoryDailyPaperTitle",
-                      )} · ${t("agentConfig.memoryNotifyTitle")}`}
-                    />
-                  </SettingsField>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className={styles.memorySourceCard}>
-            <div className={styles.memorySourceHeader}>
-              <button
-                type="button"
-                className={styles.memorySourceToggle}
-                aria-expanded={autoFinExpanded}
-                onClick={() => setAutoFinExpanded((expanded) => !expanded)}
-              >
-                <span
-                  className={`${styles.memorySourceChevron} ${
-                    autoFinExpanded ? styles.memorySourceChevronExpanded : ""
-                  }`}
-                  aria-hidden="true"
-                >
-                  <ChevronRight size={18} />
-                </span>
-                <span>
-                  <strong>{t("agentConfig.memoryAutoFinTitle")}</strong>
-                  <small>{t("agentConfig.memoryAutoFinDescription")}</small>
-                </span>
-              </button>
-              <div className={styles.memorySourceActions}>
-                <a
-                  href="https://qwenpaw.agentscope.io/docs/memory"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {t("agentConfig.autoFinDocumentation")}
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-                <code>auto-fin</code>
-                <SettingsField
-                  name={["reme_light_memory_config", "auto_fin_cron_enabled"]}
-                  valuePropName="checked"
-                  noStyle
-                >
-                  <Switch
-                    aria-label={t("agentConfig.memoryAutoFinTitle")}
-                    onChange={(enabled) => {
-                      if (enabled) setAutoFinExpanded(true);
-                    }}
-                  />
-                </SettingsField>
-              </div>
-            </div>
-
-            {autoFinExpanded && (
-              <div className={styles.memorySourceContent}>
-                <SettingsField
-                  label={t("agentConfig.autoFinCron")}
-                  name={["reme_light_memory_config", "auto_fin_cron"]}
-                  tooltip={t("agentConfig.autoFinCronTooltip")}
-                  rules={
-                    autoFinCronEnabled
-                      ? [
-                          {
-                            required: true,
-                            whitespace: true,
-                            message: t("agentConfig.autoFinCronRequired"),
-                          },
-                          {
-                            validator: (_, value?: string) => {
-                              if (
-                                !value?.trim() ||
-                                isValidDreamCronShape(value)
-                              ) {
-                                return Promise.resolve();
-                              }
-                              return Promise.reject(
-                                new Error(t("agentConfig.autoFinCronInvalid")),
-                              );
-                            },
-                          },
-                        ]
-                      : []
-                  }
-                >
-                  <SchedulePicker disabled={!autoFinCronEnabled} />
-                </SettingsField>
-
-                <SettingsField
-                  label={t("agentConfig.autoFinTopics")}
-                  name={["reme_light_memory_config", "auto_fin_topics"]}
-                  tooltip={t("agentConfig.autoFinTopicsTooltip")}
-                >
-                  <Input
-                    disabled={!autoFinCronEnabled}
-                    placeholder={t("agentConfig.autoFinTopicsPlaceholder")}
-                  />
-                </SettingsField>
-
-                <SettingsField
-                  label={t("agentConfig.autoFinWindowHours")}
-                  name={["reme_light_memory_config", "auto_fin_window_hours"]}
-                  tooltip={t("agentConfig.autoFinWindowHoursTooltip")}
-                  rules={
-                    autoFinCronEnabled
-                      ? [
-                          {
-                            required: true,
-                            message: t(
-                              "agentConfig.autoFinWindowHoursRequired",
-                            ),
-                          },
-                          {
-                            type: "number",
-                            min: 1,
-                            message: t("agentConfig.autoFinWindowHoursMin"),
-                          },
-                          {
-                            type: "number",
-                            max: AUTO_FIN_MAX_WINDOW_HOURS,
-                            message: t("agentConfig.autoFinWindowHoursMax", {
-                              max: AUTO_FIN_MAX_WINDOW_HOURS,
-                            }),
-                          },
-                        ]
-                      : []
-                  }
-                >
-                  <InputNumber
-                    style={{ width: "100%" }}
-                    min={1}
-                    max={AUTO_FIN_MAX_WINDOW_HOURS}
-                    step={1}
-                    disabled={!autoFinCronEnabled}
-                    placeholder={t("agentConfig.autoFinWindowHoursPlaceholder")}
-                  />
-                </SettingsField>
-
-                <div className={styles.memoryToggleRow}>
-                  <div>
-                    <strong>{t("agentConfig.memoryNotifyTitle")}</strong>
-                    <span>{t("agentConfig.autoFinNotifyDescription")}</span>
-                  </div>
-                  <SettingsField
-                    name={[
-                      "reme_light_memory_config",
-                      "auto_fin_inbox_push_enabled",
-                    ]}
-                    initialValue
-                    valuePropName="checked"
-                    noStyle
-                  >
-                    <Switch
-                      aria-label={`${t("agentConfig.memoryAutoFinTitle")} · ${t(
-                        "agentConfig.memoryNotifyTitle",
-                      )}`}
-                    />
-                  </SettingsField>
-                </div>
-
-                <p className={styles.memorySourceDisclaimer}>
-                  {t("agentConfig.autoFinDisclaimer")}
-                </p>
-              </div>
-            )}
           </div>
         </section>
 

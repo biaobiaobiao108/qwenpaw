@@ -54,15 +54,9 @@ const REME_CHAT_SAFE_ACTIONS = new Set([
   "proactive",
   "auto_memory",
   "auto_dream",
-  "daily_paper",
-  "auto_fin",
 ]);
 
-const REME_APPROVAL_REQUIRED_ACTIONS = new Set([
-  "auto_dream",
-  "daily_paper",
-  "auto_fin",
-]);
+const REME_APPROVAL_REQUIRED_ACTIONS = new Set(["auto_dream"]);
 
 const MAX_REME_OUTPUT_CHARS = 20000;
 const MAX_REME_METADATA_CHARS = 8000;

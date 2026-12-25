@@ -190,9 +190,7 @@ export class MemoryStorage {
         dir === dailyDir ||
         (dir.startsWith(dailyDir + "/") &&
           /^channels\/[a-f0-9]{32}$/.test(dir.slice(dailyDir.length + 1)));
-      const digest = ["auto_dream", "auto_fin", "daily_paper"].some(
-        (action) => dir === digestDir + "/" + action,
-      );
+      const digest = dir === digestDir + "/auto_dream";
       if (journal && days(today, date) < p.journalDays) {
         journals.push(file);
         continue;

@@ -171,29 +171,6 @@ const APP_ACTIONS: Record<
       },
     },
   },
-  daily_paper: {
-    description: "Generate the daily paper digest.",
-    parameters: {
-      type: "object",
-      properties: {
-        date: { type: "string" },
-        force: { type: "boolean" },
-        use_hf_mirror: { type: "boolean" },
-        topics: { type: "string" },
-      },
-    },
-  },
-  auto_fin: {
-    description: "Generate the finance digest.",
-    parameters: {
-      type: "object",
-      properties: {
-        date: { type: "string" },
-        topics: { type: "string" },
-        window_hours: { type: "number" },
-      },
-    },
-  },
   reindex: {
     description: "Rebuild the memory search index.",
     parameters: {
@@ -988,8 +965,6 @@ export class ReMeLightMemoryManager extends BaseMemoryManager {
     validateActionKwargs(action, spec.parameters, kwargs);
     switch (action) {
       case "auto_dream":
-      case "daily_paper":
-      case "auto_fin":
         try {
           return {
             success: true,

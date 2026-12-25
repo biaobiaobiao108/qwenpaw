@@ -212,12 +212,10 @@ function RerankerVisibilityForm({
 
 function MemoryForm({
   withRuntimeStatus = false,
-  autoFinEnabled = false,
   includeImages = false,
   onValuesChange,
 }: {
   withRuntimeStatus?: boolean;
-  autoFinEnabled?: boolean;
   includeImages?: boolean;
   onValuesChange?: (changedValues: unknown) => void;
 }) {
@@ -233,10 +231,6 @@ function MemoryForm({
             auto_memory_interval: 0,
             auto_memory_include_images: includeImages,
             dream_cron_enabled: false,
-            auto_fin_cron_enabled: autoFinEnabled,
-            auto_fin_cron: "0 18 * * *",
-            auto_fin_topics: "黄金,机器人,半导体",
-            auto_fin_window_hours: 24,
             auto_memory_search_config: { enabled: false, max_results: 5 },
             embedding_model_config: {},
           },
@@ -974,7 +968,7 @@ describe("long-term memory defaults", () => {
     expect(onEdit).toHaveBeenCalledOnce();
   });
 
-  it("renders defaults, sections, and collapsed Daily Paper settings", () => {
+  it("renders memory sections and notification switches", () => {
     renderWithProviders(<MemoryForm />);
 
     const switchInRow = (element: HTMLElement) =>
@@ -989,33 +983,11 @@ describe("long-term memory defaults", () => {
       screen.getByText("agentConfig.memorySearchSectionTitle"),
     ).toBeInTheDocument();
 
-    const sourceToggle = screen.getByRole("button", {
-      name: /agentConfig\.memoryDailyPaperTitle/,
-    });
-    expect(sourceToggle).toHaveAttribute("aria-expanded", "false");
-    expect(
-      screen.queryByText("agentConfig.dailyPaperTopics"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", {
-        name: "agentConfig.dailyPaperDocumentation",
-      }),
-    ).toHaveAttribute("href", "https://qwenpaw.agentscope.io/docs/memory");
-
-    fireEvent.click(sourceToggle);
-
-    expect(sourceToggle).toHaveAttribute("aria-expanded", "true");
-    expect(
-      screen.getByText("agentConfig.dailyPaperTopics"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("agentConfig.dailyPaperUseHfMirror"),
-    ).toBeInTheDocument();
     const notificationSwitches = screen
       .getAllByText("agentConfig.memoryNotifyTitle")
       .map(switchInRow);
 
-    expect(notificationSwitches).toHaveLength(3);
+    expect(notificationSwitches).toHaveLength(2);
     notificationSwitches.forEach((control) =>
       expect(control).toHaveAttribute("aria-checked", "true"),
     );
@@ -1025,58 +997,6 @@ describe("long-term memory defaults", () => {
     expect(
       switchInRow(screen.getByText("agentConfig.memoryAutoRecallTitle")),
     ).toHaveAttribute("aria-checked", "false");
-  });
-
-  it("renders collapsed Auto Fin settings beside Daily Paper", () => {
-    renderWithProviders(<MemoryForm />);
-
-    const sourceToggle = screen.getByRole("button", {
-      name: /agentConfig\.memoryAutoFinTitle/,
-    });
-    expect(sourceToggle).toHaveAttribute("aria-expanded", "false");
-    expect(
-      screen.queryByText("agentConfig.autoFinWindowHours"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", {
-        name: "agentConfig.autoFinDocumentation",
-      }),
-    ).toHaveAttribute("href", "https://qwenpaw.agentscope.io/docs/memory");
-
-    fireEvent.click(sourceToggle);
-
-    expect(sourceToggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("agentConfig.autoFinCron")).toBeInTheDocument();
-    expect(screen.getByText("agentConfig.autoFinTopics")).toBeInTheDocument();
-    expect(
-      screen.getByText("agentConfig.autoFinWindowHours"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "cronJobs.cronTime: 18:00" }),
-    ).toBeDisabled();
-    expect(screen.getByDisplayValue("黄金,机器人,半导体")).toBeDisabled();
-    expect(screen.getByDisplayValue("24")).toBeDisabled();
-    expect(
-      screen.getByText("agentConfig.autoFinDisclaimer"),
-    ).toBeInTheDocument();
-  });
-
-  it("expands Auto Fin settings when the initial config is enabled", async () => {
-    await act(async () => {
-      renderWithProviders(<MemoryForm autoFinEnabled />);
-    });
-
-    const sourceToggle = screen.getByRole("button", {
-      name: /agentConfig\.memoryAutoFinTitle/,
-    });
-    await waitFor(() => {
-      expect(sourceToggle).toHaveAttribute("aria-expanded", "true");
-    });
-
-    const windowInput = screen.getByDisplayValue("24");
-    expect(windowInput).toBeEnabled();
-    expect(windowInput).toHaveAttribute("aria-valuemin", "1");
-    expect(windowInput).toHaveAttribute("aria-valuemax", "168");
   });
 });
 
@@ -2236,13 +2156,11 @@ describe("memory configuration count fields", () => {
     },
   );
 
-  it("names every memory switch including expanded external sources", () => {
+  it("gives every memory switch an accessible name", () => {
     const formRef = {
       current: null as ReturnType<typeof Form.useForm>[0] | null,
     };
     renderWithProviders(<CountFieldsForm formRef={formRef} />);
-    fireEvent.click(screen.getByText("agentConfig.memoryDailyPaperTitle"));
-    fireEvent.click(screen.getByText("agentConfig.memoryAutoFinTitle"));
     for (const toggle of screen.getAllByRole("switch")) {
       expect(toggle).toHaveAccessibleName();
     }
