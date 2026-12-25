@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
 }));
 const app = vi.hoisted(() => ({
   selectedAgent: "agent-a",
-  message: { success: vi.fn(), error: vi.fn() },
+  message: { success: vi.fn(), error: vi.fn(), destroy: vi.fn() },
   t: (key: string) => key,
 }));
 
@@ -210,5 +210,46 @@ describe("VoiceTranscriptionPage initial load", () => {
         name: "voiceTranscription.modeNative",
       }),
     ).toBeChecked();
+  });
+
+  it("disables Whisper API without a provider and still saves audio mode", async () => {
+    api.getAudioMode.mockResolvedValue({ audio_mode: "auto" });
+    api.getTranscriptionProviderType.mockResolvedValue({
+      transcription_provider_type: "whisper_api",
+    });
+    api.getTranscriptionProviders.mockResolvedValue({
+      providers: [],
+      configured_provider_id: "",
+    });
+    api.getLocalWhisperStatus.mockResolvedValue({
+      available: false,
+      ffmpeg_installed: false,
+      whisper_installed: false,
+    });
+
+    render(
+      <MemoryRouter>
+        <VoiceTranscriptionPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("radio", {
+        name: "voiceTranscription.providerTypeWhisperApi",
+      }),
+    ).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole("radio", { name: "voiceTranscription.modeNative" }),
+    );
+
+    await waitFor(
+      () => expect(api.updateAudioMode).toHaveBeenCalledWith("native"),
+      {
+        timeout: 2000,
+      },
+    );
+    expect(api.updateTranscriptionProviderType).not.toHaveBeenCalled();
+    expect(api.updateTranscriptionProvider).not.toHaveBeenCalled();
+    expect(app.message.error).not.toHaveBeenCalled();
   });
 });

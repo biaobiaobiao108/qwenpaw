@@ -146,27 +146,24 @@ export function useVoiceTranscription() {
         await loadSettings(currentAgent);
         return;
       }
-      if (providerType === "whisper_api" && !selectedProviderId) {
-        // Surface the failure instead of silently dropping the whole save:
-        // manual saves toast from the catch below, automatic saves through
-        // useAutoSave's persistent retry.
-        throw new Error(
-          "Cannot save voice transcription settings without a provider",
-        );
-      }
-
       const isCurrentOwner = () =>
         loadedAgentRef.current === ownerAgent &&
         useAgentStore.getState().selectedAgent === ownerAgent;
       setSaving(true);
       try {
-        const promises: Promise<unknown>[] = [
-          api.updateAudioMode(audioMode),
-          api.updateTranscriptionProviderType(providerType),
-        ];
+        const promises: Promise<unknown>[] = [api.updateAudioMode(audioMode)];
         if (providerType === "whisper_api") {
-          promises.push(api.updateTranscriptionProvider(selectedProviderId));
-          promises.push(api.updateTranscriptionModel(transcriptionModel));
+          const providerReady = providers.some(
+            (provider) =>
+              provider.id === selectedProviderId && provider.available,
+          );
+          if (providerReady) {
+            promises.push(api.updateTranscriptionProviderType(providerType));
+            promises.push(api.updateTranscriptionProvider(selectedProviderId));
+            promises.push(api.updateTranscriptionModel(transcriptionModel));
+          }
+        } else {
+          promises.push(api.updateTranscriptionProviderType(providerType));
         }
         await Promise.all(promises);
         if (isCurrentOwner() && !automatic) {
@@ -187,6 +184,7 @@ export function useVoiceTranscription() {
       loadSettings,
       message,
       providerType,
+      providers,
       selectedProviderId,
       transcriptionModel,
       t,

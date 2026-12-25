@@ -49,6 +49,67 @@ describe("openai chat client", () => {
     expect(JSON.parse(seenBody).stream_options.include_usage).toBe(true);
   });
 
+  test("omits empty tool-result holder messages from chat completions", async () => {
+    let seenBody = "";
+    await collectChat(
+      preset("openai"),
+      "sk-test",
+      {
+        model: "gpt-5",
+        messages: [
+          {
+            id: "assistant",
+            role: "assistant",
+            content: [
+              {
+                type: "tool_use",
+                id: "call_1",
+                name: "search",
+                input: { query: "qwenpaw" },
+              },
+            ],
+          },
+          {
+            id: "results",
+            role: "user",
+            content: [
+              {
+                type: "tool_result",
+                id: "call_1",
+                output: "result",
+                state: "success",
+              },
+            ],
+          },
+          {
+            id: "empty",
+            role: "user",
+            content: [{ type: "text", text: "" }],
+          },
+        ],
+      },
+      sseFetch("data: [DONE]\n\n", (_url, init) => {
+        seenBody = String(init.body);
+      }),
+    );
+    expect(JSON.parse(seenBody).messages).toEqual([
+      {
+        role: "assistant",
+        tool_calls: [
+          {
+            id: "call_1",
+            type: "function",
+            function: {
+              name: "search",
+              arguments: '{"query":"qwenpaw"}',
+            },
+          },
+        ],
+      },
+      { role: "tool", tool_call_id: "call_1", content: "result" },
+    ]);
+  });
+
   test("throws on http error with status", async () => {
     const fetchFn = (async () =>
       new Response("nope", { status: 401 })) as unknown as typeof fetch;

@@ -1578,6 +1578,7 @@
   justify-content: flex-end;
   gap: 8px;
   min-width: 0;
+  max-width: 100%;
   min-height: var(--app-control-md);
   padding: 8px;
   border: 0;
@@ -1586,6 +1587,7 @@
   background: transparent;
   font: inherit;
   font-size: 13px;
+  overflow: hidden;
   cursor: pointer;
 }
 

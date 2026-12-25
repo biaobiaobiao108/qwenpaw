@@ -4,6 +4,7 @@ import {
   getApiToken,
   setAuthToken,
   clearAuthToken,
+  setBrowserSessionCleanupEnabled,
   updateBrowserSession,
 } from "./config";
 
@@ -19,6 +20,7 @@ function setRuntimeBase(content: string) {
 }
 
 afterEach(() => {
+  setBrowserSessionCleanupEnabled(false);
   vi.unstubAllGlobals();
   runtimeBaseMeta?.remove();
 });
@@ -106,6 +108,7 @@ describe("setAuthToken / clearAuthToken", () => {
 
   it("clearAuthToken clears cross-origin browser grants", async () => {
     setViteBase("http://localhost:8088");
+    setBrowserSessionCleanupEnabled(true);
     const request = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response());
@@ -117,6 +120,16 @@ describe("setAuthToken / clearAuthToken", () => {
       "http://localhost:8088/api/hub/pawapps/sessions",
       expect.objectContaining({ method: "DELETE", credentials: "include" }),
     );
+    request.mockRestore();
+    setViteBase("");
+  });
+
+  it("does not call Hub browser cleanup in standard mode", () => {
+    setViteBase("http://localhost:8088");
+    const request = vi.spyOn(globalThis, "fetch");
+    setAuthToken("my-token");
+    clearAuthToken();
+    expect(request).not.toHaveBeenCalled();
     request.mockRestore();
     setViteBase("");
   });

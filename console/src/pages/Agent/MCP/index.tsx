@@ -383,7 +383,7 @@ function MCPPage() {
               }
             />
           )}
-          {loading ? null : clients.length === 0 &&
+          {loading && clients.length === 0 ? null : clients.length === 0 &&
             providerServers.length === 0 ? (
             <div className={styles.emptyState}>
               <div className={styles.sectionEmpty}>{t("mcp.emptyState")}</div>

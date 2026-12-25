@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { resolveWorkingDir } from "../../config/root-config.ts";
+import { configPath, resolveWorkingDir } from "../../config/root-config.ts";
 import { pythonIsoformat, ScanResult, type Finding } from "./models.ts";
 import { ScanTimeoutError, SkillScanner } from "./scanner.ts";
 
@@ -65,7 +65,11 @@ export class SkillScanError extends SkillsError {
 export interface SkillScannerConfigLike {
   mode?: string;
   timeout?: number;
-  whitelist?: Array<{ skill_name: string; content_hash?: string }>;
+  whitelist?: Array<{
+    skill_name: string;
+    content_hash?: string;
+    added_at?: string;
+  }>;
 }
 
 export interface ScanSkillDirectoryDeps {
@@ -74,6 +78,60 @@ export interface ScanSkillDirectoryDeps {
 }
 
 const VALID_MODES = new Set(["block", "warn", "off"]);
+
+function record(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+export function normalizeSkillScannerConfig(
+  value: unknown,
+): SkillScannerConfigLike {
+  const raw = record(value);
+  if (!raw) return {};
+  const config: SkillScannerConfigLike = {};
+  if (typeof raw["mode"] === "string" && VALID_MODES.has(raw["mode"])) {
+    config.mode = raw["mode"];
+  }
+  if (typeof raw["timeout"] === "number" && Number.isFinite(raw["timeout"])) {
+    config.timeout = raw["timeout"];
+  }
+  if (Array.isArray(raw["whitelist"])) {
+    config.whitelist = raw["whitelist"].flatMap((entry) => {
+      const item = record(entry);
+      const skillName = item?.["skill_name"];
+      if (typeof skillName !== "string" || !skillName.trim()) return [];
+      return [
+        {
+          skill_name: skillName.trim(),
+          ...(typeof item?.["content_hash"] === "string"
+            ? { content_hash: item["content_hash"] }
+            : {}),
+          ...(typeof item?.["added_at"] === "string"
+            ? { added_at: item["added_at"] }
+            : {}),
+        },
+      ];
+    });
+  }
+  return config;
+}
+
+export function readSkillScannerConfig(
+  workingDir: string = resolveWorkingDir(),
+): SkillScannerConfigLike {
+  const path = configPath(workingDir);
+  if (!existsSync(path)) return {};
+  try {
+    const root = record(JSON.parse(readFileSync(path, "utf8")));
+    const security = record(root?.["security"]);
+    return normalizeSkillScannerConfig(security?.["skill_scanner"]);
+  } catch (exc) {
+    console.warn(`Failed to load skill scanner config: ${String(exc)}`);
+    return {};
+  }
+}
 
 function getScanMode(cfg: SkillScannerConfigLike | null | undefined): string {
   const env = process.env["QWENPAW_SKILL_SCAN_MODE"] ?? "";

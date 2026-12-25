@@ -234,6 +234,18 @@ describe("MCPPage load recovery", () => {
     expect(mocks.toggleEnabled).toHaveBeenCalledWith(client);
   });
 
+  it("keeps loaded MCP cards and actions mounted while refreshing", () => {
+    mocks.useMCP.mockReturnValue(
+      state({ clients: [client], loading: true, ready: true }),
+    );
+    render(<MCPPage />);
+
+    expect(screen.getByText("Client One")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "toggle Client One" }),
+    ).toBeEnabled();
+  });
+
   it("clears agent A's create draft before agent B becomes ready", async () => {
     mocks.useMCP.mockReturnValue(state({ agentId: "agent-a" }));
     const user = userEvent.setup();

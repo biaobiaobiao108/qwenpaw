@@ -6,7 +6,13 @@ import {
   theme as antdTheme,
 } from "antd";
 import type { ThemeConfig as AntThemeConfig } from "antd";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+} from "react-router-dom";
 import {
   useEffect,
   useLayoutEffect,
@@ -119,6 +125,7 @@ function AuthGuard({
   authStatus: AuthStatusResponse;
   loadingFallback?: React.ReactNode;
 }) {
+  const location = useLocation();
   const [status, setStatus] = useState<
     "loading" | "auth-required" | "ok" | "error"
   >("loading");
@@ -160,7 +167,10 @@ function AuthGuard({
     );
   }
   if (status === "auth-required") {
-    const loginTo = getLoginPath(window.location);
+    // Router location updates atomically with the protected route. Reading
+    // window.location here can still point at the previous /login URL during
+    // a concurrent transition and wrap the redirect a second time.
+    const loginTo = getLoginPath(location);
     return <Navigate to={loginTo} replace />;
   }
   return <>{children}</>;

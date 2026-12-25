@@ -168,8 +168,9 @@ export default function AgentsPage() {
   };
 
   const handleSubmit = async () => {
+    const values = await form.validateFields().catch(() => null);
+    if (!values) return;
     try {
-      const values = await form.validateFields();
       const workspaceRaw = values.workspace_dir;
       const workspace_dir =
         typeof workspaceRaw === "string"

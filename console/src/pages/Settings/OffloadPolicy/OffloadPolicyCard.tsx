@@ -62,7 +62,7 @@ export function OffloadPolicyCard() {
     <Card
       className={styles.card}
       title={
-        <Space>
+        <Space className={styles.cardTitle} wrap>
           <Clock size={18} />
           {t("agentConfig.offloadPolicy.title", "Tool Background Execution")}
           <InlineHelp>{t("agentConfig.offloadPolicy.alertMessage")}</InlineHelp>

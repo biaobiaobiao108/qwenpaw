@@ -125,6 +125,7 @@ function VoiceTranscriptionPage() {
                 }}
                 isLocalWhisper={isLocalWhisper}
                 localWhisperStatus={localWhisperStatus}
+                hasAvailableProviders={availableProviders.length > 0}
               />
 
               {isWhisperApi && (

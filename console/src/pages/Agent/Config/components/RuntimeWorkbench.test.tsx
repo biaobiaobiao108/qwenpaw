@@ -89,6 +89,13 @@ describe("runtime navigation", () => {
     expect(screen.getByLabelText("retry draft")).toBeTruthy();
     expect(screen.queryByLabelText("workspace draft")).toBeNull();
   });
+  it("accepts the human context-budget URL alias", () => {
+    render(<Harness initial="contextBudget" />);
+    expect(
+      screen.getByRole("tab", { name: "runtimeDesign.context" }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("context draft")).toBeVisible();
+  });
   it.each([
     "agentConfig.contextManagementTitle",
     "agentConfig.contextCompactTitle",

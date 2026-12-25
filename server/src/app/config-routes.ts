@@ -16,6 +16,12 @@ import {
 import { isSandboxEnabled, probeSandboxSupport } from "../sandbox/config.ts";
 import { getGuardEngine } from "../security/tool-guard/engine.ts";
 import { loadRulesFromDirectory } from "../security/tool-guard/guardians/rule-guardian.ts";
+import {
+  clearBlockedHistory,
+  getBlockedHistory,
+  normalizeSkillScannerConfig,
+  removeBlockedEntry,
+} from "../security/skill-scanner/index.ts";
 import { isCronExpression } from "../crons/schedule.ts";
 
 export interface ConfigRouteDeps {
@@ -92,6 +98,94 @@ function recordField(
   const created: Record<string, unknown> = {};
   container[key] = created;
   return created;
+}
+
+const SKILL_SCANNER_MODES = new Set(["block", "warn", "off"]);
+
+function skillScannerView(value: unknown) {
+  const normalized = normalizeSkillScannerConfig(value);
+  return {
+    mode:
+      normalized.mode && SKILL_SCANNER_MODES.has(normalized.mode)
+        ? normalized.mode
+        : "block",
+    timeout:
+      normalized.timeout !== undefined &&
+      normalized.timeout >= 5 &&
+      normalized.timeout <= 300
+        ? normalized.timeout
+        : 30,
+    whitelist: (normalized.whitelist ?? []).map((entry) => ({
+      skill_name: entry.skill_name,
+      content_hash: entry.content_hash ?? "",
+      added_at: entry.added_at ?? "",
+    })),
+  };
+}
+
+function validatedSkillScannerConfig(value: unknown): {
+  mode: "block" | "warn" | "off";
+  timeout: number;
+  whitelist: Array<{
+    skill_name: string;
+    content_hash: string;
+    added_at: string;
+  }>;
+} | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const body = value as Record<string, unknown>;
+  const mode = body["mode"];
+  const timeout = body["timeout"];
+  const whitelist = body["whitelist"];
+  if (
+    typeof mode !== "string" ||
+    !SKILL_SCANNER_MODES.has(mode) ||
+    typeof timeout !== "number" ||
+    !Number.isFinite(timeout) ||
+    timeout < 5 ||
+    timeout > 300 ||
+    !Array.isArray(whitelist)
+  ) {
+    return null;
+  }
+  const entries: Array<{
+    skill_name: string;
+    content_hash: string;
+    added_at: string;
+  }> = [];
+  for (const rawEntry of whitelist) {
+    if (
+      typeof rawEntry !== "object" ||
+      rawEntry === null ||
+      Array.isArray(rawEntry)
+    ) {
+      return null;
+    }
+    const entry = rawEntry as Record<string, unknown>;
+    const skillName = entry["skill_name"];
+    const contentHash = entry["content_hash"];
+    const addedAt = entry["added_at"];
+    if (
+      typeof skillName !== "string" ||
+      !skillName.trim() ||
+      (contentHash !== undefined && typeof contentHash !== "string") ||
+      (addedAt !== undefined && typeof addedAt !== "string")
+    ) {
+      return null;
+    }
+    entries.push({
+      skill_name: skillName.trim(),
+      content_hash: (contentHash as string | undefined) ?? "",
+      added_at: (addedAt as string | undefined) || new Date().toISOString(),
+    });
+  }
+  return {
+    mode: mode as "block" | "warn" | "off",
+    timeout,
+    whitelist: entries,
+  };
 }
 
 export function defaultLlmRouting() {
@@ -361,6 +455,102 @@ export async function handleConfigRoute(
       securityOf(cfg).allow_no_auth_hosts = normalized;
     });
     return json({ hosts: normalized });
+  }
+
+  if (pathname === "/api/config/security/skill-scanner" && method === "GET") {
+    const root = await rootConfig(workingDir);
+    return json(skillScannerView(securityOf(root)["skill_scanner"]));
+  }
+  if (pathname === "/api/config/security/skill-scanner" && method === "PUT") {
+    const next = validatedSkillScannerConfig(await readJsonBody(req));
+    if (!next) {
+      return detail(
+        "mode must be block/warn/off, timeout must be 5-300, and whitelist entries must contain skill_name",
+        422,
+      );
+    }
+    await mutateRootConfig(workingDir, (cfg) => {
+      securityOf(cfg)["skill_scanner"] = next;
+    });
+    return json(next);
+  }
+  if (
+    pathname === "/api/config/security/skill-scanner/blocked-history" &&
+    method === "GET"
+  ) {
+    return json(getBlockedHistory({ workingDir }));
+  }
+  if (
+    pathname === "/api/config/security/skill-scanner/blocked-history" &&
+    method === "DELETE"
+  ) {
+    clearBlockedHistory({ workingDir });
+    return json({ cleared: true });
+  }
+  const blockedEntryMatch = pathname.match(
+    /^\/api\/config\/security\/skill-scanner\/blocked-history\/(\d+)$/,
+  );
+  if (blockedEntryMatch && method === "DELETE") {
+    const removed = removeBlockedEntry(Number(blockedEntryMatch[1]), {
+      workingDir,
+    });
+    return json({ removed }, removed ? 200 : 404);
+  }
+  if (
+    pathname === "/api/config/security/skill-scanner/whitelist" &&
+    method === "POST"
+  ) {
+    const body = await readJsonBody(req);
+    const skillName =
+      typeof body.skill_name === "string" ? body.skill_name.trim() : "";
+    if (!skillName || skillName.length > 256) {
+      return detail("skill_name must be a non-empty string", 422);
+    }
+    if (
+      body.content_hash !== undefined &&
+      typeof body.content_hash !== "string"
+    ) {
+      return detail("content_hash must be a string", 422);
+    }
+    const contentHash = (body.content_hash as string | undefined) ?? "";
+    const entry = {
+      skill_name: skillName,
+      content_hash: contentHash,
+      added_at: new Date().toISOString(),
+    };
+    await mutateRootConfig(workingDir, (cfg) => {
+      const current = skillScannerView(securityOf(cfg)["skill_scanner"]);
+      securityOf(cfg)["skill_scanner"] = {
+        ...current,
+        whitelist: [
+          ...current.whitelist.filter((item) => item.skill_name !== skillName),
+          entry,
+        ],
+      };
+    });
+    return json({ whitelisted: true, skill_name: skillName });
+  }
+  const whitelistDeletePrefix = "/api/config/security/skill-scanner/whitelist/";
+  if (pathname.startsWith(whitelistDeletePrefix) && method === "DELETE") {
+    let skillName: string;
+    try {
+      skillName = decodeURIComponent(
+        pathname.slice(whitelistDeletePrefix.length),
+      );
+    } catch {
+      return detail("Invalid skill name encoding", 400);
+    }
+    if (!skillName) return detail("skill_name is required", 422);
+    let removed = false;
+    await mutateRootConfig(workingDir, (cfg) => {
+      const current = skillScannerView(securityOf(cfg)["skill_scanner"]);
+      const whitelist = current.whitelist.filter(
+        (item) => item.skill_name !== skillName,
+      );
+      removed = whitelist.length !== current.whitelist.length;
+      securityOf(cfg)["skill_scanner"] = { ...current, whitelist };
+    });
+    return json({ removed, skill_name: skillName }, removed ? 200 : 404);
   }
 
   if (pathname === "/api/config/security/file-guard" && method === "GET") {

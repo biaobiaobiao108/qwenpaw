@@ -26,6 +26,9 @@
 .card {
   box-shadow: none;
 }
+.cardTitle {
+  max-width: 100%;
+}
 .choices > * {
   min-width: 0;
 }

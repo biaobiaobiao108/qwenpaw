@@ -13,6 +13,11 @@ export function getApiBaseUrl(): string {
 let authCleanup: Promise<unknown> = Promise.resolve();
 let fileAccessToken = "";
 let fileAccessExpiresAt = 0;
+let browserSessionCleanupEnabled = false;
+
+export function setBrowserSessionCleanupEnabled(enabled: boolean): void {
+  browserSessionCleanupEnabled = enabled;
+}
 
 /** Serialize cookie updates so a late old-account response cannot win. */
 export function updateBrowserSession<T>(
@@ -24,6 +29,7 @@ export function updateBrowserSession<T>(
 }
 
 function clearBrowserSessions(): void {
+  if (!browserSessionCleanupEnabled) return;
   void updateBrowserSession(() =>
     fetch(getApiUrl("/hub/pawapps/sessions"), {
       method: "DELETE",

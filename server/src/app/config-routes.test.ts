@@ -179,6 +179,101 @@ describe("security config routes", () => {
     expect((after.paths as string[])[0]).toBe("/tmp/secret.txt");
     expect(after.allow_preview_outside_workspace).toBe(true);
   });
+
+  test("skill scanner config, whitelist and blocked history roundtrip", async () => {
+    const { handler, dir } = await setup();
+    expect(
+      await (await call(handler, "/api/config/security/skill-scanner")).json(),
+    ).toEqual({ mode: "block", timeout: 30, whitelist: [] });
+
+    const saved = await call(
+      handler,
+      "/api/config/security/skill-scanner",
+      put({
+        mode: "warn",
+        timeout: 45,
+        whitelist: [
+          {
+            skill_name: "safe",
+            content_hash: "abc",
+            added_at: "2026-12-25T00:00:00.000Z",
+          },
+        ],
+      }),
+    );
+    expect(saved.status).toBe(200);
+    await call(handler, "/api/config/security/skill-scanner/whitelist", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ skill_name: "reviewed", content_hash: "def" }),
+    });
+    expect(
+      (
+        (await (
+          await call(handler, "/api/config/security/skill-scanner")
+        ).json()) as { whitelist: unknown[] }
+      ).whitelist,
+    ).toHaveLength(2);
+
+    const removed = await call(
+      handler,
+      "/api/config/security/skill-scanner/whitelist/safe",
+      { method: "DELETE" },
+    );
+    expect(await removed.json()).toEqual({
+      removed: true,
+      skill_name: "safe",
+    });
+
+    await Bun.write(
+      join(dir, "skill_scanner_blocked.json"),
+      JSON.stringify([
+        {
+          skill_name: "bad",
+          blocked_at: "2026-12-25T01:00:00.000Z",
+          max_severity: "HIGH",
+          findings: [],
+          content_hash: "bad-hash",
+          action: "blocked",
+        },
+      ]),
+    );
+    expect(
+      await (
+        await call(
+          handler,
+          "/api/config/security/skill-scanner/blocked-history",
+        )
+      ).json(),
+    ).toEqual([
+      {
+        skill_name: "bad",
+        blocked_at: "2026-12-25T01:00:00.000Z",
+        max_severity: "HIGH",
+        findings: [],
+        content_hash: "bad-hash",
+        action: "blocked",
+      },
+    ]);
+    expect(
+      await (
+        await call(
+          handler,
+          "/api/config/security/skill-scanner/blocked-history/0",
+          { method: "DELETE" },
+        )
+      ).json(),
+    ).toEqual({ removed: true });
+    expect(
+      await (
+        await call(
+          handler,
+          "/api/config/security/skill-scanner/blocked-history",
+          { method: "DELETE" },
+        )
+      ).json(),
+    ).toEqual({ cleared: true });
+  });
 });
 
 describe("security tool-guard and sandbox routes", () => {

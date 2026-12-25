@@ -82,6 +82,11 @@ export function getAppRelativeLocation(location: LocationLike): string {
 }
 
 export function getLoginPath(location: LocationLike): string {
+  // Re-entrant auth guards must keep the original target intact instead of
+  // encoding one login URL inside another.
+  if (isLoginPath(location.pathname)) {
+    return getAppRelativeLocation(location);
+  }
   const redirect = encodeURIComponent(getAppRelativeLocation(location));
   return `/login?redirect=${redirect}`;
 }

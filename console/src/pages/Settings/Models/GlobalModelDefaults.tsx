@@ -11,6 +11,7 @@ import type {
   ProviderInfo,
 } from "@/api/types";
 import { useAppMessage } from "@/hooks/useAppMessage";
+import styles from "./index.module.css";
 
 export function GlobalModelDefaults({
   activeModels,
@@ -42,10 +43,14 @@ export function GlobalModelDefaults({
   };
   return (
     <Descriptions
+      className={styles.globalModelDefaults}
       size="small"
       colon={false}
       column={{ xs: 1, sm: 1, md: 1, lg: 2, xl: 2, xxl: 2 }}
-      styles={{ label: { alignItems: "center" } }}
+      styles={{
+        label: { alignItems: "center" },
+        content: { minWidth: 0 },
+      }}
       style={{ padding: "12px 24px" }}
       aria-label={t("models.defaultModels")}
       title={t("models.defaultModels")}

@@ -12,6 +12,7 @@ interface ProviderTypeCardProps {
   onProviderTypeChange: (value: string) => void;
   isLocalWhisper: boolean;
   localWhisperStatus: LocalWhisperStatus | null;
+  hasAvailableProviders: boolean;
 }
 
 export function ProviderTypeCard({
@@ -19,6 +20,7 @@ export function ProviderTypeCard({
   onProviderTypeChange,
   isLocalWhisper,
   localWhisperStatus,
+  hasAvailableProviders,
 }: ProviderTypeCardProps) {
   const { t } = useTranslation();
 
@@ -46,6 +48,10 @@ export function ProviderTypeCard({
             label: t("voiceTranscription.providerTypeWhisperApi"),
             description: t("voiceTranscription.providerTypeWhisperApiDesc"),
             icon: <Cloud size={18} />,
+            // Persisting Whisper API without a configured provider only
+            // creates a setting that cannot transcribe and fails on every
+            // later automatic save.
+            disabled: !hasAvailableProviders,
           },
           {
             value: "local_whisper",

@@ -5,11 +5,27 @@ import { useTranslation } from "react-i18next";
 import styles from "./RuntimeWorkbench.module.css";
 
 const groups = [
-  { id: "workspace", keys: ["reactAgent"] },
-  { id: "execution", keys: ["agentLoop", "toolExecutionLevel"] },
-  { id: "recovery", keys: ["llmRetry", "llmRateLimiter"] },
-  { id: "context", keys: ["lightContext"] },
-  { id: "memory", keys: ["remeLightMemory", "embeddingModel"] },
+  { id: "workspace", keys: ["reactAgent"], aliases: [] as string[] },
+  {
+    id: "execution",
+    keys: ["agentLoop", "toolExecutionLevel"],
+    aliases: [] as string[],
+  },
+  {
+    id: "recovery",
+    keys: ["llmRetry", "llmRateLimiter"],
+    aliases: [] as string[],
+  },
+  {
+    id: "context",
+    keys: ["lightContext"],
+    aliases: ["contextBudget", "context-budget"],
+  },
+  {
+    id: "memory",
+    keys: ["remeLightMemory", "embeddingModel"],
+    aliases: [] as string[],
+  },
 ];
 
 export function RuntimeWorkbench({
@@ -26,7 +42,12 @@ export function RuntimeWorkbench({
   const { t } = useTranslation();
   const reduced = useReducedMotion();
   const active =
-    groups.find((group) => group.keys.includes(initialKey || "")) || groups[0];
+    groups.find(
+      (group) =>
+        group.id === initialKey ||
+        group.aliases.includes(initialKey || "") ||
+        group.keys.includes(initialKey || ""),
+    ) || groups[0];
   return (
     <Tabs
       className={styles.workbench}

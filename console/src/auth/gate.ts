@@ -3,6 +3,7 @@ import {
   clearAuthToken,
   getApiToken,
   getApiUrl,
+  setBrowserSessionCleanupEnabled,
   setFileAccessToken,
 } from "../api/config";
 
@@ -66,6 +67,7 @@ export function applyFileAccessResponse(value: unknown): void {
 
 export async function resolveBackendInfo(): Promise<BackendInfo> {
   const authStatus = await authApi.getStatus();
+  setBrowserSessionCleanupEnabled(authStatus.mode === "hub");
   return {
     mode: authStatus.mode === "hub" ? "hub" : "standard",
     authStatus,
@@ -80,6 +82,7 @@ export async function resolveAuthGate(
   knownStatus?: AuthStatusResponse,
 ): Promise<AuthGateState> {
   const status = knownStatus ?? (await authApi.getStatus());
+  setBrowserSessionCleanupEnabled(status.mode === "hub");
   if (!status.enabled) {
     applyFileAccessResponse(null);
     return "ok";

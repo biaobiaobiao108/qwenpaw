@@ -15,6 +15,7 @@ import { SkillScanner } from "./scanner.ts";
 import {
   clearBlockedHistory,
   getBlockedHistory,
+  readSkillScannerConfig,
   scanSkillDirectory,
   SkillScanError,
 } from "./index.ts";
@@ -141,5 +142,19 @@ describe("scanSkillDirectory modes", () => {
     expect(clean?.isSafe).toBe(true);
     const raw = readFileSync(join(dir, "skill_scanner_blocked.json"), "utf8");
     expect(raw).toContain('"action": "warned"');
+  });
+
+  test("settings config disables scanning when saved as off", () => {
+    writeFileSync(
+      join(dir, "config.json"),
+      JSON.stringify({
+        security: { skill_scanner: { mode: "off", timeout: 12 } },
+      }),
+    );
+    const config = readSkillScannerConfig(dir);
+    expect(config).toEqual({ mode: "off", timeout: 12 });
+    expect(
+      scanSkillDirectory(evilDir, { deps: { workingDir: dir, config } }),
+    ).toBeNull();
   });
 });

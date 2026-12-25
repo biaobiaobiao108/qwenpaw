@@ -52,9 +52,18 @@ export async function* streamOpenAIChat(
     const uses = m.content.filter(
       (b) => b.type === "tool_use",
     ) as ToolUseBlock[];
+    const content = toOpenAIContent(m);
+    const hasContent =
+      (typeof content === "string" && content.length > 0) ||
+      (Array.isArray(content) && content.length > 0);
+    // Tool-result messages are represented by the standalone role: "tool"
+    // entries above. Sending their holder again as an empty user/assistant
+    // message violates the Chat Completions schema and breaks tool follow-up
+    // turns on stricter providers.
+    if (!hasContent && uses.length === 0) continue;
     messages.push({
       role: m.role,
-      content: toOpenAIContent(m),
+      ...(hasContent ? { content } : {}),
       ...(uses.length
         ? {
             tool_calls: uses.map((u) => ({

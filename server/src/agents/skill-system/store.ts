@@ -33,7 +33,10 @@ import {
   skillRequirementsToDict,
   type SkillInfo,
 } from "./models.ts";
-import { scanSkillDirectory } from "../../security/skill-scanner/index.ts";
+import {
+  readSkillScannerConfig,
+  scanSkillDirectory,
+} from "../../security/skill-scanner/index.ts";
 import {
   extractEntryToFile,
   readCentralDirectory,
@@ -1666,7 +1669,14 @@ export async function extractZipSkills(
 }
 
 export function scanSkillDirOrRaise(skillDir: string, skillName: string): void {
-  scanSkillDirectory(skillDir, { skillName });
+  const workingDir = resolveWorkingDir();
+  scanSkillDirectory(skillDir, {
+    skillName,
+    deps: {
+      workingDir,
+      config: readSkillScannerConfig(workingDir),
+    },
+  });
 }
 
 export function stagedSkillDir<T>(

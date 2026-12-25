@@ -3101,6 +3101,7 @@ describe("ChatPage coverage", () => {
     ["latest", "completed"],
     ["gate-scroll", "completed"],
     ["gate-return", "completed"],
+    ["direct", "completed"],
   ])(
     "preserves submission reading intent: %s (%s)",
     async (mode, terminalStatus) => {
@@ -3132,7 +3133,9 @@ describe("ChatPage coverage", () => {
         scrollHeight: { value: 1500 },
       });
       scroll.scrollTop =
-        mode === "reading" || mode === "gate-return" ? 400 : 1000;
+        mode === "reading" || mode === "gate-return" || mode === "direct"
+          ? 400
+          : 1000;
       screen.getByTestId("chat-ui").append(scroll);
       if (mode === "older-bottom")
         act(() => historyMessageWindow.setCanLoadNewer("test-session", true));
@@ -3155,6 +3158,8 @@ describe("ChatPage coverage", () => {
           input: [request.cards![0].data.input[0]],
           chatSessionId: "test-session",
           session_id: "test-session",
+          submission:
+            mode === "direct" ? { source: "direct" as const } : undefined,
         });
       });
       expect(release).toBeTypeOf("function");

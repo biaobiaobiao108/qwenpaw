@@ -1501,6 +1501,7 @@ export default function ChatPage() {
   const historyTurnRowsRef = useRef<IAgentScopeRuntimeWebUIMessage[][] | null>(
     null,
   );
+  const previousHistoryChatIdRef = useRef<string | undefined>(chatId);
   const [historyViewActive, setHistoryViewActive] = useState(false);
   const latestViewRef = useRef(false);
   const pendingLatestScrollRef = useRef<string | undefined>(undefined);
@@ -3719,9 +3720,10 @@ export default function ChatPage() {
       }
       const { [DIRECT_SUBMISSION]: takeSubmission, ...context } =
         (data.context ?? {}) as DirectSubmissionContext;
-      const submission = takeSubmission?.();
+      const directSubmission = takeSubmission?.();
       const switchVersion =
-        submission?.switchVersion ?? useSessionSwitchStore.getState().version;
+        directSubmission?.switchVersion ??
+        useSessionSwitchStore.getState().version;
       const assertCurrentSubmission = () => {
         if (data.signal?.aborted || !sessionSwitch.canSubmit(switchVersion)) {
           throw new DOMException("Chat submission superseded", "AbortError");
@@ -3787,9 +3789,13 @@ export default function ChatPage() {
       );
       if (owner && fallbackLocalChatId === chatIdRef.current) {
         // A rejected model gate still leaves a local pair to navigate to.
-        historyMessageWindow.setReturnToLatest(fallbackLocalChatId, () =>
-          restoreLatestHistory(true),
-        );
+        if (data.submission?.source === "direct") {
+          restoreLatestHistory(true);
+        } else {
+          historyMessageWindow.setReturnToLatest(fallbackLocalChatId, () =>
+            restoreLatestHistory(true),
+          );
+        }
       }
 
       if (usesQwenPawBackend) {
@@ -3820,7 +3826,7 @@ export default function ChatPage() {
         queueVisitRef.current === submissionVisit &&
         fallbackLocalChatId === chatIdRef.current
       ) {
-        restoreLatestHistory();
+        restoreLatestHistory(data.submission?.source === "direct");
       }
 
       const { input = [], biz_params } = data;
@@ -3962,7 +3968,7 @@ export default function ChatPage() {
           t(rejectionKey(response.status)),
         );
       }
-      if (response.ok) submission?.onAccepted?.();
+      if (response.ok) directSubmission?.onAccepted?.();
       if (response.ok && projectSessionId) {
         setPendingThinking(requestSnapshot.agentId, projectSessionId, null);
       }
@@ -4099,7 +4105,7 @@ export default function ChatPage() {
   const [historyLoadFailed, setHistoryLoadFailed] = useState(false);
   historyLoadSessionRef.current = chatId;
 
-  useEffect(() => {
+  const resetHistoryView = useCallback(() => {
     historyLoadAbortRef.current?.abort();
     historyLoadAbortRef.current = null;
     historyLoadRef.current = null;
@@ -4111,11 +4117,25 @@ export default function ChatPage() {
     historyMessageWindow.end();
     setHistoryViewActive(false);
     setHistoryLoadFailed(false);
+  }, []);
+
+  useEffect(() => {
+    resetHistoryView();
     return () => {
       historyLoadAbortRef.current?.abort();
       replayRecoveryRef.current?.abort();
     };
-  }, [chatId, selectedAgent]);
+  }, [resetHistoryView, selectedAgent]);
+
+  useEffect(() => {
+    const previousChatId = previousHistoryChatIdRef.current;
+    previousHistoryChatIdRef.current = chatId;
+    // The first message resolves the temporary draft into its durable session
+    // id. That is the same conversation: keep its latest-view state and active
+    // response stream instead of replacing them with the history reader.
+    if (previousChatId === chatId || (!previousChatId && chatId)) return;
+    resetHistoryView();
+  }, [chatId, resetHistoryView]);
 
   const navigateToHistoryUserMessage = useCallback(
     (

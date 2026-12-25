@@ -50,6 +50,15 @@ describe("navigationMode", () => {
     expect(isLoginPath("/console/login")).toBe(true);
   });
 
+  it("does not wrap an existing login redirect again", () => {
+    expect(
+      getLoginPath({
+        pathname: "/login",
+        search: "?redirect=%2Fsettings%2Fgeneral",
+      }),
+    ).toBe("/login?redirect=%2Fsettings%2Fgeneral");
+  });
+
   it("canonicalizes OS destinations after login", () => {
     expect(getPostLoginHref("/console/login", "/os/apps/office")).toBe(
       "/console/os",
