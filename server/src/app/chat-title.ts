@@ -6,7 +6,17 @@ import {
   selectPrimaryModel,
 } from "../runtime/model-selection.ts";
 import { collectChat } from "../providers/client.ts";
-import type { ProviderStore } from "../providers/store.ts";
+import {
+  withCatalogThinkingControl,
+  type ProviderStore,
+  type StoredProvider,
+} from "../providers/store.ts";
+import {
+  controlFromModel,
+  resolveThinking,
+  type ThinkingControl,
+  type ThinkingPreference,
+} from "../providers/thinking.ts";
 import { textMsg } from "../agentscope/message.ts";
 import { isAppOwnedChat, isArchived, type ChatSpec } from "../chats/models.ts";
 import type { ChatsStore } from "../chats/store.ts";
@@ -26,6 +36,42 @@ export function fallbackTitle(text: string) {
 }
 
 class TitleError extends Error {}
+
+// Titles are a side task: disable reasoning where the model allows it
+// and keep a generous output cap, because reasoning tokens count
+// against max_tokens on chat-completions gateways and a 256 cap can
+// be exhausted before any visible text is produced.
+const TITLE_MAX_TOKENS = 1024;
+
+function titleThinking(
+  record: StoredProvider,
+  modelId: string,
+): { thinking: ThinkingPreference; thinkingControl: ThinkingControl } {
+  const stored = [
+    ...(Array.isArray(record.extra_models) ? record.extra_models : []),
+    ...(Array.isArray(record.models) ? record.models : []),
+    ...(Array.isArray(record.discovered_models)
+      ? record.discovered_models
+      : []),
+  ].find(
+    (m) =>
+      typeof m === "object" &&
+      m !== null &&
+      (m as Record<string, unknown>).id === modelId,
+  ) as Record<string, unknown> | undefined;
+  const model = stored
+    ? (withCatalogThinkingControl(
+        record,
+        stored as Parameters<typeof withCatalogThinkingControl>[1],
+      ) as Record<string, unknown>)
+    : null;
+  const control = controlFromModel(model);
+  const [thinking] = resolveThinking(
+    { level: "off", budget_tokens: null },
+    control,
+  );
+  return { thinking, thinkingControl: control };
+}
 
 function titlePrompt(text: string) {
   return [
@@ -81,7 +127,8 @@ export function createTitleGenerator(
       String(record.api_key ?? ""),
       {
         model: slot.model,
-        maxTokens: 256,
+        maxTokens: TITLE_MAX_TOKENS,
+        ...titleThinking(record, slot.model),
         messages: [textMsg("user", titlePrompt(text))],
       },
       fetch,

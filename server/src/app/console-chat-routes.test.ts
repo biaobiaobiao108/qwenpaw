@@ -309,6 +309,48 @@ test("overflow requests a history refresh while an up-to-date reader continues",
 });
 
 describe("conversation titles", () => {
+  test("disables reasoning and keeps a generous cap for title calls", async () => {
+    const record = {
+      id: "test",
+      discovered_models: [
+        {
+          id: "reasoning-model",
+          thinking_control: {
+            kind: "effort",
+            efforts: ["low", "high"],
+            supports_off: true,
+            wire: "compat_effort",
+          },
+        },
+      ],
+    };
+    const seen: { req?: { maxTokens?: number; thinking?: unknown } } = {};
+    const generateTitle = createTitleGenerator(
+      {
+        loadActiveModel: () => ({
+          provider_id: "test",
+          model: "reasoning-model",
+        }),
+        getById: () => record as never,
+      },
+      async (_preset, _key, req) => {
+        seen.req = req;
+        return {
+          text: JSON.stringify({ title: "标题" }),
+          toolCalls: [],
+        };
+      },
+    );
+    const chat = {
+      meta: {},
+    } as Parameters<typeof generateTitle>[1];
+    expect(await generateTitle(dir, chat, "你好世界", true)).toBe("标题");
+    expect(seen.req?.maxTokens).toBe(1024);
+    expect((seen.req?.thinking as { level?: string } | undefined)?.level).toBe(
+      "off",
+    );
+  });
+
   test("publishes the title before a slow reply, including when a provider drops system instructions", async () => {
     const store = new ChatsStore(dir);
     const input = "请排查首页打开很慢的原因。".repeat(12);
