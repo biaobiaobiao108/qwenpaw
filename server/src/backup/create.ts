@@ -15,7 +15,11 @@ import {
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { expandHome } from "../config/agent-config.ts";
-import { loadRootConfig, configPath } from "../config/root-config.ts";
+import {
+  defaultRootConfig,
+  loadRootConfig,
+  configPath,
+} from "../config/root-config.ts";
 import { computeSignature } from "./signing.ts";
 import {
   archiveHistoryDbFilename,
@@ -463,7 +467,21 @@ export async function createBackupArchive(opts: {
       else backedUp = validAgents.map(([aid]) => aid);
     }
     if (!cancelled && meta.scope.include_global_config) {
-      await writer.addFile(configPath(deps.workingDir), PREFIX_CONFIG);
+      const globalConfigPath = configPath(deps.workingDir);
+      if (existsSync(globalConfigPath)) {
+        await writer.addFile(globalConfigPath, PREFIX_CONFIG);
+      } else {
+        // Fresh installs that never ran `init` have no config.json on
+        // disk (loadRootConfig falls back to defaults in memory).
+        // Back up the effective defaults instead of failing the job.
+        await writer.addBytes(
+          PREFIX_CONFIG,
+          Buffer.from(
+            JSON.stringify(defaultRootConfig(deps.workingDir), null, 2),
+            "utf8",
+          ),
+        );
+      }
     }
     if (!cancelled && meta.scope.include_secrets) {
       const ok = await addTreeToZip({

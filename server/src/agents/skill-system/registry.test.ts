@@ -123,6 +123,18 @@ describe("pool builtin import", () => {
 });
 
 describe("workspace resolution", () => {
+  test("listWorkspaces falls back to the default profile without config.json", () => {
+    // workingDir has no config.json (fresh install, init never ran).
+    const rows = R.listWorkspaces(workingDir);
+    expect(rows).toEqual([
+      {
+        agent_id: "default",
+        agent_name: "Default",
+        workspace_dir: join(workingDir, "workspaces", "default"),
+      },
+    ]);
+  });
+
   function setupManifest(): void {
     writeWorkspaceSkill(
       "greeter",

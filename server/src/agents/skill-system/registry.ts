@@ -1142,11 +1142,12 @@ export function listWorkspaces(
     workspace_dir: string;
   }> = [];
   try {
-    const cfgPath = join(
-      workingDir,
-      process.env.QWENPAW_CONFIG_FILE ?? "config.json",
-    );
-    const cfg = JSON.parse(readFileSync(cfgPath, "utf8")) as JsonRecord;
+    const cfgName = process.env.QWENPAW_CONFIG_FILE ?? "config.json";
+    const cfgPath = join(workingDir, cfgName);
+    const workspace_dir = join(workingDir, "workspaces", "default");
+    const fallback = { agents: { profiles: { default: { workspace_dir } } } };
+    let cfg = fallback as unknown as JsonRecord;
+    if (existsSync(cfgPath)) cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
     const agents = isRecord(cfg["agents"]) ? cfg["agents"] : {};
     const profiles = isRecord(agents["profiles"]) ? agents["profiles"] : {};
     for (const agentId of Object.keys(profiles).sort()) {

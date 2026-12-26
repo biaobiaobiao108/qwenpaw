@@ -241,7 +241,17 @@ test("backup uses active configuration and cleans both outputs after failure", a
   try {
     process.env.QWENPAW_CONFIG_FILE = "active.json";
     await Bun.write(join(dir, "config.json"), "{}");
-    await expect(createBackupArchive(opts)).rejects.toThrow();
+    // The active config file is missing (fresh install that never ran
+    // init): the backup falls back to the effective default config
+    // instead of failing the whole job.
+    await createBackupArchive(opts);
+    const fallback = JSON.parse(
+      Buffer.from(
+        (await entryBytesByName(path + ".zip", "data/config.json"))!,
+      ).toString(),
+    ) as { agents: { profiles: Record<string, { id: string }> } };
+    expect(fallback.agents.profiles.default?.id).toBe("default");
+    rmSync(path + ".zip", { force: true });
     await Bun.write(join(dir, "active.json"), '{"theme":"dark"}');
     const add = spyOn(ZipWriter.prototype, "addBytes").mockRejectedValueOnce(
       Error("write failure"),
