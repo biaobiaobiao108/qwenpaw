@@ -14,7 +14,6 @@ export const SETTINGS_SEARCH_KEYS: Record<string, string[]> = {
     "settingsCenter.appearanceAndLanguage",
     "sidebar.settings.language",
     "sidebar.settings.theme",
-    "sidebar.settings.desktopMode",
     "settingsCenter.customTheme",
     "settingsCenter.pages.navigation",
     "settingsCenter.chatDisplay",

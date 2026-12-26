@@ -48,7 +48,7 @@ import {
   useSessionSwitchStore,
   type SessionSwitchIntent,
 } from "../stores/sessionSwitchStore";
-import { addRouterBasename, getOsRootHref } from "../utils/navigationMode";
+import { addRouterBasename } from "../utils/navigationMode";
 import { openExternalLink } from "../utils/openExternalLink";
 import {
   getSidebarCollapsedPreference,
@@ -503,10 +503,6 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
       },
     });
   }, [location.hash, location.pathname, location.search, navigate]);
-
-  const handleOpenDesktopMode = useCallback(() => {
-    window.location.assign(getOsRootHref(window.location.pathname));
-  }, []);
 
   const handleOpenAccount = useCallback(() => {
     accountForm.resetFields();
@@ -1091,7 +1087,6 @@ export default function Sidebar({ selectedKey }: SidebarProps) {
                 <SidebarSettingsPanel
                   version={version}
                   onClose={() => setSettingsOpen(false)}
-                  onOpenDesktopMode={handleOpenDesktopMode}
                   onOpenSettings={handleOpenSettings}
                   authEnabled={authEnabled}
                   onOpenAccount={handleOpenAccount}

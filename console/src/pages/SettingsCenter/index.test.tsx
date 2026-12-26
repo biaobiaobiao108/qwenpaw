@@ -323,13 +323,10 @@ describe("SettingsCenter", () => {
     await waitFor(() =>
       expect(within(messageDisplay!).getByText("Message width")).toBeVisible(),
     );
-    expect(within(appearance!).getByText("Desktop Mode")).toBeVisible();
+    expect(within(appearance!).queryByText("Desktop Mode")).toBeNull();
     expect(
-      within(appearance!).getByRole("button", { name: "Open" }),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("heading", { name: "Desktop app" }),
-    ).not.toBeInTheDocument();
+      within(appearance!).queryByRole("button", { name: "Open" }),
+    ).toBeNull();
     const thinkingDisplay = within(messageDisplay!).getByText("Show thinking");
     const toolDisplay = within(messageDisplay!).getByText("Tool display");
     expect(

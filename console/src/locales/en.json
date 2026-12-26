@@ -479,8 +479,7 @@
     },
     "settings": {
       "language": "Language",
-      "theme": "Theme",
-      "desktopMode": "Desktop Mode"
+      "theme": "Theme"
     },
     "quickMenu": {
       "settings": "Settings",
@@ -588,8 +587,6 @@
     "displayProcessCollapsed": "Collapse process",
     "displayResultCollapsed": "Collapse results",
     "closeBehaviorHint": "Choose what happens when the desktop window closes.",
-    "desktopModeHint": "Open the multi-window desktop workspace.",
-    "open": "Open",
     "fixedEntries": "Fixed entries",
     "selectAll": "Select all",
     "invertSelection": "Invert",

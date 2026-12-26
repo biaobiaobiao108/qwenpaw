@@ -75,7 +75,6 @@ const LANGUAGES = LANGUAGE_LIST.map(({ key, label }) => ({
 interface SidebarSettingsPanelProps {
   version?: string;
   onClose?: () => void;
-  onOpenDesktopMode: () => void;
   onOpenSettings: () => void;
   authEnabled?: boolean;
   onOpenAccount?: () => void;
@@ -199,7 +198,6 @@ function ChoicePanel<T extends string>({
 export default function SidebarSettingsPanel({
   version,
   onClose,
-  onOpenDesktopMode,
   onOpenSettings,
   authEnabled = false,
   onOpenAccount,
@@ -382,14 +380,6 @@ export default function SidebarSettingsPanel({
         label={t("sidebar.settings.theme", "Theme")}
         content={themeChoices}
       />
-      <button
-        type="button"
-        className={styles.menuItem}
-        onClick={() => finishAction(onOpenDesktopMode)}
-      >
-        <Monitor size={16} />
-        <span>{t("sidebar.settings.desktopMode", "Desktop mode")}</span>
-      </button>
     </div>
   );
 

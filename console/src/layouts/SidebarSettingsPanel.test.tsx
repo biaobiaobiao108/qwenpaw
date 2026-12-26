@@ -36,10 +36,7 @@ describe("SidebarSettingsPanel", () => {
   it("focuses its first action when opened", () => {
     renderWithProviders(
       <ThemeProvider>
-        <SidebarSettingsPanel
-          onOpenDesktopMode={vi.fn()}
-          onOpenSettings={vi.fn()}
-        />
+        <SidebarSettingsPanel onOpenSettings={vi.fn()} />
       </ThemeProvider>,
     );
 
@@ -56,7 +53,6 @@ describe("SidebarSettingsPanel", () => {
         <SidebarSettingsPanel
           version="2.2.0b3"
           onClose={onClose}
-          onOpenDesktopMode={vi.fn()}
           onOpenSettings={onOpenSettings}
         />
       </ThemeProvider>,
@@ -78,11 +74,7 @@ describe("SidebarSettingsPanel", () => {
   it("uses cascading appearance controls without dropdowns", async () => {
     renderWithProviders(
       <ThemeProvider>
-        <SidebarSettingsPanel
-          version="2.2.0b3"
-          onOpenDesktopMode={vi.fn()}
-          onOpenSettings={vi.fn()}
-        />
+        <SidebarSettingsPanel version="2.2.0b3" onOpenSettings={vi.fn()} />
       </ThemeProvider>,
     );
 
@@ -99,7 +91,6 @@ describe("SidebarSettingsPanel", () => {
     expect(appearance.getByText("Language")).toBeInTheDocument();
     expect(appearance.getByText("Theme")).toBeInTheDocument();
     expect(appearance.queryByText("Message width")).not.toBeInTheDocument();
-    expect(appearance.getByText("Desktop mode")).toBeInTheDocument();
     expect(document.querySelector(".ant-select")).not.toBeInTheDocument();
     expect(document.querySelector(".ant-segmented")).not.toBeInTheDocument();
 
@@ -115,10 +106,7 @@ describe("SidebarSettingsPanel", () => {
   it("opens cascading controls on hover", async () => {
     renderWithProviders(
       <ThemeProvider>
-        <SidebarSettingsPanel
-          onOpenDesktopMode={vi.fn()}
-          onOpenSettings={vi.fn()}
-        />
+        <SidebarSettingsPanel onOpenSettings={vi.fn()} />
       </ThemeProvider>,
     );
 
@@ -134,35 +122,10 @@ describe("SidebarSettingsPanel", () => {
     );
   });
 
-  it("opens desktop mode from appearance", async () => {
-    const onClose = vi.fn();
-    const onOpenDesktopMode = vi.fn();
-    renderWithProviders(
-      <ThemeProvider>
-        <SidebarSettingsPanel
-          onClose={onClose}
-          onOpenDesktopMode={onOpenDesktopMode}
-          onOpenSettings={vi.fn()}
-        />
-      </ThemeProvider>,
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: "Appearance" }));
-    await userEvent.click(
-      last(await screen.findAllByRole("button", { name: "Desktop mode" })),
-    );
-
-    expect(onOpenDesktopMode).toHaveBeenCalledOnce();
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
   it("exposes the four message display controls", async () => {
     renderWithProviders(
       <ThemeProvider>
-        <SidebarSettingsPanel
-          onOpenDesktopMode={vi.fn()}
-          onOpenSettings={vi.fn()}
-        />
+        <SidebarSettingsPanel onOpenSettings={vi.fn()} />
       </ThemeProvider>,
     );
 
@@ -185,11 +148,7 @@ describe("SidebarSettingsPanel", () => {
     const onClose = vi.fn();
     renderWithProviders(
       <ThemeProvider>
-        <SidebarSettingsPanel
-          onClose={onClose}
-          onOpenDesktopMode={vi.fn()}
-          onOpenSettings={vi.fn()}
-        />
+        <SidebarSettingsPanel onClose={onClose} onOpenSettings={vi.fn()} />
       </ThemeProvider>,
     );
 
@@ -209,11 +168,7 @@ describe("SidebarSettingsPanel", () => {
   it("shows the compact documentation links", () => {
     renderWithProviders(
       <ThemeProvider>
-        <SidebarSettingsPanel
-          version="2.2.0b3"
-          onOpenDesktopMode={vi.fn()}
-          onOpenSettings={vi.fn()}
-        />
+        <SidebarSettingsPanel version="2.2.0b3" onOpenSettings={vi.fn()} />
       </ThemeProvider>,
     );
 
@@ -234,11 +189,7 @@ describe("SidebarSettingsPanel", () => {
     const onLogout = vi.fn();
     const { rerender } = renderWithProviders(
       <ThemeProvider>
-        <SidebarSettingsPanel
-          onClose={onClose}
-          onOpenDesktopMode={vi.fn()}
-          onOpenSettings={vi.fn()}
-        />
+        <SidebarSettingsPanel onClose={onClose} onOpenSettings={vi.fn()} />
       </ThemeProvider>,
     );
 
@@ -254,7 +205,6 @@ describe("SidebarSettingsPanel", () => {
         <SidebarSettingsPanel
           authEnabled
           onClose={onClose}
-          onOpenDesktopMode={vi.fn()}
           onOpenSettings={vi.fn()}
           onOpenAccount={onOpenAccount}
           onLogout={onLogout}

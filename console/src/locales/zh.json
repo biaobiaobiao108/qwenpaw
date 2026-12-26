@@ -478,8 +478,7 @@
     },
     "settings": {
       "language": "语言",
-      "theme": "主题",
-      "desktopMode": "桌面模式"
+      "theme": "主题"
     },
     "quickMenu": {
       "settings": "设置",
@@ -587,8 +586,6 @@
     "displayProcessCollapsed": "过程折叠",
     "displayResultCollapsed": "结果折叠",
     "closeBehaviorHint": "选择关闭桌面窗口时的行为。",
-    "desktopModeHint": "打开多窗口桌面工作空间。",
-    "open": "打开",
     "fixedEntries": "固定入口",
     "selectAll": "全选",
     "invertSelection": "反选",

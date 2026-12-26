@@ -33,7 +33,6 @@ import { useTheme, type ThemeMode } from "@/contexts/ThemeContext";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { ThemeConfig } from "@/api/modules/theme";
 import { applyLanguagePreference } from "@/utils/languagePreference";
-import { getOsRootHref } from "@/utils/navigationMode";
 import {
   getChatWideModePreference,
   setChatWideModePreference,
@@ -496,29 +495,6 @@ export default function GeneralSettings() {
                   />
                   <span className={styles.fontSizeUnit}>px</span>
                 </div>
-              </div>
-              <div className={styles.settingRow} data-setting-block>
-                <span className={styles.settingIcon}>
-                  <Monitor size={18} />
-                </span>
-                <span className={styles.settingCopy}>
-                  <strong>{t("sidebar.settings.desktopMode")}</strong>
-                  <small>
-                    {t(
-                      "settingsCenter.desktopModeHint",
-                      "Open the multi-window desktop workspace.",
-                    )}
-                  </small>
-                </span>
-                <Button
-                  onClick={() =>
-                    window.location.assign(
-                      getOsRootHref(window.location.pathname),
-                    )
-                  }
-                >
-                  {t("settingsCenter.open", "Open")}
-                </Button>
               </div>
               <div className={styles.customRow}>
                 <span className={styles.paletteDots} aria-hidden="true">
