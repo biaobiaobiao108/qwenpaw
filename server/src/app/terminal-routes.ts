@@ -1,4 +1,4 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import { isAuthEnabled, runtimeTokenMatches } from "./auth-store.ts";
 import { extractBearerToken } from "./auth-routes.ts";
 import {
@@ -149,9 +149,11 @@ export async function handleTerminalRoute(
   }
   if (!terminalId && method === "POST") {
     let cwd: string;
+    let workspaceDir: string;
     try {
       const resolved = await resolveAgent(req, deps.workingDir!);
       if (resolved instanceof Response) return resolved;
+      workspaceDir = resolved.profile.workspace_dir;
       const chatId = req.headers.get("x-chat-id");
       let chatMeta: unknown = null;
       if (chatId) {
@@ -175,6 +177,16 @@ export async function handleTerminalRoute(
         return detail("Project directory is unavailable: " + exc.path, 400);
       }
       throw exc;
+    }
+    // The default workspace directory is created lazily on first
+    // agent run; a fresh install has no directory yet. Create the
+    // agent workspace itself (never an explicitly configured path).
+    try {
+      if (cwd === workspaceDir) {
+        mkdirSync(cwd, { recursive: true });
+      }
+    } catch {
+      // Fall through to the isDir check below for the error response.
     }
     let isDir: boolean;
     try {

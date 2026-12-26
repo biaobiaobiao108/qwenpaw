@@ -63,6 +63,33 @@ const call = (
 ) => handler(new Request("http://localhost" + path, init));
 
 describe("terminal routes", () => {
+  test("creates the default workspace directory on a fresh install", async () => {
+    const { handler, token, dir } = await setup();
+    // Drop the configured project dir so the terminal falls back to
+    // the agent workspace, then remove that directory to model a
+    // fresh install whose workspace is created on first agent run.
+    await Bun.write(
+      join(dir, "workspaces", "default", "agent.json"),
+      JSON.stringify({ id: "default", name: "Main", backend: "qwenpaw" }),
+    );
+    const { rmSync } = await import("node:fs");
+    rmSync(join(dir, "workspaces", "default"), {
+      recursive: true,
+      force: true,
+    });
+    const group = crypto.randomUUID();
+    const created = await call(handler, "/api/terminals/" + group, {
+      method: "POST",
+      headers: auth(token),
+    });
+    expect(created.status).toBe(200);
+    const { existsSync, statSync } = await import("node:fs");
+    expect(
+      existsSync(join(dir, "workspaces", "default")) &&
+        statSync(join(dir, "workspaces", "default")).isDirectory(),
+    ).toBe(true);
+  });
+
   test("status advertises enabled only when auth is on", async () => {
     const { handler, token } = await setup();
     const on = (await (
