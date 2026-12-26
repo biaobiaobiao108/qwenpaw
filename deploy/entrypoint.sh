@@ -55,4 +55,16 @@ fi
 
 # Default :: binds the IPv6 wildcard; on dual-stack hosts (bindv6only=0)
 # it also accepts IPv4. Override with QWENPAW_HOST (e.g. 0.0.0.0 or ::1).
-exec bun /app/dist/server/cli.js app --host "${QWENPAW_HOST:-::}" --port "${QWENPAW_PORT}"
+# Mirror server output into qwenpaw.log, which the Debug page reads;
+# without this the page stays empty in the container. The offset tail
+# replays only output produced after startup.
+LOG_FILE="${QWENPAW_WORKING_DIR:-/app/working}/qwenpaw.log"
+LOG_OFFSET=$(wc -c < "$LOG_FILE" 2>/dev/null || echo 0)
+bun /app/dist/server/cli.js app --host "${QWENPAW_HOST:-::}" --port "${QWENPAW_PORT}" >> "$LOG_FILE" 2>&1 &
+SERVER_PID=$!
+tail -c "+$((LOG_OFFSET + 1))" -f "$LOG_FILE" &
+TAIL_PID=$!
+wait "$SERVER_PID"
+EXIT_CODE=$?
+kill "$TAIL_PID" 2>/dev/null || true
+exit "$EXIT_CODE"
