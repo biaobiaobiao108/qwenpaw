@@ -73,7 +73,6 @@ import {
   makeRecallHistory,
 } from "../agents/context/scroll/recall-tool.ts";
 import { ChatsStore } from "../chats/store.ts";
-import { takePending as takeBrowserHandoffPending } from "../browser/handoff-signal.ts";
 import {
   effectiveThinkingForSlot,
   getSessionChat,
@@ -1250,7 +1249,6 @@ export class AgentBuilder {
             ),
           }
         : {}),
-      takeBrowserHandoff: (sid: string) => takeBrowserHandoffPending(sid),
       ...(temperature !== undefined ? { temperature } : {}),
       ...(this.deps.fetchFn ? { fetchFn: this.deps.fetchFn } : {}),
       context: toolContext,

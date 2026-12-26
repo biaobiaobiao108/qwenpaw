@@ -16,13 +16,11 @@ import { Alert, Spin, Popover, Segmented, Switch, Button, Input } from "antd";
 import { AppForm } from "../../../components/ui/AppForm";
 import api from "../../../api";
 import {
-  Zap as ThunderboltOutlined,
   Clock as ClockCircleOutlined,
   Settings as SettingOutlined,
 } from "lucide-react";
 import { useTools } from "./useTools";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import type { ToolInfo } from "../../../api/modules/tools";
 import { PageHeader } from "@/components/PageHeader";
 import { ConfigFields } from "@/components/ConfigFields";
@@ -30,72 +28,6 @@ import styles from "./index.module.css";
 import { InteractiveCard } from "@/components/interaction/InteractiveCard";
 import { Cascade } from "@/components/interaction/Cascade";
 import { TOOL_GROUPS, TOOL_PRESENTATION, toolGroup } from "./toolPresentation";
-
-const BROWSER_TOOL_NAMES = new Set(["browser"]);
-
-function browserModeLabel(experimental: boolean, t: TFunction): string {
-  return experimental
-    ? t("tools.browserUnifiedMode")
-    : t("tools.browserLegacyMode");
-}
-
-function browserModeButtonLabel(experimental: boolean, t: TFunction): string {
-  return experimental
-    ? t("tools.browserUnifiedModeButton")
-    : t("tools.browserLegacyModeButton");
-}
-
-function browserTrackLabel(tool: ToolInfo, t: TFunction): string {
-  const effective = tool.config_values?.experimental_effective;
-  const shown =
-    effective === undefined
-      ? tool.config_values?.experimental !== false
-      : effective !== false;
-  return shown
-    ? t("tools.browserUnifiedDescription")
-    : t("tools.browserLegacyDescription");
-}
-
-function browserRestartPending(tool: ToolInfo): boolean {
-  const effective = tool.config_values?.experimental_effective;
-  return (
-    effective !== undefined &&
-    (tool.config_values?.experimental !== false) !== (effective !== false)
-  );
-}
-
-export function BrowserExperimentalToggle({
-  toolName,
-  experimental,
-  onChange,
-}: {
-  toolName: string;
-  experimental: boolean;
-  onChange: (experimental: boolean) => void;
-}) {
-  const { t } = useTranslation();
-
-  if (!BROWSER_TOOL_NAMES.has(toolName)) return null;
-
-  return (
-    <div>
-      <Button
-        data-press
-        className={styles.toggleButton}
-        onClick={() => onChange(!experimental)}
-        icon={
-          experimental ? (
-            <ThunderboltOutlined size="1em" />
-          ) : (
-            <ClockCircleOutlined size="1em" />
-          )
-        }
-      >
-        {browserModeButtonLabel(experimental, t)}
-      </Button>
-    </div>
-  );
-}
 
 /** Configuration modal for tools that require configuration */
 function ToolConfigModal({
@@ -234,13 +166,6 @@ export default function ToolsPage() {
     if (!currentTool) return;
     await saveToolConfig(currentTool.name, values, configAgentId);
     void loadTools({ background: true });
-  };
-
-  const handleExperimentalChange = async (experimental: boolean) => {
-    // Keep the switch on the Browser card even when the currently registered
-    // implementation is the deprecated stable browser track.
-    await saveToolConfig("browser", { experimental });
-    await loadTools();
   };
 
   const { enabledTools, disabledTools } = useMemo(() => {
@@ -417,11 +342,10 @@ export default function ToolsPage() {
                         const canConfigure = tool.requires_config;
                         const hasActions =
                           tool.enabled &&
-                          (BROWSER_TOOL_NAMES.has(tool.name) ||
-                            [
-                              "execute_shell_command",
-                              "delegate_external_agent",
-                            ].includes(tool.name));
+                          [
+                            "execute_shell_command",
+                            "delegate_external_agent",
+                          ].includes(tool.name);
                         return (
                           <Cascade
                             key={tool.name}
@@ -449,11 +373,7 @@ export default function ToolsPage() {
                                   content={
                                     <div className={styles.helpContent}>
                                       <code>{tool.name}</code>
-                                      <p>
-                                        {tool.name === "browser"
-                                          ? browserTrackLabel(tool, t)
-                                          : toolDescription(tool)}
-                                      </p>
+                                      <p>{toolDescription(tool)}</p>
                                     </div>
                                   }
                                 >
@@ -492,21 +412,6 @@ export default function ToolsPage() {
                               <p className={styles.description}>
                                 {toolDescription(tool)}
                               </p>
-                              {tool.name === "browser" &&
-                                browserRestartPending(tool) && (
-                                  <span
-                                    className={styles.pending}
-                                    role="status"
-                                  >
-                                    {t("tools.browserRestartPending", {
-                                      mode: browserModeLabel(
-                                        tool.config_values?.experimental !==
-                                          false,
-                                        t,
-                                      ),
-                                    })}
-                                  </span>
-                                )}
                               {(canConfigure || tool.source_plugin_id) && (
                                 <div className={styles.cardFooter}>
                                   {tool.source_plugin_id && (
@@ -547,37 +452,26 @@ export default function ToolsPage() {
                               )}
                               {hasActions && (
                                 <div className={styles.extraActions}>
-                                  {BROWSER_TOOL_NAMES.has(tool.name) ? (
-                                    <BrowserExperimentalToggle
-                                      toolName={tool.name}
-                                      experimental={
-                                        tool.config_values?.experimental !==
-                                        false
-                                      }
-                                      onChange={handleExperimentalChange}
-                                    />
-                                  ) : (
-                                    <Button
-                                      data-press
-                                      className={styles.toggleButton}
-                                      aria-pressed={tool.async_execution}
-                                      data-settings-target="tools.asyncExecution"
-                                      onClick={() => toggleAsyncExecution(tool)}
-                                      disabled={batchLoading}
-                                      icon={
-                                        <ClockCircleOutlined
-                                          size={16}
-                                          aria-hidden
-                                        />
-                                      }
-                                    >
-                                      {t(
-                                        tool.async_execution
-                                          ? "tools.asyncExecutionEnabled"
-                                          : "tools.asyncExecutionDisabled",
-                                      )}
-                                    </Button>
-                                  )}
+                                  <Button
+                                    data-press
+                                    className={styles.toggleButton}
+                                    aria-pressed={tool.async_execution}
+                                    data-settings-target="tools.asyncExecution"
+                                    onClick={() => toggleAsyncExecution(tool)}
+                                    disabled={batchLoading}
+                                    icon={
+                                      <ClockCircleOutlined
+                                        size={16}
+                                        aria-hidden
+                                      />
+                                    }
+                                  >
+                                    {t(
+                                      tool.async_execution
+                                        ? "tools.asyncExecutionEnabled"
+                                        : "tools.asyncExecutionDisabled",
+                                    )}
+                                  </Button>
                                 </div>
                               )}
                             </InteractiveCard>

@@ -1,5 +1,4 @@
-// Backend is headless Chromium only; identity 'user'/'avatar' raise
-// instead of substituting, and handoff raises ASK_HUMAN.
+// Headless Chromium only with a guest identity; handoff raises ASK_HUMAN.
 import { BrowserError } from "./errors.ts";
 import {
   BrowserEngine,
@@ -53,27 +52,13 @@ export class Browser {
   static async connect(identity = "auto"): Promise<Browser> {
     const ctx = currentContext;
     if (ctx !== null && ctx.browser !== null) {
-      const active = ctx.browser.engine.identity;
-      if (identity === "auto" || identity === active) return ctx.browser;
-      throw new BrowserError({
-        category: "RETRYABLE",
-        cause: "api_misuse",
-        suggestedAction: `Close the current browser first: await browser.close(), then reconnect: await Browser.connect({ identity: '${identity}' })`,
-        reason: "another browser identity is already active",
-        detail: `active identity is '${active}', requested '${identity}'`,
-      });
+      await ctx.browser.engine.connect(identity);
+      return ctx.browser;
     }
     if (ctx !== null && ctx.connecting !== null) {
       const browser = await ctx.connecting;
-      const active = browser.engine.identity;
-      if (identity === "auto" || identity === active) return browser;
-      throw new BrowserError({
-        category: "RETRYABLE",
-        cause: "api_misuse",
-        suggestedAction: `Close the current browser first: await browser.close(), then reconnect: await Browser.connect({ identity: '${identity}' })`,
-        reason: "another browser identity is already active",
-        detail: `active identity is '${active}', requested '${identity}'`,
-      });
+      await browser.engine.connect(identity);
+      return browser;
     }
     const engine = BrowserEngineSingleton.forContext(ctx);
     const connecting = (async (): Promise<Browser> => {
@@ -100,6 +85,10 @@ export class Browser {
     if (this.ctx !== null && this.ctx.browser === this) {
       this.ctx.browser = null;
     }
+  }
+
+  private async ensureConnected(): Promise<void> {
+    if (!this.engine.connected) await this.engine.connect("auto");
   }
 
   async handoff(
@@ -131,11 +120,13 @@ export class Browser {
     return this.engine.pagesList();
   }
 
-  open(url?: string | null): Promise<PageHandle> {
+  async open(url?: string | null): Promise<PageHandle> {
+    await this.ensureConnected();
     return this.engine.open(url);
   }
 
-  present(url?: string | null): Promise<PageHandle> {
+  async present(url?: string | null): Promise<PageHandle> {
+    await this.ensureConnected();
     return this.engine.present(url);
   }
 

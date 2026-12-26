@@ -498,9 +498,6 @@ export function settingsSearchTarget(
     target.surface = "mcp-json";
   }
   if (key === "mcp.form.args") target.targetId = "mcp.args";
-  if (key.startsWith("tools.browser")) target.targetId = "tool:browser";
-  if (key.startsWith("tools.browser"))
-    target.hint = t("settingsCenter.searchToolAvailability");
   if (key === "tools.dynamic" || key.startsWith("tools.groups."))
     target.targetId = key;
   if (key === "voiceTranscription.providerTypeLabel") {

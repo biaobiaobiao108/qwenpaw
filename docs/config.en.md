@@ -42,8 +42,6 @@ $QWENPAW_WORKING_DIR/                      # Default ~/.qwenpaw
 │   │   ├── skills/                      # Workspace-local skills
 │   │   ├── skill.json                   # Skill enabled state and config
 │   │   ├── memory/                      # Daily memory files
-│   │   ├── .browser-profile/            # Browser persistent profile (unified browser)
-│   │   └── browser/                     # Browser user data (legacy implementation)
 │   └── abc123/                          # Other agent workspace
 │       └── ...
 └── skill_pool/                          # Local shared skill pool
@@ -87,8 +85,6 @@ $QWENPAW_SECRET_DIR/                       # Default ~/.qwenpaw.secret
 | `skills/`                  | Skills available in this workspace                                            |
 | `skill.json`               | Skill enabled state, channel routing, and config                              |
 | `memory/`                  | Daily memory files (see [Memory](./memory))                                   |
-| `.browser-profile/`        | Browser persistent profile (see [Browser](./browser))                         |
-| `browser/`                 | Browser user data of the legacy implementation                                |
 
 > **Persona files:** Agent behavior and personality are defined by persona files. Running `qwenpaw init` automatically creates template files based on your chosen language (`zh` / `en` / `ru`). For detailed explanation and management, see [Agent Persona](./persona).
 
@@ -772,31 +768,27 @@ Set variables are auto-loaded at app startup, so all tools and child processes c
 
 ## Browser
 
-Browser settings live in the `browser` block of the global `~/.qwenpaw/config.json` and apply to every agent:
+Browser settings live in the `browser` block of the global `~/.qwenpaw/config.json` and apply to every agent. The browser is always headless Chromium with a guest identity:
 
 ```json
 {
   "browser": {
-    "experimental": true,
-    "backend": "auto",
-    "identity": "auto",
-    "headless": "auto"
+    "idle_ttl_seconds": 600,
+    "session_idle_ttl_seconds": 900,
+    "exec_timeout_seconds": 120,
+    "executable_path": null
   }
 }
 ```
 
-Common fields:
+| Field                      | Type            | Default | Description                                                                                                                    |
+| -------------------------- | --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `idle_ttl_seconds`         | number          | `600`   | Idle worker reclamation time in seconds; a background sweep runs without waiting for another browser call                      |
+| `session_idle_ttl_seconds` | number          | `900`   | Time in seconds before an idle session's worker is reclaimed                                                                    |
+| `exec_timeout_seconds`     | number          | `120`   | Timeout in seconds for one `browser(code)` call; timeout stops the worker and resets the session                               |
+| `executable_path`          | string \| null  | `null`  | Chromium executable path; falls back to `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, then `chromium`, `chromium-browser`, `google-chrome` on PATH |
 
-| Field          | Type   | Default  | Description                                                                               |
-| -------------- | ------ | -------- | ----------------------------------------------------------------------------------------- |
-| `experimental` | bool   | `true`   | Use the new unified browser; `false` returns to the legacy one. **Requires a restart**    |
-| `backend`      | string | `"auto"` | How the standalone browser is obtained: `auto` / `launch` / `managed_cdp` / `connect_cdp` |
-| `identity`     | string | `"auto"` | Browser identity: `auto` / `user` / `avatar` / `guest`                                    |
-| `headless`     | string | `"auto"` | `auto` runs headless in containers or without a display; `"true"` / `"false"` force it    |
-
-Browser data is isolated per agent workspace under `workspaces/{agent_id}/.browser-profile/` (`managed_cdp` uses `.browser-cdp/`, and the legacy implementation uses `browser/`). The `user` identity uses your own Chrome profile and writes to none of these.
-
-> **Full reference:** for every field — launch arguments, viewport, proxy, idle reclamation — and for choosing an identity and backend, see [Browser](./browser). Using your own Chrome requires the [Chrome extension](./chrome).
+Response-cycle end releases pages that were not kept; when no `keep()` or `present()` page remains, Chromium closes with its context and reconnects lazily on the next call. See [Browser](./browser) for the full behavior.
 
 ---
 

@@ -137,7 +137,6 @@ export interface AgentLoopOptions {
   scrollLanguage?: string;
   visualCompact?: VisualCompactOptions;
   memoryMiddleware?: MemoryMiddlewareLogic | null;
-  takeBrowserHandoff?: (sessionId: string) => { reason?: string } | null;
 }
 
 export interface AgentLoopState {
@@ -194,8 +193,6 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
   private readonly scrollLanguage: string | undefined;
   private readonly visualCompact: VisualCompactOptions | undefined;
   private readonly memoryMiddleware: MemoryMiddlewareLogic | null;
-  private readonly takeBrowserHandoff:
-    ((sessionId: string) => { reason?: string } | null) | undefined;
   private omittedThinkingIds = new Set<string>();
   private scrollLikeCache: ScrollAgentLike | null = null;
   private awaitingTools = false;
@@ -233,7 +230,6 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
     this.scrollLanguage = opts.scrollLanguage;
     this.visualCompact = opts.visualCompact;
     this.memoryMiddleware = opts.memoryMiddleware ?? null;
-    this.takeBrowserHandoff = opts.takeBrowserHandoff;
     this.sessionId = opts.sessionId ?? "";
     this.rootSessionId = opts.rootSessionId ?? this.sessionId;
     this.rootAgentId = opts.rootAgentId ?? opts.agentId ?? "";
@@ -742,11 +738,7 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
       // Pre-check: pending gate actions deferred from the previous
       // tool-call iteration.
       if (this.stopHandlers.length > 0) {
-        const pendingStop = checkPendingGates(this, {
-          ...(this.takeBrowserHandoff !== undefined
-            ? { takeBrowserHandoff: this.takeBrowserHandoff }
-            : {}),
-        });
+        const pendingStop = checkPendingGates(this);
         if (pendingStop !== null) {
           const stopText = pendingStop.reason || "Stopped by loop gate.";
           const blockId = this.nextBlockId("text");

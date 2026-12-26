@@ -1,12 +1,9 @@
-// Browser worker process: port of browser/execution/worker.py
-// execute_request semantics in the JS dialect. One worker
-// process serves one (workspace, session) key; model code runs
-// as an async function with Browser/print in a persistent
-// namespace (variables assigned in one call are visible in the
-// next). Wire: newline-delimited JSON on stdin/stdout.
-// Host-side stdout is captured here
-// and returned in the result; oversized stdout spills to a file
-// whose path rides back in error.overflow_stdout_path.
+// One worker process serves one (workspace, session) key. Model code
+// runs as an async function with Browser/print in a persistent
+// namespace; variables assigned in one call are visible in the next.
+// Wire: newline-delimited JSON on stdin/stdout. Console output is
+// captured and returned; oversized stdout spills to a file whose path
+// rides back in error.overflow_stdout_path.
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
@@ -37,7 +34,6 @@ export interface ExecResultPayload {
   value: unknown;
   stdout: string;
   error: Record<string, unknown> | null;
-  handoff: Record<string, unknown> | null;
 }
 
 class BlockReturn {
@@ -118,7 +114,6 @@ function internalErrorResult(
       teaching:
         "QwenPaw Browser SDK internal failure - retrying the same call will not help. Use a different listed API to finish the task, or report this step as blocked.",
     },
-    handoff: null,
   };
 }
 
@@ -150,18 +145,11 @@ function renderValue(value: unknown, perceived: boolean): string {
   return String(value);
 }
 
-function isHandoffValue(value: unknown): Record<string, unknown> | null {
-  if (value !== null && typeof value === "object") {
-    const record = value as Record<string, unknown>;
-    if (record["status"] === "handoff") return record;
-  }
-  return null;
-}
-
 async function executeRequest(
   request: ExecRequestPayload,
 ): Promise<ExecResultPayload> {
   const state = sessionState(request.owner_session_id);
+  const hadBrowser = state.namespace["__activeBrowser"] !== undefined;
   stdoutBuffer = "";
   const print = (...args: unknown[]): void => {
     stdoutBuffer += `${args.map((a) => String(a)).join(" ")}\n`;
@@ -192,7 +180,6 @@ async function executeRequest(
         teaching:
           'This tool runs module-level async JavaScript. Write it like:\nconst browser = await Browser.connect()\nconst page = await browser.open(url)\nconst obs = await page.snapshot()\nIf available, use load_skill(name="browser") for the full API.',
       },
-      handoff: null,
     };
   }
 
@@ -246,19 +233,11 @@ async function executeRequest(
     if (active !== null && active.browser !== null) {
       state.namespace["__activeBrowser"] = active.browser;
     }
-    const handoff = isHandoffValue(value);
     const result: ExecResultPayload = {
       request_id: request.request_id,
-      value: handoff !== null ? value : renderValue(value, ctx.perceived),
+      value: renderValue(value, ctx.perceived),
       stdout: stdoutBuffer,
       error: null,
-      handoff:
-        handoff !== null
-          ? {
-              reason: String(handoff["reason"] ?? ""),
-              instructions: String(handoff["instructions"] ?? ""),
-            }
-          : null,
     };
     return overflowGuard(result);
   } catch (err) {
@@ -269,7 +248,6 @@ async function executeRequest(
         value: renderValue(err.value, ctx.perceived),
         stdout,
         error: null,
-        handoff: null,
       };
       return overflowGuard(result);
     }
@@ -285,7 +263,6 @@ async function executeRequest(
           teaching: err.toString(),
           ...(err.cause !== null ? { cause: err.cause } : {}),
         },
-        handoff: null,
       });
     }
     if (isSdkFrame(err)) {
@@ -298,12 +275,14 @@ async function executeRequest(
         stdout,
         error: {
           category: "API_MISUSE",
-          reason: "used a name not defined in this session",
+          reason: hadBrowser
+            ? "used a name not defined in this session"
+            : "browser session is new or was reset",
           detail: err.message,
-          teaching:
-            "That name is not defined in this browser session. Assign it first (variables persist across calls), or check the closed API surface in the browser skill reference.",
+          teaching: hadBrowser
+            ? "That name is not defined in this browser session. Assign it first (variables persist across calls), or check the closed API surface in the browser skill reference."
+            : "Start with: browser = await Browser.connect(); page = await browser.open(url). Variables do not survive a worker reset.",
         },
-        handoff: null,
       };
     }
     if (err instanceof TypeError) {
@@ -318,7 +297,6 @@ async function executeRequest(
           teaching:
             "That call does not exist on this object. The Browser SDK surface is closed; use only the methods listed in the browser skill reference.",
         },
-        handoff: null,
       };
     }
     const name = err instanceof Error ? err.name : "Error";
@@ -332,7 +310,6 @@ async function executeRequest(
         detail: err instanceof Error ? err.message : String(err),
         teaching: `unexpected error: ${err instanceof Error ? err.message : String(err)}`,
       },
-      handoff: null,
     };
   } finally {
     setExecutionContext(null);
@@ -367,7 +344,6 @@ function overflowGuard(result: ExecResultPayload): ExecResultPayload {
     value: null,
     stdout: "",
     error,
-    handoff: null,
   };
 }
 
@@ -398,7 +374,6 @@ async function main(): Promise<void> {
         value: null,
         stdout: "",
         error: null,
-        handoff: null,
       });
       continue;
     }
@@ -419,7 +394,6 @@ async function main(): Promise<void> {
           teaching:
             "QwenPaw Browser SDK internal failure - retrying the same call will not help.",
         },
-        handoff: null,
       });
     }
   }

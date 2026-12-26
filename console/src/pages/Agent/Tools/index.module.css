@@ -227,8 +227,7 @@
 }
 
 .pluginSource,
-.notConfigured,
-.pending {
+.notConfigured {
   display: flex;
   align-items: center;
   gap: 4px;

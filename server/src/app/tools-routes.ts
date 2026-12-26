@@ -1,11 +1,8 @@
-import { mutateRootConfig } from "../config/agent-config.ts";
 import { withJsonFile, type JsonWriter } from "./json-file.ts";
 // Mounted at /api/tools and /api/agents/{agentId}/tools. Saved
 // builtin_tools entries merge with descriptor defaults over the
 // raw agent.json document, which the config layer keeps opaque.
-// source_plugin_id is always null for builtins. The browser tool
-// config branch still applies when a saved
-// browser entry exists.
+// source_plugin_id is always null for builtins.
 import { nativeSearch, searchMode } from "../providers/native-search.ts";
 import { effectivePreset, selectPrimaryModel } from "../runtime/builder.ts";
 import { existsSync, readFileSync } from "node:fs";
@@ -26,8 +23,6 @@ import type { ServerDeps } from "./server.ts";
 
 export interface ToolsRouteDeps {
   registry?: ToolRegistry;
-  onBrowserExperimental?: () => void | Promise<void>;
-  browserTrackEffective?: () => string;
 }
 
 interface ToolsDeps {
@@ -169,8 +164,6 @@ function buildToolInfo(
   entry: BuiltinToolEntry,
   opts: {
     ownerPluginId?: string;
-    browserExperimental?: boolean;
-    browserTrackEffective?: (() => string) | undefined;
   } = {},
 ): ToolInfoOut {
   const pluginId =
@@ -190,18 +183,6 @@ function buildToolInfo(
     config_fields: null,
     config_values: null,
   };
-  if (entry.name === "browser") {
-    const values: Record<string, unknown> = {
-      experimental: opts.browserExperimental ?? false,
-    };
-    try {
-      const effective = opts.browserTrackEffective?.();
-      if (effective !== undefined) values.experimental_effective = effective;
-    } catch {
-      // Python swallows track-resolution failures here.
-    }
-    info.config_values = values;
-  }
   return info;
 }
 
@@ -266,13 +247,6 @@ async function saveToolsState(
   await write(state.rawDoc);
 }
 
-async function browserExperimentalOf(deps: ToolsDeps): Promise<boolean> {
-  if (!deps.workingDir) return false;
-  const root = await loadRootConfig(configPath(deps.workingDir));
-  const browser = root.browser as Record<string, unknown> | undefined;
-  return browser?.experimental === true;
-}
-
 async function infoFor(
   deps: ToolsDeps,
   entry: BuiltinToolEntry,
@@ -281,9 +255,6 @@ async function infoFor(
   const owner = registry.get(entry.name)?.owner_plugin_id ?? "";
   return buildToolInfo(entry, {
     ownerPluginId: owner,
-    browserExperimental:
-      entry.name === "browser" ? await browserExperimentalOf(deps) : false,
-    browserTrackEffective: deps.tools?.browserTrackEffective,
   });
 }
 
@@ -532,21 +503,6 @@ export async function handleToolsRoute(
         500,
       );
     }
-    const persistedConfig = { ...entry.config };
-
-    if (toolName === "browser") {
-      const experimental = persistedConfig.experimental;
-      if (typeof experimental === "boolean") {
-        await mutateRootConfig(workingDir, (root) => {
-          const existing = (root.browser as Record<string, unknown>) ?? {};
-          root.browser = { ...existing, experimental };
-        });
-        if (experimental === true) {
-          await toolsDeps.tools?.onBrowserExperimental?.();
-        }
-      }
-    }
-
     await toolsDeps.onAgentReload?.(resolved.agentId);
     return json({ status: "success", message: "Configuration updated" });
   });

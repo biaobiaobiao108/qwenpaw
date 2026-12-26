@@ -14,7 +14,7 @@ metadata:
 
 尊重人工边界：登录、验证码、2FA 或任何必须由人完成的步骤，停下来向用户报告。当前部署是无头浏览器：browser.handoff() 会抛错而不是打开可见窗口，没有可交接的界面。绝不自动化这些流程。浏览器完不成时，不要拿其他渠道（如模型内置搜索）的数据顶替并仍说成浏览器结果—— 如实写明每个数据的来源。
 
-这是 QwenPaw 内置的 Browser SDK，不是 Playwright。它是封闭的 API 表面：未列出的方法不存在。完整参考在下方；若上下文中不再保留，且技能目录中有 browser，可用 `load_skill(name="browser")` 重新加载。
+这是 QwenPaw 基于 playwright-core 封装的 Browser SDK，只暴露下方列出的封闭 API：未列出的方法不存在。完整参考在下方；若上下文中不再保留，且技能目录中有 browser，可用 `load_skill(name="browser")` 重新加载。
 
 <!-- BEGIN GENERATED: browser-manual -->
 
@@ -57,9 +57,9 @@ identity: "auto" | "guest" (default "auto" resolves to guest headless).
 await browser.open(url?) -> page
 Reuses this session's active page when one exists; otherwise creates one.
 Pages are released when the response cycle ends; call open(url) again
-each cycle.
+each cycle. Chromium reconnects automatically after cycle-end release.
 await browser.present(url?) -> page
-Open a page retained for the chat lifetime.
+Open a page retained while the session stays active.
 await browser.pages() -> list of { id, url, title, active }
 await browser.switchPage(ref) / await browser.closePage(ref)
 await browser.sessionStatus() -> { owner, variant, context, connected, identity }
@@ -74,7 +74,7 @@ await page.waitForTimeout(ms) — capped at 30000.
 await page.screenshot() -> { path } (PNG saved in the workspace)
 await page.snapshot(query?) -> { text, matchCount }
 await page.currentSurface() -> { url, title, loadState }
-page.mouse.click(x, y) / mouse.press(key) / mouse.wheel(dx, dy)
+page.mouse.click(x, y) / mouse.wheel(dx, dy)
 page.keyboard.press(key)
 
 page.getByRole(role, { name }?) / getByText(text) / getByLabel(text) /

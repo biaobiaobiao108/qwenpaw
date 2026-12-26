@@ -60,7 +60,7 @@ test("required sandbox and denied tools remain enforced even with approval promp
     sandboxRequired: true,
   });
   expect(policy.allowHostedSearch).toBe(false);
-  for (const name of ["sample", "execute_shell_command"]) {
+  for (const name of ["sample", "execute_shell_command", "browser"]) {
     const tool = policy.wrap({
       name,
       description: "test",

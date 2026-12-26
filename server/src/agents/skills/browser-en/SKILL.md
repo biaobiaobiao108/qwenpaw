@@ -14,7 +14,7 @@ Work with discipline: perceive the current page, act through the documented surf
 
 Respect the human boundary: for login, captcha, 2FA, or any human-only step, stop and report to the user. The deployment is headless: browser.handoff() raises instead of opening a visible window, so there is nothing to hand off to. Never automate those flows. When the browser cannot finish, do not substitute data from another channel (such as the model built-in search) and still call it a browser result — state each fact's real source.
 
-This is QwenPaw's builtin Browser SDK, not Playwright. Its surface is closed: anything not listed does not exist. The complete reference is below; if needed and available, use `load_skill(name="browser")` to retrieve it.
+This is QwenPaw's builtin Browser SDK over playwright-core; it exposes a closed surface, and anything not listed does not exist. The complete reference is below; if needed and available, use `load_skill(name="browser")` to retrieve it.
 
 <!-- BEGIN GENERATED: browser-manual -->
 
@@ -58,9 +58,9 @@ identity: "auto" | "guest" (default "auto" resolves to guest headless).
 await browser.open(url?) -> page
 Reuses this session's active page when one exists; otherwise creates one.
 Pages are released when the response cycle ends; call open(url) again
-each cycle.
+each cycle. Chromium reconnects automatically after cycle-end release.
 await browser.present(url?) -> page
-Open a page retained for the chat lifetime.
+Open a page retained while the session stays active.
 await browser.pages() -> list of { id, url, title, active }
 await browser.switchPage(ref) / await browser.closePage(ref)
 await browser.sessionStatus() -> { owner, variant, context, connected, identity }
@@ -75,7 +75,7 @@ await page.waitForTimeout(ms) — capped at 30000.
 await page.screenshot() -> { path } (PNG saved in the workspace)
 await page.snapshot(query?) -> { text, matchCount }
 await page.currentSurface() -> { url, title, loadState }
-page.mouse.click(x, y) / mouse.press(key) / mouse.wheel(dx, dy)
+page.mouse.click(x, y) / mouse.wheel(dx, dy)
 page.keyboard.press(key)
 
 page.getByRole(role, { name }?) / getByText(text) / getByLabel(text) /

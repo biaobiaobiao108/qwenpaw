@@ -9,7 +9,6 @@ import {
   chromium,
   type Browser as PwBrowser,
   type BrowserContext,
-  type FrameLocator,
   type Locator,
   type Page as PwPage,
 } from "playwright-core";
@@ -181,7 +180,7 @@ async function applyLocatorAction(
 interface PageEntry {
   page: PwPage;
   cycle: number;
-  carryOver: number;
+  retained: boolean;
 }
 
 export class PageHandle {
@@ -195,16 +194,13 @@ export class PageHandle {
 
   get mouse(): {
     click: (x: number, y: number) => Promise<unknown>;
-    press: (key: string) => Promise<unknown>;
     wheel: (dx: number, dy: number) => Promise<unknown>;
   } {
     const engine = this.engine;
     const id = this.id;
     return {
-      click: (x, y) => engine.input(id, "mouse", "click", { x, y }),
-      press: (key: string) => engine.input(id, "mouse", "press", { key }),
-      wheel: (dx = 0, dy = 0) =>
-        engine.input(id, "mouse", "wheel", { deltaX: dx, deltaY: dy }),
+      click: (x, y) => engine.mouseClick(id, x, y),
+      wheel: (dx = 0, dy = 0) => engine.mouseWheel(id, dx, dy),
     };
   }
 
@@ -212,7 +208,7 @@ export class PageHandle {
     const engine = this.engine;
     const id = this.id;
     return {
-      press: (key: string) => engine.input(id, "keyboard", "press", { key }),
+      press: (key: string) => engine.keyboardPress(id, key),
     };
   }
 
@@ -395,10 +391,11 @@ export class LocatorView {
     let current: Locator | null = null;
     for (const step of this.steps) {
       if (current === null) {
-        current =
+        const root =
           this.scope.kind === "frame"
-            ? applyStepToFrame(page.frameLocator(this.scope.selector), step)
-            : applyStepToPage(page, step);
+            ? page.frameLocator(this.scope.selector)
+            : page;
+        current = applyStepToRoot(root, step);
       } else {
         current = applyStep(current, step);
       }
@@ -534,47 +531,30 @@ function roleOf(stepRole: string): Parameters<Locator["getByRole"]>[0] {
   return stepRole as Parameters<Locator["getByRole"]>[0];
 }
 
-function applyStepToPage(page: PwPage, step: LocatorStep): Locator {
-  switch (step.method) {
-    case "getByRole":
-      return page.getByRole(
-        roleOf(step.args[0]),
-        step.args[1]?.name !== undefined
-          ? { name: step.args[1].name }
-          : undefined,
-      );
-    case "getByText":
-      return page.getByText(step.args[0]);
-    case "getByLabel":
-      return page.getByLabel(step.args[0]);
-    case "getByPlaceholder":
-      return page.getByPlaceholder(step.args[0]);
-    case "locator":
-      return page.locator(step.args[0]);
-    default:
-      return applyStep(page.locator("body"), step);
-  }
-}
+type LocatorRoot = Pick<
+  PwPage,
+  "getByRole" | "getByText" | "getByLabel" | "getByPlaceholder" | "locator"
+>;
 
-function applyStepToFrame(frame: FrameLocator, step: LocatorStep): Locator {
+function applyStepToRoot(root: LocatorRoot, step: LocatorStep): Locator {
   switch (step.method) {
     case "getByRole":
-      return frame.getByRole(
+      return root.getByRole(
         roleOf(step.args[0]),
         step.args[1]?.name !== undefined
           ? { name: step.args[1].name }
           : undefined,
       );
     case "getByText":
-      return frame.getByText(step.args[0]);
+      return root.getByText(step.args[0]);
     case "getByLabel":
-      return frame.getByLabel(step.args[0]);
+      return root.getByLabel(step.args[0]);
     case "getByPlaceholder":
-      return frame.getByPlaceholder(step.args[0]);
+      return root.getByPlaceholder(step.args[0]);
     case "locator":
-      return frame.locator(step.args[0]);
+      return root.locator(step.args[0]);
     default:
-      return applyStep(frame.locator("body"), step);
+      return applyStep(root.locator("body"), step);
   }
 }
 
@@ -635,23 +615,18 @@ export class BrowserEngine {
     this.config = config;
   }
 
-  headless(): boolean {
-    return true;
-  }
-
   async connect(identityKind: string): Promise<void> {
-    if (this.connected) return;
-    if (identityKind === "user" || identityKind === "avatar") {
+    if (identityKind !== "auto" && identityKind !== "guest") {
       throw new BrowserError({
         category: "RETRYABLE",
         cause: "capability_unsupported",
         suggestedAction:
-          "Use the guest identity in the headless deployment: browser = await Browser.connect(identity='guest')",
+          "Use the guest identity in the headless deployment: browser = await Browser.connect()",
         reason: `identity '${identityKind}' is unavailable headless`,
-        detail:
-          "no Chrome extension or persistent user profile in Docker deployment",
+        detail: "the headless deployment only supports guest incognito",
       });
     }
+    if (this.connected) return;
     const executablePath = resolveExecutable(this.config.executablePath);
     if (executablePath === null) {
       throw new BrowserError({
@@ -668,6 +643,7 @@ export class BrowserEngine {
       this.browser = await chromium.launch({
         executablePath,
         headless: true,
+        args: ["--disable-dev-shm-usage"],
       });
     } catch (err) {
       throw new BrowserError({
@@ -713,15 +689,45 @@ export class BrowserEngine {
     return new LocatorView(this, { kind: "page", pageId });
   }
 
+  private async navigateWith(
+    action: string,
+    run: () => Promise<unknown>,
+  ): Promise<void> {
+    try {
+      await run();
+    } catch (err) {
+      throw new BrowserError({
+        category: "RETRYABLE",
+        cause: "timing",
+        suggestedAction:
+          action === "open" || action === "navigate"
+            ? "Check the URL and network, then retry browser.open(url) or page.goto(url)."
+            : "Retry the action or reopen the page with browser.open(url).",
+        reason: `${action} failed`,
+        detail: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  private gotoPage(
+    page: PwPage,
+    url: string,
+    action = "navigate",
+  ): Promise<void> {
+    return this.navigateWith(action, () =>
+      page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 }),
+    );
+  }
+
   private async newPage(url?: string | null): Promise<string> {
     const context = this.requireContext();
     const page = await context.newPage();
     pageSequence += 1;
     const id = `page-${pageSequence}`;
-    this.pages.set(id, { page, cycle: this.cycle, carryOver: 0 });
+    this.pages.set(id, { page, cycle: this.cycle, retained: false });
     this.activeId = id;
     if (url) {
-      await page.goto(url, { timeout: 30_000 }).catch(() => undefined);
+      await this.gotoPage(page, url, "open");
     }
     return id;
   }
@@ -732,8 +738,7 @@ export class BrowserEngine {
     let id: string;
     if (active !== undefined && !active.page.isClosed()) {
       id = this.activeId as string;
-      if (url)
-        await active.page.goto(url, { timeout: 30_000 }).catch(() => undefined);
+      if (url) await this.gotoPage(active.page, url, "open");
     } else {
       id = await this.newPage(url);
     }
@@ -743,7 +748,7 @@ export class BrowserEngine {
   async present(url?: string | null): Promise<PageHandle> {
     const id = await this.newPage(url);
     const entry = this.pages.get(id);
-    if (entry !== undefined) entry.carryOver = Number.POSITIVE_INFINITY;
+    if (entry !== undefined) entry.retained = true;
     return new PageHandle(this, id);
   }
 
@@ -780,14 +785,7 @@ export class BrowserEngine {
 
   async keepPage(pageId: string): Promise<void> {
     const entry = this.pages.get(pageId);
-    if (entry !== undefined) entry.carryOver = Number.POSITIVE_INFINITY;
-  }
-
-  carryOver(pageId: string, cycles: number): void {
-    const entry = this.pages.get(pageId);
-    if (entry !== undefined) {
-      entry.carryOver = Math.max(entry.carryOver, cycles);
-    }
+    if (entry !== undefined) entry.retained = true;
   }
 
   async navigate(
@@ -796,19 +794,15 @@ export class BrowserEngine {
     url?: string,
   ): Promise<Record<string, unknown>> {
     const page = this.pageOrThrow(pageId);
-    try {
-      if (action === "navigate")
-        await page.goto(String(url ?? ""), { timeout: 30_000 });
-      else if (action === "go_back") await page.goBack({ timeout: 30_000 });
-      else if (action === "go_forward")
-        await page.goForward({ timeout: 30_000 });
-      else if (action === "reload") await page.reload({ timeout: 30_000 });
-    } catch (err) {
-      throw fatal(
-        `${action} failed`,
-        err instanceof Error ? err.message : String(err),
+    if (action === "navigate") await this.gotoPage(page, String(url ?? ""));
+    else if (action === "go_back")
+      await this.navigateWith(action, () => page.goBack({ timeout: 30_000 }));
+    else if (action === "go_forward")
+      await this.navigateWith(action, () =>
+        page.goForward({ timeout: 30_000 }),
       );
-    }
+    else if (action === "reload")
+      await this.navigateWith(action, () => page.reload({ timeout: 30_000 }));
     return { url: page.url(), title: await page.title().catch(() => "") };
   }
 
@@ -892,36 +886,47 @@ export class BrowserEngine {
     return { path };
   }
 
-  async input(
-    pageId: string,
-    kind: string,
-    action: string,
-    params: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
+  async mouseClick(pageId: string, x: number, y: number): Promise<unknown> {
     const page = this.pageOrThrow(pageId);
     try {
-      if (action === "click") {
-        await page.mouse.click(
-          Number(params["x"] ?? 0),
-          Number(params["y"] ?? 0),
-        );
-      } else if (action === "press") {
-        if (kind === "keyboard")
-          await page.keyboard.press(String(params["key"] ?? ""));
-        else await page.mouse.click(0, 0).catch(() => undefined);
-      } else if (action === "wheel") {
-        await page.mouse.wheel(
-          Number(params["deltaX"] ?? 0),
-          Number(params["deltaY"] ?? 0),
-        );
-      }
+      await page.mouse.click(Number(x), Number(y));
     } catch (err) {
       throw fatal(
-        `${action} failed`,
+        "click failed",
         err instanceof Error ? err.message : String(err),
       );
     }
-    return { status: "dispatched", kind, action };
+    return { status: "dispatched", kind: "mouse", action: "click" };
+  }
+
+  async mouseWheel(
+    pageId: string,
+    deltaX: number,
+    deltaY: number,
+  ): Promise<unknown> {
+    const page = this.pageOrThrow(pageId);
+    try {
+      await page.mouse.wheel(Number(deltaX), Number(deltaY));
+    } catch (err) {
+      throw fatal(
+        "wheel failed",
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+    return { status: "dispatched", kind: "mouse", action: "wheel" };
+  }
+
+  async keyboardPress(pageId: string, key: string): Promise<unknown> {
+    const page = this.pageOrThrow(pageId);
+    try {
+      await page.keyboard.press(String(key));
+    } catch (err) {
+      throw fatal(
+        "press failed",
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+    return { status: "dispatched", kind: "keyboard", action: "press" };
   }
 
   sessionStatus(): SessionStatus {
@@ -944,12 +949,7 @@ export class BrowserEngine {
         this.pages.delete(id);
         continue;
       }
-      if (entry.carryOver === Number.POSITIVE_INFINITY) continue;
-      if (entry.carryOver > 0) {
-        entry.carryOver -= 1;
-        entry.cycle = this.cycle;
-        continue;
-      }
+      if (entry.retained) continue;
       if (entry.cycle < this.cycle) {
         this.pages.delete(id);
         if (this.activeId === id) this.activeId = null;
@@ -959,6 +959,7 @@ export class BrowserEngine {
     if (this.activeId !== null && !this.pages.has(this.activeId)) {
       this.activeId = this.pages.keys().next().value ?? null;
     }
+    if (this.pages.size === 0) await this.close();
   }
 
   async close(): Promise<void> {

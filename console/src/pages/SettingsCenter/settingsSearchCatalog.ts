@@ -189,11 +189,6 @@ export const SETTINGS_SEARCH_GROUPS: SettingsSearchGroup[] = [
     keys: ["security.skillScanner.mode", "security.skillScanner.timeout"],
   },
   {
-    page: "tools",
-    path: "tools.groups.web",
-    keys: ["tools.browserUnifiedMode", "tools.browserLegacyMode"],
-  },
-  {
     page: "voice",
     path: "voiceTranscription.audioModeLabel",
     keys: ["voiceTranscription.modeAuto", "voiceTranscription.modeNative"],

@@ -99,6 +99,25 @@ describe("tools routes", () => {
     expect(byName.get("execute_shell_command")?.icon).toBe("💻");
   });
 
+  test("browser tool exposes no implementation-mode config", async () => {
+    const list = (await (await call(handler(), "/api/tools")).json()) as Array<
+      Record<string, unknown>
+    >;
+    const browser = list.find((tool) => tool.name === "browser");
+    expect(browser?.config_values).toBeNull();
+
+    const res = await call(handler(), "/api/tools/browser/config", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ config: { experimental: true } }),
+    });
+    expect(res.status).toBe(200);
+    const root = JSON.parse(readFileSync(join(dir, "config.json"), "utf8")) as {
+      browser?: Record<string, unknown>;
+    };
+    expect(root.browser?.experimental).toBeUndefined();
+  });
+
   test("agent-scoped list path resolves the path agent", async () => {
     const res = await call(handler(), "/api/agents/default/tools");
     expect(res.status).toBe(200);

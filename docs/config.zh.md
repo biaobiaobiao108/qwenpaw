@@ -42,8 +42,6 @@ $QWENPAW_WORKING_DIR/                      # 默认 ~/.qwenpaw
 │   │   ├── skills/                      # 本地技能目录
 │   │   ├── skill.json                   # 技能启用状态与配置
 │   │   ├── memory/                      # 每日记忆文件
-│   │   ├── .browser-profile/            # 浏览器持久化 profile（统一浏览器）
-│   │   └── browser/                     # 浏览器数据（旧版兼容模式）
 │   └── abc123/                          # 其他智能体工作区
 │       └── ...
 └── skill_pool/                          # 本地共享技能池
@@ -686,31 +684,27 @@ QwenPaw 需要 LLM 提供商才能运行。配置存储在 `$QWENPAW_SECRET_DIR/
 
 ## 浏览器
 
-浏览器配置写在全局 `~/.qwenpaw/config.json` 的 `browser` 段，对所有智能体生效：
+浏览器配置写在全局 `~/.qwenpaw/config.json` 的 `browser` 段，对所有智能体生效。浏览器固定使用无头 Chromium 和访客身份：
 
 ```json
 {
   "browser": {
-    "experimental": true,
-    "backend": "auto",
-    "identity": "auto",
-    "headless": "auto"
+    "idle_ttl_seconds": 600,
+    "session_idle_ttl_seconds": 900,
+    "exec_timeout_seconds": 120,
+    "executable_path": null
   }
 }
 ```
 
-常用字段：
+| 字段                       | 类型            | 默认值   | 说明                                                                                                                       |
+| -------------------------- | --------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `idle_ttl_seconds`         | number          | `600`    | 空闲 worker 的回收时间（秒）。后台定时清扫，不依赖后续浏览器调用                                                           |
+| `session_idle_ttl_seconds` | number          | `900`    | 会话空闲后回收 worker 的时间（秒）                                                                                         |
+| `exec_timeout_seconds`     | number          | `120`    | 单次 `browser(code)` 执行超时（秒）；超时后终止 worker 并重置会话                                                          |
+| `executable_path`          | string \| null  | `null`   | Chromium 可执行文件路径；未设置时依次回退到 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 和 PATH 上的 `chromium`、`chromium-browser`、`google-chrome` |
 
-| 字段           | 类型   | 默认值   | 说明                                                                    |
-| -------------- | ------ | -------- | ----------------------------------------------------------------------- |
-| `experimental` | bool   | `true`   | 是否使用新版统一浏览器；`false` 切回旧版实现。**改动需重启服务**        |
-| `backend`      | string | `"auto"` | 独立浏览器的获取方式：`auto` / `launch` / `managed_cdp` / `connect_cdp` |
-| `identity`     | string | `"auto"` | 浏览器身份：`auto` / `user` / `avatar` / `guest`                        |
-| `headless`     | string | `"auto"` | `auto` 表示容器内或无图形界面时无头运行；也可写 `"true"` / `"false"`    |
-
-浏览器数据按智能体工作区隔离，存放在 `workspaces/{agent_id}/.browser-profile/`（`managed_cdp` 用 `.browser-cdp/`，旧版兼容模式用 `browser/`）。`user` 身份使用你自己 Chrome 的 profile，不落这些目录。
-
-> **完整配置说明：** 启动参数、视口、代理、空闲回收等全部字段，以及浏览器身份与接入方式的选择，请参见 [浏览器](./browser)。接入自己的 Chrome 需要安装 [Chrome 浏览器扩展](./chrome)。
+响应周期结束时释放未保留的页面；若没有 `keep()` 或 `present()` 保留的页面，Chromium 随 context 一起关闭，下次使用会自动重连。完整行为见 [浏览器](./browser)。
 
 ---
 

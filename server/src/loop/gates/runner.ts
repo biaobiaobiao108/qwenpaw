@@ -1,9 +1,7 @@
-// checkPendingGates takes the browser handoff signal through an
-// optional seam and skips it when absent. Pending gate state lives
-// on the agent-like fields gatePendingStop / gatePendingContinue.
+// Pending gate state lives on the agent-like fields
+// gatePendingStop / gatePendingContinue.
 import { textMsg, type Msg } from "../../agentscope/message.ts";
 import { QWENPAW_MESSAGE_TAG_KEY } from "../../agents/context/scroll/manager.ts";
-import { getCurrentSessionId } from "../../runtime/turn-context.ts";
 import {
   StopAction,
   StopHandler,
@@ -159,20 +157,9 @@ export function applyStopResult(
 
 export function checkPendingGates(
   agent: GatePendingAgentLike,
-  opts: {
-    takeBrowserHandoff?: (sessionId: string) => { reason?: string } | null;
-  } = {},
 ): StopHandlerResult | null {
   const continuation = agent.gatePendingContinue ?? null;
   agent.gatePendingContinue = null;
-
-  const handoff = opts.takeBrowserHandoff?.(getCurrentSessionId());
-  if (handoff) {
-    return {
-      action: StopAction.Terminate,
-      reason: `Browser handoff: ${handoff.reason ?? ""}`,
-    };
-  }
 
   const pending = agent.gatePendingStop ?? null;
   if (pending !== null) {

@@ -53,11 +53,11 @@ Open `https://example.com/qwenpaw/`. QwenPaw redirects the prefix without a trai
 
 The plugin SDK includes the active prefix in `Attachment.preview_url` for local media files. With this configuration, preview links start with `/qwenpaw/api/files/preview/`. Use the link directly without adding the prefix again. After you change the prefix and restart the server, the SDK uses the new prefix when restoring these attachments from message history. The files stay in place.
 
-Local CLI commands such as `qwenpaw chats list`, Agent tools, and Chrome Bridge setup use the mount recorded by the standalone server for its host and port. After you save a new prefix, even newly launched clients keep using the current mount (including `/`) until the server restarts.
+Local CLI commands such as `qwenpaw chats list` and Agent tools use the mount recorded by the standalone server for its host and port. After you save a new prefix, even newly launched clients keep using the current mount (including `/`) until the server restarts.
 
 When targeting another address or connecting to an older server that did not record its mount, set `QWENPAW_BASE_PATH` to that server's prefix. An explicit CLI `--base-url` takes precedence, for example `http://127.0.0.1:8088/qwenpaw`.
 
-Before switching an existing deployment to a non-root prefix, update installed plugins while the server is still at `/`: Chrome requires `0.1.2` or later and Voice requires `0.1.3` or later. Set the prefix, restart QwenPaw, and rerun Chrome Bridge setup if you use it, so the native host records the new WebSocket URL.
+Before switching an existing deployment to a non-root prefix, set the prefix, restart QwenPaw, and confirm CLI commands and Agent tools use the new mount.
 
 If the deployment prefix itself ends in `/api`, keep it unchanged in `QWENPAW_BASE_PATH`. When specifying an explicit API base for a command such as `qwenpaw cron list`, include both segments: for a deployment at `/tenant/api`, use `--base-url http://127.0.0.1:8088/tenant/api/api`.
 
@@ -296,8 +296,6 @@ Native search is wired for three paths only: the official OpenAI Responses API, 
 
 Toggle a capability group, or expand **Advanced** to search individual tools and apply bulk changes to the current agent. Bulk switches do not affect model web search.
 
-The **browser** tool card carries one extra button that switches between the **New (Beta)** and **Legacy (compat)** browser implementations. It is written to the global configuration, applies to every agent, and takes effect only after a service restart — see [Browser](./browser).
-
 ---
 
 ## MCP
@@ -531,8 +529,7 @@ Password submissions require `Content-Type: application/json`; plain-text and fo
 - [Channels](./channels) — Per-channel setup and credentials
 - [Skills](./skills) — Built-in skills and custom skills
 - [Mailbox Management](./mailbox) — Connect, triage, and control mail access
-- [Browser](./browser) — Browser tool tracks, identities, and settings
-- [Chrome extension](./chrome) — Connect QwenPaw to your own Chrome
+- [Browser](./browser) — Browser tool usage, settings, and limits
 - [Heartbeat](./heartbeat) — Heartbeat configuration
 - [Context](./context) — Compaction and context
 - [Security](./security) — Web login, tool guard, file guard

@@ -36,7 +36,6 @@ export interface ActionResult {
 }
 
 export const SNAPSHOT_CAVEAT =
-  "Caveat: this snapshot captures the accessibility tree plus visible DOM " +
-  "text; visual-only, off-screen, closed-shadow-root, and cross-iframe " +
-  "completeness is unverified. Never treat 'not found' as final: " +
-  "scroll or try another locator before concluding.";
+  "Caveat: this snapshot shows the accessibility tree and visible text; " +
+  "visual-only, off-screen, closed shadow-root, and cross-iframe content " +
+  "may be missing. Scroll or try another locator before concluding not found.";

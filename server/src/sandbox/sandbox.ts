@@ -1,7 +1,7 @@
 // Deployment is Linux containers only; the only backends are bubblewrap and
 // none.
 import { spawn } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync, statSync } from "node:fs";
 import { constants as osConstants } from "node:os";
 import {
   expandHome,
@@ -217,12 +217,7 @@ export class NoneSandbox extends LocalSandbox {
 const BWRAP_VIOLATION_RE =
   /\bPermission denied\b|^bwrap:\s|\bOperation not permitted\b|\bEACCES\b/im;
 
-export function buildBwrapArgs(
-  config: SandboxConfig,
-  cmd: string,
-  cwd: string,
-  shell: string = "/bin/sh",
-): string[] {
+export function buildBwrapPrefix(config: SandboxConfig, cwd: string): string[] {
   const args: string[] = ["--new-session", "--die-with-parent"];
   const exists = (p: string) => existsSync(p);
   if (config.allowReadAll) {
@@ -259,24 +254,41 @@ export function buildBwrapArgs(
       args.push("--bind", mount.path, mount.path);
     }
   }
+  const deniedTargets = new Set<string>();
   for (const denyPath of config.denyPaths) {
     const expanded = expandHome(denyPath);
-    if (!exists(expanded)) continue;
+    let target = expanded;
+    try {
+      if (lstatSync(expanded).isSymbolicLink()) target = realpathSync(expanded);
+    } catch {
+      continue;
+    }
+    if (!exists(target)) continue;
+    if (deniedTargets.has(target)) continue;
+    deniedTargets.add(target);
     let isDir: boolean;
     try {
-      isDir = statSync(expanded).isDirectory();
+      isDir = statSync(target).isDirectory();
     } catch {
       isDir = false;
     }
-    if (isDir) args.push("--tmpfs", expanded);
-    else args.push("--ro-bind", "/dev/null", expanded);
+    if (isDir) args.push("--tmpfs", target);
+    else args.push("--ro-bind", "/dev/null", target);
   }
   args.push("--unshare-user", "--uid", "0", "--gid", "0");
   args.push("--unshare-pid");
   args.push("--proc", "/proc");
   if (cwd && exists(cwd)) args.push("--chdir", cwd);
-  args.push("--", shell, "-c", cmd);
   return args;
+}
+
+export function buildBwrapArgs(
+  config: SandboxConfig,
+  cmd: string,
+  cwd: string,
+  shell: string = "/bin/sh",
+): string[] {
+  return [...buildBwrapPrefix(config, cwd), "--", shell, "-c", cmd];
 }
 
 export class BubblewrapSandbox extends LocalSandbox {

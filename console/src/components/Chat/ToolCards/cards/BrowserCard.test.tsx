@@ -1,17 +1,5 @@
 // @vitest-environment jsdom
-/**
- * Contract tests for BrowserCard.
- *
- * Three decisions belong to this card and nowhere else:
- *  1. which browser card variant a payload routes to (legacy action payloads
- *     keep rendering through the deprecated card, everything else is unified),
- *  2. whether a failure is teaching-class guidance rather than an error, which
- *     changes how the shell paints the call,
- *  3. which of the code / output blocks the user gets to see.
- * All three are pinned here, including the two exported helpers directly.
- *
- * There was no test file for this card before this one.
- */
+/** Contract tests for the single BrowserCard presentation. */
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ToolCallContent } from "../shared/types";
@@ -60,16 +48,7 @@ vi.mock("../shared/utils", () => ({
   },
 }));
 
-vi.mock("./deprecated/BrowserUseCard", () => ({
-  default: ({ content }: { content?: { status?: string } }) => (
-    <div data-testid="legacy-browser-card" data-status={content?.status} />
-  ),
-}));
-
-import BrowserCard, {
-  isTeachingBrowserError,
-  resolveBrowserCardVariant,
-} from "./BrowserCard";
+import BrowserCard, { isTeachingBrowserError } from "./BrowserCard";
 
 const NO_PARAMS = undefined as unknown as Record<string, unknown>;
 
@@ -82,35 +61,6 @@ const createContent = (
   status: "done",
   params: {},
   ...overrides,
-});
-
-describe("resolveBrowserCardVariant", () => {
-  it("routes a payload carrying an action to the legacy card", () => {
-    expect(resolveBrowserCardVariant({ action: "click" })).toBe("legacy");
-  });
-
-  it("keeps an object without an action on the unified card", () => {
-    expect(resolveBrowserCardVariant({ code: "await page.title()" })).toBe(
-      "unified",
-    );
-  });
-
-  it("keeps an empty object on the unified card", () => {
-    expect(resolveBrowserCardVariant({})).toBe("unified");
-  });
-
-  it("keeps an array payload on the unified card even when it holds an action", () => {
-    expect(resolveBrowserCardVariant([{ action: "click" }])).toBe("unified");
-  });
-
-  it.each([
-    ["a string", "click"],
-    ["a number", 7],
-    ["null", null],
-    ["undefined", undefined],
-  ])("keeps %s on the unified card", (_label, payload) => {
-    expect(resolveBrowserCardVariant(payload)).toBe("unified");
-  });
 });
 
 describe("isTeachingBrowserError", () => {
@@ -142,24 +92,10 @@ describe("isTeachingBrowserError", () => {
 });
 
 describe("BrowserCard", () => {
-  it("routes a legacy action payload to the deprecated browser card", () => {
-    render(
-      <BrowserCard
-        content={createContent({
-          params: { action: "click", selector: "#go" },
-        })}
-      />,
-    );
-
-    expect(screen.getByTestId("legacy-browser-card")).toBeInTheDocument();
-    expect(screen.queryByTestId("unified-shell")).toBeNull();
-  });
-
-  it("keeps a call without params on the unified card", () => {
+  it("renders a call without params", () => {
     render(<BrowserCard content={createContent({ params: NO_PARAMS })} />);
 
     expect(screen.getByTestId("unified-shell")).toBeInTheDocument();
-    expect(screen.queryByTestId("legacy-browser-card")).toBeNull();
   });
 
   it("titles the unified card with the browser tool name", () => {
@@ -170,13 +106,13 @@ describe("BrowserCard", () => {
     );
   });
 
-  it("shows the code the tool ran as a python block", () => {
+  it("shows the code the tool ran as a JavaScript block", () => {
     const code = "await page.click('#go')";
     render(<BrowserCard content={createContent({ params: { code } })} />);
 
     const block = screen.getByTestId("block-Code");
     expect(block.textContent).toBe(code);
-    expect(block.getAttribute("data-language")).toBe("python");
+    expect(block.getAttribute("data-language")).toBe("javascript");
   });
 
   it("omits the code block when the code param is not text", () => {

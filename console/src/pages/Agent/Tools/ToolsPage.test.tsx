@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   plugin: false,
+  browser: false,
   toggleEnabled: vi.fn(),
   enableAll: vi.fn(),
   disableAll: vi.fn(),
@@ -24,23 +25,35 @@ vi.mock("react-i18next", async (importOriginal) => {
 });
 vi.mock("./useTools", () => ({
   useTools: () => ({
-    tools: state.plugin
+    tools: state.browser
       ? [
           {
-            name: "read_file",
-            description: "Plugin original text",
+            name: "browser",
+            description: "Browser automation and web interaction",
             enabled: true,
-            source_plugin_id: "example",
+            config_values: {
+              experimental: false,
+              experimental_effective: true,
+            },
           },
         ]
-      : [
-          {
-            name: "read_file",
-            description: "Read file contents",
-            enabled: true,
-          },
-          { name: "append_file", description: "Append text", enabled: false },
-        ],
+      : state.plugin
+        ? [
+            {
+              name: "read_file",
+              description: "Plugin original text",
+              enabled: true,
+              source_plugin_id: "example",
+            },
+          ]
+        : [
+            {
+              name: "read_file",
+              description: "Read file contents",
+              enabled: true,
+            },
+            { name: "append_file", description: "Append text", enabled: false },
+          ],
     loading: false,
     error: null,
     ready: true,
@@ -56,6 +69,7 @@ import { useTranslation } from "react-i18next";
 beforeEach(async () => {
   vi.clearAllMocks();
   state.plugin = false;
+  state.browser = false;
   await useTranslation().i18n.changeLanguage("en");
 });
 describe("ToolsPage", () => {
@@ -116,5 +130,16 @@ describe("ToolsPage", () => {
     expect(state.toggleEnabled).toHaveBeenCalledWith(
       expect.objectContaining({ name: "append_file", enabled: false }),
     );
+  });
+  it("renders the browser card without implementation-mode controls", async () => {
+    state.browser = true;
+    await useTranslation().i18n.changeLanguage("en");
+    render(<ToolsPage />);
+    expect(
+      screen.getByRole("heading", { name: "Use the browser" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Beta|Legacy|compatible/i }),
+    ).not.toBeInTheDocument();
   });
 });

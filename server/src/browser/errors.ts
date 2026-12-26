@@ -1,17 +1,3 @@
-// Chrome-extension bridge codes classify, but no bridge exists in
-// this headless deployment to disconnect.
-
-export const BrowserErrorCode = {
-  UNKNOWN: "unknown",
-  BRIDGE_DISCONNECTED: "bridge_disconnected",
-  BRIDGE_REQUEST_TIMEOUT: "bridge_request_timeout",
-  BROWSER_TAB_OCCUPIED: "browser_tab_occupied",
-  BROWSER_PROTOCOL_VERSION_MISMATCH: "browser_protocol_version_mismatch",
-  BROWSER_COMMAND_TOO_LARGE: "browser_command_too_large",
-} as const;
-export type BrowserErrorCode =
-  (typeof BrowserErrorCode)[keyof typeof BrowserErrorCode];
-
 export type ErrorCategory = "RETRYABLE" | "REROUTE" | "ASK_HUMAN" | "FATAL";
 
 export type ErrorCause =
@@ -52,11 +38,6 @@ export class BrowserError extends Error {
     this.example = init.example ?? "";
   }
 
-  /** Backward-compatible name for the recovery category. */
-  get disposition(): ErrorCategory {
-    return this.category;
-  }
-
   override toString(): string {
     const parts: string[] = [];
     if (this.suggestedAction) parts.push(this.suggestedAction.trim());
@@ -73,40 +54,4 @@ export function fatal(reason: string, detail = ""): BrowserError {
     reason,
     detail,
   });
-}
-
-export interface ErrorClassification {
-  code: BrowserErrorCode;
-  category: ErrorCategory;
-  suggestedAction: string;
-  cause: ErrorCause | null;
-}
-
-const CODE_TO_CATEGORY: Partial<Record<BrowserErrorCode, ErrorCategory>> = {
-  [BrowserErrorCode.UNKNOWN]: "FATAL",
-  [BrowserErrorCode.BRIDGE_DISCONNECTED]: "REROUTE",
-  [BrowserErrorCode.BRIDGE_REQUEST_TIMEOUT]: "RETRYABLE",
-  [BrowserErrorCode.BROWSER_TAB_OCCUPIED]: "RETRYABLE",
-  [BrowserErrorCode.BROWSER_PROTOCOL_VERSION_MISMATCH]: "FATAL",
-};
-
-const CODE_TO_CAUSE: Partial<Record<BrowserErrorCode, ErrorCause | null>> = {
-  [BrowserErrorCode.UNKNOWN]: null,
-  [BrowserErrorCode.BRIDGE_DISCONNECTED]: "timing",
-  [BrowserErrorCode.BRIDGE_REQUEST_TIMEOUT]: "timing",
-  [BrowserErrorCode.BROWSER_TAB_OCCUPIED]: "timing",
-  [BrowserErrorCode.BROWSER_PROTOCOL_VERSION_MISMATCH]:
-    "capability_unsupported",
-};
-
-export function classifyBrowserError(
-  code: BrowserErrorCode,
-): ErrorClassification {
-  const category = CODE_TO_CATEGORY[code] ?? "FATAL";
-  return {
-    code,
-    category,
-    suggestedAction: category.toLowerCase(),
-    cause: CODE_TO_CAUSE[code] ?? null,
-  };
 }

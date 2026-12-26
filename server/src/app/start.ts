@@ -1889,7 +1889,7 @@ export function startServer(opts: StartOptions = {}) {
     const monitors = [...mailMonitors.values()];
     mailMonitors.clear();
     await Promise.allSettled(monitors.map((m) => m.stop()));
-    await browserKernel.discardAllWorkers().catch(() => undefined);
+    await browserKernel.dispose().catch(() => undefined);
     await qrcodeSessions.aclose().catch(() => undefined);
   };
   const consoleTaskStore = new BackgroundTaskStore(workingDir);

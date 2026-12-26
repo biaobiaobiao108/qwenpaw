@@ -1,4 +1,4 @@
-/** BrowserCard — presentation for the Unified Browser SDK tool. */
+/** BrowserCard — presentation for the Browser SDK tool. */
 
 import React from "react";
 import { Globe as ChromeOutlined } from "lucide-react";
@@ -7,22 +7,10 @@ import { useTranslation } from "react-i18next";
 import type { ToolCallContent } from "../shared/types";
 import { DefaultBlock, ToolCardShell } from "../shared";
 import { stringifyResult } from "../shared/utils";
-import BrowserUseCard from "./deprecated/BrowserUseCard";
 
 export interface BrowserCardProps {
   content: ToolCallContent;
   isStreaming?: boolean;
-}
-
-export function resolveBrowserCardVariant(
-  payload: unknown,
-): "legacy" | "unified" {
-  return payload &&
-    typeof payload === "object" &&
-    !Array.isArray(payload) &&
-    "action" in payload
-    ? "legacy"
-    : "unified";
 }
 
 const TEACHING_PREFIXES = ["[RETRYABLE]", "[ASK_HUMAN]"];
@@ -35,9 +23,6 @@ export function isTeachingBrowserError(resultText: string): boolean {
 
 const BrowserCard: React.FC<BrowserCardProps> = ({ content, isStreaming }) => {
   const { t } = useTranslation();
-  if (resolveBrowserCardVariant(content.params) === "legacy") {
-    return <BrowserUseCard content={content} isStreaming={isStreaming} />;
-  }
   const params = content.params || {};
   const code = typeof params.code === "string" ? params.code : "";
   const resultText = stringifyResult(content.result);
@@ -55,7 +40,9 @@ const BrowserCard: React.FC<BrowserCardProps> = ({ content, isStreaming }) => {
       icon={<ChromeOutlined size="1em" />}
       title={title}
     >
-      {code && <DefaultBlock title="Code" content={code} language="python" />}
+      {code && (
+        <DefaultBlock title="Code" content={code} language="javascript" />
+      )}
       {resultText && (
         <DefaultBlock title="Output" content={resultText} language="text" />
       )}

@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
@@ -8,7 +9,7 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { BrowserError, classifyBrowserError } from "./errors.ts";
+import { BrowserError } from "./errors.ts";
 import {
   BrowserKernel,
   deriveWorkspaceId,
@@ -16,10 +17,8 @@ import {
   renderErrorText,
 } from "./kernel.ts";
 import { runBrowserTool } from "./tool.ts";
-import { setPending, takePending } from "./handoff-signal.ts";
-import { checkPendingGates } from "../loop/gates/runner.ts";
-import { currentSessionId } from "../runtime/turn-context.ts";
-import { StopAction } from "../loop/gates/base.ts";
+import { compileSandboxConfig } from "../sandbox/compile.ts";
+import { probeSandboxSupport } from "../sandbox/config.ts";
 
 function findChromium(): string | null {
   const envPath = process.env["PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"];
@@ -51,25 +50,7 @@ function findChromium(): string | null {
 
 const chromiumPath = findChromium();
 
-describe("browser error taxonomy", () => {
-  test("classifyBrowserError maps transport codes like Python", () => {
-    expect(classifyBrowserError("bridge_disconnected")).toMatchObject({
-      category: "REROUTE",
-      suggestedAction: "reroute",
-      cause: "timing",
-    });
-    expect(classifyBrowserError("bridge_request_timeout").category).toBe(
-      "RETRYABLE",
-    );
-    expect(classifyBrowserError("browser_tab_occupied").category).toBe(
-      "RETRYABLE",
-    );
-    expect(
-      classifyBrowserError("browser_protocol_version_mismatch").cause,
-    ).toBe("capability_unsupported");
-    expect(classifyBrowserError("unknown").category).toBe("FATAL");
-  });
-
+describe("browser errors", () => {
   test("BrowserError renders suggested action, reason, example", () => {
     const err = new BrowserError({
       category: "RETRYABLE",
@@ -78,7 +59,7 @@ describe("browser error taxonomy", () => {
       reason: "two matches",
       example: 'page.getByRole("dialog")',
     });
-    expect(err.disposition).toBe("RETRYABLE");
+    expect(err.category).toBe("RETRYABLE");
     expect(err.toString()).toBe(
       'Scope it. — two matches — Example:\npage.getByRole("dialog")',
     );
@@ -127,21 +108,6 @@ describe("browser error taxonomy", () => {
   });
 });
 
-describe("browser handoff gate seam", () => {
-  test("pending handoff terminates with Browser handoff reason", () => {
-    setPending("sess-gate", { reason: "login needed" });
-    const agent: Record<string, unknown> = { state: { context: [] } };
-    const result = currentSessionId.run("sess-gate", () =>
-      checkPendingGates(agent as never, {
-        takeBrowserHandoff: (sid: string) => takePending(sid),
-      }),
-    );
-    expect(result?.action).toBe(StopAction.Terminate);
-    expect(result?.reason).toBe("Browser handoff: login needed");
-    expect(takePending("sess-gate")).toBeNull();
-  });
-});
-
 describe("browser tool live (headless Chromium)", () => {
   const workspaceDir = mkdtempSync(join(tmpdir(), "qp-browser-ws-"));
   const fixturePath = join(workspaceDir, "fixture.html");
@@ -178,12 +144,18 @@ describe("browser tool live (headless Chromium)", () => {
     rmSync(workspaceDir, { recursive: true, force: true });
   });
 
-  const ctxFor = (sessionId: string) => ({
+  const ctxFor = (
+    sessionId: string,
+    extra: Record<string, unknown> = {},
+    workspace = workspaceDir,
+    activeKernel = kernelFor(),
+  ) => ({
     sessionId,
-    workspaceDir,
-    workingDir: workspaceDir,
-    browserKernel: kernelFor(),
+    workspaceDir: workspace,
+    workingDir: workspace,
+    browserKernel: activeKernel,
     browserExecutablePath: chromiumPath,
+    ...extra,
   });
 
   test("connect/open/snapshot/click flow with persistent namespace", async () => {
@@ -211,6 +183,55 @@ describe("browser tool live (headless Chromium)", () => {
     expect(acted).toContain("clicked:laptop");
   }, 60_000);
 
+  test("cycle end releases pages and lazily reconnects", async () => {
+    if (chromiumPath === null) return;
+    const activeKernel = kernelFor();
+    const ctx = ctxFor("sess-cycle", {}, workspaceDir, activeKernel);
+    await runBrowserTool(
+      {
+        code: `browser = await Browser.connect()\npage = await browser.open(${JSON.stringify(fixtureUrl)})\nreturn (await page.snapshot()).text`,
+      },
+      ctx as never,
+    );
+    await activeKernel.onResponseCycleEnd(
+      deriveWorkspaceId(workspaceDir),
+      "sess-cycle",
+    );
+    const count = await runBrowserTool(
+      { code: "return String((await browser.pages()).length)" },
+      ctx as never,
+    );
+    expect(count).toBe("0");
+    const reopened = await runBrowserTool(
+      {
+        code: `page = await browser.open(${JSON.stringify(fixtureUrl)})\nreturn (await page.snapshot()).text`,
+      },
+      ctx as never,
+    );
+    expect(reopened).toContain("Browser Fixture");
+  }, 60_000);
+
+  test("present keeps the page and browser alive across cycle end", async () => {
+    if (chromiumPath === null) return;
+    const activeKernel = kernelFor();
+    const ctx = ctxFor("sess-keep", {}, workspaceDir, activeKernel);
+    await runBrowserTool(
+      {
+        code: `browser = await Browser.connect()\npage = await browser.present(${JSON.stringify(fixtureUrl)})\nreturn (await page.snapshot()).text`,
+      },
+      ctx as never,
+    );
+    await activeKernel.onResponseCycleEnd(
+      deriveWorkspaceId(workspaceDir),
+      "sess-keep",
+    );
+    const count = await runBrowserTool(
+      { code: "return String((await browser.pages()).length)" },
+      ctx as never,
+    );
+    expect(count).toBe("1");
+  }, 60_000);
+
   test("sessions are isolated per session id", async () => {
     if (chromiumPath === null) return;
     const a = await runBrowserTool(
@@ -220,10 +241,9 @@ describe("browser tool live (headless Chromium)", () => {
       ctxFor("sess-a") as never,
     );
     expect(a).toContain("A:true");
-    // Session B has no browser/page in its namespace yet.
     await expect(
       runBrowserTool({ code: "return page.id" }, ctxFor("sess-b") as never),
-    ).rejects.toThrow(/is not defined/);
+    ).rejects.toThrow(/Start with: browser = await Browser.connect/);
   }, 60_000);
 
   test("strict mode violation carries scoping teaching", async () => {
@@ -246,11 +266,23 @@ describe("browser tool live (headless Chromium)", () => {
     ).rejects.toThrow(/cannot hand off in a headless session/);
   }, 60_000);
 
-  test("legacy params rejected", async () => {
+  test("invalid parameters are rejected with code-only guidance", async () => {
     await expect(
       runBrowserTool({ action: "open" }, ctxFor("sess-main") as never),
-    ).rejects.toThrow(/stable-track browser tool/);
+    ).rejects.toThrow(/only accepts `code`/);
   });
+
+  test("navigation failure is reported instead of swallowed", async () => {
+    if (chromiumPath === null) return;
+    await expect(
+      runBrowserTool(
+        {
+          code: "browser = await Browser.connect(); await browser.open('file:///definitely-missing-qp-page.html')",
+        },
+        ctxFor("sess-navfail") as never,
+      ),
+    ).rejects.toThrow(/open failed/);
+  }, 60_000);
 
   test("oversized stdout errors as output_too_large and relocates", async () => {
     if (chromiumPath === null) return;
@@ -261,13 +293,58 @@ describe("browser tool live (headless Chromium)", () => {
       ),
     ).rejects.toThrow(/output_too_large|Full output saved to/);
   }, 60_000);
+
+  test("browser worker runs Chromium inside bubblewrap when configured", async () => {
+    if (chromiumPath === null) return;
+    const capability = probeSandboxSupport();
+    if (!capability.supported) return;
+    const dir = mkdtempSync(join(tmpdir(), "qp-browser-sbx-"));
+    const secretDir = join(dir, "secret");
+    mkdirSync(secretDir, { recursive: true });
+    const secretFile = join(secretDir, "token.txt");
+    writeFileSync(secretFile, "top-secret");
+    const pagePath = join(dir, "page.html");
+    writeFileSync(pagePath, "<h1>Sandboxed Fixture</h1>");
+    const sandboxKernel = new BrowserKernel({
+      idleTtlSeconds: 600,
+      sessionIdleTtlSeconds: 900,
+      execTimeoutSeconds: 120,
+    });
+    try {
+      const sandbox = compileSandboxConfig({ workspaceDir: dir, secretDir });
+      const ctx = ctxFor(
+        "sess-sandbox",
+        { sandboxConfig: sandbox },
+        dir,
+        sandboxKernel,
+      );
+      const text = await runBrowserTool(
+        {
+          code: `browser = await Browser.connect(); page = await browser.open(${JSON.stringify(`file://${pagePath}`)}); return (await page.snapshot()).text`,
+        },
+        ctx as never,
+      );
+      expect(text).toContain("Sandboxed Fixture");
+      await expect(
+        runBrowserTool(
+          {
+            code: `const fs = await import("node:fs"); return fs.readFileSync(${JSON.stringify(secretFile)}, "utf8")`,
+          },
+          ctx as never,
+        ),
+      ).rejects.toThrow(/ENOENT|EACCES|no such file/i);
+    } finally {
+      await sandboxKernel.dispose();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
 });
 
-describe("browser kernel timeout", () => {
-  test("exec past deadline discards worker with TIMEOUT teaching", async () => {
+describe("browser kernel timeout and idle sweep", () => {
+  test("exec past deadline resets the session and later calls get reset guidance", async () => {
     if (chromiumPath === null) return;
     const dir = mkdtempSync(join(tmpdir(), "qp-browser-timeout-"));
-    const kernel = new BrowserKernel({
+    const activeKernel = new BrowserKernel({
       idleTtlSeconds: 600,
       sessionIdleTtlSeconds: 900,
       execTimeoutSeconds: 2,
@@ -277,7 +354,7 @@ describe("browser kernel timeout", () => {
         sessionId: "sess-timeout",
         workspaceDir: dir,
         workingDir: dir,
-        browserKernel: kernel,
+        browserKernel: activeKernel,
         browserExecutablePath: chromiumPath,
       };
       await expect(
@@ -285,11 +362,65 @@ describe("browser kernel timeout", () => {
           { code: "await new Promise((r) => setTimeout(r, 30000))" },
           ctx as never,
         ),
-      ).rejects.toThrow(/ran past the time limit/);
+      ).rejects.toThrow(/resetting the browser session/);
+      await expect(
+        runBrowserTool({ code: "return page.id" }, ctx as never),
+      ).rejects.toThrow(/Start with: browser = await Browser.connect/);
     } finally {
-      await kernel.closeWorkspace(deriveWorkspaceId(dir));
-      kernel.discardAllWorkersSync();
+      await activeKernel.dispose();
       rmSync(dir, { recursive: true, force: true });
     }
   }, 60_000);
+
+  test("background sweep discards idle workers without another execute", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "qp-browser-sweep-"));
+    const activeKernel = new BrowserKernel(
+      {
+        idleTtlSeconds: 0.05,
+        sessionIdleTtlSeconds: 0.05,
+        execTimeoutSeconds: 20,
+      },
+      10,
+    );
+    try {
+      await runBrowserTool({ code: "return 'ok'" }, {
+        sessionId: "sess-sweep",
+        workspaceDir: dir,
+        workingDir: dir,
+        browserKernel: activeKernel,
+      } as never);
+      expect(activeKernel.workerCount()).toBe(1);
+      await Bun.sleep(120);
+      expect(activeKernel.workerCount()).toBe(0);
+    } finally {
+      await activeKernel.dispose();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  test("worker crash resets the session and reports reset guidance", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "qp-browser-crash-"));
+    const activeKernel = new BrowserKernel({
+      idleTtlSeconds: 60,
+      sessionIdleTtlSeconds: 60,
+      execTimeoutSeconds: 20,
+    });
+    try {
+      const ctx = {
+        sessionId: "sess-crash",
+        workspaceDir: dir,
+        workingDir: dir,
+        browserKernel: activeKernel,
+      };
+      await expect(
+        runBrowserTool({ code: "process.exit(1)" }, ctx as never),
+      ).rejects.toThrow(/worker crashed and its session was reset/);
+      await expect(
+        runBrowserTool({ code: "return page.id" }, ctx as never),
+      ).rejects.toThrow(/Start with: browser = await Browser.connect/);
+    } finally {
+      await activeKernel.dispose();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
 });

@@ -1,8 +1,7 @@
-// One Bun subprocess worker per (workspaceId, sessionId) key,
-// serialized execution per worker; exec deadline, idle worker
-// discard (600s), idle session sweep (900s), handoff pin (1800s),
-// response-cycle page release, wire spill sweep. Workers run
-// headless Chromium in-process, so no control calls cross a wire.
+// One Bun subprocess worker per (workspaceId, sessionId) key with
+// serialized execution. Exec deadlines, idle worker discard, idle
+// session expiry, response-cycle page release, and a background sweep
+// bound resource use even when no later browser call arrives.
 import { spawn, type ChildProcess } from "node:child_process";
 import { filterEnvForChild } from "../utils/child-env.ts";
 import { createHash, randomUUID } from "node:crypto";
@@ -15,6 +14,8 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildBwrapPrefix } from "../sandbox/sandbox.ts";
+import { findOnPath, type SandboxConfig } from "../sandbox/config.ts";
 import type {
   ExecRequestPayload,
   ExecResultPayload,
@@ -32,8 +33,7 @@ export const DEFAULT_BROWSER_KERNEL_CONFIG: BrowserKernelConfig = {
   execTimeoutSeconds: 120,
 };
 
-const HANDOFF_PIN_SECONDS = 1800;
-const MAX_FRAME_BYTES = 1024 * 1024;
+const SWEEP_INTERVAL_MS = 60_000;
 
 export function workerKey(workspaceId: string, sessionId: string): string {
   return `${workspaceId}/${sessionId}`;
@@ -52,7 +52,7 @@ interface WorkerEntry {
   buffer: string;
   queue: Promise<unknown>;
   lastUsedMs: number;
-  pinnedUntilMs: number;
+  sandboxSignature: string;
   pending: Map<string, (result: ExecResultPayload) => void>;
 }
 
@@ -65,41 +65,115 @@ export interface BrowserExecRequest {
   ownerSessionId: string;
   workspaceDir: string;
   executablePath?: string | null;
+  sandbox?: SandboxConfig | null;
+}
+
+function sandboxSignature(sandbox: SandboxConfig | null | undefined): string {
+  if (!sandbox || sandbox.mode !== "bubblewrap") return "none";
+  return JSON.stringify({
+    mode: sandbox.mode,
+    allowReadAll: sandbox.allowReadAll,
+    workspaceDir: sandbox.workspaceDir,
+    mounts: sandbox.mounts
+      .map(
+        (mount) =>
+          `${mount.path}\0${mount.writable ? "w" : "r"}${mount.executable ? "x" : "-"}`,
+      )
+      .sort(),
+    denyPaths: [...sandbox.denyPaths].sort(),
+  });
+}
+
+function buildSpawnSpec(sandbox: SandboxConfig | null): {
+  command: string;
+  args: string[];
+  cwd: string;
+} {
+  const workerPath = join(
+    PKG_DIR,
+    existsSync(join(PKG_DIR, "browser-worker.js"))
+      ? "browser-worker.js"
+      : "browser-worker.ts",
+  );
+  if (sandbox === null || sandbox.mode !== "bubblewrap") {
+    return { command: process.execPath, args: [workerPath], cwd: PKG_DIR };
+  }
+  const bwrap = findOnPath("bwrap");
+  if (bwrap === null) {
+    throw new Error("bubblewrap (bwrap) not found on PATH");
+  }
+  return {
+    command: bwrap,
+    args: [
+      ...buildBwrapPrefix(sandbox, sandbox.workspaceDir),
+      "--",
+      process.execPath,
+      workerPath,
+    ],
+    cwd: sandbox.workspaceDir,
+  };
+}
+
+function errorResult(
+  requestId: string,
+  category: string,
+  reason: string,
+  detail: string,
+  teaching: string,
+): ExecResultPayload {
+  return {
+    request_id: requestId,
+    value: null,
+    stdout: "",
+    error: { category, reason, detail, teaching },
+  };
 }
 
 export class BrowserKernel {
   private readonly workers = new Map<string, WorkerEntry>();
   private readonly ownerLastUsed = new Map<string, number>();
-
   private readonly config: BrowserKernelConfig;
+  private sweepTimer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(config: BrowserKernelConfig = DEFAULT_BROWSER_KERNEL_CONFIG) {
+  constructor(
+    config: BrowserKernelConfig = DEFAULT_BROWSER_KERNEL_CONFIG,
+    sweepIntervalMs: number = SWEEP_INTERVAL_MS,
+  ) {
     this.config = config;
+    this.sweepTimer = setInterval(() => {
+      void this.sweepIdle();
+    }, sweepIntervalMs);
+    (this.sweepTimer as { unref?: () => void }).unref?.();
   }
 
-  private spawnWorker(key: string): WorkerEntry {
-    const proc = spawn(
-      process.execPath,
-      [
-        join(
-          PKG_DIR,
-          existsSync(join(PKG_DIR, "browser-worker.js"))
-            ? "browser-worker.js"
-            : "browser-worker.ts",
-        ),
-      ],
-      {
-        cwd: PKG_DIR,
-        env: filterEnvForChild(process.env),
-        stdio: ["pipe", "pipe", "pipe"],
-      },
-    );
+  private async sweepIdle(): Promise<void> {
+    try {
+      await this.discardIdleWorkers();
+      await this.sweepIdleSessions();
+    } catch (err) {
+      console.warn(
+        `browser idle sweep failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
+  private spawnWorker(
+    key: string,
+    sandbox: SandboxConfig | null,
+    signature: string,
+  ): WorkerEntry {
+    const spec = buildSpawnSpec(sandbox);
+    const proc = spawn(spec.command, spec.args, {
+      cwd: spec.cwd,
+      env: filterEnvForChild(process.env, sandbox?.envVars ?? {}),
+      stdio: ["pipe", "pipe", "pipe"],
+    });
     const entry: WorkerEntry = {
       proc,
       buffer: "",
       queue: Promise.resolve(),
       lastUsedMs: Date.now(),
-      pinnedUntilMs: 0,
+      sandboxSignature: signature,
       pending: new Map(),
     };
     proc.stdout?.setEncoding("utf8");
@@ -140,19 +214,15 @@ export class BrowserKernel {
     const entry = this.workers.get(key);
     if (entry === undefined) return;
     for (const [requestId, resolvePending] of entry.pending) {
-      resolvePending({
-        request_id: requestId,
-        value: null,
-        stdout: "",
-        error: {
-          category: "RETRYABLE",
-          reason: "browser worker terminated unexpectedly",
+      resolvePending(
+        errorResult(
+          requestId,
+          "RETRYABLE",
+          "browser worker terminated unexpectedly",
           detail,
-          teaching:
-            "The browser worker crashed mid-execution. The session and pages are preserved; re-run your last step against the current page state.",
-        },
-        handoff: null,
-      });
+          "The browser worker crashed and its session was reset. Run browser = await Browser.connect() and reopen the page; variables from the old worker no longer exist.",
+        ),
+      );
     }
     entry.pending.clear();
   }
@@ -160,8 +230,8 @@ export class BrowserKernel {
   private async discard(key: string): Promise<void> {
     const entry = this.workers.get(key);
     if (entry === undefined) return;
-    this.workers.delete(key);
     this.failPending(key, "browser worker discarded");
+    this.workers.delete(key);
     try {
       entry.proc.stdin?.end();
     } catch {
@@ -184,7 +254,11 @@ export class BrowserKernel {
     await exited.catch(() => undefined);
   }
 
-  private workerFor(key: string): WorkerEntry {
+  private workerFor(
+    key: string,
+    sandbox: SandboxConfig | null,
+    signature: string,
+  ): WorkerEntry {
     const existing = this.workers.get(key);
     if (
       existing !== undefined &&
@@ -194,16 +268,33 @@ export class BrowserKernel {
       return existing;
     }
     if (existing !== undefined) this.workers.delete(key);
-    return this.spawnWorker(key);
+    return this.spawnWorker(key, sandbox, signature);
   }
 
   async execute(request: BrowserExecRequest): Promise<ExecResultPayload> {
     await this.discardIdleWorkers();
     await this.sweepIdleSessions();
     const key = workerKey(request.ownerWorkspaceId, request.ownerSessionId);
-    const entry = this.workerFor(key);
+    const sandbox = request.sandbox ?? null;
+    const signature = sandboxSignature(sandbox);
+    const existing = this.workers.get(key);
+    if (existing !== undefined && existing.sandboxSignature !== signature) {
+      await this.discard(key);
+    }
+    let entry: WorkerEntry;
+    try {
+      entry = this.workerFor(key, sandbox, signature);
+    } catch (err) {
+      return errorResult(
+        request.requestId,
+        "RETRYABLE",
+        "browser worker launch failed",
+        err instanceof Error ? err.message : String(err),
+        "Check bubblewrap and Chromium availability, then retry Browser.connect().",
+      );
+    }
     const run = async (): Promise<ExecResultPayload> => {
-      entry.pinnedUntilMs = 0;
+      this.ownerLastUsed.set(key, Date.now());
       const payload: ExecRequestPayload = {
         request_id: request.requestId,
         code: request.code,
@@ -217,41 +308,42 @@ export class BrowserKernel {
       const resultPromise = new Promise<ExecResultPayload>((resolveResult) => {
         entry.pending.set(request.requestId, resolveResult);
       });
-      try {
-        entry.proc.stdin?.write(`${JSON.stringify(payload)}\n`);
-      } catch (err) {
+      const failRequest = (detail: string): void => {
+        const resolvePending = entry.pending.get(request.requestId);
+        if (resolvePending === undefined) return;
         entry.pending.delete(request.requestId);
-        await this.discard(key);
-        return {
-          request_id: request.requestId,
-          value: null,
-          stdout: "",
-          error: {
-            category: "RETRYABLE",
-            reason: "browser worker terminated unexpectedly",
-            detail: err instanceof Error ? err.message : String(err),
-            teaching:
-              "The browser worker crashed mid-execution. The session and pages are preserved; re-run your last step against the current page state.",
-          },
-          handoff: null,
-        };
+        resolvePending(
+          errorResult(
+            request.requestId,
+            "RETRYABLE",
+            "browser worker terminated unexpectedly",
+            detail,
+            "The browser worker crashed and its session was reset. Run browser = await Browser.connect() and reopen the page; variables from the old worker no longer exist.",
+          ),
+        );
+      };
+      if (entry.proc.exitCode !== null || entry.proc.stdin === null) {
+        failRequest("worker process is not running");
+      }
+      try {
+        entry.proc.stdin?.write(`${JSON.stringify(payload)}\n`, (err) => {
+          if (err) failRequest(err.message);
+        });
+      } catch (err) {
+        failRequest(err instanceof Error ? err.message : String(err));
       }
       let timer: ReturnType<typeof setTimeout> | undefined;
       const deadline = new Promise<ExecResultPayload>((resolveDeadline) => {
         timer = setTimeout(() => {
-          resolveDeadline({
-            request_id: request.requestId,
-            value: null,
-            stdout: "",
-            error: {
-              category: "TIMEOUT",
-              reason: "browser execution exceeded deadline",
-              detail: `browser execution exceeded ${this.config.execTimeoutSeconds}s`,
-              teaching:
-                "Your browser program ran past the time limit and was stopped. The session and pages are preserved but the page may be stuck: take a snapshot to re-assess; if it is truly wedged, break out explicitly with closePage() or close the session.",
-            },
-            handoff: null,
-          });
+          resolveDeadline(
+            errorResult(
+              request.requestId,
+              "TIMEOUT",
+              "browser execution exceeded deadline",
+              `browser execution exceeded ${this.config.execTimeoutSeconds}s`,
+              "Your browser program ran past the time limit and the worker was stopped, resetting the browser session. Run browser = await Browser.connect() and reopen the page; variables from the old worker no longer exist.",
+            ),
+          );
         }, this.config.execTimeoutSeconds * 1000);
       });
       try {
@@ -283,11 +375,15 @@ export class BrowserKernel {
   async discardIdleWorkers(): Promise<void> {
     const now = Date.now();
     for (const [key, entry] of [...this.workers]) {
-      if (entry.pinnedUntilMs > now) continue;
+      if (entry.pending.size > 0) continue;
       if (now - entry.lastUsedMs > this.config.idleTtlSeconds * 1000) {
         await this.discard(key);
       }
     }
+  }
+
+  workerCount(): number {
+    return this.workers.size;
   }
 
   async discardAllWorkers(): Promise<void> {
@@ -296,7 +392,19 @@ export class BrowserKernel {
     }
   }
 
+  async dispose(): Promise<void> {
+    if (this.sweepTimer !== null) {
+      clearInterval(this.sweepTimer);
+      this.sweepTimer = null;
+    }
+    await this.discardAllWorkers();
+  }
+
   discardAllWorkersSync(): void {
+    if (this.sweepTimer !== null) {
+      clearInterval(this.sweepTimer);
+      this.sweepTimer = null;
+    }
     for (const entry of this.workers.values()) {
       try {
         entry.proc.kill("SIGTERM");
@@ -307,21 +415,13 @@ export class BrowserKernel {
     this.workers.clear();
   }
 
-  pin(workspaceId: string, sessionId: string): void {
-    const entry = this.workers.get(workerKey(workspaceId, sessionId));
-    if (entry !== undefined) {
-      entry.pinnedUntilMs = Date.now() + HANDOFF_PIN_SECONDS * 1000;
-    }
-  }
-
   async sweepIdleSessions(): Promise<void> {
     const now = Date.now();
     for (const [key, lastUsed] of [...this.ownerLastUsed]) {
       if (now - lastUsed > this.config.sessionIdleTtlSeconds * 1000) {
         const entry = this.workers.get(key);
-        if (entry !== undefined && entry.pinnedUntilMs <= now) {
-          await this.discard(key);
-        }
+        if (entry !== undefined && entry.pending.size > 0) continue;
+        await this.discard(key);
         this.ownerLastUsed.delete(key);
       }
     }
@@ -427,5 +527,3 @@ export function renderErrorText(
   if (stdout) text = `${text}\n\n[stdout]\n${stdout}`;
   return text;
 }
-
-export { MAX_FRAME_BYTES };

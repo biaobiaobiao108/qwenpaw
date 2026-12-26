@@ -23,9 +23,6 @@ export { default as ViewImageCard } from "./ViewImageCard";
 export { default as ViewVideoCard } from "./ViewVideoCard";
 export { default as SendFileCard } from "./SendFileCard";
 export { default as BrowserCard } from "./BrowserCard";
-// DEPRECATED BROWSER (remove together with backend deprecated_browser/)
-export { default as BrowserUseCard } from "./deprecated/BrowserUseCard";
-// END DEPRECATED BROWSER
 export { default as GetCurrentTimeCard } from "./GetCurrentTimeCard";
 export { default as SetTimezoneCard } from "./SetTimezoneCard";
 export { default as TokenUsageCard } from "./TokenUsageCard";
@@ -51,9 +48,6 @@ import ViewImageCard from "./ViewImageCard";
 import ViewVideoCard from "./ViewVideoCard";
 import SendFileCard from "./SendFileCard";
 import BrowserCard from "./BrowserCard";
-// DEPRECATED BROWSER (remove together with backend deprecated_browser/)
-import BrowserUseCard from "./deprecated/BrowserUseCard";
-// END DEPRECATED BROWSER
 import GetCurrentTimeCard from "./GetCurrentTimeCard";
 import SetTimezoneCard from "./SetTimezoneCard";
 import TokenUsageCard from "./TokenUsageCard";
@@ -96,10 +90,6 @@ export const BUILTIN_CARD_REGISTRY: Record<string, BuiltinCardComponent> = {
 
   // Unified Browser SDK
   browser: BrowserCard,
-
-  // DEPRECATED BROWSER (remove together with backend deprecated_browser/)
-  browser_use: BrowserUseCard,
-  // END DEPRECATED BROWSER
 
   // Time
   get_current_time: GetCurrentTimeCard,

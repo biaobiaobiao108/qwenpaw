@@ -1,6 +1,4 @@
-// The model writes async JavaScript against the pre-bound Browser
-// SDK. Error rendering, overflow relocation and handoff signaling
-// are defined here; no Chrome bridge exists in this deployment.
+// The model writes async JavaScript against the pre-bound Browser SDK.
 import { randomUUID } from "node:crypto";
 import {
   ToolResultError,
@@ -14,29 +12,14 @@ import {
   relocateOverflowOutput,
   renderErrorText,
 } from "./kernel.ts";
-import { setPending } from "./handoff-signal.ts";
+import type { SandboxConfig } from "../sandbox/config.ts";
 
 export const BROWSER_TOOL_DESCRIPTION = [
-  "Drive a live headless browser by writing async JavaScript against QwenPaw's built-in",
-  "Browser SDK. Your code runs in a per-session worker process and the SDK is already",
-  "in scope as Browser. Begin every session with:",
-  "    const browser = await Browser.connect()",
-  "    const page = await browser.open('https://example.com')",
-  "",
-  "The complete, authoritative reference ships with the browser skill. ",
-  "Use only documented methods. If listed, reload the browser skill ",
-  'with load_skill(name="browser") after context compaction.',
-  "",
-  "Work in a loop: read page state with await page.snapshot(), act ",
-  "through semantic locators, and re-snapshot to confirm. Variables you ",
-  "assign without declaration (browser = ..., page = ...) persist across ",
-  "calls in the same session; const/let assignments do not.",
-  "",
-  "Arg: code — module-level async JavaScript (await; return a value or print()).",
+  "Drive a headless Chromium browser by writing async JavaScript against QwenPaw's built-in Browser SDK.",
+  "The SDK is in scope as Browser. Start with: const browser = await Browser.connect(); const page = await browser.open('https://example.com');",
+  "Perceive with await page.snapshot(), act through semantic locators (getByRole, getByText, ...), and snapshot again to verify.",
+  'Undeclared assignments persist across calls in the same session. The complete reference ships with the browser skill; reload it with load_skill(name="browser") after context compaction.',
 ].join("\n");
-
-const LEGACY_PARAMS_TEXT =
-  "These parameters belong to the stable-track browser tool. This is the unified browser: pass `code=` with module-level async JavaScript.";
 
 export async function runBrowserTool(
   input: Record<string, unknown>,
@@ -44,19 +27,22 @@ export async function runBrowserTool(
 ): Promise<string> {
   const code =
     typeof input["code"] === "string" ? (input["code"] as string) : "";
-  const legacyKeys = Object.keys(input).filter((k) => k !== "code");
-  if (legacyKeys.length > 0) {
-    if (code === "" || legacyKeys.includes("action")) {
-      throw new ToolResultError(LEGACY_PARAMS_TEXT);
-    }
-  }
   if (code === "") {
-    throw new ToolResultError(LEGACY_PARAMS_TEXT);
+    const extra = Object.keys(input).filter((key) => key !== "code");
+    throw new ToolResultError(
+      extra.length > 0
+        ? "The browser tool only accepts `code`, a module-level async JavaScript program using the Browser SDK."
+        : "Missing `code`: pass module-level async JavaScript using the Browser SDK.",
+    );
   }
   const sessionId = ctx.sessionId ?? "default";
   const workspaceDir = ctx.workspaceDir ?? ctx.workingDir ?? process.cwd();
   const workspaceId = deriveWorkspaceId(workspaceDir);
   const kernel = ctx.browserKernel ?? getDefaultKernel();
+  const sandbox =
+    ctx.sandboxConfig !== undefined && ctx.sandboxConfig !== null
+      ? (ctx.sandboxConfig as SandboxConfig)
+      : null;
   const outcome = await kernel.execute({
     requestId: randomUUID().replace(/-/g, ""),
     code,
@@ -66,6 +52,7 @@ export async function runBrowserTool(
     ...(ctx.browserExecutablePath !== undefined
       ? { executablePath: ctx.browserExecutablePath }
       : {}),
+    ...(sandbox !== null ? { sandbox } : {}),
   });
 
   if (outcome.error !== null && typeof outcome.error === "object") {
@@ -77,17 +64,6 @@ export async function runBrowserTool(
   }
 
   const stdout = outcome.stdout || "";
-  if (outcome.handoff !== null && typeof outcome.handoff === "object") {
-    const handoff = outcome.handoff as Record<string, unknown>;
-    const reason = String(handoff["reason"] ?? "");
-    const instructions = String(handoff["instructions"] ?? "");
-    setPending(sessionId, { reason, instructions });
-    kernel.pin(workspaceId, sessionId);
-    let text = `Handoff requested: ${reason}\n${instructions}\nStopping so a human can take over.`;
-    if (stdout) text = `${text}\n\n[stdout]\n${stdout}`;
-    return text;
-  }
-
   const value =
     typeof outcome.value === "string"
       ? outcome.value
