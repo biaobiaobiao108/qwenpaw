@@ -391,7 +391,7 @@ QwenPaw automatically detects the best available sandbox backend on startup:
 | Windows  | **Restricted_token** (`allow_read_all=True`) | Dedicated user + restricted token + WFP firewall rules | Windows 10+ (build 10240); administrator recommended |
 | Any      | **None**                                     | No isolation (passthrough)                             | Used when no backend is available                    |
 
-**Probe priority on Linux**: bubblewrap > Landlock > None. If `bwrap` is installed and user namespaces work, bubblewrap is chosen. Otherwise falls back to Landlock if the kernel supports it.
+**Current Linux container backend:** Bubblewrap is selected only when the real namespace probe succeeds. Otherwise sandbox-required tools are blocked; the current build does not fall back to Landlock. The other platform backends in the historical comparison below do not ship with this container-only build.
 
 **Windows backend selection**: The backend is determined by the `allow_read_all` setting. When `allow_read_all=False` (deny-all model), AppContainer is used — only explicitly declared paths are readable. When `allow_read_all=True` (deny-list model, the default), Restricted_token is used — the entire filesystem is readable but writes are restricted to declared mounts via a restricted token with `CreateRestrictedToken` in Restricted_token mode.
 
@@ -519,7 +519,7 @@ cat /proc/sys/kernel/unprivileged_userns_clone
 bwrap --ro-bind / / --dev /dev --unshare-user --unshare-pid --proc /proc -- /bin/echo OK
 ```
 
-If user namespaces are disabled (Docker containers, some hardened kernels), QwenPaw automatically falls back to Landlock.
+Current Linux container deployments use Bubblewrap, not Landlock. Installing `bwrap` alone is insufficient: the container runtime and host must permit the namespace and mount operations used by the probe. If the probe fails, the sandbox status reports `enabled: true`, `effective: false`, `reason: "unsupported"` while sandboxing is enabled. Shell and `web_fetch` calls that require the sandbox are blocked; the browser tool always requires a working sandbox. Do not treat a successful standalone Chromium launch as proof that the browser tool is available, and do not disable sandboxing solely to work around a failed probe.
 
 **Windows: AppContainer ACL setup failed**
 

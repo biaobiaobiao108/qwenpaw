@@ -390,7 +390,7 @@ QwenPaw 在启动时自动检测最佳可用的沙箱后端：
 | Windows | **Restricted_token**（`allow_read_all=True`） | 专用本地用户 + 受限令牌 + WFP 防火墙规则         | Windows 10+（build 10240）；建议管理员权限           |
 | 所有    | **None**                                      | 无隔离（直接执行）                               | 无可用后端时使用                                     |
 
-**Linux 探测优先级**：bubblewrap > Landlock > None。如果 `bwrap` 已安装且 user namespace 可用，则选择 bubblewrap。否则回退到 Landlock（如果内核支持）。
+**当前 Linux 容器后端**：只有真实命名空间探测成功时才选择 Bubblewrap，否则拒绝需要沙箱的工具；当前版本不会回退至 Landlock。下方历史平台对比中的其他后端不随当前仅容器部署的版本提供。
 
 **Windows 后端选择**：由 `allow_read_all` 设置决定。当 `allow_read_all=False`（全拒绝模型）时使用 AppContainer——仅显式声明的路径可读。当 `allow_read_all=True`（拒绝列表模型，默认值）时使用 Restricted_token——整个文件系统可读，但写入通过 `CreateRestrictedToken` 的 Restricted_token 模式限制到已声明的挂载点。
 
@@ -518,7 +518,7 @@ cat /proc/sys/kernel/unprivileged_userns_clone
 bwrap --ro-bind / / --dev /dev --unshare-user --unshare-pid --proc /proc -- /bin/echo OK
 ```
 
-如果 user namespace 被禁用（Docker 容器、部分安全加固内核），QwenPaw 会自动回退到 Landlock。
+当前 Linux 容器部署使用 Bubblewrap，而非 Landlock。仅安装 `bwrap` 并不足够：容器运行时和宿主机必须允许探测所需的命名空间与挂载操作。探测失败且沙箱保持开启时，状态接口返回 `enabled: true`、`effective: false`、`reason: "unsupported"`。需要沙箱的 Shell 和 `web_fetch` 调用会被拒绝；浏览器工具始终要求有效的沙箱。不要把 Chromium 单独启动成功当作浏览器工具可用的证明，也不要仅为绕过探测失败而关闭沙箱。
 
 **Windows: AppContainer ACL 设置失败**
 

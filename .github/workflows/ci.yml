@@ -16,7 +16,8 @@ concurrency:
 jobs:
   test:
     name: Test
-    runs-on: ubuntu-latest
+    # Pin the live user-namespace tests to a known LTS runner.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,6 +29,16 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Install and verify Bubblewrap on the Linux runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          # The sandbox tests exercise real writes, deny-paths and timeouts.
+          # Do not let the absence of a working backend skip those tests.
+          bwrap --ro-bind / / --dev /dev --unshare-user --unshare-pid --proc /proc -- /bin/true
 
       - name: Test
         run: bun run test
@@ -140,5 +151,22 @@ jobs:
           docker exec "$container_name" /usr/lib/chrome-headless-shell/chrome-headless-shell --headless --no-sandbox --disable-gpu --dump-dom about:blank >/dev/null
           docker exec "$container_name" fcb --help >/dev/null
           docker exec "$container_name" sh -c 'FIRECRAWL_CLOUD=off fcb scrape https://example.com --format markdown | grep -q "Example Domain"'
-          docker exec "$container_name" bwrap --ro-bind / / --dev /dev --unshare-user --unshare-pid --proc /proc -- /bin/true
+          # Stock Docker may prohibit nested user namespaces. Require the binary
+          # to be installed and verify the application's fail-closed capability
+          # response against a real probe; the Linux Test job exercises isolation.
+          docker exec "$container_name" bwrap --version
+          if probe_output="$(docker exec "$container_name" bwrap --ro-bind / / --dev /dev --unshare-user --unshare-pid --proc /proc -- /bin/true 2>&1)"; then
+            sandbox_effective=true
+          else
+            printf '%s\n' "$probe_output"
+            if ! grep -Eq 'bwrap:.*(No permissions to create a new namespace|Operation not permitted|Permission denied)' <<< "$probe_output"; then
+              exit 1
+            fi
+            sandbox_effective=false
+          fi
+          curl --fail --silent --show-error \
+            --header "Authorization: Bearer $auth_token" \
+            http://127.0.0.1:18088/api/config/security/sandbox |
+            jq -e --argjson effective "$sandbox_effective" \
+              '.enabled == true and .effective == $effective and .reason == (if $effective then null else "unsupported" end)'
           docker exec "$container_name" bun -e "import { chromium } from 'playwright-core'; const b = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, headless: true, args: ['--disable-dev-shm-usage', '--no-sandbox'] }); const p = await (await b.newContext()).newPage(); await p.goto('https://example.com', { timeout: 30000 }); const t = await p.title(); await b.close(); if (t !== 'Example Domain') process.exit(1);"
