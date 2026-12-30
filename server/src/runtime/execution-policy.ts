@@ -42,13 +42,17 @@ export function executionPolicy(opts: {
           throw new ToolResultError(
             "Tool denied by policy: " + tool.name + ". Do not retry.",
           );
-        if (
-          opts.sandboxRequired &&
-          !ctx.sandboxConfig &&
-          (tool.name === "execute_shell_command" ||
-            tool.name === "browser" ||
-            tool.name === "web_fetch")
-        )
+        // The browser executes model-written code; it requires the
+        // OS sandbox unconditionally, even when the operator has
+        // disabled sandboxing for shell/web_fetch. The cell runner
+        // inside the worker is confined by bwrap, but that layering
+        // only counts when the worker itself is sandboxed.
+        const needsSandbox =
+          tool.name === "browser" ||
+          (opts.sandboxRequired &&
+            (tool.name === "execute_shell_command" ||
+              tool.name === "web_fetch"));
+        if (needsSandbox && !ctx.sandboxConfig)
           throw new ToolResultError(
             "Sandbox required but unavailable. Execution blocked.",
           );

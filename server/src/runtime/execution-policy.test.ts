@@ -76,6 +76,37 @@ test("required sandbox and denied tools remain enforced even with approval promp
   }
 });
 
+test("browser requires a sandbox config even when sandboxing is not required", async () => {
+  const policy = executionPolicy({
+    agentId: "default",
+    workspace: "/tmp",
+    projectDirs: [],
+    route: {},
+    level: "off",
+    toolGuard: {},
+    fileGuard: {},
+    sandboxRequired: false,
+  });
+  const browser = policy.wrap({
+    name: "browser",
+    description: "test",
+    parameters: {},
+    execute: () => "unexpected execution",
+  });
+  await expect(Promise.resolve(browser.execute({}, {}))).rejects.toThrow(
+    "Sandbox required but unavailable",
+  );
+  for (const name of ["execute_shell_command", "web_fetch"]) {
+    const tool = policy.wrap({
+      name,
+      description: "test",
+      parameters: {},
+      execute: () => "ran",
+    });
+    expect(await tool.execute({}, {})).toBe("ran");
+  }
+});
+
 test("unattended tasks cannot auto-approve a strict action", async () => {
   const policy = executionPolicy({
     agentId: "default",
