@@ -36,4 +36,8 @@ obs = await page.snapshot();              // 复核变化
 | `exec_timeout_seconds`     | `120`   | 单次 `browser(code)` 超时（秒）                                                           |
 | `executable_path`          | `null`  | Chromium 可执行文件路径；依次回退到 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 和 PATH 上的 `chromium` / `chromium-browser` / `google-chrome` |
 
+## 网页抓取（web_fetch）
+
+`web_fetch` 工具抓取单个页面并返回 Markdown，不执行 JavaScript，适合静态页面、文档和接口输出。实现是镜像内按版本与 SHA256 固定装入的 firecrawl-blood 二进制（`fcb`，AGPL-3.0，见镜像内 `/usr/share/doc/firecrawl-blood/`）。参数只有 `url`（必填）、`format`（`markdown` / `html` / `links`）、`include_tags` / `exclude_tags`（CSS 选择器）、`headers`（最多 8 项）。返回正文超过 50 KB 时截断并提示用选择器收窄。纯 JS 渲染页面会返回空内容或失败，此时改用 `browser` 工具。云厂商元数据地址（169.254.169.254、100.100.100.200 及链路本地 IPv6）由 `fcb` 在解析后与每次重定向时拦截；本机与局域网地址允许。`QWENPAW_FCB_PATH` 可覆盖二进制路径，未安装时工具报错并说明。
+
 截图保存到工作区的 `browser_screenshot_<hash>.png`；输出超过 1 MiB 时完整内容保存到工作区文件并在错误中给出路径。

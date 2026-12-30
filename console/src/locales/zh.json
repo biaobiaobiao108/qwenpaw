@@ -3901,6 +3901,10 @@
         "name": "浏览器操作",
         "description": "浏览网页，并与页面上的内容和控件交互。"
       },
+      "web_fetch": {
+        "name": "抓取网页",
+        "description": "抓取单个页面并返回 Markdown，不执行 JavaScript。"
+      },
       "list_agents": {
         "name": "查看智能体",
         "description": "列出可用智能体，了解可协作的对象。"

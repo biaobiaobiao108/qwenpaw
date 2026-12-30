@@ -36,4 +36,8 @@ The `browser` block of global `~/.qwenpaw/config.json` supports:
 | `exec_timeout_seconds`     | `120`   | Timeout in seconds for one `browser(code)` call                                                                                 |
 | `executable_path`          | `null`  | Chromium executable path; falls back to `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, then `chromium`, `chromium-browser`, or `google-chrome` on PATH |
 
+## Web fetch (web_fetch)
+
+The `web_fetch` tool fetches a single page and returns its Markdown without executing JavaScript, which suits static pages, documentation, and API output. It runs the firecrawl-blood binary (`fcb`, AGPL-3.0, see `/usr/share/doc/firecrawl-blood/` in the image) pinned by version and SHA256. Parameters are `url` (required), `format` (`markdown` / `html` / `links`), `include_tags` / `exclude_tags` (CSS selectors), and `headers` (at most 8 entries). Bodies over 50 KB are truncated with a hint to narrow with selectors. Pure-JS pages return empty content or fail; use the `browser` tool for those. Cloud metadata addresses (169.254.169.254, 100.100.100.200, and link-local IPv6) are blocked by `fcb` after DNS resolution and on every redirect; loopback and LAN addresses are allowed. `QWENPAW_FCB_PATH` overrides the binary path; when it is missing the tool errors and says so.
+
 Screenshots are saved to the workspace as `browser_screenshot_<hash>.png`; output over 1 MiB is saved to a workspace file whose path is returned in the error.

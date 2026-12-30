@@ -4096,6 +4096,10 @@
         "name": "Use the browser",
         "description": "Browse pages and interact with web content."
       },
+      "web_fetch": {
+        "name": "Fetch a web page",
+        "description": "Fetch one page as Markdown without rendering JavaScript."
+      },
       "list_agents": {
         "name": "List agents",
         "description": "Find available agents for collaboration."
