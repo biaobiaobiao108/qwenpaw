@@ -36,6 +36,25 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends bubblewrap
+          # Ubuntu 24.04 restricts capability-bearing user namespaces for
+          # unconfined programs. Give only a CI-specific copy of the distro
+          # bwrap binary the userns permission; never disable AppArmor globally.
+          if [[ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" == 1 ]]; then
+            bwrap_dir=/usr/local/libexec/qwenpaw-ci-bwrap
+            sudo install -d -m 0755 "$bwrap_dir"
+            sudo install -m 0755 "$(command -v bwrap)" "$bwrap_dir/bwrap"
+            profile="$RUNNER_TEMP/qwenpaw-ci-bwrap.apparmor"
+            cat > "$profile" <<'PROFILE'
+          abi <abi/4.0>,
+          include <tunables/global>
+          /usr/local/libexec/qwenpaw-ci-bwrap/bwrap flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+            sudo apparmor_parser -r "$profile"
+            export PATH="$bwrap_dir:$PATH"
+            echo "$bwrap_dir" >> "$GITHUB_PATH"
+          fi
           # The sandbox tests exercise real writes, deny-paths and timeouts.
           # Do not let the absence of a working backend skip those tests.
           bwrap --ro-bind / / --dev /dev --unshare-user --unshare-pid --proc /proc -- /bin/true
