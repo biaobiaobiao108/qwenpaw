@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Toolkit, type Tool } from "./toolkit.ts";
 import {
   configureToolDiscovery,
+  CORE_DIRECT_TOOLS,
   TOOL_SEARCH_NAME,
   ToolSearchIndex,
   tokenizeSearchText,
@@ -115,6 +116,21 @@ describe("tool discovery configuration", () => {
     expect(
       configureToolDiscovery(large, { mode: "auto", budgetBytes: 10 }),
     ).toBe(true);
+  });
+
+  test("web_fetch stays direct in a large catalog", () => {
+    expect(CORE_DIRECT_TOOLS.has("web_fetch")).toBe(true);
+    const kit = baseKit([
+      makeTool("web_fetch", "Fetch a web page as Markdown"),
+      makeTool("calendar_create", "Create an event"),
+    ]);
+    expect(configureToolDiscovery(kit, { mode: "auto", budgetBytes: 10 })).toBe(
+      true,
+    );
+    kit.startReply("hello");
+    const names = kit.definitions().map((tool) => tool.name);
+    expect(names).toContain("web_fetch");
+    expect(names).not.toContain("calendar_create");
   });
 
   test("loads deferred tools for the next request and resets on the next reply", () => {

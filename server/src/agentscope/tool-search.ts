@@ -19,6 +19,7 @@ export const CORE_DIRECT_TOOLS: ReadonlySet<string> = new Set([
   "glob_search",
   "execute_shell_command",
   "browser",
+  "web_fetch",
   "run_tool_batch",
   "update_plan",
   "recall_history",
