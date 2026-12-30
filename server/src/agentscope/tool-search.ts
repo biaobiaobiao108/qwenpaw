@@ -42,6 +42,20 @@ export const CORE_DIRECT_TOOLS: ReadonlySet<string> = new Set([
   TOOL_SEARCH_NAME,
 ]);
 
+// Built-in tools that are intentionally deferrable. Every built-in
+// tool must be in CORE_DIRECT_TOOLS or here; the tools catalog test
+// fails when a new tool is added to BUILTIN_TOOL_DEFS unclassified.
+export const DEFERRABLE_BUILTIN_TOOLS: ReadonlySet<string> = new Set([
+  "activate_f1_exploration_mode",
+  "get_token_usage",
+  "migration_compat_finalize",
+  "migration_compat_inspect",
+  "migration_compat_read_file",
+  "migration_compat_update",
+  "migration_compat_write_file",
+  "set_user_timezone",
+]);
+
 export interface SearchableTool {
   name: string;
   description?: string;
@@ -252,6 +266,51 @@ export interface ToolDiscoveryOptions {
   mode?: "auto" | "on" | "off";
   budgetBytes?: number;
   wrap?: (tool: Tool) => Tool;
+  // When set, tools loaded via tool_search stay loaded for this
+  // session across replies and toolkit rebuilds.
+  sessionKey?: string;
+}
+
+export interface ToolDiscoveryState {
+  readonly direct: ReadonlySet<string>;
+  readonly deferred: readonly string[];
+}
+
+const discoveryStates = new WeakMap<Toolkit, ToolDiscoveryState>();
+const MAX_TRACKED_DISCOVERY_SESSIONS = 256;
+const loadedBySession = new Map<string, Set<string>>();
+
+export function toolDiscoveryState(
+  kit: Toolkit,
+): ToolDiscoveryState | undefined {
+  return discoveryStates.get(kit);
+}
+
+export function forgetToolDiscoverySession(sessionKey: string): void {
+  loadedBySession.delete(sessionKey);
+}
+
+function sessionLoadedSet(sessionKey: string): Set<string> {
+  const existing = loadedBySession.get(sessionKey);
+  if (existing !== undefined) return existing;
+  if (loadedBySession.size >= MAX_TRACKED_DISCOVERY_SESSIONS) {
+    const oldest = loadedBySession.keys().next().value;
+    if (oldest !== undefined) loadedBySession.delete(oldest);
+  }
+  const created = new Set<string>();
+  loadedBySession.set(sessionKey, created);
+  return created;
+}
+
+function toolDefinitionBytes(tool: Tool): number {
+  return Buffer.byteLength(
+    JSON.stringify({
+      name: tool.name,
+      description: tool.description,
+      parameters: tool.parameters,
+    }),
+    "utf8",
+  );
 }
 
 export function toolCatalogBytes(tools: readonly Tool[]): number {
@@ -269,10 +328,31 @@ export function configureToolDiscovery(
   if (mode === "auto" && toolCatalogBytes(tools) <= budget) return false;
 
   const directNames = new Set<string>();
-  const deferred: Tool[] = [];
   for (const tool of tools) {
     if (CORE_DIRECT_TOOLS.has(tool.name)) directNames.add(tool.name);
-    else deferred.push(tool);
+  }
+  // Gradual in auto mode: defer the largest non-core schemas first
+  // until what stays direct fits the budget, instead of deferring
+  // every non-core tool at once. Mode "on" defers all non-core.
+  const deferred: Tool[] = [];
+  const nonCore = tools
+    .filter((tool) => !CORE_DIRECT_TOOLS.has(tool.name))
+    .sort((a, b) => toolDefinitionBytes(b) - toolDefinitionBytes(a));
+  if (mode === "on") {
+    deferred.push(...nonCore);
+  } else {
+    let directBytes = tools
+      .filter((tool) => directNames.has(tool.name))
+      .reduce((sum, tool) => sum + toolDefinitionBytes(tool), 0);
+    for (const tool of nonCore) {
+      const bytes = toolDefinitionBytes(tool);
+      if (directBytes + bytes > budget) {
+        deferred.push(tool);
+      } else {
+        directNames.add(tool.name);
+        directBytes += bytes;
+      }
+    }
   }
   if (deferred.length === 0) return false;
 
@@ -284,7 +364,10 @@ export function configureToolDiscovery(
       ...(tool.searchText ? { searchText: tool.searchText } : {}),
     }),
   });
-  const loaded = new Set<string>();
+  const loaded =
+    opts.sessionKey !== undefined
+      ? sessionLoadedSet(opts.sessionKey)
+      : new Set<string>();
   const loader: Tool = {
     name: TOOL_SEARCH_NAME,
     description:
@@ -384,8 +467,12 @@ export function configureToolDiscovery(
   kit.register(wrapped);
   directNames.add(TOOL_SEARCH_NAME);
   kit.selectForReply = () => {
-    loaded.clear();
+    if (opts.sessionKey === undefined) loaded.clear();
     return (name) => directNames.has(name) || loaded.has(name);
   };
+  discoveryStates.set(kit, {
+    direct: directNames,
+    deferred: deferred.map((tool) => tool.name),
+  });
   return true;
 }

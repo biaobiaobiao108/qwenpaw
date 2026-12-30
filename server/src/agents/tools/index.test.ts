@@ -8,6 +8,10 @@ import { Toolkit } from "../../agentscope/toolkit.ts";
 import { AgentLoop } from "../../agentscope/agent-loop.ts";
 import type { AgentScopeEvent } from "../../runtime/envelope.ts";
 import {
+  CORE_DIRECT_TOOLS,
+  DEFERRABLE_BUILTIN_TOOLS,
+} from "../../agentscope/tool-search.ts";
+import {
   buildBuiltinToolRegistry,
   buildToolkit,
   listWorkspaceTools,
@@ -207,5 +211,20 @@ describe("activate_f1_exploration_mode", () => {
     expect(seen).toEqual(["sess-9"]);
     expect(out.startsWith("F1 Exploration Mode is active.")).toBe(true);
     expect(out).toContain("Analyze first");
+  });
+});
+
+describe("builtin tool classification", () => {
+  test("every builtin tool is direct or explicitly deferrable", () => {
+    for (const name of DEF_MAP.keys()) {
+      const direct = CORE_DIRECT_TOOLS.has(name);
+      const deferrable = DEFERRABLE_BUILTIN_TOOLS.has(name);
+      expect([direct, deferrable]).toEqual(
+        direct ? [true, false] : [false, true],
+      );
+    }
+    for (const name of DEFERRABLE_BUILTIN_TOOLS) {
+      expect(DEF_MAP.has(name)).toBe(true);
+    }
   });
 });

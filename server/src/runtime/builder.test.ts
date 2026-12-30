@@ -1044,7 +1044,19 @@ test("unset tool loading auto-defers large catalogs and false keeps all schemas 
   expect(JSON.stringify(captured[0]?.body.messages)).toContain(
     "Use tool_search",
   );
-  expect(JSON.stringify(captured[0]?.body.tools)).not.toContain("extra_0");
+  const sentNames = (
+    captured[0]?.body.tools as Array<{
+      function?: { name?: string };
+      name?: string;
+    }>
+  ).map((tool) => tool.function?.name ?? tool.name ?? "");
+  const extrasSent = sentNames.filter((name) => name.startsWith("extra_"));
+  expect(extrasSent.length).toBeGreaterThan(0);
+  expect(extrasSent.length).toBeLessThan(16);
+  const deferredName = Array.from({ length: 16 }, (_, i) => `extra_${i}`).find(
+    (name) => !extrasSent.includes(name),
+  )!;
+  expect(JSON.stringify(captured[0]?.body.messages)).toContain(deferredName);
 
   const off = await builder.build(
     makeCtx({

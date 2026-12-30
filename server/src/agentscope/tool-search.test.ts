@@ -3,8 +3,11 @@ import { Toolkit, type Tool } from "./toolkit.ts";
 import {
   configureToolDiscovery,
   CORE_DIRECT_TOOLS,
+  forgetToolDiscoverySession,
   TOOL_SEARCH_NAME,
   ToolSearchIndex,
+  toolCatalogBytes,
+  toolDiscoveryState,
   tokenizeSearchText,
 } from "./tool-search.ts";
 
@@ -131,6 +134,64 @@ describe("tool discovery configuration", () => {
     const names = kit.definitions().map((tool) => tool.name);
     expect(names).toContain("web_fetch");
     expect(names).not.toContain("calendar_create");
+  });
+
+  test("auto mode defers only the largest schemas over budget", () => {
+    const small = makeTool("small_tool", "tiny");
+    const big = makeTool("big_tool", "x".repeat(3000));
+    const kit = baseKit([small, big]);
+    const budget = toolCatalogBytes(
+      kit.list().filter((t) => t.name !== "big_tool"),
+    );
+    expect(
+      configureToolDiscovery(kit, { mode: "auto", budgetBytes: budget }),
+    ).toBe(true);
+    kit.startReply("hello");
+    const names = kit.definitions().map((tool) => tool.name);
+    expect(names).toContain("small_tool");
+    expect(names).not.toContain("big_tool");
+    expect(toolDiscoveryState(kit)?.deferred).toEqual(["big_tool"]);
+  });
+
+  test("loaded tools persist across replies for the same session", () => {
+    const sessionKey = "tool-search-test-session";
+    forgetToolDiscoverySession(sessionKey);
+    try {
+      const first = baseKit([makeTool("calendar_create", "Create an event")]);
+      expect(configureToolDiscovery(first, { mode: "on", sessionKey })).toBe(
+        true,
+      );
+      first.startReply("one");
+      const search = first.get(TOOL_SEARCH_NAME)!;
+      search.execute({ query: "calendar_create" }, {});
+      expect(first.definitions().map((tool) => tool.name)).toContain(
+        "calendar_create",
+      );
+
+      const second = baseKit([makeTool("calendar_create", "Create an event")]);
+      expect(configureToolDiscovery(second, { mode: "on", sessionKey })).toBe(
+        true,
+      );
+      second.startReply("two");
+      expect(second.definitions().map((tool) => tool.name)).toContain(
+        "calendar_create",
+      );
+
+      const other = baseKit([makeTool("calendar_create", "Create an event")]);
+      expect(
+        configureToolDiscovery(other, {
+          mode: "on",
+          sessionKey: "tool-search-test-other",
+        }),
+      ).toBe(true);
+      other.startReply("three");
+      expect(other.definitions().map((tool) => tool.name)).not.toContain(
+        "calendar_create",
+      );
+    } finally {
+      forgetToolDiscoverySession(sessionKey);
+      forgetToolDiscoverySession("tool-search-test-other");
+    }
   });
 
   test("loads deferred tools for the next request and resets on the next reply", () => {
