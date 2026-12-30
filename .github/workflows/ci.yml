@@ -140,3 +140,5 @@ jobs:
           docker exec "$container_name" /usr/lib/chrome-headless-shell/chrome-headless-shell --headless --no-sandbox --disable-gpu --dump-dom about:blank >/dev/null
           docker exec "$container_name" fcb --help >/dev/null
           docker exec "$container_name" sh -c 'FIRECRAWL_CLOUD=off fcb scrape https://example.com --format markdown | grep -q "Example Domain"'
+          docker exec "$container_name" bwrap --ro-bind / / --dev /dev --unshare-user --unshare-pid --proc /proc -- /bin/true
+          docker exec "$container_name" bun -e "import { chromium } from 'playwright-core'; const b = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, headless: true, args: ['--disable-dev-shm-usage', '--no-sandbox'] }); const p = await (await b.newContext()).newPage(); await p.goto('https://example.com', { timeout: 30000 }); const t = await p.title(); await b.close(); if (t !== 'Example Domain') process.exit(1);"

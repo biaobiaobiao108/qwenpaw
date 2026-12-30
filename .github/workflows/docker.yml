@@ -74,6 +74,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max,ignore-error=true
 
+      - name: Smoke test arm64 image under QEMU
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          image_name="$(printf '%s' "$IMAGE" | tr '[:upper:]' '[:lower:]')"
+          docker run --rm --platform linux/arm64 "$image_name:$VERSION" \
+            /usr/lib/chrome-headless-shell/chrome-headless-shell --headless --no-sandbox --disable-gpu --dump-dom about:blank >/dev/null
+          docker run --rm --platform linux/arm64 --entrypoint fcb "$image_name:$VERSION" --help >/dev/null
+
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -7,6 +7,7 @@ ARG BUN_IMAGE=oven/bun:1.5.0-slim
 ARG CHROME_VERSION=161.0.8219.4
 # firecrawl-blood releases: https://github.com/firecrawl/firecrawl-blood/releases
 ARG FCB_VERSION=v0.5.0
+ARG FCB_LICENSE_SHA256=9b4649365c4f29d8f41301f4cda1e5bd9da51cf1bbb19ab9d568ff57d56e3b33
 
 # Stage 1: build frontend and server bundles with Bun.build.
 FROM --platform=$BUILDPLATFORM ${BUN_IMAGE} AS builder
@@ -24,6 +25,7 @@ FROM ${BUN_IMAGE}
 
 ARG CHROME_VERSION
 ARG FCB_VERSION
+ARG FCB_LICENSE_SHA256
 ARG TARGETARCH
 
 ENV NODE_ENV=production
@@ -91,12 +93,15 @@ RUN apt-get update \
        chrome_sha=92677b97e77ff53aea4b4711b03521179adb880d199b90ba0b838e17273ec5e9; \
        fcb_bin=fcb-linux-arm64; \
        fcb_sha=0ca78277a20dd172c989075c9e089c06840c89f468b653f40dd85bbc50eeb2fa; \
-     else \
+     elif [ "$TARGETARCH" = "amd64" ]; then \
        chrome_dir=linux64; \
        chrome_zip=chrome-headless-shell-linux64.zip; \
        chrome_sha=5a72bbd73f9031eaca95a604d8e0c2a88286bf35109f2036928ca28c0152a430; \
        fcb_bin=fcb-linux-x86_64; \
        fcb_sha=793ef28b7f3018c0bc078afa49a71a897ff0befd49ced2f35c38c728f44e4c3b; \
+     else \
+       echo "unsupported TARGETARCH: $TARGETARCH (expected amd64 or arm64)" >&2; \
+       exit 1; \
      fi \
   && curl -fsSL --retry 3 -o /tmp/chrome-headless-shell.zip \
        "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/${chrome_dir}/${chrome_zip}" \
@@ -112,6 +117,7 @@ RUN apt-get update \
   && mkdir -p /usr/share/doc/firecrawl-blood \
   && curl -fsSL --retry 3 -o /usr/share/doc/firecrawl-blood/LICENSE \
        "https://raw.githubusercontent.com/firecrawl/firecrawl-blood/${FCB_VERSION}/LICENSE" \
+  && echo "${FCB_LICENSE_SHA256}  /usr/share/doc/firecrawl-blood/LICENSE" | sha256sum -c - \
   && printf '%s\n' \
        "firecrawl-blood (fcb) ${FCB_VERSION}, AGPL-3.0" \
        "Upstream: https://github.com/firecrawl/firecrawl-blood" \
