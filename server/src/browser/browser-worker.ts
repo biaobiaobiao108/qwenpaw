@@ -19,6 +19,21 @@ import { BrowserError } from "./errors.ts";
 import { resourceRoot } from "../config/resource-root.ts";
 
 const MAX_FRAME_BYTES = 1024 * 1024;
+// Direct global identifiers denied to model cells via the scope proxy.
+// This is not a complete confinement boundary (dynamic import and
+// constructor escapes remain possible in-process); the bwrap worker
+// sandbox is the actual OS boundary when sandboxing is enabled.
+const BLOCKED_SCOPE_NAMES = new Set([
+  "process",
+  "require",
+  "module",
+  "exports",
+  "Buffer",
+  "Bun",
+  "globalThis",
+  "__dirname",
+  "__filename",
+]);
 export interface ExecRequestPayload {
   request_id: string;
   code: string;
@@ -45,8 +60,15 @@ class BlockReturn {
 }
 
 let stdoutBuffer = "";
+const MAX_STDOUT_BUFFER_CHARS = 2 * MAX_FRAME_BYTES;
+
+function appendStdout(text: string): void {
+  if (stdoutBuffer.length >= MAX_STDOUT_BUFFER_CHARS) return;
+  stdoutBuffer += text;
+}
+
 console.log = (...args: unknown[]): void => {
-  stdoutBuffer += `${args.map((a) => String(a)).join(" ")}\n`;
+  appendStdout(`${args.map((a) => String(a)).join(" ")}\n`);
 };
 
 function emit(packet: Record<string, unknown>): void {
@@ -152,7 +174,7 @@ async function executeRequest(
   const hadBrowser = state.namespace["__activeBrowser"] !== undefined;
   stdoutBuffer = "";
   const print = (...args: unknown[]): void => {
-    stdoutBuffer += `${args.map((a) => String(a)).join(" ")}\n`;
+    appendStdout(`${args.map((a) => String(a)).join(" ")}\n`);
   };
   if (state.namespace["Browser"] === undefined) {
     state.namespace["Browser"] = Browser;
@@ -214,10 +236,13 @@ async function executeRequest(
 
   const scope = new Proxy(state.namespace, {
     has(target, key) {
+      if (typeof key === "string" && BLOCKED_SCOPE_NAMES.has(key)) return true;
       if (key === Symbol.unscopables) return false;
       return key in target;
     },
     get(target, key) {
+      if (typeof key === "string" && BLOCKED_SCOPE_NAMES.has(key))
+        return undefined;
       if (key === Symbol.unscopables) return undefined;
       return target[key as string];
     },

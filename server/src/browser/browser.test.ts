@@ -17,6 +17,7 @@ import {
   renderErrorText,
 } from "./kernel.ts";
 import { runBrowserTool } from "./tool.ts";
+import { isBlockedBrowserIp, isBlockedBrowserUrlLiteral } from "./engine.ts";
 import { compileSandboxConfig } from "../sandbox/compile.ts";
 import { probeSandboxSupport } from "../sandbox/config.ts";
 
@@ -274,14 +275,43 @@ describe("browser tool live (headless Chromium)", () => {
 
   test("navigation failure is reported instead of swallowed", async () => {
     if (chromiumPath === null) return;
+    const missing = `file://${join(workspaceDir, "definitely-missing-qp-page.html")}`;
     await expect(
       runBrowserTool(
         {
-          code: "browser = await Browser.connect(); await browser.open('file:///definitely-missing-qp-page.html')",
+          code: `browser = await Browser.connect(); await browser.open(${JSON.stringify(missing)})`,
         },
         ctxFor("sess-navfail") as never,
       ),
     ).rejects.toThrow(/open failed/);
+  }, 60_000);
+
+  test("navigation guard blocks metadata, foreign files, and odd schemes", async () => {
+    if (chromiumPath === null) return;
+    for (const url of [
+      "http://169.254.169.254/latest/meta-data/",
+      "http://[fe80::1]/",
+      "file:///etc/hostname",
+      "javascript:alert(1)",
+    ]) {
+      await expect(
+        runBrowserTool(
+          {
+            code: `browser = await Browser.connect(); await browser.open(${JSON.stringify(url)})`,
+          },
+          ctxFor("sess-guard") as never,
+        ),
+      ).rejects.toThrow(/blocked/);
+    }
+    expect(isBlockedBrowserIp("100.100.100.200")).toBe(true);
+    expect(isBlockedBrowserIp("192.168.1.1")).toBe(false);
+    expect(isBlockedBrowserIp("::ffff:169.254.169.254")).toBe(true);
+    expect(
+      isBlockedBrowserUrlLiteral(
+        `file://${join(workspaceDir, "a.html")}`,
+        workspaceDir,
+      ),
+    ).toBe(false);
   }, 60_000);
 
   test("oversized stdout errors as output_too_large and relocates", async () => {
@@ -413,7 +443,10 @@ describe("browser kernel timeout and idle sweep", () => {
         browserKernel: activeKernel,
       };
       await expect(
-        runBrowserTool({ code: "process.exit(1)" }, ctx as never),
+        runBrowserTool(
+          { code: "(await import('node:process')).default.exit(1)" },
+          ctx as never,
+        ),
       ).rejects.toThrow(/worker crashed and its session was reset/);
       await expect(
         runBrowserTool({ code: "return page.id" }, ctx as never),

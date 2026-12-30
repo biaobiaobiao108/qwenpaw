@@ -179,6 +179,22 @@ export class BrowserKernel {
     proc.stdout?.setEncoding("utf8");
     proc.stdout?.on("data", (chunk: string) => {
       entry.buffer += chunk;
+      // A conforming worker emits one JSON line per result, bounded by
+      // the worker's own frame guard. Anything far beyond that without
+      // a newline is protocol corruption (e.g. model code writing raw
+      // stdout); cap the buffer instead of growing server memory.
+      if (
+        entry.buffer.length > 16 * 1024 * 1024 &&
+        !entry.buffer.includes("\n")
+      ) {
+        entry.buffer = "";
+        try {
+          proc.kill("SIGKILL");
+        } catch {
+          // already gone
+        }
+        return;
+      }
       for (;;) {
         const newline = entry.buffer.indexOf("\n");
         if (newline < 0) break;

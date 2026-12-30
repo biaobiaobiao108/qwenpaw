@@ -3,8 +3,20 @@
 // (PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, then config executable_path,
 // then PATH names). No Chrome-extension or CDP attach backend.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { delimiter, join, resolve } from "node:path";
+import { lookup } from "node:dns/promises";
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { isIP } from "node:net";
+import {
+  basename,
+  delimiter,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   chromium,
   type Browser as PwBrowser,
@@ -51,6 +63,129 @@ function resolveExecutable(configured?: string | null): string | null {
     if (found !== null) return found;
   }
   return null;
+}
+
+// Navigation guard, aligned with web_fetch's fcb policy: loopback and
+// LAN targets stay allowed (local dev servers), cloud metadata and
+// link-local targets never do. file: URLs are confined to the session
+// workspace so page content cannot steer the model into reading
+// secret storage through snapshot().
+const BLOCKED_HOSTNAMES = new Set([
+  "metadata.google.internal",
+  "metadata",
+  "instance-data",
+]);
+
+export function isBlockedBrowserIp(rawIp: string): boolean {
+  let ip = rawIp.trim().toLowerCase();
+  if (ip.startsWith("::ffff:")) ip = ip.slice("::ffff:".length);
+  const family = isIP(ip);
+  if (family === 4) {
+    const [a, b] = ip.split(".").map((part) => Number(part));
+    if (a === 169 && b === 254) return true;
+    if (ip === "100.100.100.200") return true;
+    if (ip === "192.0.0.192") return true;
+    if (ip === "0.0.0.0") return true;
+    return false;
+  }
+  if (family === 6) {
+    if (ip === "::" || ip === "fd00:ec2::254") return true;
+    const first = Number.parseInt(ip.split(":")[0] ?? "", 16);
+    return Number.isFinite(first) && (first & 0xffc0) === 0xfe80;
+  }
+  return false;
+}
+
+function canonicalPath(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    try {
+      return join(realpathSync(dirname(path)), basename(path));
+    } catch {
+      return resolve(path);
+    }
+  }
+}
+
+function isInsideDirectory(child: string, parent: string): boolean {
+  const rel = relative(parent, child);
+  return (
+    rel === "" ||
+    (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
+  );
+}
+
+function blockedTargetError(reason: string, detail: string): BrowserError {
+  return new BrowserError({
+    category: "FATAL",
+    cause: "api_misuse",
+    suggestedAction:
+      "Open an http(s) page, or a file inside the workspace. Cloud metadata and link-local addresses are blocked.",
+    reason,
+    detail,
+  });
+}
+
+async function assertHostAllowed(hostname: string): Promise<void> {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (BLOCKED_HOSTNAMES.has(host)) {
+    throw blockedTargetError(
+      "blocked navigation target",
+      `host ${host} is blocked`,
+    );
+  }
+  if (isIP(host) !== 0) {
+    if (isBlockedBrowserIp(host)) {
+      throw blockedTargetError(
+        "blocked navigation target",
+        `address ${host} is blocked`,
+      );
+    }
+    return;
+  }
+  if (host === "localhost" || host.endsWith(".localhost")) return;
+  try {
+    const resolved = await lookup(host, { all: true, verbatim: true });
+    for (const answer of resolved) {
+      if (isBlockedBrowserIp(answer.address)) {
+        throw blockedTargetError(
+          "blocked navigation target",
+          `${host} resolves to blocked address ${answer.address}`,
+        );
+      }
+    }
+  } catch (err) {
+    if (err instanceof BrowserError) throw err;
+    // DNS failure surfaces as Chromium's own navigation error.
+  }
+}
+
+export function isBlockedBrowserUrlLiteral(
+  rawUrl: string,
+  workspaceDir: string,
+): boolean {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return true;
+  }
+  if (url.protocol === "about:") return url.href !== "about:blank";
+  if (url.protocol === "file:") {
+    try {
+      const host = url.hostname.toLowerCase();
+      if (host !== "" && host !== "localhost") return true;
+      const path = canonicalPath(fileURLToPath(url));
+      return !isInsideDirectory(path, canonicalPath(resolve(workspaceDir)));
+    } catch {
+      return true;
+    }
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return true;
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (BLOCKED_HOSTNAMES.has(host)) return true;
+  return isIP(host) !== 0 && isBlockedBrowserIp(host);
 }
 
 function teachingFromStrictViolation(err: unknown): BrowserError | null {
@@ -662,9 +797,107 @@ export class BrowserEngine {
         detail: err instanceof Error ? err.message : String(err),
       });
     }
-    this.context = await this.browser.newContext();
+    try {
+      this.context = await this.browser.newContext();
+      await this.installRequestGuard(this.context);
+    } catch (err) {
+      // Do not leak a launched browser when context creation fails;
+      // the next connect() would overwrite this.browser.
+      await this.browser?.close().catch(() => undefined);
+      this.browser = null;
+      this.context = null;
+      throw err instanceof BrowserError
+        ? err
+        : new BrowserError({
+            category: "RETRYABLE",
+            cause: "timing",
+            suggestedAction:
+              "Check the Chromium binary runs headless, then retry Browser.connect().",
+            reason: "browser context creation failed",
+            detail: err instanceof Error ? err.message : String(err),
+          });
+    }
     this.connected = true;
     this.identity = "guest";
+  }
+
+  // Abort requests to blocked literal targets and, for hostnames,
+  // targets resolving to blocked addresses. Covers redirects and
+  // subresources that the initial navigation check cannot see.
+  private async installRequestGuard(context: BrowserContext): Promise<void> {
+    const checkedHosts = new Set<string>();
+    await context.route("**/*", async (route) => {
+      const url = route.request().url();
+      let parsed: URL;
+      try {
+        parsed = new URL(url);
+      } catch {
+        await route.abort("blockedbyclient");
+        return;
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        if (isBlockedBrowserUrlLiteral(url, this.config.workspaceDir)) {
+          await route.abort("blockedbyclient");
+          return;
+        }
+        await route.continue();
+        return;
+      }
+      const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+      if (
+        BLOCKED_HOSTNAMES.has(host) ||
+        (isIP(host) !== 0 && isBlockedBrowserIp(host))
+      ) {
+        await route.abort("blockedbyclient");
+        return;
+      }
+      if (
+        isIP(host) === 0 &&
+        host !== "localhost" &&
+        !host.endsWith(".localhost") &&
+        !checkedHosts.has(host)
+      ) {
+        checkedHosts.add(host);
+        if (checkedHosts.size > 256) checkedHosts.clear();
+        try {
+          const resolved = await lookup(host, { all: true, verbatim: true });
+          if (resolved.some((a) => isBlockedBrowserIp(a.address))) {
+            await route.abort("blockedbyclient");
+            return;
+          }
+        } catch {
+          // Let Chromium surface DNS failures.
+        }
+      }
+      await route.continue();
+    });
+  }
+
+  private async assertNavigationAllowed(url: string): Promise<void> {
+    if (url === "about:blank") return;
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw blockedTargetError("invalid navigation URL", url);
+    }
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      await assertHostAllowed(parsed.hostname);
+      return;
+    }
+    if (parsed.protocol === "file:") {
+      if (isBlockedBrowserUrlLiteral(url, this.config.workspaceDir)) {
+        throw blockedTargetError(
+          "blocked navigation target",
+          "file URLs must stay inside the workspace directory",
+        );
+      }
+      return;
+    }
+    throw blockedTargetError(
+      "blocked navigation scheme",
+      `scheme ${parsed.protocol} is not allowed`,
+    );
   }
 
   private requireContext(): BrowserContext {
@@ -716,11 +949,12 @@ export class BrowserEngine {
     }
   }
 
-  private gotoPage(
+  private async gotoPage(
     page: PwPage,
     url: string,
     action = "navigate",
   ): Promise<void> {
+    await this.assertNavigationAllowed(url);
     return this.navigateWith(action, () =>
       page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 }),
     );
@@ -839,13 +1073,20 @@ export class BrowserEngine {
       text = await page
         .locator("body")
         .ariaSnapshot({ timeout: ACTION_TIMEOUT_MS });
-    } catch {
+    } catch (ariaErr) {
       try {
         text = await page
           .locator("body")
           .innerText({ timeout: ACTION_TIMEOUT_MS });
       } catch {
-        text = "";
+        throw new BrowserError({
+          category: "RETRYABLE",
+          cause: "timing",
+          suggestedAction:
+            "The page is too large to snapshot at once. Scroll, or narrow with locator text/count queries before snapshotting again.",
+          reason: "snapshot failed",
+          detail: `ariaSnapshot: ${ariaErr instanceof Error ? ariaErr.message : String(ariaErr)}`,
+        });
       }
     }
     let matchCount: number | null = null;
