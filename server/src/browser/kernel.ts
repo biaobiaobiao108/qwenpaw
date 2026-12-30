@@ -15,11 +15,19 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildBwrapPrefix } from "../sandbox/sandbox.ts";
-import { findOnPath, type SandboxConfig } from "../sandbox/config.ts";
+import {
+  expandHome,
+  findOnPath,
+  type SandboxConfig,
+} from "../sandbox/config.ts";
 import type {
   ExecRequestPayload,
   ExecResultPayload,
 } from "./browser-worker.ts";
+import {
+  createValidationProxy,
+  type ValidationProxy,
+} from "./validation-proxy.ts";
 
 export interface BrowserKernelConfig {
   idleTtlSeconds: number;
@@ -134,16 +142,41 @@ export class BrowserKernel {
   private readonly ownerLastUsed = new Map<string, number>();
   private readonly config: BrowserKernelConfig;
   private sweepTimer: ReturnType<typeof setInterval> | null = null;
+  private proxy: ValidationProxy | null = null;
+  private proxyUrl: string | null = null;
 
   constructor(
     config: BrowserKernelConfig = DEFAULT_BROWSER_KERNEL_CONFIG,
     sweepIntervalMs: number = SWEEP_INTERVAL_MS,
   ) {
     this.config = config;
+    this.proxy = createValidationProxy();
+    void this.proxy.ready.then(() => {
+      if (this.proxy !== null && this.proxy.port > 0) {
+        this.proxyUrl = this.proxy.url;
+      }
+    });
     this.sweepTimer = setInterval(() => {
       void this.sweepIdle();
     }, sweepIntervalMs);
     (this.sweepTimer as { unref?: () => void }).unref?.();
+  }
+
+  private async ensureProxyUrl(): Promise<string | null> {
+    if (this.proxy === null) {
+      this.proxy = createValidationProxy();
+      this.proxyUrl = null;
+    }
+    await this.proxy.ready;
+    if (this.proxy.port <= 0) return null;
+    this.proxyUrl = this.proxy.url;
+    return this.proxyUrl;
+  }
+
+  private closeProxy(): void {
+    this.proxy?.close();
+    this.proxy = null;
+    this.proxyUrl = null;
   }
 
   private async sweepIdle(): Promise<void> {
@@ -163,9 +196,33 @@ export class BrowserKernel {
     signature: string,
   ): WorkerEntry {
     const spec = buildSpawnSpec(sandbox);
+    const headerEnv: Record<string, string> = {};
+    for (const [key, value] of Object.entries(process.env)) {
+      if (
+        value !== undefined &&
+        /^QWENPAW_BROWSER_HEADER_[A-Za-z0-9_]+$/.test(key)
+      ) {
+        headerEnv[key] = value;
+      }
+    }
     const proc = spawn(spec.command, spec.args, {
       cwd: spec.cwd,
-      env: filterEnvForChild(process.env, sandbox?.envVars ?? {}),
+      env: filterEnvForChild(process.env, {
+        ...(sandbox?.envVars ?? {}),
+        // Browser header secrets are forwarded explicitly: the
+        // generic child-env filter drops QWENPAW_* names. Only the
+        // worker host process receives them; the cell runner env is
+        // scrubbed again before spawn.
+        ...headerEnv,
+        // The worker runs inside the outer bubblewrap sandbox when
+        // one is configured. Nested bubblewrap is impossible there
+        // (the outer sandbox drops the capability bounding set), so
+        // the marker tells the worker to run the cell runner
+        // directly under the outer sandbox instead.
+        ...(sandbox?.mode === "bubblewrap"
+          ? { QWENPAW_BROWSER_IN_SANDBOX: "1" }
+          : {}),
+      }),
       stdio: ["pipe", "pipe", "pipe"],
     });
     const entry: WorkerEntry = {
@@ -215,7 +272,9 @@ export class BrowserKernel {
       }
     });
     proc.stderr?.setEncoding("utf8");
-    proc.stderr?.on("data", () => undefined);
+    proc.stderr?.on("data", (chunk: string) => {
+      process.stderr.write(`[browser-worker] ${chunk}`);
+    });
     proc.on("error", () => {
       this.failPending(key, "worker process error");
     });
@@ -254,6 +313,9 @@ export class BrowserKernel {
       // already gone
     }
     entry.proc.kill("SIGTERM");
+    if (entry.proc.exitCode !== null || entry.proc.signalCode !== null) {
+      return;
+    }
     const exited = new Promise<void>((resolveExited) => {
       entry.proc.once("exit", () => resolveExited());
     });
@@ -290,6 +352,16 @@ export class BrowserKernel {
   async execute(request: BrowserExecRequest): Promise<ExecResultPayload> {
     await this.discardIdleWorkers();
     await this.sweepIdleSessions();
+    const proxyUrl = await this.ensureProxyUrl();
+    if (proxyUrl === null) {
+      return errorResult(
+        request.requestId,
+        "RETRYABLE",
+        "browser validation proxy unavailable",
+        "loopback validation proxy failed to start",
+        "Retry Browser.connect(); if it persists, check that loopback TCP listen is allowed.",
+      );
+    }
     const key = workerKey(request.ownerWorkspaceId, request.ownerSessionId);
     const sandbox = request.sandbox ?? null;
     const signature = sandboxSignature(sandbox);
@@ -317,6 +389,11 @@ export class BrowserKernel {
         owner_workspace_id: request.ownerWorkspaceId,
         owner_session_id: request.ownerSessionId,
         workspace_dir: request.workspaceDir,
+        proxy_server: proxyUrl,
+        deny_paths:
+          sandbox !== null
+            ? sandbox.denyPaths.map((p) => resolve(expandHome(p)))
+            : [],
         ...(request.executablePath !== undefined
           ? { executable_path: request.executablePath }
           : {}),
@@ -414,6 +491,7 @@ export class BrowserKernel {
       this.sweepTimer = null;
     }
     await this.discardAllWorkers();
+    this.closeProxy();
   }
 
   discardAllWorkersSync(): void {
@@ -421,6 +499,7 @@ export class BrowserKernel {
       clearInterval(this.sweepTimer);
       this.sweepTimer = null;
     }
+    this.closeProxy();
     for (const entry of this.workers.values()) {
       try {
         entry.proc.kill("SIGTERM");
@@ -478,9 +557,11 @@ export class BrowserKernel {
 
   async closeWorkspace(workspaceId: string): Promise<void> {
     const prefix = `${workspaceId}/`;
-    for (const key of [...this.workers.keys()]) {
-      if (key.startsWith(prefix)) await this.discard(key);
-    }
+    await Promise.all(
+      [...this.workers.keys()]
+        .filter((key) => key.startsWith(prefix))
+        .map((key) => this.discard(key)),
+    );
     for (const key of [...this.ownerLastUsed.keys()]) {
       if (key.startsWith(prefix)) this.ownerLastUsed.delete(key);
     }

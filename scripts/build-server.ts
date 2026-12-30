@@ -22,6 +22,7 @@ const entries = [
   "server/src/cli/cli.ts",
   "server/src/index.ts",
   "server/src/browser/browser-worker.ts",
+  "server/src/browser/runner.ts",
   "server/src/mail/mcp/mail-mcp.ts",
 ];
 

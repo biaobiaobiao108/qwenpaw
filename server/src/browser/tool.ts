@@ -19,6 +19,7 @@ export const BROWSER_TOOL_DESCRIPTION = [
   "The SDK is in scope as Browser. Start with: const browser = await Browser.connect(); const page = await browser.open('https://example.com');",
   "Perceive with await page.snapshot(), act through semantic locators (getByRole, getByText, ...), and snapshot again to verify.",
   'Undeclared assignments persist across calls in the same session. The complete reference ships with the browser skill; reload it with load_skill(name="browser") after context compaction.',
+  'For pages needing credentials, pass { headerRefs: { Authorization: "<ref>" } } to Browser.connect(); the operator-configured secret never enters model code.',
 ].join("\n");
 
 export async function runBrowserTool(

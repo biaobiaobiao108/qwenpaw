@@ -26,6 +26,13 @@ import {
 } from "playwright-core";
 import { BrowserError, fatal } from "./errors.ts";
 import {
+  BLOCKED_HOSTNAMES,
+  assertHostAllowed,
+  blockedTargetError,
+  isBlockedBrowserIp,
+} from "./net-guard.ts";
+export { isBlockedBrowserIp };
+import {
   SNAPSHOT_CAVEAT,
   type ActionResult,
   type CurrentSurface,
@@ -38,6 +45,7 @@ export interface BrowserEngineConfig {
   workspaceDir: string;
   sessionId: string;
   executablePath?: string | null;
+  proxyServer?: string | null;
 }
 
 const ACTION_TIMEOUT_MS = 5000;
@@ -65,37 +73,6 @@ function resolveExecutable(configured?: string | null): string | null {
   return null;
 }
 
-// Navigation guard, aligned with web_fetch's fcb policy: loopback and
-// LAN targets stay allowed (local dev servers), cloud metadata and
-// link-local targets never do. file: URLs are confined to the session
-// workspace so page content cannot steer the model into reading
-// secret storage through snapshot().
-const BLOCKED_HOSTNAMES = new Set([
-  "metadata.google.internal",
-  "metadata",
-  "instance-data",
-]);
-
-export function isBlockedBrowserIp(rawIp: string): boolean {
-  let ip = rawIp.trim().toLowerCase();
-  if (ip.startsWith("::ffff:")) ip = ip.slice("::ffff:".length);
-  const family = isIP(ip);
-  if (family === 4) {
-    const [a, b] = ip.split(".").map((part) => Number(part));
-    if (a === 169 && b === 254) return true;
-    if (ip === "100.100.100.200") return true;
-    if (ip === "192.0.0.192") return true;
-    if (ip === "0.0.0.0") return true;
-    return false;
-  }
-  if (family === 6) {
-    if (ip === "::" || ip === "fd00:ec2::254") return true;
-    const first = Number.parseInt(ip.split(":")[0] ?? "", 16);
-    return Number.isFinite(first) && (first & 0xffc0) === 0xfe80;
-  }
-  return false;
-}
-
 function canonicalPath(path: string): string {
   try {
     return realpathSync(path);
@@ -114,51 +91,6 @@ function isInsideDirectory(child: string, parent: string): boolean {
     rel === "" ||
     (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
   );
-}
-
-function blockedTargetError(reason: string, detail: string): BrowserError {
-  return new BrowserError({
-    category: "FATAL",
-    cause: "api_misuse",
-    suggestedAction:
-      "Open an http(s) page, or a file inside the workspace. Cloud metadata and link-local addresses are blocked.",
-    reason,
-    detail,
-  });
-}
-
-async function assertHostAllowed(hostname: string): Promise<void> {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (BLOCKED_HOSTNAMES.has(host)) {
-    throw blockedTargetError(
-      "blocked navigation target",
-      `host ${host} is blocked`,
-    );
-  }
-  if (isIP(host) !== 0) {
-    if (isBlockedBrowserIp(host)) {
-      throw blockedTargetError(
-        "blocked navigation target",
-        `address ${host} is blocked`,
-      );
-    }
-    return;
-  }
-  if (host === "localhost" || host.endsWith(".localhost")) return;
-  try {
-    const resolved = await lookup(host, { all: true, verbatim: true });
-    for (const answer of resolved) {
-      if (isBlockedBrowserIp(answer.address)) {
-        throw blockedTargetError(
-          "blocked navigation target",
-          `${host} resolves to blocked address ${answer.address}`,
-        );
-      }
-    }
-  } catch (err) {
-    if (err instanceof BrowserError) throw err;
-    // DNS failure surfaces as Chromium's own navigation error.
-  }
 }
 
 export function isBlockedBrowserUrlLiteral(
@@ -186,6 +118,69 @@ export function isBlockedBrowserUrlLiteral(
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (BLOCKED_HOSTNAMES.has(host)) return true;
   return isIP(host) !== 0 && isBlockedBrowserIp(host);
+}
+
+// Credential references: model code names a header and a reference;
+// the value is resolved host-side from a dedicated server env var
+// (QWENPAW_BROWSER_HEADER_<REF>) so secrets never appear in model
+// code, transcripts, or process argv. Values travel to Chromium over
+// the Playwright CDP pipe as extraHTTPHeaders.
+const HEADER_NAME_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+const HEADER_REF_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+export function resolveBrowserHeaderRefs(
+  refs: Record<string, string>,
+  env: NodeJS.ProcessEnv = process.env,
+): Record<string, string> {
+  const entries = Object.entries(refs);
+  if (entries.length > 8) {
+    throw new BrowserError({
+      category: "FATAL",
+      cause: "api_misuse",
+      suggestedAction: "Pass at most 8 header references to Browser.connect().",
+      reason: "too many header references",
+    });
+  }
+  const resolved: Record<string, string> = {};
+  for (const [name, ref] of entries) {
+    if (!HEADER_NAME_RE.test(name)) {
+      throw new BrowserError({
+        category: "FATAL",
+        cause: "api_misuse",
+        suggestedAction: "Use valid HTTP header names.",
+        reason: `invalid header name "${name}"`,
+      });
+    }
+    if (!HEADER_REF_RE.test(ref)) {
+      throw new BrowserError({
+        category: "FATAL",
+        cause: "api_misuse",
+        suggestedAction:
+          'Reference a configured header secret by name, e.g. { Authorization: "mysite" }.',
+        reason: `invalid header reference "${ref}"`,
+      });
+    }
+    const envKey = `QWENPAW_BROWSER_HEADER_${ref.toUpperCase().replace(/-/g, "_")}`;
+    const value = env[envKey]?.trim();
+    if (value === undefined || value === "") {
+      throw new BrowserError({
+        category: "FATAL",
+        cause: "api_misuse",
+        suggestedAction: `Set ${envKey} in the server environment, then reconnect.`,
+        reason: `header reference "${ref}" is not configured`,
+      });
+    }
+    if (/[\0\r\n]/.test(value)) {
+      throw new BrowserError({
+        category: "FATAL",
+        cause: "api_misuse",
+        suggestedAction: `Fix the value of ${envKey} (no line breaks).`,
+        reason: `header reference "${ref}" has an invalid value`,
+      });
+    }
+    resolved[name] = value;
+  }
+  return resolved;
 }
 
 function teachingFromStrictViolation(err: unknown): BrowserError | null {
@@ -750,7 +745,10 @@ export class BrowserEngine {
     this.config = config;
   }
 
-  async connect(identityKind: string): Promise<void> {
+  async connect(
+    identityKind: string,
+    headerRefs?: Record<string, string>,
+  ): Promise<void> {
     if (identityKind !== "auto" && identityKind !== "guest") {
       throw new BrowserError({
         category: "RETRYABLE",
@@ -762,6 +760,10 @@ export class BrowserEngine {
       });
     }
     if (this.connected) return;
+    const extraHTTPHeaders =
+      headerRefs !== undefined && Object.keys(headerRefs).length > 0
+        ? resolveBrowserHeaderRefs(headerRefs)
+        : undefined;
     const executablePath = resolveExecutable(this.config.executablePath);
     if (executablePath === null) {
       throw new BrowserError({
@@ -775,6 +777,14 @@ export class BrowserEngine {
       });
     }
     try {
+      const launchArgs = [
+        ...(process.env["QWENPAW_RUNNING_IN_CONTAINER"] === "1"
+          ? ["--disable-dev-shm-usage", "--no-sandbox"]
+          : ["--disable-dev-shm-usage"]),
+      ];
+      if (this.config.proxyServer) {
+        launchArgs.push(`--proxy-server=${this.config.proxyServer}`);
+      }
       this.browser = await chromium.launch({
         executablePath,
         headless: true,
@@ -782,10 +792,7 @@ export class BrowserEngine {
         // or as uid 10001; Docker's default seccomp profile can still
         // block Chromium's own syscall sandbox, so disable it there.
         // Outside the container keep Chromium's sandbox enabled.
-        args:
-          process.env["QWENPAW_RUNNING_IN_CONTAINER"] === "1"
-            ? ["--disable-dev-shm-usage", "--no-sandbox"]
-            : ["--disable-dev-shm-usage"],
+        args: launchArgs,
       });
     } catch (err) {
       throw new BrowserError({
@@ -798,7 +805,9 @@ export class BrowserEngine {
       });
     }
     try {
-      this.context = await this.browser.newContext();
+      this.context = await this.browser.newContext(
+        extraHTTPHeaders ? { extraHTTPHeaders } : undefined,
+      );
       await this.installRequestGuard(this.context);
     } catch (err) {
       // Do not leak a launched browser when context creation fails;

@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
+import { createServer } from "node:http";
 import { BrowserError } from "./errors.ts";
 import {
   BrowserKernel,
@@ -312,6 +313,45 @@ describe("browser tool live (headless Chromium)", () => {
         workspaceDir,
       ),
     ).toBe(false);
+  }, 60_000);
+
+  test("header references resolve host-side from dedicated env vars", async () => {
+    if (chromiumPath === null) return;
+    const server = createServer((req, res) => {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end(
+        `<html><body><h1>AUTH:${req.headers.authorization ?? "none"}</h1></body></html>`,
+      );
+    });
+    await new Promise<void>((resolvePromise) =>
+      server.listen(0, "127.0.0.1", resolvePromise),
+    );
+    const address = server.address();
+    const port =
+      typeof address === "object" && address !== null ? address.port : 0;
+    const prev = process.env["QWENPAW_BROWSER_HEADER_TESTSITE"];
+    process.env["QWENPAW_BROWSER_HEADER_TESTSITE"] = "Bearer TESTTOKEN42";
+    const freshKernel = new BrowserKernel({
+      idleTtlSeconds: 600,
+      sessionIdleTtlSeconds: 900,
+      execTimeoutSeconds: 60,
+    });
+    try {
+      const ctx = ctxFor("sess-headers", {}, workspaceDir, freshKernel);
+      const text = await runBrowserTool(
+        {
+          code: `browser = await Browser.connect('auto', { headerRefs: { Authorization: 'testsite' } }); page = await browser.open('http://127.0.0.1:${port}/'); return (await page.snapshot()).text`,
+        },
+        ctx as never,
+      );
+      expect(text).toContain("AUTH:Bearer TESTTOKEN42");
+    } finally {
+      if (prev === undefined)
+        delete process.env["QWENPAW_BROWSER_HEADER_TESTSITE"];
+      else process.env["QWENPAW_BROWSER_HEADER_TESTSITE"] = prev;
+      await freshKernel.dispose();
+      server.close();
+    }
   }, 60_000);
 
   test("oversized stdout errors as output_too_large and relocates", async () => {

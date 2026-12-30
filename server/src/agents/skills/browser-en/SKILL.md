@@ -55,6 +55,12 @@ browser (orchestration):
 await Browser.connect({ identity } = {}) -> browser
 identity: "auto" | "guest" (default "auto" resolves to guest headless).
 "user"/"avatar" raise capability_unsupported instead of substituting.
+await Browser.connect(identity, { headerRefs }) sends extra headers on
+every request. headerRefs maps a header name to a secret reference the
+operator configured as QWENPAW_BROWSER_HEADER_<REF> (uppercased, "-"
+becomes "_") on the host, e.g. { Authorization: "mysite" }. The value
+never enters model code or process arguments. An unconfigured reference
+fails the connect call. At most 8 headers.
 await browser.open(url?) -> page
 Reuses this session's active page when one exists; otherwise creates one.
 Pages are released when the response cycle ends; call open(url) again

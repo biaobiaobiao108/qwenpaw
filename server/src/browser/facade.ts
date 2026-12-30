@@ -49,20 +49,23 @@ export class Browser {
     this.ctx = ctx;
   }
 
-  static async connect(identity = "auto"): Promise<Browser> {
+  static async connect(
+    identity = "auto",
+    opts?: { headerRefs?: Record<string, string> },
+  ): Promise<Browser> {
     const ctx = currentContext;
     if (ctx !== null && ctx.browser !== null) {
-      await ctx.browser.engine.connect(identity);
+      await ctx.browser.engine.connect(identity, opts?.headerRefs);
       return ctx.browser;
     }
     if (ctx !== null && ctx.connecting !== null) {
       const browser = await ctx.connecting;
-      await browser.engine.connect(identity);
+      await browser.engine.connect(identity, opts?.headerRefs);
       return browser;
     }
     const engine = BrowserEngineSingleton.forContext(ctx);
     const connecting = (async (): Promise<Browser> => {
-      await engine.connect(identity);
+      await engine.connect(identity, opts?.headerRefs);
       return new Browser(engine, ctx);
     })();
     if (ctx !== null) ctx.connecting = connecting;
