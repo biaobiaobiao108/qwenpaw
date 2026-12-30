@@ -244,12 +244,24 @@ export function findOnPath(name: string): string | null {
 }
 
 let cachedCapability: SandboxCapability | null = null;
+let cachedCapabilityAtMs = 0;
+const UNSUPPORTED_PROBE_TTL_MS = 30_000;
 
 export function probeSandboxSupport(): SandboxCapability {
-  if (cachedCapability !== null) return cachedCapability;
+  // A supported result is stable for the process lifetime; an
+  // unsupported result is re-probed periodically so installing
+  // bubblewrap (or fixing user namespaces) recovers without restart.
+  if (
+    cachedCapability !== null &&
+    (cachedCapability.supported ||
+      Date.now() - cachedCapabilityAtMs < UNSUPPORTED_PROBE_TTL_MS)
+  ) {
+    return cachedCapability;
+  }
   // Docker-only deployment: the target platform is always Linux.
   const cap = probeLinuxBubblewrap();
   cachedCapability = cap;
+  cachedCapabilityAtMs = Date.now();
   return cap;
 }
 
@@ -260,4 +272,5 @@ export function detectPlatformMode(): SandboxMode {
 /** Test seam: clear the probe cache. */
 export function resetSandboxProbeForTests(): void {
   cachedCapability = null;
+  cachedCapabilityAtMs = 0;
 }
