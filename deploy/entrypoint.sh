@@ -44,13 +44,13 @@ warn_if_auth_off_container_bind
 # run as the unprivileged image user. The image defaults to that
 # user; if an operator overrides with --user root, first fix
 # ownership of the data volumes so a fresh named volume is
-# writable, then re-exec through su-exec.
+# writable, then re-exec through gosu.
 if [ "$(id -u)" = "0" ]; then
   for d in "${QWENPAW_WORKING_DIR:-/app/working}" "${QWENPAW_SECRET_DIR:-/app/working.secret}" "${QWENPAW_BACKUP_DIR:-/app/working.backups}"; do
     mkdir -p "$d"
     chown qwenpaw:qwenpaw "$d" 2>/dev/null || true
   done
-  exec su-exec qwenpaw /entrypoint.sh
+  exec gosu qwenpaw /entrypoint.sh
 fi
 
 # Default :: binds the IPv6 wildcard; on dual-stack hosts (bindv6only=0)

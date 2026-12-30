@@ -643,7 +643,14 @@ export class BrowserEngine {
       this.browser = await chromium.launch({
         executablePath,
         headless: true,
-        args: ["--disable-dev-shm-usage"],
+        // In the container the browser runs unprivileged under bwrap
+        // or as uid 10001; Docker's default seccomp profile can still
+        // block Chromium's own syscall sandbox, so disable it there.
+        // Outside the container keep Chromium's sandbox enabled.
+        args:
+          process.env["QWENPAW_RUNNING_IN_CONTAINER"] === "1"
+            ? ["--disable-dev-shm-usage", "--no-sandbox"]
+            : ["--disable-dev-shm-usage"],
       });
     } catch (err) {
       throw new BrowserError({
