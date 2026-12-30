@@ -118,7 +118,8 @@ RUN apt-get update \
        "Release: https://github.com/firecrawl/firecrawl-blood/releases/tag/${FCB_VERSION}" \
        > /usr/share/doc/firecrawl-blood/SOURCE.txt \
   && groupadd -g 10001 qwenpaw \
-  && useradd -u 10001 -g qwenpaw -h /app -s /usr/bin/bash qwenpaw
+  && useradd -u 10001 -g qwenpaw -d /app -s /usr/bin/bash qwenpaw \
+  && id qwenpaw
 
 WORKDIR ${WORKSPACE_DIR}
 
