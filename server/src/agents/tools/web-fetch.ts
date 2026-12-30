@@ -24,6 +24,16 @@ const DEFAULT_FCB_PATH = "/usr/local/bin/fcb";
 const HEADER_NAME_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const SCHEME_WITH_SLASHES_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
 const WEB_FETCH_FORMATS = ["markdown", "html", "links"] as const;
+// Only non-credential headers may travel in fcb's argv. Credential
+// headers (Authorization, Cookie, X-Api-Key, ...) are rejected here;
+// authenticated pages go through the browser tool, whose headerRefs
+// resolve host-side and never enter argv or the transcript.
+const ALLOWED_HEADER_NAMES = new Set([
+  "accept",
+  "accept-encoding",
+  "accept-language",
+  "user-agent",
+]);
 
 export type WebFetchFormat = (typeof WEB_FETCH_FORMATS)[number];
 
@@ -102,6 +112,12 @@ function validateHeaders(value: unknown): Record<string, string> {
     if (!HEADER_NAME_RE.test(name)) {
       throw new ToolResultError(`Invalid header name "${name}".`);
     }
+    if (!ALLOWED_HEADER_NAMES.has(name.toLowerCase())) {
+      throw new ToolResultError(
+        `\`headers\` only allows non-credential headers (${[...ALLOWED_HEADER_NAMES].join(", ")}). ` +
+          "For Authorization/Cookie credentials use the browser tool with headerRefs instead.",
+      );
+    }
     if (typeof rawValue !== "string") {
       throw new ToolResultError(`Header "${name}" value must be a string.`);
     }
@@ -146,8 +162,9 @@ export function buildFcbArgv(
 ): string[] {
   // fcb accepts headers only via --header argv, so credential-bearing
   // values are visible in /proc/<pid>/cmdline to same-uid processes
-  // for the (<=30s) duration of the fetch. Accepted residual risk;
-  // alternative would be not supporting the headers parameter.
+  // for the (<=30s) duration of the fetch. validateHeaders restricts
+  // this channel to non-credential headers, so nothing secret rides
+  // argv; User-Agent uses fcb's dedicated flag instead.
   const argv = [fcbPath, "scrape", request.url, "--format", request.format];
   if (request.includeTags !== undefined) {
     argv.push("--include-tags", request.includeTags);
@@ -156,7 +173,11 @@ export function buildFcbArgv(
     argv.push("--exclude-tags", request.excludeTags);
   }
   for (const [name, value] of Object.entries(request.headers)) {
-    argv.push("--header", `${name}: ${value}`);
+    if (name.toLowerCase() === "user-agent") {
+      argv.push("--user-agent", value);
+    } else {
+      argv.push("--header", `${name}: ${value}`);
+    }
   }
   return argv;
 }
@@ -462,7 +483,7 @@ export async function webFetchTool(
 export const webFetchToolDef: Tool = {
   name: "web_fetch",
   description:
-    "Fetch one web page and return its main content as Markdown (or html/links). Fast, static fetch without JavaScript execution: pages that require scripts, login, or interaction will come back empty or failed, in which case use the browser tool. Private and loopback addresses on your own network are allowed; cloud metadata addresses are always blocked.",
+    "Fetch one web page and return its main content as Markdown (or html/links). Fast, static fetch without JavaScript execution: pages that require scripts, login, or interaction will come back empty or failed, in which case use the browser tool (with headerRefs for credentials). Non-credential headers only (Accept, Accept-Encoding, Accept-Language, User-Agent). Private and loopback addresses on your own network are allowed; cloud metadata addresses are always blocked.",
   parameters: {
     type: "object",
     properties: {

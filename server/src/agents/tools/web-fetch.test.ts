@@ -134,25 +134,21 @@ describe("parseWebFetchRequest", () => {
     expect(() =>
       parseWebFetchRequest({
         url: "example.com",
-        headers: { "X-Test": "a\nb" },
+        headers: { "Accept-Language": "a\nb" },
       }),
-    ).toThrow('Header "X-Test" value');
+    ).toThrow('Header "Accept-Language" value');
     expect(() =>
       parseWebFetchRequest({
         url: "example.com",
-        headers: {
-          A: "1",
-          B: "2",
-          C: "3",
-          D: "4",
-          E: "5",
-          F: "6",
-          G: "7",
-          H: "8",
-          I: "9",
-        },
+        headers: { Authorization: "Bearer token" },
       }),
-    ).toThrow("at most 8 entries");
+    ).toThrow(/only allows non-credential headers/);
+    expect(() =>
+      parseWebFetchRequest({
+        url: "example.com",
+        headers: { Cookie: "session=abc" },
+      }),
+    ).toThrow(/headerRefs/);
     expect(() =>
       parseWebFetchRequest({
         url: "example.com",
@@ -170,7 +166,7 @@ describe("buildFcbArgv", () => {
         format: "links",
         includeTags: "article",
         excludeTags: "nav",
-        headers: { Authorization: "Bearer token" },
+        headers: { "Accept-Language": "en", "User-Agent": "probe/1" },
       },
       "/usr/local/bin/fcb",
     );
@@ -185,7 +181,9 @@ describe("buildFcbArgv", () => {
       "--exclude-tags",
       "nav",
       "--header",
-      "Authorization: Bearer token",
+      "Accept-Language: en",
+      "--user-agent",
+      "probe/1",
     ]);
   });
 });
@@ -299,7 +297,7 @@ describe("webFetchTool", () => {
       const text = await webFetchTool(
         {
           url: "https://example.com/a'b?x=1&y=2",
-          headers: { "X-Test": "a'b; rm -rf /" },
+          headers: { "Accept-Language": "a'b; rm -rf /" },
         },
         {
           workingDir: dir,
@@ -329,7 +327,7 @@ describe("webFetchTool", () => {
       expect(seen).toHaveLength(1);
       expect(seen[0]).toContain("FIRECRAWL_CLOUD=off");
       expect(seen[0]).toContain("'https://example.com/a'\\''b?x=1&y=2'");
-      expect(seen[0]).toContain("X-Test: a'\\''b; rm -rf /");
+      expect(seen[0]).toContain("Accept-Language: a'\\''b; rm -rf /");
     });
   });
 
