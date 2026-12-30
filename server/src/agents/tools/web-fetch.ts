@@ -144,6 +144,10 @@ export function buildFcbArgv(
   request: WebFetchRequest,
   fcbPath: string,
 ): string[] {
+  // fcb accepts headers only via --header argv, so credential-bearing
+  // values are visible in /proc/<pid>/cmdline to same-uid processes
+  // for the (<=30s) duration of the fetch. Accepted residual risk;
+  // alternative would be not supporting the headers parameter.
   const argv = [fcbPath, "scrape", request.url, "--format", request.format];
   if (request.includeTags !== undefined) {
     argv.push("--include-tags", request.includeTags);
@@ -297,15 +301,18 @@ async function runFcbDirect(
 ): Promise<FcbRunOutcome> {
   const env = filterEnvForChild(process.env);
   delete env["FIRECRAWL_API_KEY"];
+  delete env["FIRECRAWL_API_URL"];
+  delete env["FIRECRAWL_WEB_URL"];
   env["FIRECRAWL_CLOUD"] = "off";
   return await new Promise<FcbRunOutcome>((resolvePromise, reject) => {
     const child = spawn(argv[0] as string, argv.slice(1), {
       env,
       stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
     });
     let settled = false;
     let timedOut = false;
-    const stdoutParts: string[] = [];
+    const stdoutParts: Buffer[] = [];
     let stdoutBytes = 0;
     const finish = (outcome: FcbRunOutcome) => {
       if (settled) return;
@@ -315,11 +322,20 @@ async function runFcbDirect(
       resolvePromise(outcome);
     };
     const kill = () => {
+      // Kill the whole process group: a wrapper script (or a helper
+      // fcb spawns) would otherwise keep the stdout pipe open and
+      // delay `close` long past the timeout/abort.
       try {
-        child.kill("SIGKILL");
+        if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
+        else child.kill("SIGKILL");
       } catch {
-        // already gone
+        try {
+          child.kill("SIGKILL");
+        } catch {
+          // already gone
+        }
       }
+      child.stdout?.destroy();
     };
     const onAbort = () => kill();
     const timer = setTimeout(() => {
@@ -328,15 +344,13 @@ async function runFcbDirect(
     }, FCB_TIMEOUT_MS);
     timer.unref?.();
     ctx.signal?.addEventListener("abort", onAbort, { once: true });
-    child.stdout?.setEncoding("utf8");
-    child.stdout?.on("data", (chunk: string) => {
+    child.stdout?.on("data", (chunk: Buffer) => {
       if (stdoutBytes >= MAX_CAPTURE_BYTES) return;
       const room = MAX_CAPTURE_BYTES - stdoutBytes;
-      const kept = chunk.length <= room ? chunk : chunk.slice(0, room);
+      const kept = chunk.length <= room ? chunk : chunk.subarray(0, room);
       stdoutParts.push(kept);
       stdoutBytes += kept.length;
     });
-    child.stderr?.setEncoding("utf8");
     child.stderr?.on("data", () => {
       // fcb reports failures as a JSON envelope on stdout; stderr is
       // only diagnostics and is not surfaced to the model.
@@ -351,7 +365,7 @@ async function runFcbDirect(
     child.on("close", (code) => {
       finish({
         exitCode: code ?? -1,
-        stdout: stdoutParts.join(""),
+        stdout: Buffer.concat(stdoutParts).toString("utf8"),
         stderr: "",
         timedOut,
       });
@@ -375,7 +389,7 @@ async function runFcb(
     ctx.workspaceDir ?? ctx.projectDirs?.[0] ?? ctx.workingDir ?? process.cwd();
   // createSandboxExecutor only forwards PATH from req.env into the
   // sandbox env, so the cloud-off pin rides in the command itself.
-  const command = `FIRECRAWL_CLOUD=off ${argv.map(shellQuote).join(" ")}`;
+  const command = `FIRECRAWL_CLOUD=off FIRECRAWL_API_URL= FIRECRAWL_WEB_URL= ${argv.map(shellQuote).join(" ")}`;
   const result = await ctx.sandboxExecutor({
     command,
     cwd,

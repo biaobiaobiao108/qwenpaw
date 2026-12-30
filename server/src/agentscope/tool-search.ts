@@ -159,11 +159,7 @@ export function tokenizeSearchText(value: string): string[] {
   return tokens;
 }
 
-function buildSearchCorpus<T>(
-  item: T,
-  extract: (item: T) => SearchableTool,
-): string {
-  const searchable = extract(item);
+function buildSearchCorpus(searchable: SearchableTool): string {
   const parts: string[] = [
     searchable.name,
     searchable.name.replace(/[_-]+/g, " "),
@@ -187,13 +183,11 @@ export class ToolSearchIndex<T> {
   private readonly documents: IndexedDocument<T>[];
   private readonly documentFrequency = new Map<string, number>();
   private readonly averageLength: number;
-  private readonly extract: (item: T) => SearchableTool;
 
   constructor(items: readonly T[], opts: ToolSearchIndexOptions<T>) {
-    this.extract = opts.extract;
     this.documents = items.map((item) => {
-      const searchable = this.extract(item);
-      const tokens = tokenizeSearchText(buildSearchCorpus(item, this.extract));
+      const searchable = opts.extract(item);
+      const tokens = tokenizeSearchText(buildSearchCorpus(searchable));
       const terms = countTerms(tokens);
       for (const term of terms.keys()) {
         this.documentFrequency.set(
@@ -278,7 +272,14 @@ export interface ToolDiscoveryState {
 
 const discoveryStates = new WeakMap<Toolkit, ToolDiscoveryState>();
 const MAX_TRACKED_DISCOVERY_SESSIONS = 256;
-const loadedBySession = new Map<string, Set<string>>();
+const DISCOVERY_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+
+interface LoadedSessionEntry {
+  tools: Set<string>;
+  lastUsedMs: number;
+}
+
+const loadedBySession = new Map<string, LoadedSessionEntry>();
 
 export function toolDiscoveryState(
   kit: Toolkit,
@@ -290,15 +291,36 @@ export function forgetToolDiscoverySession(sessionKey: string): void {
   loadedBySession.delete(sessionKey);
 }
 
+// Chat deletion knows the session id but not the agent/user/channel
+// segments of the discovery key, so forget by key suffix.
+export function forgetToolDiscoverySessionBySessionId(sessionId: string): void {
+  if (!sessionId) return;
+  const suffix = `:${sessionId}`;
+  for (const key of [...loadedBySession.keys()]) {
+    if (key.endsWith(suffix)) loadedBySession.delete(key);
+  }
+}
+
 function sessionLoadedSet(sessionKey: string): Set<string> {
+  const now = Date.now();
   const existing = loadedBySession.get(sessionKey);
-  if (existing !== undefined) return existing;
+  if (
+    existing !== undefined &&
+    now - existing.lastUsedMs <= DISCOVERY_SESSION_TTL_MS
+  ) {
+    // Refresh LRU position and expiry on every use.
+    loadedBySession.delete(sessionKey);
+    existing.lastUsedMs = now;
+    loadedBySession.set(sessionKey, existing);
+    return existing.tools;
+  }
+  if (existing !== undefined) loadedBySession.delete(sessionKey);
   if (loadedBySession.size >= MAX_TRACKED_DISCOVERY_SESSIONS) {
     const oldest = loadedBySession.keys().next().value;
     if (oldest !== undefined) loadedBySession.delete(oldest);
   }
   const created = new Set<string>();
-  loadedBySession.set(sessionKey, created);
+  loadedBySession.set(sessionKey, { tools: created, lastUsedMs: now });
   return created;
 }
 
@@ -308,6 +330,62 @@ function toolDefinitionBytes(tool: Tool): number {
       name: tool.name,
       description: tool.description,
       parameters: tool.parameters,
+    }),
+    "utf8",
+  );
+}
+
+export function toolDiscoverySessionKey(parts: {
+  agentId: string;
+  channel?: string;
+  userId?: string;
+  sessionId?: string;
+}): string {
+  return [
+    parts.agentId || "default",
+    parts.channel || "",
+    parts.userId || "",
+    parts.sessionId || "local",
+  ].join(":");
+}
+
+const LOADER_DESCRIPTION =
+  "Check QwenPaw names including direct tools, or search deferred tools by task description (mode=search for fuzzy matches) and load their schemas for this session. " +
+  "Call returned names directly on the next step. Preserve double underscores. Existing approval rules still apply.";
+
+function loaderParameters(): Record<string, unknown> {
+  return {
+    type: "object",
+    properties: {
+      mode: {
+        type: "string",
+        enum: ["auto", "exact", "search"],
+        default: "auto",
+      },
+      query: {
+        type: "string",
+        minLength: 1,
+        description: "Task keywords, tool name, or capability description.",
+      },
+      limit: {
+        type: "integer",
+        minimum: 1,
+        maximum: MAX_TOOL_SEARCH_LIMIT,
+        default: DEFAULT_TOOL_SEARCH_LIMIT,
+        description: `Maximum number of tools to load (default ${DEFAULT_TOOL_SEARCH_LIMIT}).`,
+      },
+    },
+    required: ["query"],
+    additionalProperties: false,
+  };
+}
+
+function loaderDefinitionBytes(): number {
+  return Buffer.byteLength(
+    JSON.stringify({
+      name: TOOL_SEARCH_NAME,
+      description: LOADER_DESCRIPTION,
+      parameters: loaderParameters(),
     }),
     "utf8",
   );
@@ -341,11 +419,17 @@ export function configureToolDiscovery(
   if (mode === "on") {
     deferred.push(...nonCore);
   } else {
-    let directBytes = tools
-      .filter((tool) => directNames.has(tool.name))
-      .reduce((sum, tool) => sum + toolDefinitionBytes(tool), 0);
+    const coreTools = tools.filter((tool) => directNames.has(tool.name));
+    // Exact serialized-array accounting: core definitions, the loader
+    // definition, commas between entries, and the brackets. Counting
+    // only per-tool bytes overshoots the budget by the loader size.
+    let directBytes =
+      coreTools.reduce((sum, tool) => sum + toolDefinitionBytes(tool), 0) +
+      loaderDefinitionBytes() +
+      coreTools.length +
+      2;
     for (const tool of nonCore) {
-      const bytes = toolDefinitionBytes(tool);
+      const bytes = toolDefinitionBytes(tool) + 1;
       if (directBytes + bytes > budget) {
         deferred.push(tool);
       } else {
@@ -370,33 +454,8 @@ export function configureToolDiscovery(
       : new Set<string>();
   const loader: Tool = {
     name: TOOL_SEARCH_NAME,
-    description:
-      "Check QwenPaw names including direct tools, or search deferred tools by task description (mode=search for fuzzy matches) and load their schemas for this reply. " +
-      "Call returned names directly on the next step. Preserve double underscores. Existing approval rules still apply.",
-    parameters: {
-      type: "object",
-      properties: {
-        mode: {
-          type: "string",
-          enum: ["auto", "exact", "search"],
-          default: "auto",
-        },
-        query: {
-          type: "string",
-          minLength: 1,
-          description: "Task keywords, tool name, or capability description.",
-        },
-        limit: {
-          type: "integer",
-          minimum: 1,
-          maximum: MAX_TOOL_SEARCH_LIMIT,
-          default: DEFAULT_TOOL_SEARCH_LIMIT,
-          description: `Maximum number of tools to load (default ${DEFAULT_TOOL_SEARCH_LIMIT}).`,
-        },
-      },
-      required: ["query"],
-      additionalProperties: false,
-    },
+    description: LOADER_DESCRIPTION,
+    parameters: loaderParameters(),
     execution: {
       sideEffect: "none",
       concurrencySafe: true,
@@ -442,17 +501,30 @@ export function configureToolDiscovery(
           });
         return JSON.stringify(value);
       };
+      let matched: string[] | undefined;
       if (mode !== "search") {
-        if (directNames.has(query) || loaded.has(query))
-          return result({ loaded: [], available: [query] });
-        if (deferred.some((t) => t.name === query)) {
-          loaded.add(query);
-          return result({ loaded: [query] });
+        const caseInsensitive = (name: string) =>
+          name.toLowerCase() === query.toLowerCase();
+        const directHit =
+          [...directNames].find(caseInsensitive) ??
+          [...loaded].find(caseInsensitive);
+        if (directHit !== undefined)
+          return result({ loaded: [], available: [directHit] });
+        const deferredHit = deferred.find((t) => caseInsensitive(t.name));
+        if (deferredHit !== undefined) {
+          loaded.add(deferredHit.name);
+          return result({ loaded: [deferredHit.name] });
         }
-        if (mode === "exact" || /^[a-zA-Z][a-zA-Z0-9]*_[\w.-]+$/.test(query))
-          return result({ loaded: [], not_found: query });
+        if (mode === "exact") return result({ loaded: [], not_found: query });
+        if (/^[a-zA-Z][a-zA-Z0-9]*_[\w.-]+$/.test(query)) {
+          // A name-shaped query that matches nothing exactly (typo)
+          // falls back to fuzzy search instead of a dead end.
+          matched = index.search(query, limit).map((t) => t.name);
+          if (matched.length === 0)
+            return result({ loaded: [], not_found: query });
+        }
       }
-      const matched = index.search(query, limit).map((t) => t.name);
+      matched ??= index.search(query, limit).map((t) => t.name);
       const available = matched.filter((name) => loaded.has(name));
       const fresh = matched.filter((name) => !loaded.has(name));
       for (const name of fresh) loaded.add(name);

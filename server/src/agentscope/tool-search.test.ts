@@ -4,10 +4,12 @@ import {
   configureToolDiscovery,
   CORE_DIRECT_TOOLS,
   forgetToolDiscoverySession,
+  forgetToolDiscoverySessionBySessionId,
   TOOL_SEARCH_NAME,
   ToolSearchIndex,
   toolCatalogBytes,
   toolDiscoveryState,
+  toolDiscoverySessionKey,
   tokenizeSearchText,
 } from "./tool-search.ts";
 
@@ -140,9 +142,9 @@ describe("tool discovery configuration", () => {
     const small = makeTool("small_tool", "tiny");
     const big = makeTool("big_tool", "x".repeat(3000));
     const kit = baseKit([small, big]);
-    const budget = toolCatalogBytes(
-      kit.list().filter((t) => t.name !== "big_tool"),
-    );
+    // Budget must also cover the tool_search loader definition itself.
+    const budget =
+      toolCatalogBytes(kit.list().filter((t) => t.name !== "big_tool")) + 1000;
     expect(
       configureToolDiscovery(kit, { mode: "auto", budgetBytes: budget }),
     ).toBe(true);
@@ -275,9 +277,102 @@ test("exact lookup distinguishes direct, missing and newly loaded tools", () => 
   const find = (query: string) =>
     JSON.parse(String(kit.get(TOOL_SEARCH_NAME)!.execute({ query }, {})));
   expect(find("read_file").available).toEqual(["read_file"]);
-  expect(find("calendar_missing").not_found).toBe("calendar_missing");
-  expect(find("calendar_create").loaded).toEqual(["calendar_create"]);
+  // A name-shaped miss falls back to fuzzy search instead of not_found.
+  expect(find("calender_create").loaded).toEqual(["calendar_create"]);
   expect(find("calendar_create").available).toEqual(["calendar_create"]);
+});
+
+test("exact lookup is case-insensitive and forget-by-session clears loaded tools", () => {
+  const sessionKey = toolDiscoverySessionKey({
+    agentId: "agent1",
+    channel: "console",
+    userId: "u1",
+    sessionId: "chat-1",
+  });
+  forgetToolDiscoverySession(sessionKey);
+  try {
+    const kit = baseKit([makeTool("calendar_create", "Create an event")]);
+    configureToolDiscovery(kit, { mode: "on", sessionKey });
+    kit.startReply("one");
+    const find = (query: string) =>
+      JSON.parse(String(kit.get(TOOL_SEARCH_NAME)!.execute({ query }, {})));
+    expect(find("Calendar_Create").loaded).toEqual(["calendar_create"]);
+
+    forgetToolDiscoverySessionBySessionId("chat-1");
+    const again = baseKit([makeTool("calendar_create", "Create an event")]);
+    configureToolDiscovery(again, { mode: "on", sessionKey });
+    again.startReply("two");
+    expect(again.definitions().map((t) => t.name)).not.toContain(
+      "calendar_create",
+    );
+  } finally {
+    forgetToolDiscoverySession(sessionKey);
+  }
+});
+
+test("auto budget accounting includes the tool_search loader itself", () => {
+  const defBytes = (t: Tool) =>
+    Buffer.byteLength(
+      JSON.stringify({
+        name: t.name,
+        description: t.description,
+        parameters: t.parameters,
+      }),
+      "utf8",
+    );
+  const coreBytes =
+    defBytes(makeTool("read_file", "Read a local file")) +
+    defBytes(makeTool("write_file", "Write a local file"));
+  const bigParams = {
+    type: "object",
+    properties: { note: { type: "string", description: "y".repeat(1900) } },
+  };
+  const toolA = makeTool("alpha_tool", "alpha", bigParams);
+  const toolB = makeTool("beta_tool", "beta", bigParams);
+  const budget = coreBytes + defBytes(toolA) + 400;
+  const kit = baseKit([toolA, toolB]);
+  expect(
+    configureToolDiscovery(kit, { mode: "auto", budgetBytes: budget }),
+  ).toBe(true);
+  kit.startReply("hello");
+  const sent = Buffer.byteLength(JSON.stringify(kit.definitions()), "utf8");
+  expect(sent).toBeLessThanOrEqual(budget);
+});
+
+test("discovery sessions refresh LRU position instead of expiring FIFO-style", () => {
+  const firstKey = "lru-first:sess";
+  const keys = [firstKey];
+  try {
+    const loadInto = (key: string) => {
+      const kit = baseKit([makeTool("calendar_create", "Create an event")]);
+      configureToolDiscovery(kit, { mode: "on", sessionKey: key });
+      kit.startReply("x");
+      return kit;
+    };
+    const first = loadInto(firstKey);
+    first.get(TOOL_SEARCH_NAME)!.execute({ query: "calendar_create" }, {});
+    for (let i = 0; i < 255; i += 1) {
+      const key = `lru-${i}:sess`;
+      keys.push(key);
+      loadInto(key);
+    }
+    // Refresh the first session, then add one more distinct session.
+    expect(
+      loadInto(firstKey)
+        .definitions()
+        .map((t) => t.name),
+    ).toContain("calendar_create");
+    loadInto("lru-new:sess");
+    keys.push("lru-new:sess");
+    expect(
+      loadInto(firstKey)
+        .definitions()
+        .map((t) => t.name),
+    ).toContain("calendar_create");
+  } finally {
+    for (const key of keys) forgetToolDiscoverySession(key);
+    forgetToolDiscoverySession("lru-new:sess");
+  }
 });
 
 test("provider prefixes never replace registered names or expose absent tools", () => {

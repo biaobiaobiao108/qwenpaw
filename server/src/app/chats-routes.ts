@@ -48,6 +48,7 @@ import {
 import type { ProviderStore } from "../providers/store.ts";
 import { findModel } from "./providers-routes.ts";
 import { sessionModel, thinkingView } from "../services/session-thinking.ts";
+import { forgetToolDiscoverySessionBySessionId } from "../agentscope/tool-search.ts";
 import {
   parseThinkingPreference,
   preferenceToWire,
@@ -405,6 +406,7 @@ function deleteChatData(
   const storageIds = new Set<string>();
   for (const chat of removed) {
     if (retainedIdentities.has(identityOf(chat))) continue;
+    forgetToolDiscoverySessionBySessionId(chat.session_id);
     storageIds.add(chat.storage_id);
     const dbPath = store.transcriptDbPathForChat(chat);
     if (dbPath) {

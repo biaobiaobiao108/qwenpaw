@@ -343,4 +343,25 @@ describe("webFetchTool", () => {
       ).rejects.toThrow("no sandbox executor is configured");
     });
   });
+
+  test("abort kills the process group instead of waiting out grandchildren", async () => {
+    const sleeper = join(dir, "fcb-sleeper");
+    writeFileSync(sleeper, "#!/bin/sh\nsleep 30\n");
+    chmodSync(sleeper, 0o755);
+    const prev = process.env["QWENPAW_FCB_PATH"];
+    process.env["QWENPAW_FCB_PATH"] = sleeper;
+    const controller = new AbortController();
+    try {
+      const started = Date.now();
+      const pending = webFetchTool({ url: "https://example.com/" }, {
+        signal: controller.signal,
+      } as never);
+      setTimeout(() => controller.abort(), 150);
+      await expect(pending).rejects.toThrow(/exit -1/);
+      expect(Date.now() - started).toBeLessThan(5000);
+    } finally {
+      if (prev === undefined) delete process.env["QWENPAW_FCB_PATH"];
+      else process.env["QWENPAW_FCB_PATH"] = prev;
+    }
+  });
 });
