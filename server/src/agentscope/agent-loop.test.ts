@@ -35,6 +35,34 @@ const textSse = [
   "",
 ].join("\n\n");
 
+function multiToolCallSse(
+  calls: Array<{ id: string; name: string; args: Record<string, unknown> }>,
+): string {
+  const lines = calls.map((call, index) =>
+    JSON.stringify({
+      choices: [
+        {
+          delta: {
+            tool_calls: [
+              {
+                index,
+                id: call.id,
+                function: {
+                  name: call.name,
+                  arguments: JSON.stringify(call.args),
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  );
+  return [...lines.map((line) => `data: ${line}`), "data: [DONE]", ""].join(
+    "\n\n",
+  );
+}
+
 async function collectEvents(
   loop: AgentLoop,
   history: ReturnType<typeof textMsg>[],
@@ -187,6 +215,159 @@ describe("AgentLoop", () => {
       "error",
     );
     expect(events[events.length - 1]?.type).toBe("REPLY_END");
+  });
+
+  test("concurrency-safe calls in one block run in parallel, results keep call order", async () => {
+    const intervals = new Map<string, { start: number; end: number }>();
+    const makeSlow = (name: string) => ({
+      name,
+      description: `slow ${name}`,
+      parameters: { type: "object", properties: {} },
+      execution: {
+        sideEffect: "read" as const,
+        concurrencySafe: true,
+        safeRetry: true,
+      },
+      execute: async () => {
+        const start = performance.now();
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        intervals.set(name, { start, end: performance.now() });
+        return name;
+      },
+    });
+    const toolkit = new Toolkit()
+      .register(makeSlow("slow_a"))
+      .register(makeSlow("slow_b"));
+    const loop = new AgentLoop({
+      preset: openai,
+      apiKey: "sk",
+      model: "gpt-5",
+      toolkit,
+      fetchFn: scriptedFetch([
+        multiToolCallSse([
+          { id: "call_a", name: "slow_a", args: {} },
+          { id: "call_b", name: "slow_b", args: {} },
+        ]),
+        textSse,
+      ]),
+    });
+    const started = performance.now();
+    await collectEvents(loop, [textMsg("user", "hi")]);
+    const elapsed = performance.now() - started;
+    expect(elapsed).toBeLessThan(270);
+    const a = intervals.get("slow_a")!;
+    const b = intervals.get("slow_b")!;
+    expect(a.start).toBeLessThan(b.end);
+    expect(b.start).toBeLessThan(a.end);
+    const resultMsg = loop.state.context.at(-2)!;
+    const outputs = resultMsg.content.map((block) =>
+      block.type === "tool_result" ? String(block.output) : "",
+    );
+    expect(outputs).toEqual(["slow_a", "slow_b"]);
+  });
+
+  test("a failing parallel-safe call does not block its sibling", async () => {
+    const toolkit = new Toolkit()
+      .register({
+        name: "boom_tool",
+        description: "fails",
+        parameters: { type: "object", properties: {} },
+        execution: {
+          sideEffect: "read" as const,
+          concurrencySafe: true,
+          safeRetry: true,
+        },
+        execute: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          throw new Error("boom");
+        },
+      })
+      .register({
+        name: "ok_tool",
+        description: "succeeds",
+        parameters: { type: "object", properties: {} },
+        execution: {
+          sideEffect: "read" as const,
+          concurrencySafe: true,
+          safeRetry: true,
+        },
+        execute: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          return "fine";
+        },
+      });
+    const loop = new AgentLoop({
+      preset: openai,
+      apiKey: "sk",
+      model: "gpt-5",
+      toolkit,
+      fetchFn: scriptedFetch([
+        multiToolCallSse([
+          { id: "call_1", name: "boom_tool", args: {} },
+          { id: "call_2", name: "ok_tool", args: {} },
+        ]),
+        textSse,
+      ]),
+    });
+    const events = await collectEvents(loop, [textMsg("user", "hi")]);
+    const results = loop.state.context
+      .flatMap((m) => m.content)
+      .filter((block) => block.type === "tool_result");
+    expect(results).toHaveLength(2);
+    expect(results[0]).toMatchObject({ output: "boom", state: "error" });
+    expect(results[1]).toMatchObject({ output: "fine", state: "success" });
+    expect(events[events.length - 1]?.type).toBe("REPLY_END");
+  });
+
+  test("unsafe calls break parallel groups and stay sequential", async () => {
+    const order: string[] = [];
+    const makeTool = (name: string, safe: boolean) => ({
+      name,
+      description: name,
+      parameters: { type: "object", properties: {} },
+      ...(safe
+        ? {
+            execution: {
+              sideEffect: "read" as const,
+              concurrencySafe: true,
+              safeRetry: true,
+            },
+          }
+        : {}),
+      execute: async () => {
+        order.push(`start:${name}`);
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        order.push(`end:${name}`);
+        return name;
+      },
+    });
+    const toolkit = new Toolkit()
+      .register(makeTool("safe_a", true))
+      .register(makeTool("unsafe_b", false))
+      .register(makeTool("safe_c", true));
+    const loop = new AgentLoop({
+      preset: openai,
+      apiKey: "sk",
+      model: "gpt-5",
+      toolkit,
+      fetchFn: scriptedFetch([
+        multiToolCallSse([
+          { id: "call_1", name: "safe_a", args: {} },
+          { id: "call_2", name: "unsafe_b", args: {} },
+          { id: "call_3", name: "safe_c", args: {} },
+        ]),
+        textSse,
+      ]),
+    });
+    await collectEvents(loop, [textMsg("user", "hi")]);
+    expect(order).toEqual([
+      "start:safe_a",
+      "end:safe_a",
+      "start:unsafe_b",
+      "end:unsafe_b",
+      "start:safe_c",
+      "end:safe_c",
+    ]);
   });
 
   test("tool execution errors become error tool results", async () => {

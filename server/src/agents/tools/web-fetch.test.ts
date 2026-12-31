@@ -556,3 +556,16 @@ describe("webFetchTool", () => {
     }
   });
 });
+
+describe("web tool concurrency contracts", () => {
+  test("web_fetch and web_map are concurrency-safe, web_crawl is not", async () => {
+    const { getBuiltinToolDescriptors } =
+      await import("../../runtime/tool-registry.ts");
+    const byName = new Map(
+      getBuiltinToolDescriptors().map((d) => [d.name, d.execution]),
+    );
+    expect(byName.get("web_fetch")?.concurrencySafe).toBe(true);
+    expect(byName.get("web_map")?.concurrencySafe).toBe(true);
+    expect(byName.get("web_crawl")?.concurrencySafe).toBe(false);
+  });
+});

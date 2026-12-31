@@ -40,6 +40,7 @@ export function makeMemorySearchTool(
   return {
     name: "memory_search",
     description: MEMORY_SEARCH_DESCRIPTION,
+    execution: { sideEffect: "read", concurrencySafe: true, safeRetry: true },
     parameters: {
       type: "object",
       properties: {
@@ -77,6 +78,7 @@ export function makeMemoryListTagsTool(manager: ReMeLightMemoryManager): Tool {
   return {
     name: "memory_list_tags",
     description: MEMORY_LIST_TAGS_DESCRIPTION,
+    execution: { sideEffect: "read", concurrencySafe: true, safeRetry: true },
     parameters: {
       type: "object",
       properties: {

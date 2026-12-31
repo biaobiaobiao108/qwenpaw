@@ -904,6 +904,7 @@ export const webCrawlToolDef: Tool = {
 defineToolDescriptor(webFetchTool, {
   name: "web_fetch",
   side_effect: "external",
+  concurrency_safe: true,
   module: "server/src/agents/tools/web-fetch.ts",
   tool_type: "network",
   target_param: "url",
@@ -917,6 +918,7 @@ defineToolDescriptor(webFetchTool, {
 defineToolDescriptor(webMapTool, {
   name: "web_map",
   side_effect: "external",
+  concurrency_safe: true,
   module: "server/src/agents/tools/web-fetch.ts",
   tool_type: "network",
   target_param: "url",

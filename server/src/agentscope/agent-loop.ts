@@ -96,6 +96,8 @@ import {
   type EstimateDeps,
 } from "./agent-loop-context.ts";
 
+const MAX_PARALLEL_TOOL_CALLS = 4;
+
 export type AgentLoopEvent = AgentScopeEvent | SteerOutput;
 
 export interface AgentLoopOptions {
@@ -1160,14 +1162,9 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
         metadata: { turn_progress: turn.progressSnapshot() },
       };
       try {
-        for (const call of calls) {
-          signal?.throwIfAborted();
-          yield {
-            type: "TOOL_RESULT_START",
-            tool_call_id: call.id,
-            tool_call_name: call.name,
-          };
-          signal?.throwIfAborted();
+        const executeOne = async (
+          call: (typeof calls)[number],
+        ): Promise<ToolResultBlock> => {
           const startedAt = performance.now();
           const tool = this.toolkitRef.get(call.name);
           let result: ToolResultBlock;
@@ -1304,53 +1301,110 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
                 this.tokenEstimateDivisor,
             ),
           );
-          results.push(result);
-          if (Array.isArray(result.output)) {
-            // Block-list output: emit text and data deltas in block
-            // order so the envelope rebuilds the same sequence.
-            let dataIndex = 0;
-            for (const block of result.output) {
-              if (block.type === "text") {
-                if (block.text) {
-                  yield {
-                    type: "TOOL_RESULT_TEXT_DELTA",
-                    tool_call_id: call.id,
-                    delta: block.text,
-                  };
-                }
-              } else if (
-                block.type === "image" ||
-                block.type === "audio" ||
-                block.type === "video" ||
-                block.type === "file"
-              ) {
-                const source = block.source;
-                yield {
-                  type: "TOOL_RESULT_DATA_DELTA",
-                  tool_call_id: call.id,
-                  block_id: `${call.id}-data-${dataIndex}`,
-                  media_type:
-                    ("media_type" in source ? source.media_type : undefined) ??
-                    dataBlockMediaType(block.type),
-                  ...(source.type === "url"
-                    ? { url: source.url }
-                    : { data: source.data }),
-                };
-                dataIndex += 1;
-              }
-            }
-          } else if (result.output) {
+          return result;
+        };
+        const parallelSafe = (call: (typeof calls)[number]): boolean => {
+          const tool = this.toolkitRef.get(call.name);
+          return (
+            !!tool &&
+            this.toolkitRef.isVisible(call.name) &&
+            tool.execution?.concurrencySafe === true
+          );
+        };
+        let cursor = 0;
+        while (cursor < calls.length) {
+          signal?.throwIfAborted();
+          let groupEnd = cursor + 1;
+          if (parallelSafe(calls[cursor]!)) {
+            while (groupEnd < calls.length && parallelSafe(calls[groupEnd]!))
+              groupEnd += 1;
+          }
+          const group = calls.slice(cursor, groupEnd);
+          for (const call of group) {
             yield {
-              type: "TOOL_RESULT_TEXT_DELTA",
+              type: "TOOL_RESULT_START",
               tool_call_id: call.id,
-              delta: result.output,
+              tool_call_name: call.name,
             };
           }
-          yield {
-            type: "TOOL_RESULT_END",
-            tool_call_id: call.id,
-            state: result.state ?? "success",
-          };
+          const byIndex: Array<ToolResultBlock | undefined> = new Array(
+            group.length,
+          );
+          if (group.length === 1) {
+            byIndex[0] = await executeOne(group[0]!);
+          } else {
+            let nextSlot = 0;
+            const workers = Array.from(
+              { length: Math.min(MAX_PARALLEL_TOOL_CALLS, group.length) },
+              async () => {
+                while (nextSlot < group.length) {
+                  if (signal?.aborted) return;
+                  const slot = nextSlot;
+                  nextSlot += 1;
+                  byIndex[slot] = await executeOne(group[slot]!);
+                }
+              },
+            );
+            await Promise.all(workers);
+          }
+          for (let slot = 0; slot < group.length; slot += 1) {
+            const call = group[slot]!;
+            const result: ToolResultBlock = byIndex[slot] ?? {
+              type: "tool_result",
+              id: call.id,
+              name: call.name,
+              state: "interrupted",
+              output: "Interrupted. Verify external effects before retrying.",
+            };
+            results.push(result);
+            if (Array.isArray(result.output)) {
+              // Block-list output: emit text and data deltas in block
+              // order so the envelope rebuilds the same sequence.
+              let dataIndex = 0;
+              for (const block of result.output) {
+                if (block.type === "text") {
+                  if (block.text) {
+                    yield {
+                      type: "TOOL_RESULT_TEXT_DELTA",
+                      tool_call_id: call.id,
+                      delta: block.text,
+                    };
+                  }
+                } else if (
+                  block.type === "image" ||
+                  block.type === "audio" ||
+                  block.type === "file"
+                ) {
+                  const source = block.source;
+                  yield {
+                    type: "TOOL_RESULT_DATA_DELTA",
+                    tool_call_id: call.id,
+                    block_id: `${call.id}-data-${dataIndex}`,
+                    media_type:
+                      ("media_type" in source
+                        ? source.media_type
+                        : undefined) ?? dataBlockMediaType(block.type),
+                    ...(source.type === "url"
+                      ? { url: source.url }
+                      : { data: source.data }),
+                  };
+                  dataIndex += 1;
+                }
+              }
+            } else if (result.output) {
+              yield {
+                type: "TOOL_RESULT_TEXT_DELTA",
+                tool_call_id: call.id,
+                delta: result.output,
+              };
+            }
+            yield {
+              type: "TOOL_RESULT_END",
+              tool_call_id: call.id,
+              state: result.state ?? "success",
+            };
+          }
+          cursor = groupEnd;
         }
       } finally {
         this.awaitingTools = false;
