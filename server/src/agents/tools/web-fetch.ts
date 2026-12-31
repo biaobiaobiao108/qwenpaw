@@ -27,6 +27,10 @@ import {
   resolveHeaderRefs,
 } from "../../browser/header-refs.ts";
 import { DEFAULT_MAX_BYTES, unknownParameterError } from "./utils.ts";
+import {
+  egressFirewallActive,
+  resolveChildIdentity,
+} from "../../runtime/child-identity.ts";
 
 const FCB_TIMEOUT_MS = 30_000;
 const FCB_CRAWL_TIMEOUT_MS = 300_000;
@@ -585,10 +589,12 @@ async function runFcbDirect(
   delete env["FIRECRAWL_WEB_URL"];
   env["FIRECRAWL_CLOUD"] = "off";
   return await new Promise<FcbRunOutcome>((resolvePromise, reject) => {
+    const identity = resolveChildIdentity("fetch");
     const child = spawn(argv[0] as string, argv.slice(1), {
       env,
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
+      ...(identity ? { uid: identity.uid, gid: identity.gid } : {}),
     });
     let settled = false;
     let timedOut = false;
@@ -808,13 +814,28 @@ export function formatWebMapResult(
   return capTextOutput(lines.join("\n"));
 }
 
+// With the kernel egress firewall active for the fetch uid, every
+// connection fcb opens is judged by destination IP at connect
+// time, including redirects and rebinding resolutions, so the
+// app-layer DNS pre-check is redundant on the direct path.
+// Sandboxed runs execute outside the fetch uid and keep it.
+async function assertFetchAllowedForRun(
+  url: string,
+  ctx: ToolContext,
+): Promise<void> {
+  const sandboxRequested =
+    ctx.sandboxConfig !== undefined && ctx.sandboxConfig !== null;
+  if (!sandboxRequested && egressFirewallActive()) return;
+  await assertFetchTargetAllowed(url);
+}
+
 export async function webMapTool(
   input: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<string> {
   ctx.signal?.throwIfAborted();
   const request = parseWebMapRequest(input);
-  await assertFetchTargetAllowed(request.url);
+  await assertFetchAllowedForRun(request.url, ctx);
   const fcbPath = resolveFcbPath();
   const argv = buildFcbMapArgv(request, fcbPath);
   let outcome: FcbRunOutcome;
@@ -963,7 +984,7 @@ export async function webCrawlTool(
 ): Promise<string> {
   ctx.signal?.throwIfAborted();
   const request = parseWebCrawlRequest(input);
-  await assertFetchTargetAllowed(request.url);
+  await assertFetchAllowedForRun(request.url, ctx);
   const fcbPath = resolveFcbPath();
   const workspace =
     ctx.workspaceDir ?? ctx.projectDirs?.[0] ?? ctx.workingDir ?? process.cwd();
@@ -1028,7 +1049,7 @@ export async function webFetchTool(
 ): Promise<string> {
   ctx.signal?.throwIfAborted();
   const request = parseWebFetchRequest(input);
-  await assertFetchTargetAllowed(request.url);
+  await assertFetchAllowedForRun(request.url, ctx);
   const fcbPath = resolveFcbPath();
   const argv = buildFcbArgv(request, fcbPath);
   let outcome: FcbRunOutcome;

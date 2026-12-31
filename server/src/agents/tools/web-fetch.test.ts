@@ -568,6 +568,27 @@ describe("webFetchTool", () => {
     }
   });
 
+  test("egress firewall marker skips the app-layer pre-check", async () => {
+    const prev = process.env["QWENPAW_EGRESS_FIREWALL"];
+    const prevAllow = process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
+    process.env["QWENPAW_EGRESS_FIREWALL"] = "1";
+    delete process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
+    try {
+      await withFcbEnv(async () => {
+        const text = await webFetchTool(
+          { url: "http://127.0.0.1:18766/" },
+          { workingDir: dir },
+        );
+        expect(text).toContain("# Hello body");
+      });
+    } finally {
+      if (prev === undefined) delete process.env["QWENPAW_EGRESS_FIREWALL"];
+      else process.env["QWENPAW_EGRESS_FIREWALL"] = prev;
+      if (prevAllow !== undefined)
+        process.env["QWENPAW_WEB_ALLOW_LOOPBACK"] = prevAllow;
+    }
+  });
+
   test("runs fcb directly with cloud off and no leaked API key", async () => {
     await withFcbEnv(async () => {
       const text = await webFetchTool(

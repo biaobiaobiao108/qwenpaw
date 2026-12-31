@@ -18,6 +18,7 @@ import { defineToolDescriptor } from "../../runtime/tool-registry.ts";
 import { ShellGuard } from "../../utils/shell-resources.ts";
 import { normalizePosixLineContinuations } from "../../utils/shell-normalization.ts";
 import { filterEnvForChild } from "../../utils/child-env.ts";
+import { resolveChildIdentity } from "../../runtime/child-identity.ts";
 
 export const SHELL_OUTPUT_MAX_BYTES = 1024 * 1024;
 
@@ -671,11 +672,13 @@ async function executeSpawnHost(
   const [errFd, errPath] = openTempOutput("qwenpaw_err_");
   let child: ChildProcess;
   try {
+    const identity = resolveChildIdentity("shell");
     child = spawn(argv[0] as string, argv.slice(1), {
       cwd: opts.cwd,
       env: opts.env,
       stdio: ["ignore", outFd, errFd],
       detached: true,
+      ...(identity ? { uid: identity.uid, gid: identity.gid } : {}),
     });
     closeSync(outFd);
     closeSync(errFd);
@@ -815,7 +818,11 @@ async function executeShellCommandInner(
   const command = typeof input.command === "string" ? input.command : "";
   const cmd = collapseEmbeddedNewlines(command.trim(), shellExecutable);
 
-  if (isDangerousSelfKill(cmd)) {
+  // With a low-privilege child identity the kernel denies signals
+  // to this process regardless of how the pid was produced, so the
+  // static guard stands down; sandbox runs keep their own PID
+  // isolation. Without it the guard is the only barrier.
+  if (resolveChildIdentity("shell") === null && isDangerousSelfKill(cmd)) {
     throw new ToolResultError(
       "Blocked: this command would terminate the QwenPaw process or its parent. Refusing to execute.",
     );
