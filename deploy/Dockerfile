@@ -53,6 +53,7 @@ ENV QWENPAW_ENABLED_CHANNELS=${QWENPAW_ENABLED_CHANNELS}
 # because Docker's default seccomp profile can block Chromium's own.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
+    acl \
     bash \
     bubblewrap \
     ca-certificates \
@@ -62,6 +63,8 @@ RUN apt-get update \
     fonts-noto-cjk \
     git \
     gosu \
+    iptables \
+    libcap2-bin \
     libasound2t64 \
     libatk-bridge2.0-0t64 \
     libatk1.0-0t64 \
@@ -125,6 +128,10 @@ RUN apt-get update \
        > /usr/share/doc/firecrawl-blood/SOURCE.txt \
   && groupadd -g 10001 qwenpaw \
   && useradd -u 10001 -g qwenpaw -d /app -s /usr/bin/bash qwenpaw \
+  && groupadd -g 10002 qwenpaw-child \
+  && useradd -u 10002 -g qwenpaw-child -d /app -s /usr/bin/bash qwenpaw-child \
+  && groupadd -g 10003 qwenpaw-fetch \
+  && useradd -u 10003 -g qwenpaw-fetch -d /app -s /usr/bin/bash qwenpaw-fetch \
   && id qwenpaw
 
 WORKDIR ${WORKSPACE_DIR}
@@ -134,6 +141,13 @@ COPY --from=builder /app/dist ./dist
 RUN bun install --production --frozen-lockfile \
   && mkdir -p ${QWENPAW_WORKING_DIR} ${QWENPAW_SECRET_DIR} ${QWENPAW_BACKUP_DIR} \
   && chown -R qwenpaw:qwenpaw /app
+
+# The server spawns shell/fetch children under low-privilege uids
+# (kernel-enforced: children cannot signal the server, the server
+# reclaims children with CAP_KILL). File capabilities on the bun
+# binary are the only privilege the server process ever holds.
+RUN setcap 'cap_kill,cap_setuid,cap_setgid+ep' "$(command -v bun)" \
+  && getcap "$(command -v bun)"
 
 COPY --chmod=755 deploy/entrypoint.sh /entrypoint.sh
 

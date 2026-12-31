@@ -557,6 +557,14 @@ The `sandbox=` field shows which backend is actually being used. If it shows `-`
 
 ---
 
+## Tool child process identities and fetch egress (container)
+
+In the container image the server binary carries the file capabilities `cap_kill,cap_setuid,cap_setgid`. When the server holds them, shell tool children run as uid 10002 and web fetch (`fcb`) children as uid 10003, different from the server uid 10001. The kernel then enforces what static command analysis cannot: a child process cannot signal the server no matter how the target pid is produced, while the server can still reclaim its children. The entrypoint grants both child uids ACL access to the working directory (never to the secrets directory).
+
+For the fetch uid the entrypoint also installs owner-match egress rules in the container network namespace: loopback destinations are dropped unless `QWENPAW_WEB_ALLOW_LOOPBACK=1`, link-local and cloud metadata ranges and NAT64/translated prefixes are always dropped, and RFC1918 destinations are dropped when `QWENPAW_WEB_BLOCK_PRIVATE=1`. Every connection fcb opens, including redirects, is judged by destination IP by the kernel. Installing the rules needs `CAP_NET_ADMIN` (the stock compose file adds it); without it the entrypoint logs a warning and the app-layer fetch guard applies instead. When capabilities are unavailable (development runs), children spawn under the server uid and the static shell guard remains active as fallback.
+
+---
+
 ## Skill Scanner
 
 The **Skill Scanner** automatically scans skills for security threats before they are enabled or installed, detecting risk patterns such as command injection, data exfiltration, hardcoded secrets, and social engineering to protect the system from malicious skills.

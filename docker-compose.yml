@@ -11,6 +11,12 @@ services:
     image: ${QWENPAW_IMAGE:-ghcr.io/biaobiaobiao108/qwenpaw:latest}
     container_name: qwenpaw
     restart: always
+    # Lets the entrypoint install per-uid egress rules for the
+    # fetch child (kernel-enforced destination policy). Without
+    # it the entrypoint warns and the app-layer fetch guard
+    # applies instead.
+    cap_add:
+      - NET_ADMIN
     ports:
       - "127.0.0.1:8088:8088"
     healthcheck:
