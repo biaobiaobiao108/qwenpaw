@@ -1,5 +1,6 @@
 import { createTitleGenerator } from "./chat-title.ts";
 import { createFetchHandler } from "./server.ts";
+import { installServerLogMirror } from "./server-log.ts";
 import {
   bodyLimitForPath,
   declaredBodyTooLarge,
@@ -340,6 +341,7 @@ export function startServer(opts: StartOptions = {}) {
     process.env.QWENPAW_CONSOLE_STATIC_DIR ??
     defaultStaticDir();
   const workingDir = resolveWorkingDir();
+  installServerLogMirror(workingDir);
   const secretDir = resolveSecretDir(workingDir);
   const readJsonSync = (path: string): Record<string, unknown> => {
     try {

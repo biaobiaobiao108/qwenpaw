@@ -61,15 +61,10 @@ warn_if_auth_off_container_bind
 
 # Default :: binds the IPv6 wildcard; on dual-stack hosts (bindv6only=0)
 # it also accepts IPv4. Override with QWENPAW_HOST (e.g. 0.0.0.0 or ::1).
-# Mirror server output into qwenpaw.log, which the Debug page reads;
-# without this the page stays empty in the container. The offset tail
-# replays only output produced after startup.
-LOG_FILE="${QWENPAW_WORKING_DIR:-/app/working}/qwenpaw.log"
-LOG_OFFSET=$(wc -c < "$LOG_FILE" 2>/dev/null || echo 0)
-bun /app/dist/server/cli.js app --host "${QWENPAW_HOST:-::}" --port "${QWENPAW_PORT}" >> "$LOG_FILE" 2>&1 &
+# The server mirrors its own output into qwenpaw.log (see server-log.ts),
+# which the Debug page reads, so stdout goes straight to the container log.
+bun /app/dist/server/cli.js app --host "${QWENPAW_HOST:-::}" --port "${QWENPAW_PORT}" &
 SERVER_PID=$!
-tail -c "+$((LOG_OFFSET + 1))" --sleep-interval=0.1 -f "$LOG_FILE" &
-TAIL_PID=$!
 # Forward termination signals to the server: this shell is PID 1, and
 # PID 1 without a handler ignores SIGTERM, so `docker stop` would
 # otherwise SIGKILL the server after the grace period without its
@@ -78,7 +73,6 @@ forward_signal() {
   trap - TERM INT
   kill -TERM "$SERVER_PID" 2>/dev/null || true
   wait "$SERVER_PID" 2>/dev/null
-  kill "$TAIL_PID" 2>/dev/null || true
   exit "$1"
 }
 trap 'forward_signal 143' TERM
@@ -86,5 +80,4 @@ trap 'forward_signal 130' INT
 EXIT_CODE=0
 wait "$SERVER_PID" || EXIT_CODE=$?
 trap - TERM INT
-kill "$TAIL_PID" 2>/dev/null || true
 exit "$EXIT_CODE"

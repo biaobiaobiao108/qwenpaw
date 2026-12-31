@@ -1,9 +1,9 @@
 // 一键开发：前端 Bun.build --watch 到 dist/dev-client，后端
 // bun --hot 跑服务端源码，CLIENT_ROOT 指向 dev-client，单端口（默认
 // 8088）访问。无 HMR：改前端后刷新页面；改后端由 --hot 自动重启。
-// 后端输出同时追加到工作目录的 qwenpaw.log，与调试页/daemon logs
-// 读取的路径约定一致（join(workingDir, "qwenpaw.log")）。
-import { createWriteStream, mkdirSync } from "node:fs";
+// 后端自身把输出镜像到工作目录的 qwenpaw.log（server-log.ts），
+// 这里只转发到终端，不再重复写文件。
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { resolveWorkingDir } from "../server/src/config/root-config.ts";
 
@@ -29,15 +29,6 @@ const root = join(import.meta.dir, "..");
 
 const workingDir = resolveWorkingDir();
 mkdirSync(workingDir, { recursive: true });
-const logStream = createWriteStream(join(workingDir, "qwenpaw.log"), {
-  flags: "a",
-});
-let logFailed = false;
-logStream.on("error", (error) => {
-  if (logFailed) return;
-  logFailed = true;
-  console.error("[dev] 后端日志写入失败，后续只输出到终端: " + String(error));
-});
 const pumpToLog = (
   stream: ReadableStream<Uint8Array>,
   toTerminal: NodeJS.WriteStream,
@@ -49,7 +40,6 @@ const pumpToLog = (
         const { done, value } = await reader.read();
         if (done) break;
         toTerminal.write(value);
-        if (!logFailed) logStream.write(value);
       }
     } catch (error) {
       console.error("[dev] 后端输出转发失败: " + String(error));
@@ -141,4 +131,3 @@ if (!isExpectedExit && exited.code !== null) {
   );
 }
 await terminate();
-logStream.end();
