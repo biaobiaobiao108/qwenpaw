@@ -136,6 +136,9 @@ export class Toolkit {
   startReply(text: string) {
     if (this.selectForReply) this.visible = this.selectForReply(text);
   }
+  isVisible(name: string): boolean {
+    return !this.visible || this.visible(name);
+  }
   definitions(): ToolDef[] {
     return this.list()
       .filter((t) => !this.visible || this.visible(t.name))

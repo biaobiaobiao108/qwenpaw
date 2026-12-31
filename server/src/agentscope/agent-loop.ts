@@ -1172,11 +1172,26 @@ export class AgentLoop implements SteerAgentLike, GatePendingAgentLike {
           const tool = this.toolkitRef.get(call.name);
           let result: ToolResultBlock;
           if (!tool) {
+            const hasSearch = !!this.toolkitRef.get(TOOL_SEARCH_NAME);
             result = {
               type: "tool_result",
               id: call.id,
               name: call.name,
-              output: `unknown tool: ${call.name}`,
+              output:
+                `unknown tool: ${call.name}. No registered tool has this name.` +
+                (hasSearch
+                  ? ` Use ${TOOL_SEARCH_NAME} with mode="search" and a task description to find a matching tool, then call the returned name exactly.`
+                  : ""),
+              state: "error",
+            };
+          } else if (!this.toolkitRef.isVisible(call.name)) {
+            result = {
+              type: "tool_result",
+              id: call.id,
+              name: call.name,
+              output:
+                `tool not loaded: ${call.name}. This tool exists but its schema is not loaded in this session. ` +
+                `Call ${TOOL_SEARCH_NAME} with mode="exact" and query="${call.name}" first, then call ${call.name} again.`,
               state: "error",
             };
           } else {

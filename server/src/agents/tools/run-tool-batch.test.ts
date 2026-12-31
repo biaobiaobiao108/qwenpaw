@@ -213,6 +213,21 @@ describe("run_tool_batch execution", () => {
     expect(String(noToolkit.error)).toContain("No toolkit available");
   });
 
+  test("registered but unloaded tool is a step error and does not run", async () => {
+    const { toolkit, state } = toolkitWithFakeTools();
+    toolkit.selectForReply = () => (name) => name !== "next";
+    toolkit.startReply("x");
+    const payload = await runBatch(
+      { actions: [{ tool_name: "next" }] },
+      {
+        toolkit,
+      },
+    );
+    expect(payload.ok).toBe(false);
+    expect(String(payload.error)).toContain("tool not loaded: next");
+    expect(state.count).toBe(0);
+  });
+
   test("recursion, unknown label, duplicate label, bad shapes", async () => {
     const { toolkit } = toolkitWithFakeTools();
     const recursive = await runBatch(

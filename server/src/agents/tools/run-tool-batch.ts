@@ -589,6 +589,17 @@ async function callTool(
       },
     };
   }
+  if (!toolkit.isVisible(toolName)) {
+    return {
+      payload: {
+        ok: false,
+        error:
+          `tool not loaded: ${toolName}. This tool exists but its schema is not loaded in this session. ` +
+          `Call tool_search with mode="exact" and query="${toolName}" first, then call ${toolName} again.`,
+        _raw_blocks: [],
+      },
+    };
+  }
   try {
     ctx.signal?.throwIfAborted();
     ctx.turn?.claimChild();

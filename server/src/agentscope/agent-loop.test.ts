@@ -5,6 +5,7 @@ import { TokenUsageStore } from "../token-usage/store.ts";
 import { textMsg } from "./message.ts";
 import { Toolkit } from "./toolkit.ts";
 import { AgentLoop } from "./agent-loop.ts";
+import { configureToolDiscovery } from "./tool-search.ts";
 import type { AgentScopeEvent } from "../runtime/envelope.ts";
 
 const openai = BUILTIN_PROVIDERS.find((p) => p.id === "openai")!;
@@ -153,7 +154,38 @@ describe("AgentLoop", () => {
     const end = events.find((e) => e.type === "TOOL_RESULT_END");
     expect(end?.["state"]).toBe("error");
     const delta = events.find((e) => e.type === "TOOL_RESULT_TEXT_DELTA");
-    expect(delta?.["delta"]).toBe("unknown tool: shell");
+    expect(String(delta?.["delta"])).toContain("unknown tool: shell");
+    expect(String(delta?.["delta"])).toContain("No registered tool");
+    expect(events[events.length - 1]?.type).toBe("REPLY_END");
+  });
+
+  test("registered but unloaded tool is blocked with load guidance", async () => {
+    const executed: string[] = [];
+    const toolkit = new Toolkit().register({
+      name: "shell",
+      description: "run a shell command",
+      parameters: { type: "object", properties: { cmd: { type: "string" } } },
+      execute: () => {
+        executed.push("shell");
+        return "should not run";
+      },
+    });
+    expect(configureToolDiscovery(toolkit, { mode: "on" })).toBe(true);
+    const loop = new AgentLoop({
+      preset: openai,
+      apiKey: "sk",
+      model: "gpt-5",
+      toolkit,
+      fetchFn: scriptedFetch([toolCallSse, textSse]),
+    });
+    const events = await collectEvents(loop, [textMsg("user", "hi")]);
+    expect(executed).toEqual([]);
+    const delta = events.find((e) => e.type === "TOOL_RESULT_TEXT_DELTA");
+    expect(String(delta?.["delta"])).toContain("tool not loaded: shell");
+    expect(String(delta?.["delta"])).toContain('query="shell"');
+    expect(events.find((e) => e.type === "TOOL_RESULT_END")?.["state"]).toBe(
+      "error",
+    );
     expect(events[events.length - 1]?.type).toBe("REPLY_END");
   });
 
