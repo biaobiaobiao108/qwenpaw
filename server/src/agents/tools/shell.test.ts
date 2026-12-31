@@ -2,12 +2,11 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ToolResultError, type ToolContext } from "../../agentscope/toolkit.ts";
+import { type ToolContext } from "../../agentscope/toolkit.ts";
 import {
   collapseEmbeddedNewlines,
   ensureUserBinsOnPath,
   executeShellCommandTool,
-  isDangerousSelfKill,
   resolveShellCommandTimeout,
   smartDecode,
 } from "./shell.ts";
@@ -26,59 +25,6 @@ afterEach(() => {
 });
 
 describe("helpers (Python semantics)", () => {
-  test("dangerous self-kill detection", () => {
-    expect(isDangerousSelfKill(`kill -9 ${process.pid}`)).toBe(true);
-    expect(isDangerousSelfKill("kill -9 $$")).toBe(true);
-    expect(isDangerousSelfKill("kill python")).toBe(true);
-    expect(isDangerousSelfKill(`echo "do not kill python"`)).toBe(false);
-    expect(isDangerousSelfKill("ls -la")).toBe(false);
-    expect(isDangerousSelfKill("kill -9 999999")).toBe(false);
-  });
-
-  test("self-kill detection covers every target and wrapper form", () => {
-    const self = process.pid;
-    expect(isDangerousSelfKill(`kill -TERM ${self} 111`)).toBe(true);
-    expect(isDangerousSelfKill(`kill -TERM 111 ${self}`)).toBe(true);
-    expect(isDangerousSelfKill(`sudo kill ${self}`)).toBe(true);
-    expect(isDangerousSelfKill(`env A=1 kill ${self}`)).toBe(true);
-    expect(isDangerousSelfKill(`command kill ${self}`)).toBe(true);
-    expect(isDangerousSelfKill(`kill -TERM -${self}`)).toBe(true);
-    expect(isDangerousSelfKill("kill -TERM -1")).toBe(true);
-    expect(isDangerousSelfKill("killall python")).toBe(true);
-    expect(isDangerousSelfKill("pkill -f qwenpaw")).toBe(true);
-    expect(isDangerousSelfKill(`taskkill /PID ${self}`)).toBe(true);
-    expect(isDangerousSelfKill(`Stop-Process -Id ${self}`)).toBe(true);
-  });
-
-  test("ordinary kills and unrelated pid mentions are not self-kills", () => {
-    expect(isDangerousSelfKill("kill -TERM 999999")).toBe(false);
-    expect(isDangerousSelfKill("kill -TERM -12345")).toBe(false);
-    expect(isDangerousSelfKill("kill -1 12345")).toBe(false);
-    expect(isDangerousSelfKill("echo $pid; kill 12345")).toBe(false);
-    expect(isDangerousSelfKill("pkill -f canary")).toBe(false);
-    expect(isDangerousSelfKill("kill -TERM $(cat /tmp/pid)")).toBe(false);
-  });
-
-  test("variable targets are resolved by value, not by variable name", () => {
-    const self = process.pid;
-    expect(isDangerousSelfKill(`v=${self}; kill -TERM "$v"`)).toBe(true);
-    expect(isDangerousSelfKill(`t=$((${self}-1+1)); kill -TERM $t`)).toBe(true);
-    expect(isDangerousSelfKill(`pid=999999; kill -0 "$pid"`)).toBe(false);
-    expect(isDangerousSelfKill(`kill -0 "$pid"`)).toBe(false);
-    expect(isDangerousSelfKill(`p=$$; kill -9 $p`)).toBe(true);
-    expect(isDangerousSelfKill("kill -0 $$")).toBe(false);
-    expect(isDangerousSelfKill("kill -0 $PPID")).toBe(true);
-  });
-
-  test("nested shells and eval bodies are checked recursively", () => {
-    const self = process.pid;
-    expect(isDangerousSelfKill(`sh -c 'kill -0 ${self}'`)).toBe(true);
-    expect(isDangerousSelfKill(`eval "kill -0 ${self}"`)).toBe(true);
-    expect(isDangerousSelfKill(`/bin/kill -0 ${self}`)).toBe(true);
-    expect(isDangerousSelfKill(`v=${self} sh -c 'kill -TERM $v'`)).toBe(true);
-    expect(isDangerousSelfKill("sh -c 'kill -TERM 999999'")).toBe(false);
-  });
-
   test("smartDecode strips CR/LF ends", () => {
     expect(smartDecode(new TextEncoder().encode("hi\r\n"))).toBe("hi");
     expect(smartDecode(new TextEncoder().encode("\n\nhi\n"))).toBe("hi");
@@ -150,16 +96,12 @@ describe("execute_shell_command", () => {
     ).toBe("x");
   });
 
-  test("blocked self-kill is an error result", async () => {
-    try {
-      await executeShellCommandTool({ command: `kill -9 ${process.pid}` }, ctx);
-      throw new Error("expected throw");
-    } catch (err) {
-      expect(err).toBeInstanceOf(ToolResultError);
-      expect((err as Error).message).toContain(
-        "Blocked: this command would terminate",
-      );
-    }
+  test("kill of a nonexistent pid executes (no static guard)", async () => {
+    const text = await executeShellCommandTool(
+      { command: "kill -TERM 999999" },
+      ctx,
+    );
+    expect(text).toContain("Command failed with exit code 1.");
   });
 
   test("timeout kills and appends TimeoutError suffix", async () => {
