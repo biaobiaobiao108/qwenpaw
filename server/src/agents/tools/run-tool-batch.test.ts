@@ -761,4 +761,29 @@ describe("shell interpolation quoting and control-flow errors", () => {
     >;
     expect(String(malformedResults[0]?.error)).toContain(message);
   });
+
+  test("succeeded counts distinct steps and never exceeds total in loops", async () => {
+    const { toolkit, state } = toolkitWithFakeTools();
+    const payload = await runBatch(
+      {
+        actions: [
+          { tool_name: "set_var", arguments: { expr: "i=0" } },
+          { tool_name: "label", arguments: { name: "top" } },
+          { tool_name: "next" },
+          { tool_name: "set_var", arguments: { expr: "i=${steps.2.text}" } },
+          {
+            tool_name: "goto",
+            arguments: { label: "top", condition: "${vars.i}<3" },
+          },
+        ],
+      },
+      { toolkit },
+    );
+    expect(payload.ok).toBe(true);
+    expect(state.count).toBe(3);
+    expect(payload.total).toBe(5);
+    expect(payload.succeeded).toBe(5);
+    expect(payload.executed).toBe(13);
+    expect(payload.failed).toBe(0);
+  });
 });

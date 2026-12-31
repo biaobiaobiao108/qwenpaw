@@ -34,13 +34,11 @@ import {
 import { defineToolDescriptor } from "../../runtime/tool-registry.ts";
 import { pythonRepr } from "../../security/tool-guard/models.ts";
 import {
-  buildTruncationMetadata,
   DEFAULT_MAX_BYTES,
   MAX_FILE_READ_BYTES,
   readFileNativeWithEncodingSync,
   readFileSafeSync,
   replaceTextPreservingNewlines,
-  TRUNCATION_METADATA_KEY,
   truncateTextOutput,
   unknownParameterError,
 } from "./utils.ts";
@@ -356,18 +354,12 @@ export async function readFileTool(
       maxBytes: DEFAULT_MAX_BYTES,
     })[0];
     if (text === selected && e < total) {
-      const contentBytes = new TextEncoder().encode(text).length;
-      const metadata = buildTruncationMetadata({
-        filePath: resolved,
-        fileSizeBytes,
-        totalLines: total,
-        startLine: s,
-        maxBytes: contentBytes,
-        excerptBytes: contentBytes,
-        readFrom: e + 1,
-      });
-      const info = metadata[TRUNCATION_METADATA_KEY]?.["0"];
-      text += String(info?.["notice"] ?? "");
+      // The caller asked for this exact range and got all of it, so
+      // the output was not truncated; say which lines remain instead
+      // of reusing the byte-truncation notice.
+      text +=
+        `\n[read_file: showing lines ${s}-${e} of ${total}; ` +
+        `call with start_line=${e + 1} to read more.]`;
     }
     return text;
   } catch (err) {
@@ -536,7 +528,7 @@ const stringParam = { type: "string" };
 export const readFileToolDef: Tool = {
   name: "read_file",
   description:
-    "Read a text file. Relative paths resolve from the project directory. Use start_line/end_line to read a specific 1-based line range; output is the raw file text for that range. Omit both to read from the start. If output is truncated, the tail says which start_line to resume from. Images, PDFs and other binaries come back as unusable bytes rather than an error. Use view_image for images.",
+    "Read a text file. Relative paths resolve from the project directory. Use start_line/end_line to read a specific 1-based line range; output is the raw file text for that range. Omit both to read from the start. start_line past the end of the file is an error; end_line past the end reads to the last line. If output is truncated, the tail says which start_line to resume from. Images, PDFs and other binaries come back as unusable bytes rather than an error. Use view_image for images.",
   parameters: objectSchema(
     {
       file_path: stringParam,

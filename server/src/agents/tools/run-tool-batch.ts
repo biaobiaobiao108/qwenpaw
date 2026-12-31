@@ -1117,10 +1117,19 @@ export function buildBatchResponsePayload(
   results: StepResult[],
   opts: { lastOnly?: boolean; resultMode?: "all" | "last" } = {},
 ): Record<string, unknown> {
-  const succeeded = results.filter((r) => r.ok === true).length;
+  // succeeded counts distinct static steps that succeeded at least
+  // once, so it shares total's unit and never exceeds it. executed
+  // and failed count actual executions, which loops can push past
+  // total; their sum with succeeded only matches in loop-free runs.
+  const succeeded = new Set(
+    results
+      .filter((r) => r.ok === true)
+      .map((r) => r.step)
+      .filter((step): step is number => typeof step === "number"),
+  ).size;
   const executed = results.length;
   const failedResult = results.find((r) => r.ok !== true);
-  const allOk = failedResult === undefined && succeeded === executed;
+  const allOk = failedResult === undefined && executed > 0;
   const mode = opts.resultMode ?? (opts.lastOnly ? "last" : "all");
   // "last" only applies to a fully successful batch; a failure always
   // returns every executed step so earlier successes are not lost.
@@ -1130,7 +1139,7 @@ export function buildBatchResponsePayload(
     total: actionsLength,
     succeeded,
     executed,
-    failed: executed - succeeded,
+    failed: results.filter((r) => r.ok !== true).length,
   };
   const payload: Record<string, unknown> = lastOnly
     ? { ...counts, last_step_result: results[results.length - 1] }
@@ -1253,7 +1262,7 @@ export async function runToolBatchTool(
 export const runToolBatchToolDef: Tool = {
   name: "run_tool_batch",
   description:
-    "Execute a batch of tool calls from a JSON file or inline actions, sequentially by default. Supports control-flow tools label, goto and set_var, ${args.<name>}, ${steps.<index>.<path>} and ${vars.<name>} references. Set parallel=true to run independent tool calls concurrently (max 4 at a time): parallel batches cannot use label, goto, set_var, wait, or steps/vars references, and every step runs even if one fails. result_mode='last' returns only the last step result on full success; any failure returns all executed steps plus last_step_result. total is the static action count; executed and succeeded count actual executions and can exceed total when loops repeat steps. Step results carry the tool's raw output in text; set parse_json=true (per step or per batch) to also expose parsed JSON output as value for steps.<index>.value references. Values interpolated into an execute_shell_command command are shell-quoted and treated as data, never as command syntax.",
+    "Execute a batch of tool calls from a JSON file or inline actions, sequentially by default. Supports control-flow tools label, goto and set_var, ${args.<name>}, ${steps.<index>.<path>} and ${vars.<name>} references. Set parallel=true to run independent tool calls concurrently (max 4 at a time): parallel batches cannot use label, goto, set_var, wait, or steps/vars references, and every step runs even if one fails. result_mode='last' returns only the last step result on full success; any failure returns all executed steps plus last_step_result. total is the static action count and succeeded counts distinct steps that succeeded at least once, so succeeded never exceeds total; executed and failed count actual executions and can exceed total when loops repeat steps. Step results carry the tool's raw output in text; set parse_json=true (per step or per batch) to also expose parsed JSON output as value for steps.<index>.value references. Values interpolated into an execute_shell_command command are shell-quoted and treated as data, never as command syntax.",
   parameters: {
     type: "object",
     properties: {

@@ -71,7 +71,8 @@ describe("read_file", () => {
       ctx,
     );
     expect(text.startsWith("l1\nl2")).toBe(true);
-    expect(text).toContain("<<<TRUNCATED>>>");
+    expect(text).not.toContain("<<<TRUNCATED>>>");
+    expect(text).toContain("showing lines 1-2 of 5");
     expect(text).toContain("start_line=3 to read more");
   });
 
@@ -226,7 +227,8 @@ describe("read_file line counting and bounds", () => {
       { file_path: "a.txt", start_line: 1, end_line: 2 },
       ctx,
     );
-    expect(ranged).toContain("contains 5 lines in total");
+    expect(ranged).toContain("showing lines 1-2 of 5");
+    expect(ranged).not.toContain("<<<TRUNCATED>>>");
     writeFileSync(join(dir, "one.txt"), "single\n");
     expect(await readFileTool({ file_path: "one.txt" }, ctx)).toBe("single");
     writeFileSync(join(dir, "empty.txt"), "");
