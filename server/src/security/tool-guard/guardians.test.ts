@@ -318,6 +318,18 @@ describe("rule guardian outbound table", () => {
     });
     expect(inside).toBe(false);
   });
+  test("plain numeric kills are not flagged, broad kills are", () => {
+    const flagged = (command: string) =>
+      guardian
+        .guard("execute_shell_command", { command })
+        .some((f) => f.rule_id === "TOOL_CMD_PROCESS_KILL");
+    expect(flagged("kill -TERM 999997")).toBe(false);
+    expect(flagged("kill -9 12345")).toBe(false);
+    expect(flagged("kill -TERM -1")).toBe(true);
+    expect(flagged("sudo kill 12345")).toBe(true);
+    expect(flagged("pkill -f canary")).toBe(true);
+    expect(flagged("killall bun")).toBe(true);
+  });
 });
 
 describe("shared safety guardian", () => {

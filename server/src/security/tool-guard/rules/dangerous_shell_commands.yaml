@@ -172,13 +172,14 @@
   severity: HIGH
   patterns:
     - "\\b(pkill|killall)\\b"
-    - "\\bkill\\s+(-(9|KILL|15|TERM|1|HUP|2|INT)\\s+)?[^-\\s]"
+    - "\\b(sudo|doas)\\s+kill\\b"
+    - "\\bkill\\s+(?:-\\S+\\s+)+-1\\b"
     - "\\btaskkill\\s+\\/F\\b"
     - "\\bStop-Process\\b.*-Force\\b"
   exclude_patterns:
     - "kill\\s+\\$\\$"
-  description: "Detects process termination commands that may kill critical processes"
-  remediation: "Confirm with user. Killing processes may cause data loss or system instability."
+  description: "Detects name-based, privileged, forced, or process-group process termination. Plain kills by numeric PID are covered by the shell self-kill guard, which hard-blocks QwenPaw, its parent, and broadcast targets."
+  remediation: "Confirm with user. Name-based matching can hit unrelated processes, and privileged or forced kills can destabilize the host."
 
 # ── Windows Office COM Automation (unsandboxed Quit) ──────────────────
 # Office COM servers (PowerPoint / Excel / Word / Outlook) are single-
