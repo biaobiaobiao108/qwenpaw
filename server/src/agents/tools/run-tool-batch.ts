@@ -94,43 +94,63 @@ export function resolveStepRefs(
   value: JsonValue,
   results: StepResult[],
   variables: Record<string, unknown> = {},
+  opts: { shellQuote?: boolean } = {},
 ): JsonValue {
   if (Array.isArray(value)) {
-    return value.map((item) => resolveStepRefs(item, results, variables));
+    return value.map((item) => resolveStepRefs(item, results, variables, opts));
   }
   if (isPlainRecord(value)) {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value)) {
-      out[k] = resolveStepRefs(v, results, variables);
+      out[k] = resolveStepRefs(v, results, variables, opts);
     }
     return out;
   }
   if (typeof value === "string") {
-    return resolveRefString(value, results, variables);
+    return resolveRefString(value, results, variables, opts.shellQuote);
   }
   return value;
+}
+
+export function shellQuoteValue(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
 function resolveRefString(
   value: string,
   results: StepResult[],
   variables: Record<string, unknown>,
+  shellQuote = false,
 ): JsonValue {
+  // Values interpolated into a shell command are untrusted data:
+  // wrap each substituted fragment in single quotes so separators,
+  // expansions and globs in the value stay literal.
+  const render = (resolved: JsonValue): string =>
+    shellQuote
+      ? shellQuoteValue(stringifyResolved(resolved))
+      : stringifyResolved(resolved);
   const stepMatch = STEP_REF_RE.exec(value);
   if (stepMatch) {
-    return lookupStepRef(stepMatch[1] as string, stepMatch[2], results, value);
+    const resolved = lookupStepRef(
+      stepMatch[1] as string,
+      stepMatch[2],
+      results,
+      value,
+    );
+    return shellQuote ? render(resolved) : resolved;
   }
   const varMatch = VAR_REF_RE.exec(value);
   if (varMatch) {
-    return lookupVar(varMatch[1] as string, variables, value);
+    const resolved = lookupVar(varMatch[1] as string, variables, value);
+    return shellQuote ? render(resolved) : resolved;
   }
   let out = value.replace(
     STEP_REF_INLINE_RE,
     (_m, idx: string, path?: string) =>
-      stringifyResolved(lookupStepRef(idx, path, results, value)),
+      render(lookupStepRef(idx, path, results, value)),
   );
   out = out.replace(VAR_REF_INLINE_RE, (_m, path: string) =>
-    stringifyResolved(lookupVar(path, variables, value)),
+    render(lookupVar(path, variables, value)),
   );
   return out;
 }
@@ -443,7 +463,9 @@ export function evaluateSetVarExpr(
 ): [string, JsonValue] {
   const match = SIMPLE_ASSIGN_RE.exec(expr || "");
   if (!match) {
-    throw new Error("set_var requires a simple assignment expression");
+    throw new Error(
+      "set_var requires `arguments.expr` as a simple assignment (name=value)",
+    );
   }
   const name = match[1] as string;
   const rhs = (match[2] as string).trim();
@@ -529,6 +551,46 @@ function lookupArg(path: string, args: Record<string, unknown>): JsonValue {
     current = current[part];
   }
   return current;
+}
+
+function resolveShellStringArgs(
+  text: string,
+  args: Record<string, unknown>,
+): string {
+  const exact = ARG_REF_RE.exec(text);
+  if (exact)
+    return shellQuoteValue(stringifyResolved(lookupArg(exact[1]!, args)));
+  return text.replace(ARG_REF_INLINE_RE, (_m, path: string) =>
+    shellQuoteValue(stringifyResolved(lookupArg(path, args))),
+  );
+}
+
+// File-loaded batches expand ${args.*} at load time, before steps
+// run; shell command fields get the same quoting as step refs.
+function resolveLoadedBatchArgs(
+  actions: unknown[],
+  args: Record<string, unknown>,
+): unknown[] {
+  return actions.map((action) => {
+    if (
+      !isPlainRecord(action) ||
+      actionToolName(action) !== "execute_shell_command"
+    )
+      return resolveArgs(action, args);
+    const rawArgs = actionArguments(action);
+    if (!isPlainRecord(rawArgs) || typeof rawArgs.command !== "string")
+      return resolveArgs(action, args);
+    const resolved = resolveArgs(action, args) as Record<string, unknown>;
+    const key = "arguments" in action ? "arguments" : "args";
+    const resolvedArgs = resolved[key] as Record<string, unknown>;
+    return {
+      ...resolved,
+      [key]: {
+        ...resolvedArgs,
+        command: resolveShellStringArgs(rawArgs.command, args),
+      },
+    };
+  });
 }
 
 function stepError(
@@ -779,36 +841,90 @@ export async function runSteps(
     const index = pc;
     const step = actions[index];
     if (!isPlainRecord(step)) {
-      results.push(stepError(index, "step must be an object"));
-      break;
-    }
-    lastTextBlock = null;
-    const toolName = actionToolName(step);
-    if (!toolName) {
-      results.push(stepError(index, "step must include tool_name"));
-      break;
-    }
-    if (toolName === "run_tool_batch") {
-      results.push(
-        stepError(index, "Recursive run_tool_batch is not allowed", toolName),
-      );
-      break;
-    }
-    const argsRaw = actionArguments(step);
-    if (!isPlainRecord(argsRaw)) {
-      results.push(stepError(index, "arguments must be an object", toolName));
-      break;
+      if (
+        await appendErrorAndShouldStop(
+          results,
+          stepError(index, "step must be an object"),
+          {},
+          stopOnError,
+          ctx.signal,
+        )
+      )
+        break;
+      pc += 1;
+      continue;
     }
     const stepStop =
       "stop_on_error" in step ? Boolean(step.stop_on_error) : stopOnError;
+    lastTextBlock = null;
+    const toolName = actionToolName(step);
+    if (!toolName) {
+      if (
+        await appendErrorAndShouldStop(
+          results,
+          stepError(index, "step must include tool_name"),
+          step,
+          stepStop,
+          ctx.signal,
+        )
+      )
+        break;
+      pc += 1;
+      continue;
+    }
+    if (toolName === "run_tool_batch") {
+      if (
+        await appendErrorAndShouldStop(
+          results,
+          stepError(index, "Recursive run_tool_batch is not allowed", toolName),
+          step,
+          stepStop,
+          ctx.signal,
+        )
+      )
+        break;
+      pc += 1;
+      continue;
+    }
+    const argsRaw = actionArguments(step);
+    if (!isPlainRecord(argsRaw)) {
+      if (
+        await appendErrorAndShouldStop(
+          results,
+          stepError(index, "arguments must be an object", toolName),
+          step,
+          stepStop,
+          ctx.signal,
+        )
+      )
+        break;
+      pc += 1;
+      continue;
+    }
 
     let args: Record<string, unknown> = argsRaw;
     if (toolName !== "set_var") {
       try {
-        args = resolveStepRefs(argsRaw, results, variables) as Record<
-          string,
-          unknown
-        >;
+        if (
+          toolName === "execute_shell_command" &&
+          typeof argsRaw.command === "string"
+        ) {
+          const { command, ...restArgs } = argsRaw;
+          const resolvedRest = resolveStepRefs(
+            restArgs,
+            results,
+            variables,
+          ) as Record<string, unknown>;
+          const resolvedCommand = resolveStepRefs(command, results, variables, {
+            shellQuote: true,
+          });
+          args = { ...resolvedRest, command: String(resolvedCommand) };
+        } else {
+          args = resolveStepRefs(argsRaw, results, variables) as Record<
+            string,
+            unknown
+          >;
+        }
       } catch (err) {
         if (
           await appendErrorAndShouldStop(
@@ -833,10 +949,18 @@ export async function runSteps(
     if (toolName === "label") {
       const name = String(args.name ?? "").trim();
       if (!name) {
-        results.push(
-          stepError(index, "label step requires arguments.name", toolName),
-        );
-        break;
+        if (
+          await appendErrorAndShouldStop(
+            results,
+            stepError(index, "label step requires arguments.name", toolName),
+            step,
+            stepStop,
+            ctx.signal,
+          )
+        )
+          break;
+        pc += 1;
+        continue;
       }
       results.push({ step: index, tool_name: toolName, ok: true, label: name });
       await waitAfterStep(step, ctx.signal);
@@ -847,15 +971,33 @@ export async function runSteps(
     if (toolName === "goto") {
       const label = String(args.label ?? "").trim();
       if (!label) {
-        results.push(
-          stepError(index, "goto step requires arguments.label", toolName),
-        );
-        break;
+        if (
+          await appendErrorAndShouldStop(
+            results,
+            stepError(index, "goto step requires arguments.label", toolName),
+            step,
+            stepStop,
+            ctx.signal,
+          )
+        )
+          break;
+        pc += 1;
+        continue;
       }
       const target = labelMap.get(label);
       if (target === undefined) {
-        results.push(stepError(index, `Unknown label: ${label}`, toolName));
-        break;
+        if (
+          await appendErrorAndShouldStop(
+            results,
+            stepError(index, `Unknown label: ${label}`, toolName),
+            step,
+            stepStop,
+            ctx.signal,
+          )
+        )
+          break;
+        pc += 1;
+        continue;
       }
       const condition = args.condition;
       let shouldJump: boolean;
@@ -898,10 +1040,22 @@ export async function runSteps(
     if (toolName === "set_var") {
       const expr = String(args.expr ?? "").trim();
       if (!expr) {
-        results.push(
-          stepError(index, "set_var step requires arguments.expr", toolName),
-        );
-        break;
+        if (
+          await appendErrorAndShouldStop(
+            results,
+            stepError(
+              index,
+              "set_var requires `arguments.expr` as a simple assignment (name=value)",
+              toolName,
+            ),
+            step,
+            stepStop,
+            ctx.signal,
+          )
+        )
+          break;
+        pc += 1;
+        continue;
       }
       let varName: string;
       let varValue: JsonValue;
@@ -977,7 +1131,6 @@ export function buildBatchResponsePayload(
     succeeded,
     executed,
     failed: executed - succeeded,
-    completed: succeeded,
   };
   const payload: Record<string, unknown> = lastOnly
     ? { ...counts, last_step_result: results[results.length - 1] }
@@ -1072,7 +1225,7 @@ export async function runToolBatchTool(
     let resolvedActions = coerceBatchActions(actionsInput);
     if (filePath) {
       const loaded = loadBatchFile(filePath);
-      resolvedActions = resolveArgs(loaded, resolvedArgs ?? {}) as unknown[];
+      resolvedActions = resolveLoadedBatchArgs(loaded, resolvedArgs ?? {});
     }
     actions = validateBatchActions(resolvedActions);
     maxstep = validateMaxstep(maxstepInput);
@@ -1100,7 +1253,7 @@ export async function runToolBatchTool(
 export const runToolBatchToolDef: Tool = {
   name: "run_tool_batch",
   description:
-    "Execute a batch of tool calls from a JSON file or inline actions, sequentially by default. Supports control-flow tools label, goto and set_var, ${args.<name>}, ${steps.<index>.<path>} and ${vars.<name>} references. Set parallel=true to run independent tool calls concurrently (max 4 at a time): parallel batches cannot use label, goto, set_var, wait, or steps/vars references, and every step runs even if one fails. result_mode='last' returns only the last step result on full success; any failure returns all executed steps plus last_step_result. Step results carry the tool's raw output in text; set parse_json=true (per step or per batch) to also expose parsed JSON output as value for steps.<index>.value references.",
+    "Execute a batch of tool calls from a JSON file or inline actions, sequentially by default. Supports control-flow tools label, goto and set_var, ${args.<name>}, ${steps.<index>.<path>} and ${vars.<name>} references. Set parallel=true to run independent tool calls concurrently (max 4 at a time): parallel batches cannot use label, goto, set_var, wait, or steps/vars references, and every step runs even if one fails. result_mode='last' returns only the last step result on full success; any failure returns all executed steps plus last_step_result. total is the static action count; executed and succeeded count actual executions and can exceed total when loops repeat steps. Step results carry the tool's raw output in text; set parse_json=true (per step or per batch) to also expose parsed JSON output as value for steps.<index>.value references. Values interpolated into an execute_shell_command command are shell-quoted and treated as data, never as command syntax.",
   parameters: {
     type: "object",
     properties: {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -12,6 +13,7 @@ import {
   evaluateSetVarExpr,
   resolveStepRefs,
   runToolBatchTool,
+  shellQuoteValue,
 } from "./run-tool-batch.ts";
 
 function toolkitWithFakeTools(): {
@@ -421,7 +423,7 @@ describe("run_tool_batch execution", () => {
     expect(payload.succeeded).toBe(2);
     expect(payload.executed).toBe(3);
     expect(payload.failed).toBe(1);
-    expect(payload.completed).toBe(2);
+    expect(payload.completed).toBeUndefined();
   });
 
   test("result_mode last still returns every step when a step fails", async () => {
@@ -617,4 +619,146 @@ test("batch delegates registered steps to the configured child executor", async 
   );
   expect(calls).toEqual(["next", "echo"]);
   expect(state.count).toBe(0);
+});
+
+describe("shell interpolation quoting and control-flow errors", () => {
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "qp-batch-shell-"));
+  });
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  function toolkitWithCapture(): {
+    toolkit: Toolkit;
+    captured: string[];
+  } {
+    const captured: string[] = [];
+    const toolkit = new Toolkit()
+      .register({
+        name: "raw_text",
+        description: "returns args.text verbatim",
+        parameters: { type: "object", properties: {} },
+        execute: (input) => String(input.text ?? ""),
+      })
+      .register({
+        name: "execute_shell_command",
+        description: "records the command instead of running it",
+        parameters: { type: "object", properties: {} },
+        execute: (input) => {
+          const command = String(input.command ?? "");
+          captured.push(command);
+          return command;
+        },
+      });
+    return { toolkit, captured };
+  }
+
+  test("step values interpolated into a shell command stay inert data", async () => {
+    const sentinel = join(dir, "pwned");
+    const payload = `hello'; touch ${sentinel}; echo '$(touch ${sentinel}2)`;
+    const { toolkit, captured } = toolkitWithCapture();
+    const result = await runBatch(
+      {
+        actions: [
+          { tool_name: "raw_text", arguments: { text: payload } },
+          {
+            tool_name: "execute_shell_command",
+            arguments: { command: "printf %s ${steps.0.text}" },
+          },
+        ],
+      },
+      { toolkit },
+    );
+    expect(result.ok).toBe(true);
+    expect(captured).toEqual([`printf %s ${shellQuoteValue(payload)}`]);
+    const stdout = execFileSync("/bin/sh", ["-c", captured[0] as string], {
+      encoding: "utf8",
+    });
+    expect(stdout).toBe(payload);
+    expect(existsSync(sentinel)).toBe(false);
+    expect(existsSync(`${sentinel}2`)).toBe(false);
+  });
+
+  test("file-loaded args interpolated into a shell command stay inert data", async () => {
+    const sentinel = join(dir, "pwned-args");
+    const payload = `x; touch ${sentinel}`;
+    const file = join(dir, "batch.json");
+    writeFileSync(
+      file,
+      JSON.stringify({
+        actions: [
+          {
+            tool_name: "execute_shell_command",
+            arguments: { command: "printf %s ${args.payload}" },
+          },
+        ],
+      }),
+    );
+    const { toolkit, captured } = toolkitWithCapture();
+    const result = await runBatch(
+      { file_path: file, args: { payload } },
+      { toolkit },
+    );
+    expect(result.ok).toBe(true);
+    expect(captured).toEqual([`printf %s ${shellQuoteValue(payload)}`]);
+    const stdout = execFileSync("/bin/sh", ["-c", captured[0] as string], {
+      encoding: "utf8",
+    });
+    expect(stdout).toBe(payload);
+    expect(existsSync(sentinel)).toBe(false);
+  });
+
+  test("goto to an unknown label honors stop_on_error=false", async () => {
+    const { toolkit, state } = toolkitWithFakeTools();
+    const payload = await runBatch(
+      {
+        stop_on_error: false,
+        actions: [
+          { tool_name: "next" },
+          { tool_name: "goto", arguments: { label: "missing" } },
+          { tool_name: "next" },
+        ],
+      },
+      { toolkit },
+    );
+    expect(payload.executed).toBe(3);
+    expect(payload.succeeded).toBe(2);
+    expect(payload.failed).toBe(1);
+    const results = payload.results as Array<Record<string, unknown>>;
+    expect(String(results[1]?.error)).toContain("Unknown label: missing");
+    expect(results[2]?.ok).toBe(true);
+    expect(state.count).toBe(2);
+  });
+
+  test("set_var missing and malformed expr share one error message", async () => {
+    const message =
+      "set_var requires `arguments.expr` as a simple assignment (name=value)";
+    expect(() => evaluateSetVarExpr("6*7", [], {})).toThrow(message);
+    const { toolkit } = toolkitWithFakeTools();
+    const missing = await runBatch(
+      {
+        stop_on_error: false,
+        actions: [
+          { tool_name: "set_var", arguments: {} },
+          { tool_name: "next" },
+        ],
+      },
+      { toolkit },
+    );
+    const missingResults = missing.results as Array<Record<string, unknown>>;
+    expect(String(missingResults[0]?.error)).toContain(message);
+    expect(missing.executed).toBe(2);
+    const malformed = await runBatch(
+      {
+        actions: [{ tool_name: "set_var", arguments: { expr: "6*7" } }],
+      },
+      { toolkit },
+    );
+    const malformedResults = malformed.results as Array<
+      Record<string, unknown>
+    >;
+    expect(String(malformedResults[0]?.error)).toContain(message);
+  });
 });

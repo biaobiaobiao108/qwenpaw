@@ -57,7 +57,7 @@ for action in actions:
 
 Every referenced `${args.*}` path is required. If the file contains no `${args.*}`, the caller may omit `args`. To use a target tool's optional parameter or default, omit that field; to give the Batch a fixed default, write the literal value instead of a placeholder.
 
-A placeholder that is the complete string value preserves the resolved JSON type. A placeholder embedded in a larger string becomes text; non-string values are JSON-encoded. This permits placeholders in a shell `command`, code body, or script source, but Batch performs no quoting or escaping. Write the surrounding syntax so the expanded value has the intended meaning.
+A placeholder that is the complete string value preserves the resolved JSON type. A placeholder embedded in a larger string becomes text; non-string values are JSON-encoded. When the target is an `execute_shell_command` `command`, embedded values are wrapped in single quotes (shell-quoting) and treated as data only: separators, expansions and globs inside the value never execute. Other tools' parameters are not quoted. Placeholders in code bodies or script sources are not escaped automatically; write the surrounding syntax so the expanded value has the intended meaning.
 
 The expanded action still follows the target tool's normal invocation path, including its existing policy checks, approval flow, and sandbox boundary.
 
