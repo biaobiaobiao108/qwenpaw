@@ -65,7 +65,7 @@ The expanded action still follows the target tool's normal invocation path, incl
 
 - `set_var` creates or updates scalar `${vars.name}` values with `arguments.expr`, such as `i=0` or `i=${vars.i}+1`.
 - `label` defines a jump target; `goto` jumps to it unconditionally or when `arguments.condition` is true. Use these for bounded branches, loops, or retries.
-- Actions run sequentially; Batch is not parallel execution. Keep at most 50 static actions and never call `run_tool_batch` from inside a Batch.
+- Actions run sequentially by default; `parallel=true` runs independent tool calls concurrently (max 4) but cannot be used with label, goto, set_var, wait, or steps/vars references. Step results carry the raw output in `text`; add `"parse_json": true` to a step to also expose parsed JSON as `steps.N.value`. Keep at most 50 static actions and never call `run_tool_batch` from inside a Batch.
 
 ## Failure and generated Skill contract
 

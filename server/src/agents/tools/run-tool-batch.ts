@@ -57,31 +57,37 @@ interface TextBlockLike {
   text: string;
 }
 
+// JSON.parse would round integers past 2^53 and long decimals through
+// double; when a literal is too long to survive that round-trip, the
+// parsed copy is not offered at all and the original text stands.
+function hasUnsafeJsonNumber(text: string): boolean {
+  for (const match of text.matchAll(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)) {
+    const digits = match[0].replace(/[-+.eE]/g, "").replace(/^0+/, "");
+    if (digits.length > 15) return true;
+  }
+  return false;
+}
+
 function responsePayload(
   text: string,
   threw: boolean,
+  parseJson = false,
 ): StepResult & { _raw_blocks: TextBlockLike[] } {
   const blocks: TextBlockLike[] = [{ type: "text", text }];
-  if (!threw) {
-    try {
-      const parsed = JSON.parse(text) as unknown;
-      if (isPlainRecord(parsed)) {
-        const payload: StepResult = { ...parsed };
-        if (!("ok" in payload)) {
-          payload.ok = !("error" in payload);
-        }
-        payload._raw_blocks = blocks;
-        return payload as StepResult & { _raw_blocks: TextBlockLike[] };
+  // ok comes from execution, never from parsing the output: a
+  // successful command printing {"ok":false} is still a success.
+  if (!threw && !isErrorText(text)) {
+    if (parseJson && !hasUnsafeJsonNumber(text)) {
+      try {
+        const value = JSON.parse(text) as unknown;
+        return { ok: true, text, value, _raw_blocks: blocks };
+      } catch {
+        // Not JSON; the text above is the result.
       }
-      return { ok: true, value: parsed, _raw_blocks: blocks };
-    } catch {
-      // Plain-text response below.
     }
+    return { ok: true, text, _raw_blocks: blocks };
   }
-  if (threw || isErrorText(text)) {
-    return { ok: false, error: text, _raw_blocks: blocks };
-  }
-  return { ok: true, text, _raw_blocks: blocks };
+  return { ok: false, error: text, _raw_blocks: blocks };
 }
 
 export function resolveStepRefs(
@@ -569,6 +575,7 @@ async function callTool(
   toolName: string,
   args: Record<string, unknown>,
   ctx: ToolContext,
+  opts: { parseJson?: boolean } = {},
 ): Promise<CallOutcome> {
   const toolkit = ctx.toolkit;
   if (!toolkit) {
@@ -609,7 +616,11 @@ async function callTool(
       : await tool.execute(args, { ...ctx, toolCallId: crypto.randomUUID() });
     ctx.signal?.throwIfAborted();
     if (Array.isArray(output)) {
-      const payload = responsePayload(toolResultText(output), false);
+      const payload = responsePayload(
+        toolResultText(output),
+        false,
+        opts.parseJson,
+      );
       const files: Array<{ url: string; name: string }> = [];
       for (const block of output) {
         if (
@@ -629,7 +640,7 @@ async function callTool(
       if (files.length > 0) (payload as StepResult).files = files;
       return { payload };
     }
-    return { payload: responsePayload(String(output), false) };
+    return { payload: responsePayload(String(output), false, opts.parseJson) };
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") throw err;
     if (err instanceof ToolResultError) {
@@ -682,6 +693,7 @@ function validateParallelActions(actions: unknown[]): string | null {
 async function runParallelSteps(
   actions: unknown[],
   ctx: ToolContext,
+  batchParseJson = false,
 ): Promise<RunStepsOutcome> {
   const invalid = validateParallelActions(actions);
   if (invalid) {
@@ -702,10 +714,14 @@ async function runParallelSteps(
           string,
           unknown
         >;
-        const { payload: rawPayload } = await callTool(toolName, args, ctx);
+        const parseJson =
+          "parse_json" in step ? Boolean(step.parse_json) : batchParseJson;
+        const { payload: rawPayload } = await callTool(toolName, args, ctx, {
+          parseJson,
+        });
         const { _raw_blocks: rawBlocks, ...payload } = rawPayload;
         textBlocks[slot] = rawBlocks.find((b) => b.type === "text") ?? null;
-        results[slot] = { step: slot, tool_name: toolName, ...payload };
+        results[slot] = { ...payload, step: slot, tool_name: toolName };
       }
     },
   );
@@ -719,7 +735,12 @@ async function runParallelSteps(
 export async function runSteps(
   actions: unknown[],
   ctx: ToolContext,
-  opts: { stopOnError?: boolean; maxstep?: number; parallel?: boolean } = {},
+  opts: {
+    stopOnError?: boolean;
+    maxstep?: number;
+    parallel?: boolean;
+    parseJson?: boolean;
+  } = {},
 ): Promise<RunStepsOutcome> {
   const stopOnError = opts.stopOnError ?? true;
   const maxstep = opts.maxstep ?? DEFAULT_MAX_EXECUTION_STEPS;
@@ -742,7 +763,7 @@ export async function runSteps(
     };
   }
 
-  if (opts.parallel) return runParallelSteps(actions, ctx);
+  if (opts.parallel) return runParallelSteps(actions, ctx, opts.parseJson);
 
   let pc = 0;
   let executionCount = 0;
@@ -918,10 +939,16 @@ export async function runSteps(
       continue;
     }
 
-    const { payload: rawPayload } = await callTool(toolName, args, ctx);
+    const stepParseJson =
+      "parse_json" in step
+        ? Boolean(step.parse_json)
+        : (opts.parseJson ?? false);
+    const { payload: rawPayload } = await callTool(toolName, args, ctx, {
+      parseJson: stepParseJson,
+    });
     const { _raw_blocks: rawBlocks, ...payload } = rawPayload;
     lastTextBlock = rawBlocks.find((b) => b.type === "text") ?? null;
-    const result: StepResult = { step: index, tool_name: toolName, ...payload };
+    const result: StepResult = { ...payload, step: index, tool_name: toolName };
     results.push(result);
     if (result.ok !== true && stepStop) break;
     await waitAfterStep(step, ctx.signal);
@@ -955,6 +982,8 @@ export function buildBatchResponsePayload(
   const payload: Record<string, unknown> = lastOnly
     ? { ...counts, last_step_result: results[results.length - 1] }
     : { ...counts, results };
+  if (!lastOnly && mode === "last" && results.length > 0)
+    payload.last_step_result = results[results.length - 1];
   if (failedResult && "error" in failedResult)
     payload.error = failedResult.error;
   return payload;
@@ -1022,6 +1051,7 @@ export async function runToolBatchTool(
   const filePath = typeof input.file_path === "string" ? input.file_path : "";
   const stopOnError = Boolean(input.stop_on_error ?? true);
   const parallel = Boolean(input.parallel ?? false);
+  const parseJson = Boolean(input.parse_json ?? false);
   let resultMode: "all" | "last";
   if (input.result_mode === undefined) {
     resultMode = Boolean(input.last_only ?? false) ? "last" : "all";
@@ -1054,6 +1084,7 @@ export async function runToolBatchTool(
     stopOnError,
     maxstep,
     parallel,
+    parseJson,
   });
   const payload = buildBatchResponsePayload(actions.length, results, {
     resultMode,
@@ -1069,7 +1100,7 @@ export async function runToolBatchTool(
 export const runToolBatchToolDef: Tool = {
   name: "run_tool_batch",
   description:
-    "Execute a batch of tool calls from a JSON file or inline actions, sequentially by default. Supports control-flow tools label, goto and set_var, ${args.<name>}, ${steps.<index>.<path>} and ${vars.<name>} references. Set parallel=true to run independent tool calls concurrently (max 4 at a time): parallel batches cannot use label, goto, set_var, wait, or steps/vars references, and every step runs even if one fails. result_mode='last' returns only the last step result on full success; any failure returns all executed steps.",
+    "Execute a batch of tool calls from a JSON file or inline actions, sequentially by default. Supports control-flow tools label, goto and set_var, ${args.<name>}, ${steps.<index>.<path>} and ${vars.<name>} references. Set parallel=true to run independent tool calls concurrently (max 4 at a time): parallel batches cannot use label, goto, set_var, wait, or steps/vars references, and every step runs even if one fails. result_mode='last' returns only the last step result on full success; any failure returns all executed steps plus last_step_result. Step results carry the tool's raw output in text; set parse_json=true (per step or per batch) to also expose parsed JSON output as value for steps.<index>.value references.",
   parameters: {
     type: "object",
     properties: {
@@ -1078,6 +1109,7 @@ export const runToolBatchToolDef: Tool = {
       args: { type: ["object", "string", "null"] },
       stop_on_error: { type: "boolean" },
       parallel: { type: "boolean" },
+      parse_json: { type: "boolean" },
       result_mode: { type: "string", enum: ["all", "last"] },
       last_only: { type: "boolean" },
       maxstep: { type: "integer" },

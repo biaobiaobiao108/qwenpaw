@@ -65,7 +65,7 @@ for action in actions:
 
 - `set_var` 通过 `arguments.expr` 创建或更新标量 `${vars.name}`，例如 `i=0` 或 `i=${vars.i}+1`。
 - `label` 定义跳转目标；`goto` 无条件跳转，或在 `arguments.condition` 为真时跳转。用它们表达有界分支、循环或重试。
-- action 顺序执行，Batch 不代表并行。静态 action 最多 50 个，Batch 内不得调用 `run_tool_batch`。
+- action 默认顺序执行；`parallel=true` 并发执行独立工具调用（上限 4），但不能与 label、goto、set_var、wait 或 steps/vars 引用混用。步骤结果的 `text` 是原始输出；给步骤加 `"parse_json": true` 可额外以 `steps.N.value` 暴露解析后的 JSON。静态 action 最多 50 个，Batch 内不得调用 `run_tool_batch`。
 
 ## 失败与生成 Skill 的契约
 
