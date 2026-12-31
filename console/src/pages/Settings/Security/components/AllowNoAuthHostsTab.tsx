@@ -1,7 +1,7 @@
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { useState, useEffect, useCallback } from "react";
 import { useAppMessage } from "../../../../hooks/useAppMessage";
-import { Space, Spin, Tag, Button, Input, Popconfirm, Alert } from "antd";
+import { Space, Spin, Button, Input, Popconfirm, Alert } from "antd";
 import { Network, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import api from "../../../../api";
@@ -36,7 +36,7 @@ export function AllowNoAuthHostsTab({ onSave }: AllowNoAuthHostsTabProps = {}) {
     try {
       setLoading(true);
       const data = await api.getAllowNoAuthHosts();
-      setHosts(data?.hosts ?? ["127.0.0.1", "::1"]);
+      setHosts(data?.hosts ?? []);
       setLoaded(true);
     } catch {
       message.error(t("security.allowNoAuthHosts.loadFailed"));
@@ -103,10 +103,6 @@ export function AllowNoAuthHostsTab({ onSave }: AllowNoAuthHostsTabProps = {}) {
       saving,
     });
   }, [flush, handleReset, saving, onSave]);
-
-  const isDefaultHost = (host: string) => {
-    return host === "127.0.0.1" || host === "::1";
-  };
 
   return (
     <div className={styles.tabContent}>
@@ -181,11 +177,6 @@ export function AllowNoAuthHostsTab({ onSave }: AllowNoAuthHostsTabProps = {}) {
                 >
                   <Network size={17} aria-hidden="true" />
                   <code>{host}</code>
-                  {isDefaultHost(host) && (
-                    <Tag variant="filled">
-                      {t("security.allowNoAuthHosts.default")}
-                    </Tag>
-                  )}
                   <Popconfirm
                     title={t("security.allowNoAuthHosts.removeConfirm")}
                     description={<code>{host}</code>}

@@ -968,7 +968,7 @@ QwenPaw supports optional web login authentication to protect the Console from u
    - Set `QWENPAW_AUTH_USERNAME` and `QWENPAW_AUTH_PASSWORD` environment variables
    - QwenPaw automatically creates the admin account on startup, skipping web registration
    - Useful for Docker, Kubernetes, server management panels, and other automated deployments
-5. **Localhost bypass** — Requests from localhost (`127.0.0.1` / `::1`) automatically skip authentication; CLI commands (`bun run server/src/cli/cli.ts app`, `qwenpaw chat`, etc.) work without a token
+5. **Allowlist bypass (opt-in)** — Requests skip authentication only from IPs listed in `security.allow_no_auth_hosts` (empty by default); add `127.0.0.1` / `::1` there when local CLI tooling needs token-free access
 
 **Security features**:
 
@@ -1000,7 +1000,7 @@ In `config.json`, the `security.allow_no_auth_hosts` field specifies client IP a
 
 | Field                 | Type          | Default                | Description                                                                          |
 | --------------------- | ------------- | ---------------------- | ------------------------------------------------------------------------------------ |
-| `allow_no_auth_hosts` | array[string] | `["127.0.0.1", "::1"]` | Client IP addresses allowed to access `/api/*` routes without authentication tokens. |
+| `allow_no_auth_hosts` | array[string] | `[]` | Client IP addresses allowed to access `/api/*` routes without authentication tokens. |
 
 This can also be managed from the Console under **Settings → Security**.
 
@@ -1170,7 +1170,7 @@ Click the **Logout** button at the bottom of the sidebar in the Console:
 | Token storage         | Browser localStorage, cleared on logout or 401 response                                    |
 | External dependencies | None — uses only Python standard library (`hashlib`, `hmac`, `secrets`)                    |
 | File permissions      | `auth.json` written with `0o600` (owner read/write only)                                   |
-| Localhost bypass      | Requests from `127.0.0.1` / `::1` skip auth (CLI access unaffected)                        |
+| Allowlist bypass      | Only IPs in `allow_no_auth_hosts` skip auth (empty by default)                         |
 | CORS preflight        | `OPTIONS` requests pass through without auth check                                         |
 | WebSocket auth        | Token passed via query parameter, restricted to upgrade requests only                      |
 | Protected routes      | Only `/api/*` routes require authentication                                                |

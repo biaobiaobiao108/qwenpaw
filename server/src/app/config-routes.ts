@@ -415,7 +415,7 @@ export async function handleConfigRoute(
     return json({
       hosts: Array.isArray(hosts)
         ? hosts.filter((v): v is string => typeof v === "string")
-        : ["127.0.0.1", "::1"],
+        : [],
     });
   }
   if (

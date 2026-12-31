@@ -40,13 +40,13 @@ Specify the Agent to interact with via the `X-Agent-Id` header:
 2. The Agent ID is typically displayed in the Agent selector
 3. The default Agent ID is `default`
 
-### Localhost Auto-Bypass Authentication
+### Allowlist Auto-Bypass Authentication
 
 ⚠️ **Important Notice**:
 
-- **Requests from `localhost` (127.0.0.1 or ::1) automatically bypass Web authentication**
-- This is designed for local development and CLI tools (`qwenpaw`) convenience
-- Even if Web authentication is enabled, local requests do **NOT** require an `Authorization` token
+- **Only IPs listed in `security.allow_no_auth_hosts` bypass Web authentication (empty by default)**
+- Add `127.0.0.1` / `::1` to that list when local development or CLI tools (`qwenpaw`) need token-free access
+- With the default empty list, even local requests require an `Authorization` token when Web authentication is enabled
 - If accessing from a **remote machine**, you must provide a valid authentication token
 
 **Examples**:
@@ -772,7 +772,7 @@ curl -X POST http://localhost:8088/api/console/chat \
   - Maximum: 100 years
 - **Format**: HMAC-SHA256 signed token
 - **Storage**: Store securely, do not hardcode in code
-- **Local Bypass**: Requests from `127.0.0.1` or `::1` automatically skip authentication
+- **Allowlist Bypass**: Only requests from IPs in `security.allow_no_auth_hosts` skip authentication (empty by default)
 - **Multiple Tokens**:
   - ⚠️ Each login creates a new token; old tokens are NOT automatically revoked
   - Multiple tokens can be used simultaneously if they are valid and not expired

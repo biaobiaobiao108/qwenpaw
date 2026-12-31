@@ -161,6 +161,27 @@ describe("security config routes", () => {
     );
   });
 
+  test("allow-no-auth-hosts defaults to empty without loopback entries", async () => {
+    const { dir, handler } = await setup();
+    await Bun.write(
+      join(dir, "config.json"),
+      JSON.stringify({
+        agents: {
+          active_agent: "default",
+          profiles: {
+            default: {
+              id: "default",
+              workspace_dir: join(dir, "workspaces", "default"),
+            },
+          },
+        },
+      }),
+    );
+    const res = await call(handler, "/api/config/security/allow-no-auth-hosts");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ hosts: [] });
+  });
+
   test("file-guard GET merges compat secret dirs, PUT persists", async () => {
     const { handler } = await setup();
     const before = (await (

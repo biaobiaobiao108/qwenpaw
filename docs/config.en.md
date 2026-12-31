@@ -671,7 +671,7 @@ Top-level field:
 
 | Field                 | Type     | Default                | Description                                                                    |
 | --------------------- | -------- | ---------------------- | ------------------------------------------------------------------------------ |
-| `allow_no_auth_hosts` | string[] | `["127.0.0.1", "::1"]` | IP whitelist that bypasses web authentication. Localhost is allowed by default |
+| `allow_no_auth_hosts` | string[] | `[]` | IP whitelist that bypasses web authentication. Empty by default; add `127.0.0.1`/`::1` explicitly for local CLI access |
 
 > **Complete configuration:** Detailed field descriptions, security rules, custom rule configuration, etc. for each module are documented in [Security](./security).
 

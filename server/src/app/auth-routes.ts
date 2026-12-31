@@ -55,7 +55,7 @@ async function securitySettings(workingDir: string): Promise<SecuritySettings> {
       ? allowRaw
           .filter((v): v is string => typeof v === "string")
           .map((v) => normalizeIp(v) ?? v)
-      : ["127.0.0.1", "::1"],
+      : [],
     trustedProxies: Array.isArray(trustedRaw)
       ? trustedRaw.filter((v): v is string => typeof v === "string")
       : [],

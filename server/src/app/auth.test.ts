@@ -499,7 +499,7 @@ describe("auth routes and middleware", () => {
     }
   });
 
-  test("middleware blocks non-loopback without token, allows loopback peer", async () => {
+  test("middleware blocks peers without token unless explicitly allowlisted", async () => {
     const { handler, store } = await setup();
     try {
       store.registerUser("alice", "pw-one");
@@ -519,7 +519,7 @@ describe("auth routes and middleware", () => {
         undefined,
         "127.0.0.1",
       );
-      expect(loopback.status).toBe(200);
+      expect(loopback.status).toBe(401);
       const token = store.authenticate("alice", "pw-one")!;
       const authed = await call(
         handler,
@@ -652,8 +652,15 @@ describe("auth routes and middleware", () => {
   });
 
   test("loopback exemption rejects foreign and malformed origins", async () => {
-    const { handler, store } = await setup();
+    const { handler, store, dir } = await setup();
     try {
+      await Bun.write(
+        join(dir, "config.json"),
+        JSON.stringify({
+          agents: { profiles: {} },
+          security: { allow_no_auth_hosts: ["127.0.0.1"] },
+        }),
+      );
       store.registerUser("alice", "pw-one");
       const foreign = await call(
         handler,
