@@ -528,6 +528,15 @@ describe("webFetchTool", () => {
         QWENPAW_WEB_BLOCK_PRIVATE: "1",
       }),
     ).rejects.toThrow(/Blocked private fetch target/);
+    // NAT64 well-known and IPv4-translated embeds classify by their
+    // embedded IPv4 address too.
+    await expect(
+      assertFetchTargetAllowed("http://[64:ff9b::7f00:1]/", {}),
+    ).rejects.toThrow(/Blocked loopback fetch target/);
+    await expect(
+      assertFetchTargetAllowed("http://[::ffff:0:127.0.0.1]/", {}),
+    ).rejects.toThrow(/Blocked loopback fetch target/);
+    await assertFetchTargetAllowed("http://[64:ff9b::808:808]/", {});
   });
 
   test("loopback targets are blocked before fcb is consulted", async () => {

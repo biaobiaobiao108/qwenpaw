@@ -159,7 +159,17 @@ function ipv4FromGroups(
   const compatible =
     groups.slice(0, 6).every((g) => g === 0) &&
     !(hi === 0 && (lo === 0 || lo === 1));
-  return mapped || compatible ? v4 : null;
+  // ::ffff:0:a.b.c.d (IPv4-translated) and 64:ff9b::a.b.c.d (NAT64
+  // well-known prefix) also embed the IPv4 address in the last 32 bits.
+  const translated =
+    groups.slice(0, 4).every((g) => g === 0) &&
+    groups[4] === 0xffff &&
+    groups[5] === 0;
+  const nat64 =
+    groups[0] === 0x64 &&
+    groups[1] === 0xff9b &&
+    groups.slice(2, 6).every((g) => g === 0);
+  return mapped || compatible || translated || nat64 ? v4 : null;
 }
 
 function parseIpBytes(
