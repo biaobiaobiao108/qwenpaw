@@ -68,6 +68,40 @@ describe("fetchRemoteModels thinking derivation", () => {
     );
     expect(models[0]?.thinking_control).toMatchObject({ wire: "native" });
   });
+  test("maps declared modalities and tool support, and string-priced free models", async () => {
+    const declared = (async () =>
+      jsonResponse({
+        data: [
+          {
+            id: "vendor/free-vision",
+            tool_call: true,
+            modalities: { input: ["text", "image", "video"] },
+            pricing: { prompt: "0", completion: "0" },
+          },
+          { id: "vendor/text-only", modalities: { input: ["text"] } },
+          { id: "vendor/undeclared" },
+        ],
+      })) as unknown as typeof fetch;
+    const models = await fetchRemoteModels(settings, declared);
+    const byId = new Map(models.map((m) => [m.id, m]));
+    expect(byId.get("vendor/free-vision")).toMatchObject({
+      supports_tool_calling: true,
+      supports_image: true,
+      supports_video: true,
+      supports_audio: false,
+      supports_multimodal: true,
+      billing: "free",
+      is_free: true,
+    });
+    expect(byId.get("vendor/text-only")).toMatchObject({
+      supports_image: false,
+      supports_multimodal: false,
+    });
+    expect(
+      byId.get("vendor/undeclared")?.supports_tool_calling,
+    ).toBeUndefined();
+    expect(byId.get("vendor/undeclared")?.supports_image).toBeUndefined();
+  });
 });
 
 describe("probeCapabilities", () => {

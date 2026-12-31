@@ -258,8 +258,16 @@ function parsePricing(row: Record<string, unknown>): Record<string, unknown> {
       pricing !== null &&
       !Array.isArray(pricing)
     ) {
-      const values = Object.values(pricing as Record<string, unknown>);
-      const numeric = values.filter((v): v is number => typeof v === "number");
+      const numeric = Object.values(pricing as Record<string, unknown>).flatMap(
+        (v) => {
+          if (typeof v === "number" && Number.isFinite(v)) return [v];
+          if (typeof v === "string" && v.trim() !== "") {
+            const parsed = Number(v);
+            return Number.isFinite(parsed) ? [parsed] : [];
+          }
+          return [];
+        },
+      );
       billing =
         numeric.length > 0 && numeric.every((v) => v === 0) ? "free" : "paid";
     }
@@ -267,6 +275,53 @@ function parsePricing(row: Record<string, unknown>): Record<string, unknown> {
     out.is_free = billing === "free";
     out.billing_source = "api";
   }
+  return out;
+}
+function capabilitiesFromModelRow(
+  row: Record<string, unknown>,
+): Partial<Record<string, unknown>> {
+  const out: Record<string, unknown> = {};
+  const supported = Array.isArray(row.supported_parameters)
+    ? row.supported_parameters.filter((v): v is string => typeof v === "string")
+    : [];
+  const caps =
+    typeof row.capabilities === "object" && row.capabilities !== null
+      ? (row.capabilities as Record<string, unknown>)
+      : null;
+  const toolFlag =
+    row.tool_call ??
+    row.supports_tool_calling ??
+    caps?.function_calling ??
+    caps?.tool_calling ??
+    caps?.tools;
+  if (typeof toolFlag === "boolean") out.supports_tool_calling = toolFlag;
+  else if (supported.includes("tools")) out.supports_tool_calling = true;
+  const modalities = row.modalities;
+  const modalityInputs =
+    typeof modalities === "object" && modalities !== null
+      ? (modalities as Record<string, unknown>).input
+      : undefined;
+  if (Array.isArray(modalityInputs)) {
+    const inputs = modalityInputs.filter(
+      (v): v is string => typeof v === "string",
+    );
+    if (inputs.length > 0) {
+      out.supports_image = inputs.includes("image");
+      out.supports_video = inputs.includes("video");
+      out.supports_audio = inputs.includes("audio");
+      out.supports_multimodal = inputs.some((v) => v !== "text");
+    }
+  }
+  if (typeof row.supports_image === "boolean")
+    out.supports_image = row.supports_image;
+  else if (row.vision === true || caps?.vision === true)
+    out.supports_image = true;
+  if (typeof row.supports_video === "boolean")
+    out.supports_video = row.supports_video;
+  if (typeof row.supports_audio === "boolean")
+    out.supports_audio = row.supports_audio;
+  if (typeof row.supports_multimodal === "boolean")
+    out.supports_multimodal = row.supports_multimodal;
   return out;
 }
 export async function fetchRemoteModels(
@@ -304,6 +359,7 @@ export async function fetchRemoteModels(
         id,
         name: String(row.display_name ?? id).trim() || id,
         ...parsePricing(row),
+        ...capabilitiesFromModelRow(row),
         released_at: releaseDate(row.created_at),
       };
       const thinking = thinkingControlFromModelRow(row, "anthropic_adaptive");
@@ -342,6 +398,7 @@ export async function fetchRemoteModels(
       id,
       name: String(row.name ?? id).trim() || id,
       ...parsePricing(row),
+      ...capabilitiesFromModelRow(row),
       released_at: releaseDate(row.created),
     };
     for (const field of [
