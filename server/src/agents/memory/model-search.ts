@@ -5,6 +5,27 @@ function record(v: unknown): Record<string, unknown> {
     throw Error("Malformed model response");
   return Object.fromEntries(Object.entries(v));
 }
+export function upstreamErrorDetail(text: string): string {
+  let raw = text.trim();
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const err = parsed.error;
+    const nested =
+      typeof err === "object" && err !== null
+        ? (err as Record<string, unknown>).message
+        : undefined;
+    const message =
+      (typeof nested === "string" && nested) ||
+      (typeof parsed.message === "string" && parsed.message) ||
+      (typeof parsed.detail === "string" && parsed.detail) ||
+      (typeof err === "string" && err) ||
+      "";
+    if (message) raw = message;
+  } catch {
+    // Plain-text error body; keep it as-is.
+  }
+  return raw.replace(/\s+/g, " ").slice(0, 240);
+}
 async function post(
   url: string,
   path: string,
@@ -40,7 +61,12 @@ async function post(
       Math.max(1, Math.min(300000, Math.round(timeout * 1000))),
     ),
   });
-  if (!res.ok) throw Error("Memory model HTTP " + res.status);
+  if (!res.ok) {
+    const detail = upstreamErrorDetail(await res.text().catch(() => ""));
+    throw Error(
+      "Memory model HTTP " + res.status + (detail ? ": " + detail : ""),
+    );
+  }
   return record(await res.json());
 }
 export async function embed(

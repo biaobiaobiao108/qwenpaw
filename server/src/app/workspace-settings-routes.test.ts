@@ -589,7 +589,12 @@ test("memory credentials stay in secret storage, survive masked saves and cannot
       message: "OK",
     });
     memory.embedding_model_config.base_url += "/changed";
-    expect((await probe()).success).toBe(false);
+    const failedProbe = await probe();
+    expect(failedProbe.success).toBe(false);
+    expect(failedProbe.message).toMatch(/^Embedding request failed: .+/);
+    expect(failedProbe.message).not.toBe(
+      "Embedding request failed. Check endpoint and key.",
+    );
     expect((await call(s.handler, path, put(running))).status).toBe(422);
   } finally {
     await service.stop(true);

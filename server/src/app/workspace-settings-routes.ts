@@ -1,5 +1,9 @@
 import { patchJson } from "./json-file.ts";
-import { embed, rerank } from "../agents/memory/model-search.ts";
+import {
+  embed,
+  rerank,
+  upstreamErrorDetail,
+} from "../agents/memory/model-search.ts";
 import {
   displaySettings,
   stageSettings,
@@ -38,6 +42,10 @@ export interface WorkspaceSettingsDeps {
 }
 function detail(message: string, status: number): Response {
   return json({ detail: message }, status);
+}
+function errorText(exc: unknown): string {
+  const message = exc instanceof Error ? exc.message : String(exc);
+  return message.replace(/\s+/g, " ").trim().slice(0, 300) || "unknown error";
 }
 function detailObject(value: unknown, status: number): Response {
   return json({ detail: value }, status);
@@ -439,7 +447,10 @@ export async function handleWorkspaceSettingsRoute(
         : "";
     const creds = transcriptionCreds(deps.providerStore, configuredId);
     if (!creds)
-      return detail("Transcription failed. Check provider configuration.", 500);
+      return detail(
+        "Transcription failed: no transcription provider configured.",
+        500,
+      );
     const modelName =
       typeof agents.transcription_model === "string" &&
       agents.transcription_model
@@ -456,18 +467,36 @@ export async function handleWorkspaceSettingsRoute(
         headers: { Authorization: "Bearer " + (creds.apiKey || "none") },
         body: outbound,
       });
-    } catch {
-      return detail("Transcription failed. Check provider configuration.", 500);
+    } catch (exc) {
+      return detail(
+        "Transcription failed: " +
+          errorText(exc) +
+          ". Check provider configuration.",
+        500,
+      );
     }
-    if (!response.ok)
-      return detail("Transcription failed. Check provider configuration.", 500);
+    if (!response.ok) {
+      const detailText = upstreamErrorDetail(
+        await response.text().catch(() => ""),
+      );
+      return detail(
+        "Transcription failed: HTTP " +
+          response.status +
+          (detailText ? ": " + detailText : "") +
+          ". Check provider configuration.",
+        500,
+      );
+    }
     const payload = (await response.json().catch(() => ({}))) as Record<
       string,
       unknown
     >;
     const text = typeof payload.text === "string" ? payload.text.trim() : "";
     if (!text)
-      return detail("Transcription failed. Check provider configuration.", 500);
+      return detail(
+        "Transcription failed: empty transcription response. Check provider configuration.",
+        500,
+      );
     return json({ text });
   }
   if (rest === "embedding/test" && method === "POST") {
@@ -486,13 +515,16 @@ export async function handleWorkspaceSettingsRoute(
         (loaded.doc.running ?? {}) as Record<string, unknown>,
       );
       actual = (await embed(config, ["QwenPaw memory test"], false))[0]!.length;
-    } catch {
+    } catch (exc) {
       return json({
         success: false,
         configured_dimensions: body.dimensions,
         actual_dimensions: null,
         latency_ms: Math.round(performance.now() - start),
-        message: "Embedding request failed. Check endpoint and key.",
+        message:
+          "Embedding request failed: " +
+          errorText(exc) +
+          ". Check endpoint and key.",
       });
     }
     const success = actual === body.dimensions;
@@ -521,12 +553,15 @@ export async function handleWorkspaceSettingsRoute(
       );
       count = (await rerank(config, "QwenPaw memory test", ["alpha", "beta"]))
         .length;
-    } catch {
+    } catch (exc) {
       return json({
         success: false,
         result_count: null,
         latency_ms: Math.round(performance.now() - start),
-        message: "Reranker request failed. Check endpoint and key.",
+        message:
+          "Reranker request failed: " +
+          errorText(exc) +
+          ". Check endpoint and key.",
       });
     }
     return json({
