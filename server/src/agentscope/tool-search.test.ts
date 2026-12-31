@@ -5,6 +5,8 @@ import {
   CORE_DIRECT_TOOLS,
   forgetToolDiscoverySession,
   forgetToolDiscoverySessionBySessionId,
+  LOADED_TOOL_BUDGET_BYTES,
+  preloadToolsMentioned,
   TOOL_SEARCH_NAME,
   ToolSearchIndex,
   toolCatalogBytes,
@@ -392,4 +394,55 @@ test("provider prefixes never replace registered names or expose absent tools", 
   expect(find("client_write_file").loaded).toEqual(["client_write_file"]);
   expect(find("server__publish").loaded).toEqual(["server__publish"]);
   expect(find("run_mcp").not_found).toBe("run_mcp");
+});
+
+describe("tool preload and loaded budget", () => {
+  test("preloadToolsMentioned loads exact deferred names only", () => {
+    const kit = baseKit([
+      makeTool("calendar_create", "Create an event"),
+      makeTool("mail_send", "Send mail"),
+    ]);
+    configureToolDiscovery(kit, { mode: "on" });
+    kit.startReply("hi");
+    expect(kit.isVisible("calendar_create")).toBe(false);
+    expect(
+      preloadToolsMentioned(
+        kit,
+        "Call `calendar_create`, then mail_send_extra and xmail_send.",
+      ),
+    ).toEqual(["calendar_create"]);
+    expect(kit.isVisible("calendar_create")).toBe(true);
+    expect(kit.isVisible("mail_send")).toBe(false);
+    expect(preloadToolsMentioned(kit, "nothing mentioned")).toEqual([]);
+  });
+
+  test("loaded tools evict oldest first once the loaded budget is exceeded", () => {
+    const filler = "x".repeat(300);
+    const kit = baseKit([
+      makeTool("tool_a", filler),
+      makeTool("tool_b", filler),
+      makeTool("tool_c", filler),
+    ]);
+    configureToolDiscovery(kit, {
+      mode: "on",
+      loadedBudgetBytes: 450,
+    });
+    kit.startReply("hi");
+    const find = (query: string) =>
+      JSON.parse(String(kit.get(TOOL_SEARCH_NAME)!.execute({ query }, {})));
+    expect(find("tool_a").loaded).toEqual(["tool_a"]);
+    expect(kit.isVisible("tool_a")).toBe(true);
+    expect(find("tool_b").loaded).toEqual(["tool_b"]);
+    // Each filler tool is roughly 380 bytes: loading the second one
+    // pushes the total past 450, so the oldest (tool_a) is evicted.
+    expect(kit.isVisible("tool_a")).toBe(false);
+    expect(kit.isVisible("tool_b")).toBe(true);
+    expect(find("tool_c").loaded).toEqual(["tool_c"]);
+    expect(kit.isVisible("tool_b")).toBe(false);
+    expect(kit.isVisible("tool_c")).toBe(true);
+  });
+
+  test("default loaded budget is twice the first-turn budget", () => {
+    expect(LOADED_TOOL_BUDGET_BYTES).toBe(48 * 1024);
+  });
 });

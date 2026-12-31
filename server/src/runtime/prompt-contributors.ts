@@ -303,7 +303,8 @@ export class PreloadedSkillsContributor extends SyncPromptContributor {
     const catalog = capabilitiesOf(ctx)?.skills ?? [];
     const directory = catalog.length
       ? "QwenPaw workspace skills (independent of provider skill lists). Use load_skill with the exact listed name before following a relevant skill: " +
-        JSON.stringify(catalog)
+        JSON.stringify(catalog) +
+        " Tools named in a skill's text are preloaded automatically when the skill is loaded."
       : "";
     if (!skills.length) return directory || null;
     const parts: string[] = [

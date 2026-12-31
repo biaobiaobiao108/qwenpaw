@@ -1068,6 +1068,68 @@ test("unset tool loading auto-defers large catalogs and false keeps all schemas 
   expect(JSON.stringify(captured[1]?.body.tools)).toContain("extra_0");
 });
 
+test("load_skill preloads deferred tools named in the skill text", async () => {
+  const path = join(dir, "skills", "sample");
+  mkdirSync(path, { recursive: true });
+  writeFileSync(
+    join(path, "SKILL.md"),
+    "---\nname: sample\ndescription: sample instructions\n---\nUse `skill_mentioned_tool` to do the work.",
+  );
+  const captured: CapturedRequest[] = [];
+  const builder = new AgentBuilder({
+    modelSource: fakeSource([openaiRecord], null),
+    workingDir: dir,
+    effectiveSkills: ["sample"],
+    fetchFn: capturingFetch(captured),
+    extraTools: [
+      {
+        name: "skill_mentioned_tool",
+        description: "do the skill work",
+        parameters: { type: "object", properties: {} },
+        execute: () => "done",
+      },
+    ],
+  });
+  const agent = await builder.build(
+    makeCtx({
+      agentConfig: profile({ tools: { dynamic_loading: true } }),
+    }),
+  );
+  await runOnce(agent);
+  expect(agent.toolkit.isVisible("skill_mentioned_tool")).toBe(false);
+  const loader = agent.toolkit.get("load_skill")!;
+  const out = String(await loader.execute({ name: "sample" }, {}));
+  expect(out).toContain("skill_mentioned_tool");
+  expect(out).toContain("preloaded for this session");
+  expect(agent.toolkit.isVisible("skill_mentioned_tool")).toBe(true);
+});
+
+test("more than 200 deferred tools are grouped by namespace in the prompt", async () => {
+  const captured: CapturedRequest[] = [];
+  const extraTools: Tool[] = Array.from({ length: 210 }, (_, i) => ({
+    name: `ns${i % 3}__tool_${i}`,
+    description: `tool ${i}`,
+    parameters: { type: "object", properties: {} },
+    execute: () => "",
+  }));
+  const builder = new AgentBuilder({
+    modelSource: fakeSource([openaiRecord], null),
+    workingDir: dir,
+    fetchFn: capturingFetch(captured),
+    extraTools,
+  });
+  const agent = await builder.build(
+    makeCtx({
+      agentConfig: profile({ tools: { dynamic_loading: true } }),
+    }),
+  );
+  await runOnce(agent);
+  const messages = JSON.stringify(captured[0]?.body.messages);
+  expect(messages).toContain("ns0__ (70)");
+  expect(messages).toContain("ns1__ (70)");
+  expect(messages).not.toContain("ns0__tool_0");
+});
+
 test("the built toolkit applies the configured denied list to extra tools", async () => {
   await Bun.write(
     join(dir, "config.json"),

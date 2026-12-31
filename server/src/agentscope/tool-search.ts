@@ -6,6 +6,7 @@ export const TOOL_SEARCH_NAME = "tool_search";
 export const DEFAULT_TOOL_SEARCH_LIMIT = 8;
 export const MAX_TOOL_SEARCH_LIMIT = 8;
 export const AUTO_TOOL_SEARCH_BUDGET_BYTES = 24 * 1024;
+export const LOADED_TOOL_BUDGET_BYTES = 48 * 1024;
 
 // Core tools stay directly visible so ordinary work does not require a search
 // step. Everything else can be deferred when the tool catalog grows large.
@@ -261,6 +262,7 @@ function toolDefinitions(tools: readonly Tool[]): ToolDef[] {
 export interface ToolDiscoveryOptions {
   mode?: "auto" | "on" | "off";
   budgetBytes?: number;
+  loadedBudgetBytes?: number;
   wrap?: (tool: Tool) => Tool;
   // When set, tools loaded via tool_search stay loaded for this
   // session across replies and toolkit rebuilds.
@@ -277,11 +279,96 @@ const MAX_TRACKED_DISCOVERY_SESSIONS = 256;
 const DISCOVERY_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 interface LoadedSessionEntry {
-  tools: Set<string>;
+  tools: Map<string, { bytes: number; seq: number }>;
   lastUsedMs: number;
 }
 
 const loadedBySession = new Map<string, LoadedSessionEntry>();
+let loadedSeq = 0;
+
+interface DiscoveryInternal {
+  deferredBytes: Map<string, number>;
+  loaded: Map<string, { bytes: number; seq: number }>;
+  loadedBudgetBytes: number;
+}
+
+const discoveryInternals = new WeakMap<Toolkit, DiscoveryInternal>();
+
+function loadedBytesTotal(
+  loaded: Map<string, { bytes: number; seq: number }>,
+): number {
+  let total = 0;
+  for (const entry of loaded.values()) total += entry.bytes;
+  return total;
+}
+
+function evictLoadedTools(
+  loaded: Map<string, { bytes: number; seq: number }>,
+  budgetBytes: number,
+  protectedNames: ReadonlySet<string>,
+): void {
+  while (loadedBytesTotal(loaded) > budgetBytes) {
+    let oldestName: string | undefined;
+    let oldestSeq = Infinity;
+    for (const [name, entry] of loaded) {
+      if (protectedNames.has(name)) continue;
+      if (entry.seq < oldestSeq) {
+        oldestSeq = entry.seq;
+        oldestName = name;
+      }
+    }
+    if (oldestName === undefined) return;
+    loaded.delete(oldestName);
+  }
+}
+
+function markLoaded(
+  loaded: Map<string, { bytes: number; seq: number }>,
+  names: readonly string[],
+  bytesByName: ReadonlyMap<string, number>,
+  budgetBytes: number,
+): string[] {
+  const newly: string[] = [];
+  for (const name of names) {
+    if (!loaded.has(name)) newly.push(name);
+    loaded.set(name, {
+      bytes: bytesByName.get(name) ?? loaded.get(name)?.bytes ?? 0,
+      seq: ++loadedSeq,
+    });
+  }
+  evictLoadedTools(loaded, budgetBytes, new Set(names));
+  return newly;
+}
+
+const MENTION_STOP_CHARS = /[A-Za-z0-9_.-]/;
+
+function mentionsToolName(text: string, name: string): boolean {
+  let index = text.indexOf(name);
+  while (index !== -1) {
+    const before = index > 0 ? text[index - 1]! : "";
+    const afterIndex = index + name.length;
+    const after = afterIndex < text.length ? text[afterIndex]! : "";
+    if (!MENTION_STOP_CHARS.test(before) && !MENTION_STOP_CHARS.test(after)) {
+      return true;
+    }
+    index = text.indexOf(name, index + 1);
+  }
+  return false;
+}
+
+export function preloadToolsMentioned(kit: Toolkit, text: string): string[] {
+  const internal = discoveryInternals.get(kit);
+  const state = discoveryStates.get(kit);
+  if (!internal || !state || !text) return [];
+  const matched = state.deferred.filter((name) => mentionsToolName(text, name));
+  if (matched.length === 0) return [];
+  return markLoaded(
+    internal.loaded,
+    matched,
+    internal.deferredBytes,
+    internal.loadedBudgetBytes,
+  );
+}
 
 export function toolDiscoveryState(
   kit: Toolkit,
@@ -303,7 +390,9 @@ export function forgetToolDiscoverySessionBySessionId(sessionId: string): void {
   }
 }
 
-function sessionLoadedSet(sessionKey: string): Set<string> {
+function sessionLoadedMap(
+  sessionKey: string,
+): Map<string, { bytes: number; seq: number }> {
   const now = Date.now();
   const existing = loadedBySession.get(sessionKey);
   if (
@@ -321,7 +410,7 @@ function sessionLoadedSet(sessionKey: string): Set<string> {
     const oldest = loadedBySession.keys().next().value;
     if (oldest !== undefined) loadedBySession.delete(oldest);
   }
-  const created = new Set<string>();
+  const created = new Map<string, { bytes: number; seq: number }>();
   loadedBySession.set(sessionKey, { tools: created, lastUsedMs: now });
   return created;
 }
@@ -452,8 +541,12 @@ export function configureToolDiscovery(
   });
   const loaded =
     opts.sessionKey !== undefined
-      ? sessionLoadedSet(opts.sessionKey)
-      : new Set<string>();
+      ? sessionLoadedMap(opts.sessionKey)
+      : new Map<string, { bytes: number; seq: number }>();
+  const loadedBudgetBytes = opts.loadedBudgetBytes ?? LOADED_TOOL_BUDGET_BYTES;
+  const deferredBytes = new Map(
+    deferred.map((tool) => [tool.name, toolDefinitionBytes(tool)]),
+  );
   const loader: Tool = {
     name: TOOL_SEARCH_NAME,
     description: LOADER_DESCRIPTION,
@@ -509,12 +602,17 @@ export function configureToolDiscovery(
           name.toLowerCase() === query.toLowerCase();
         const directHit =
           [...directNames].find(caseInsensitive) ??
-          [...loaded].find(caseInsensitive);
+          [...loaded.keys()].find(caseInsensitive);
         if (directHit !== undefined)
           return result({ loaded: [], available: [directHit] });
         const deferredHit = deferred.find((t) => caseInsensitive(t.name));
         if (deferredHit !== undefined) {
-          loaded.add(deferredHit.name);
+          markLoaded(
+            loaded,
+            [deferredHit.name],
+            deferredBytes,
+            loadedBudgetBytes,
+          );
           return result({ loaded: [deferredHit.name] });
         }
         if (mode === "exact") return result({ loaded: [], not_found: query });
@@ -528,8 +626,10 @@ export function configureToolDiscovery(
       }
       matched ??= index.search(query, limit).map((t) => t.name);
       const available = matched.filter((name) => loaded.has(name));
-      const fresh = matched.filter((name) => !loaded.has(name));
-      for (const name of fresh) loaded.add(name);
+      const fresh =
+        matched.length > 0
+          ? markLoaded(loaded, matched, deferredBytes, loadedBudgetBytes)
+          : [];
       return result({
         loaded: fresh,
         ...(available.length ? { available } : {}),
@@ -547,6 +647,11 @@ export function configureToolDiscovery(
   discoveryStates.set(kit, {
     direct: directNames,
     deferred: deferred.map((tool) => tool.name),
+  });
+  discoveryInternals.set(kit, {
+    deferredBytes,
+    loaded,
+    loadedBudgetBytes,
   });
   return true;
 }
