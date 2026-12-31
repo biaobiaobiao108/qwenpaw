@@ -16,6 +16,7 @@ jobs:
   publish:
     name: Build and publish image
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write
       packages: write
@@ -78,11 +79,20 @@ jobs:
         env:
           IMAGE: ghcr.io/${{ github.repository }}
           VERSION: ${{ github.ref_name }}
+        shell: bash
         run: |
+          set -euo pipefail
           image_name="$(printf '%s' "$IMAGE" | tr '[:upper:]' '[:lower:]')"
-          docker run --rm --platform linux/arm64 "$image_name:$VERSION" \
-            /usr/lib/chrome-headless-shell/chrome-headless-shell --headless --no-sandbox --disable-gpu --dump-dom about:blank >/dev/null
-          docker run --rm --platform linux/arm64 --entrypoint fcb "$image_name:$VERSION" --help >/dev/null
+          # QEMU user-mode can wedge Chromium's GPU process (crash loop,
+          # then a hung main process), so every emulated run carries a
+          # hard timeout: fail in minutes instead of burning the job.
+          timeout --signal=TERM --kill-after=10s 180s \
+            docker run --rm --platform linux/arm64 "$image_name:$VERSION" \
+            /usr/lib/chrome-headless-shell/chrome-headless-shell --headless --no-sandbox \
+              --disable-gpu --disable-software-rasterizer --disable-dev-shm-usage \
+              --dump-dom about:blank >/dev/null
+          timeout --signal=TERM --kill-after=10s 120s \
+            docker run --rm --platform linux/arm64 --entrypoint fcb "$image_name:$VERSION" --help >/dev/null
 
       - name: Create GitHub Release
         env:
