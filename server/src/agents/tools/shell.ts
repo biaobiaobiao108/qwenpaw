@@ -145,36 +145,210 @@ function checkOutputDiskSize(outPath: string, errPath: string): number {
   return total;
 }
 
-const DANGER_NAMES = [
+const DANGER_NAMES = new Set([
   "python",
   "pythonw",
   "cmd",
   "powershell",
   "pwsh",
   "conhost",
-];
-const KILL_PREFIX = "(?:^|[;&|]\\s*)\\s*";
-const KILL_PID_RE = new RegExp(
-  `${KILL_PREFIX}(?:taskkill|kill|stop-process)\\b.*(?:/PID|-p|-pid|\\b)\\s*(\\d+)`,
-  "i",
-);
-const DANGER_NAME_RE = new RegExp(
-  `${KILL_PREFIX}(?:taskkill|kill|stop-process)\\b.*?\\b(${DANGER_NAMES.join("|")})(?:\\.exe)?\\b`,
-  "i",
-);
+  "bun",
+  "qwenpaw",
+]);
+const KILL_FAMILY = new Set([
+  "kill",
+  "killall",
+  "pkill",
+  "taskkill",
+  "stop-process",
+]);
+const KILL_WRAPPERS = new Set([
+  "sudo",
+  "doas",
+  "command",
+  "env",
+  "exec",
+  "time",
+  "nohup",
+  "nice",
+  "setsid",
+]);
 const SHELL_PID_VARS = ["$$", "$ppid", "$pid"];
 
-export function isDangerousSelfKill(cmd: string): boolean {
-  const lower = cmd.toLowerCase();
-  if (DANGER_NAME_RE.test(lower)) return true;
-  if (lower.includes("kill") || lower.includes("stop-process")) {
-    if (SHELL_PID_VARS.some((v) => lower.includes(v))) return true;
+function splitShellSegments(cmd: string): string[] {
+  const segments: string[] = [];
+  let current = "";
+  let quote: string | null = null;
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i] as string;
+    if (quote !== null) {
+      current += ch;
+      if (ch === quote && cmd[i - 1] !== "\\") quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      current += ch;
+    } else if (ch === ";" || ch === "|" || ch === "&" || ch === "\n") {
+      segments.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
   }
-  const m = KILL_PID_RE.exec(lower);
-  if (m) {
-    const targetPid = Number.parseInt(m[1] as string, 10);
-    const protectedPids = new Set([process.pid, process.ppid]);
-    if (protectedPids.has(targetPid)) return true;
+  segments.push(current);
+  return segments;
+}
+
+function tokenizeSegment(segment: string): string[] {
+  const tokens: string[] = [];
+  let current = "";
+  let quote: string | null = null;
+  const flush = () => {
+    if (current !== "") tokens.push(current);
+    current = "";
+  };
+  for (let i = 0; i < segment.length; i++) {
+    const ch = segment[i] as string;
+    if (quote !== null) {
+      if (ch === quote && segment[i - 1] !== "\\") quote = null;
+      else current += ch;
+      continue;
+    }
+    if (ch === '"' || ch === "'") quote = ch;
+    else if (/\s/.test(ch)) flush();
+    else current += ch;
+  }
+  flush();
+  return tokens;
+}
+
+function baseCommandName(token: string): string {
+  const lower = token.toLowerCase();
+  const parts = lower.split(/[\\/]/);
+  return parts[parts.length - 1] as string;
+}
+
+// Returns the tokens after the kill-family command word in a segment,
+// skipping leading env assignments and wrapper commands such as
+// sudo/env/command. Returns null when the segment does not run one.
+function killCommandArgs(tokens: string[]): string[] | null {
+  let i = 0;
+  while (i < tokens.length) {
+    const token = tokens[i] as string;
+    if (/^[a-z_][a-z0-9_]*=/i.test(token)) {
+      i += 1;
+      continue;
+    }
+    const name = baseCommandName(token);
+    if (KILL_WRAPPERS.has(name)) {
+      i += 1;
+      while (i < tokens.length && (tokens[i] as string).startsWith("-")) i += 1;
+      continue;
+    }
+    return KILL_FAMILY.has(name) ? tokens.slice(i + 1) : null;
+  }
+  return null;
+}
+
+function isDangerousTarget(token: string, protectedPids: Set<number>): boolean {
+  const lower = token.toLowerCase();
+  if (SHELL_PID_VARS.some((v) => lower.includes(v))) return true;
+  if (/^-?\d+$/.test(token)) {
+    const value = Number.parseInt(token, 10);
+    // -1 as a target is the process-group broadcast form.
+    return value === -1 || protectedPids.has(Math.abs(value));
+  }
+  const name = baseCommandName(token).replace(/\.exe$/, "");
+  return DANGER_NAMES.has(name);
+}
+
+function killTargets(command: string, args: string[]): string[] {
+  if (command === "taskkill") {
+    const targets: string[] = [];
+    for (let i = 0; i < args.length; i++) {
+      const lower = (args[i] as string).toLowerCase();
+      if (lower === "/pid" && args[i + 1] !== undefined)
+        targets.push(args[++i] as string);
+      else if (lower.startsWith("/pid:"))
+        targets.push((args[i] as string).slice(5));
+      else if (lower === "/im" && args[i + 1] !== undefined)
+        targets.push(args[++i] as string);
+      else if (lower.startsWith("/im:"))
+        targets.push((args[i] as string).slice(4));
+    }
+    return targets;
+  }
+  if (command === "stop-process") {
+    const targets: string[] = [];
+    for (let i = 0; i < args.length; i++) {
+      const lower = (args[i] as string).toLowerCase();
+      if ((lower === "-id" || lower === "-name") && args[i + 1] !== undefined)
+        targets.push(args[++i] as string);
+      else if (!lower.startsWith("-")) targets.push(args[i] as string);
+    }
+    return targets;
+  }
+  const argOptions =
+    command === "pkill"
+      ? new Set([
+          "-u",
+          "--user",
+          "-U",
+          "-s",
+          "--signal",
+          "-t",
+          "--terminal",
+          "-G",
+          "-P",
+          "-d",
+          "--delimiter",
+        ])
+      : command === "killall"
+        ? new Set(["-u", "-s", "-signal"])
+        : new Set(["-s", "-n", "--signal"]);
+  const targets: string[] = [];
+  let seenSignal = false;
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i] as string;
+    if (token === "--") {
+      targets.push(...args.slice(i + 1));
+      break;
+    }
+    if (argOptions.has(token.toLowerCase())) {
+      seenSignal = true;
+      i += 1;
+      continue;
+    }
+    if (token.startsWith("-") && token !== "-") {
+      // The first dash token is a signal or flag (-9, -TERM, -l,
+      // -f, ...), so a later -<digits> token is a negative group
+      // target (kill -TERM -1), not another signal (kill -1 pid).
+      if (seenSignal && /^-\d+$/.test(token)) targets.push(token);
+      seenSignal = true;
+      continue;
+    }
+    targets.push(token);
+  }
+  return targets;
+}
+
+// Hard guard, independent of the approval guardian: refuse only
+// commands that would signal QwenPaw, its parent, a protected
+// process name, or the whole process group. Ordinary numeric kills
+// (own children, stale pids) pass through here.
+export function isDangerousSelfKill(cmd: string): boolean {
+  const protectedPids = new Set([process.pid, process.ppid]);
+  for (const segment of splitShellSegments(cmd)) {
+    const tokens = tokenizeSegment(segment);
+    if (tokens.length === 0) continue;
+    const args = killCommandArgs(tokens);
+    if (args === null) continue;
+    const commandIndex = tokens.length - args.length - 1;
+    const command = baseCommandName(tokens[commandIndex] as string);
+    for (const target of killTargets(command, args)) {
+      if (isDangerousTarget(target, protectedPids)) return true;
+    }
   }
   return false;
 }

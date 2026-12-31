@@ -35,6 +35,30 @@ describe("helpers (Python semantics)", () => {
     expect(isDangerousSelfKill("kill -9 999999")).toBe(false);
   });
 
+  test("self-kill detection covers every target and wrapper form", () => {
+    const self = process.pid;
+    expect(isDangerousSelfKill(`kill -TERM ${self} 111`)).toBe(true);
+    expect(isDangerousSelfKill(`kill -TERM 111 ${self}`)).toBe(true);
+    expect(isDangerousSelfKill(`sudo kill ${self}`)).toBe(true);
+    expect(isDangerousSelfKill(`env A=1 kill ${self}`)).toBe(true);
+    expect(isDangerousSelfKill(`command kill ${self}`)).toBe(true);
+    expect(isDangerousSelfKill(`kill -TERM -${self}`)).toBe(true);
+    expect(isDangerousSelfKill("kill -TERM -1")).toBe(true);
+    expect(isDangerousSelfKill("killall python")).toBe(true);
+    expect(isDangerousSelfKill("pkill -f qwenpaw")).toBe(true);
+    expect(isDangerousSelfKill(`taskkill /PID ${self}`)).toBe(true);
+    expect(isDangerousSelfKill(`Stop-Process -Id ${self}`)).toBe(true);
+  });
+
+  test("ordinary kills and unrelated pid mentions are not self-kills", () => {
+    expect(isDangerousSelfKill("kill -TERM 999999")).toBe(false);
+    expect(isDangerousSelfKill("kill -TERM -12345")).toBe(false);
+    expect(isDangerousSelfKill("kill -1 12345")).toBe(false);
+    expect(isDangerousSelfKill("echo $pid; kill 12345")).toBe(false);
+    expect(isDangerousSelfKill("pkill -f canary")).toBe(false);
+    expect(isDangerousSelfKill("kill -TERM $(cat /tmp/pid)")).toBe(false);
+  });
+
   test("smartDecode strips CR/LF ends", () => {
     expect(smartDecode(new TextEncoder().encode("hi\r\n"))).toBe("hi");
     expect(smartDecode(new TextEncoder().encode("\n\nhi\n"))).toBe("hi");
