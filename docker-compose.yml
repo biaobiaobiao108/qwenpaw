@@ -23,6 +23,9 @@ services:
     #   - QWENPAW_AUTH_ENABLED=true
     #   - QWENPAW_AUTH_USERNAME=admin
     #   - QWENPAW_AUTH_PASSWORD=yourpassword
+    #   # LAN-only deployment without cloud metadata endpoints can
+    #   # turn off the browser DNS validation proxy:
+    #   - QWENPAW_BROWSER_PROXY=off
     volumes:
       - qwenpaw-data:/app/working
       - qwenpaw-secrets:/app/working.secret

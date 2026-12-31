@@ -354,6 +354,42 @@ describe("browser tool live (headless Chromium)", () => {
     }
   }, 60_000);
 
+  test("navigation still works with the validation proxy disabled", async () => {
+    if (chromiumPath === null) return;
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end("<html><body><h1>PROXY-OFF-OK</h1></body></html>");
+    });
+    await new Promise<void>((resolvePromise) =>
+      server.listen(0, "127.0.0.1", resolvePromise),
+    );
+    const address = server.address();
+    const port =
+      typeof address === "object" && address !== null ? address.port : 0;
+    const prev = process.env["QWENPAW_BROWSER_PROXY"];
+    process.env["QWENPAW_BROWSER_PROXY"] = "off";
+    const freshKernel = new BrowserKernel({
+      idleTtlSeconds: 600,
+      sessionIdleTtlSeconds: 900,
+      execTimeoutSeconds: 60,
+    });
+    try {
+      const ctx = ctxFor("sess-proxy-off", {}, workspaceDir, freshKernel);
+      const text = await runBrowserTool(
+        {
+          code: `browser = await Browser.connect(); page = await browser.open('http://127.0.0.1:${port}/'); return (await page.snapshot()).text`,
+        },
+        ctx as never,
+      );
+      expect(text).toContain("PROXY-OFF-OK");
+    } finally {
+      if (prev === undefined) delete process.env["QWENPAW_BROWSER_PROXY"];
+      else process.env["QWENPAW_BROWSER_PROXY"] = prev;
+      await freshKernel.dispose();
+      server.close();
+    }
+  }, 60_000);
+
   test("oversized stdout errors as output_too_large and relocates", async () => {
     if (chromiumPath === null) return;
     await expect(

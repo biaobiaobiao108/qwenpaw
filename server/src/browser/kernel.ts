@@ -150,19 +150,31 @@ export class BrowserKernel {
     sweepIntervalMs: number = SWEEP_INTERVAL_MS,
   ) {
     this.config = config;
-    this.proxy = createValidationProxy();
-    void this.proxy.ready.then(() => {
-      if (this.proxy !== null && this.proxy.port > 0) {
-        this.proxyUrl = this.proxy.url;
-      }
-    });
+    if (this.proxyEnabled()) {
+      this.proxy = createValidationProxy();
+      void this.proxy.ready.then(() => {
+        if (this.proxy !== null && this.proxy.port > 0) {
+          this.proxyUrl = this.proxy.url;
+        }
+      });
+    }
     this.sweepTimer = setInterval(() => {
       void this.sweepIdle();
     }, sweepIntervalMs);
     (this.sweepTimer as { unref?: () => void }).unref?.();
   }
 
+  // The validation proxy closes a DNS-rebinding TOCTOU on the way to
+  // cloud metadata endpoints. On a LAN-only deployment (NAS, home
+  // network) there is no metadata service to protect, and operators
+  // can turn it off: QWENPAW_BROWSER_PROXY=off makes Chromium resolve
+  // DNS itself. The engine-side navigation guards stay either way.
+  private proxyEnabled(): boolean {
+    return process.env["QWENPAW_BROWSER_PROXY"] !== "off";
+  }
+
   private async ensureProxyUrl(): Promise<string | null> {
+    if (!this.proxyEnabled()) return "";
     if (this.proxy === null) {
       this.proxy = createValidationProxy();
       this.proxyUrl = null;
@@ -389,7 +401,7 @@ export class BrowserKernel {
         owner_workspace_id: request.ownerWorkspaceId,
         owner_session_id: request.ownerSessionId,
         workspace_dir: request.workspaceDir,
-        proxy_server: proxyUrl,
+        proxy_server: proxyUrl === "" ? null : proxyUrl,
         deny_paths:
           sandbox !== null
             ? sandbox.denyPaths.map((p) => resolve(expandHome(p)))
