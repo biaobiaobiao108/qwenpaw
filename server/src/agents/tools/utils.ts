@@ -7,6 +7,20 @@ export const TRUNCATION_METADATA_KEY = "qwenpaw_truncation";
 export const MAX_TRUNCATION_NOTICE_BYTES = 1024;
 export const TRUNCATION_NOTICE_MARKER = "<<<TRUNCATED>>>";
 
+export function unknownParameterError(
+  input: Record<string, unknown>,
+  allowed: readonly string[],
+  toolName: string,
+): string | null {
+  const allowedSet = new Set(allowed);
+  for (const key of Object.keys(input)) {
+    if (!allowedSet.has(key)) {
+      return `unknown parameter "${key}" for ${toolName}. Allowed parameters: ${allowed.join(", ")}.`;
+    }
+  }
+  return null;
+}
+
 export type TruncationInfo = Record<string, unknown>;
 
 function utf8ByteLength(text: string): number {
@@ -663,15 +677,6 @@ export function replaceTextPreservingNewlines(
   if (style === null) return replaceMixedNewlines(original, oldText, newText);
   const normalized = toLf(original);
   if (!normalized.includes(oldText)) return null;
-  if (oldText === "") {
-    // Python str.replace("", new) inserts at every boundary,
-    // including both ends; JS split/join would skip the ends.
-    const ins = toLf(newText);
-    let replaced = "";
-    for (const ch of normalized) replaced += ins + ch;
-    replaced += ins;
-    return applyNewlineStyle(replaced, style);
-  }
   const replaced = normalized.split(oldText).join(toLf(newText));
   return applyNewlineStyle(replaced, style);
 }

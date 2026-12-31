@@ -42,6 +42,7 @@ import {
   replaceTextPreservingNewlines,
   TRUNCATION_METADATA_KEY,
   truncateTextOutput,
+  unknownParameterError,
 } from "./utils.ts";
 
 const USER_FILE_MODE = 0o644;
@@ -308,14 +309,34 @@ export async function readFileTool(
   input: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<string> {
+  const unknownRead = unknownParameterError(
+    input,
+    ["file_path", "start_line", "end_line"],
+    "read_file",
+  );
+  if (unknownRead) throw new ToolResultError(`Error: ${unknownRead}`);
   const startLine = parseLineNumber(input.start_line, "start_line");
   const endLine = parseLineNumber(input.end_line, "end_line");
+  if (startLine !== undefined && startLine < 1) {
+    throw new ToolResultError(
+      `Error: start_line must be at least 1, got ${startLine}.`,
+    );
+  }
+  if (endLine !== undefined && endLine < 1) {
+    throw new ToolResultError(
+      `Error: end_line must be at least 1, got ${endLine}.`,
+    );
+  }
   const resolved = resolveFilePath(asString(input.file_path), ctx);
   try {
     const content = readFileSafeSync(resolved, MAX_FILE_READ_BYTES);
     const allLines = content.split("\n");
-    const total = allLines.length;
-    const s = Math.max(1, startLine ?? 1);
+    // A trailing newline terminates the last line; it does not add
+    // another empty one.
+    const total =
+      content === "" ? 0 : allLines.length - (content.endsWith("\n") ? 1 : 0);
+    if (total === 0) return "";
+    const s = startLine ?? 1;
     const e = Math.min(total, endLine ?? total);
     if (s > total) {
       throw new ToolResultError(
@@ -367,6 +388,12 @@ export async function writeFileTool(
   input: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<string> {
+  const unknownWrite = unknownParameterError(
+    input,
+    ["file_path", "content"],
+    "write_file",
+  );
+  if (unknownWrite) throw new ToolResultError(`Error: ${unknownWrite}`);
   const rawPath = asString(input.file_path);
   const content = asString(input.content);
   if (!rawPath) {
@@ -394,9 +421,19 @@ export async function editFileTool(
   const rawPath = asString(input.file_path);
   const oldText = asString(input.old_text);
   const newText = asString(input.new_text);
+  const unknownEdit = unknownParameterError(
+    input,
+    ["file_path", "old_text", "new_text", "replace_all"],
+    "edit_file",
+  );
+  if (unknownEdit) throw new ToolResultError(`Error: ${unknownEdit}`);
   if (!rawPath) {
     throw new ToolResultError("Error: No `file_path` provided.");
   }
+  if (oldText === "") {
+    throw new ToolResultError("Error: `old_text` must not be empty.");
+  }
+  const replaceAll = input.replace_all === true;
   const resolved = resolveFilePath(rawPath, ctx);
   return withPathLock(resolved, () => {
     let original: string;
@@ -429,6 +466,17 @@ export async function editFileTool(
     }
     let newContent: string | null;
     try {
+      if (!replaceAll) {
+        const toLfText = (t: string) => t.replace(/\r\n|\r/g, "\n");
+        const occurrences =
+          toLfText(original).split(toLfText(oldText)).length - 1;
+        if (occurrences > 1) {
+          throw new ToolResultError(
+            `Error: \`old_text\` matches ${occurrences} times in ${rawPath}. ` +
+              "Add more context to match exactly once, or pass replace_all=true.",
+          );
+        }
+      }
       newContent = replaceTextPreservingNewlines(original, oldText, newText);
       if (newContent === null) {
         throw new ToolResultError(
@@ -450,6 +498,12 @@ export async function appendFileTool(
   input: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<string> {
+  const unknownAppend = unknownParameterError(
+    input,
+    ["file_path", "content"],
+    "append_file",
+  );
+  if (unknownAppend) throw new ToolResultError(`Error: ${unknownAppend}`);
   const rawPath = asString(input.file_path);
   const content = asString(input.content);
   if (!rawPath) {
@@ -482,7 +536,7 @@ const stringParam = { type: "string" };
 export const readFileToolDef: Tool = {
   name: "read_file",
   description:
-    "Read a text file. Relative paths resolve from the project directory. Use start_line/end_line to read a specific line range (output includes line numbers). Omit both to read from the start. If output is truncated, the tail says which start_line to resume from. Images, PDFs and other binaries come back as unusable bytes rather than an error. Use view_image for images.",
+    "Read a text file. Relative paths resolve from the project directory. Use start_line/end_line to read a specific 1-based line range; output is the raw file text for that range. Omit both to read from the start. If output is truncated, the tail says which start_line to resume from. Images, PDFs and other binaries come back as unusable bytes rather than an error. Use view_image for images.",
   parameters: objectSchema(
     {
       file_path: stringParam,
@@ -508,9 +562,14 @@ export const writeFileToolDef: Tool = {
 export const editFileToolDef: Tool = {
   name: "edit_file",
   description:
-    "Find-and-replace text in a file. All occurrences of old_text are replaced with new_text. Relative paths resolve from the project directory.",
+    "Find-and-replace text in a file. old_text must match exactly once by default; pass replace_all=true to replace every occurrence. Matching is by substring, so include enough surrounding context to match uniquely. Empty old_text is rejected. Relative paths resolve from the project directory.",
   parameters: objectSchema(
-    { file_path: stringParam, old_text: stringParam, new_text: stringParam },
+    {
+      file_path: stringParam,
+      old_text: stringParam,
+      new_text: stringParam,
+      replace_all: { type: "boolean" },
+    },
     ["file_path", "old_text", "new_text"],
   ),
   execute: editFileTool,

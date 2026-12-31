@@ -9,6 +9,7 @@ import type { Tool, ToolContext } from "../../agentscope/toolkit.ts";
 import { decodeTextBytes } from "../utils/file-handling.ts";
 import { defineToolDescriptor } from "../../runtime/tool-registry.ts";
 import { resolveFilePath } from "./file-io.ts";
+import { unknownParameterError } from "./utils.ts";
 
 export const MAX_MATCHES = 200;
 export const MAX_FILE_SIZE = 2 * 1024 * 1024;
@@ -216,10 +217,12 @@ interface GrepState {
   matches: string[];
   totalChars: number;
   headersEmitted: Set<string>;
+  limit: number;
+  skippedBinary: number;
 }
 
 function appendOutputLine(state: GrepState, line: string): boolean {
-  if (state.matches.length >= MAX_MATCHES) return false;
+  if (state.matches.length >= state.limit) return false;
   const projected = state.totalChars + codePointLength(line) + 1;
   if (projected > MAX_OUTPUT_CHARS) return false;
   state.matches.push(line);
@@ -336,6 +339,7 @@ export interface WalkGrepOptions {
   showFile?: boolean;
   deadlineMs?: number;
   now?: () => number;
+  maxMatches?: number;
 }
 
 export function walkAndGrep(
@@ -343,13 +347,17 @@ export function walkAndGrep(
   regex: RegExp,
   contextLinesRaw: number,
   opts: WalkGrepOptions = {},
-): [string[], string] {
+): [string[], string, number] {
   const contextLines = Math.min(
     Math.max(contextLinesRaw, 0),
     MAX_CONTEXT_LINES,
   );
   const showFile = opts.showFile ?? true;
   const includePattern = opts.includePattern ?? null;
+  const limit = Math.min(
+    Math.max(Math.trunc(opts.maxMatches ?? MAX_MATCHES), 1),
+    MAX_MATCHES,
+  );
   const now = opts.now ?? Date.now;
   const deadline =
     opts.deadlineMs === undefined ? null : now() + opts.deadlineMs;
@@ -366,12 +374,14 @@ export function walkAndGrep(
     matches: [],
     totalChars: 0,
     headersEmitted: new Set(),
+    limit,
+    skippedBinary: 0,
   };
   let status = "ok";
 
   const truncatedStatus = (): string =>
-    state.matches.length >= MAX_MATCHES
-      ? `truncated: match limit (${MAX_MATCHES})`
+    state.matches.length >= limit
+      ? `truncated: match limit (${limit})`
       : `truncated: output size limit (~${Math.floor(MAX_OUTPUT_CHARS / 1000)}KB)`;
 
   let fileIter: string[];
@@ -450,6 +460,10 @@ export function walkAndGrep(
     try {
       if (!singleFile && fileExceedsGrepLimit(filePath)) continue;
       const lines = readGrepLines(filePath, singleFile ? null : MAX_FILE_SIZE);
+      if (lines.some((line) => line.includes("\0"))) {
+        state.skippedBinary += 1;
+        continue;
+      }
       let lineNo = 0;
       for (const line of lines) {
         if (lineNo % 1000 === 0 && timedOut()) {
@@ -534,7 +548,7 @@ export function walkAndGrep(
     if (status !== "ok") break;
   }
 
-  return [state.matches, status];
+  return [state.matches, status, state.skippedBinary];
 }
 
 export function walkAndGlob(
@@ -598,8 +612,30 @@ export async function grepSearchTool(
   input: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<string> {
+  const unknown = unknownParameterError(
+    input,
+    [
+      "pattern",
+      "path",
+      "is_regex",
+      "case_sensitive",
+      "context_lines",
+      "include_pattern",
+      "show_file",
+      "max_results",
+    ],
+    "grep_search",
+  );
+  if (unknown) return `Error: ${unknown}`;
   const pattern = asString(input.pattern);
   if (!pattern) return "Error: No search `pattern` provided.";
+  const maxResults =
+    input.max_results === undefined
+      ? MAX_MATCHES
+      : asInt(input.max_results, -1);
+  if (maxResults < 1 || maxResults > MAX_MATCHES) {
+    return `Error: \`max_results\` must be an integer between 1 and ${MAX_MATCHES}.`;
+  }
   const pathValue =
     typeof input.path === "string" && input.path ? input.path : undefined;
   const rootOrErr = resolveSearchRoot(pathValue, ctx);
@@ -622,15 +658,24 @@ export async function grepSearchTool(
 
   let matchLines: string[];
   let status: string;
+  let skippedBinary: number;
   try {
-    [matchLines, status] = walkAndGrep(rootOrErr.root, regex, contextLines, {
-      includePattern,
-      showFile,
-      deadlineMs: GREP_TIMEOUT_MS,
-    });
+    [matchLines, status, skippedBinary] = walkAndGrep(
+      rootOrErr.root,
+      regex,
+      contextLines,
+      {
+        includePattern,
+        showFile,
+        deadlineMs: GREP_TIMEOUT_MS,
+        maxMatches: maxResults,
+      },
+    );
   } catch (exc) {
     return `Error: grep failed — error: ${exc instanceof Error ? exc.message : String(exc)}`;
   }
+  const binaryNote =
+    skippedBinary > 0 ? `\n[skipped ${skippedBinary} binary file(s)]` : "";
 
   if (status.startsWith("error:")) {
     return `Error: grep failed — ${status}`;
@@ -640,16 +685,18 @@ export async function grepSearchTool(
     if (matchLines.length > 0) {
       return (
         `${matchLines.join("\n")}\n\n(Results truncated due to ${reason}. ` +
-        "Try narrowing the search path or using a more specific pattern.)"
+        "Try narrowing the search path or using a more specific pattern.)" +
+        `\n[truncated=true]${binaryNote}`
       );
     }
     return (
       `Results truncated due to ${reason}. ` +
-      "Try narrowing the search path or using a more specific pattern."
+      "Try narrowing the search path or using a more specific pattern." +
+      `\n[truncated=true]${binaryNote}`
     );
   }
   if (matchLines.length === 0) {
-    return `No matches found for pattern: ${pattern}`;
+    return `No matches found for pattern: ${pattern}${binaryNote}`;
   }
   let result = matchLines.join("\n");
   if (status === "timeout") {
@@ -657,13 +704,19 @@ export async function grepSearchTool(
       `\n\n(Partial results — search timed out after ${Math.round(GREP_TIMEOUT_MS / 1000)}s. ` +
       "Try narrowing the search scope.)";
   }
-  return result;
+  return result + binaryNote;
 }
 
 export async function globSearchTool(
   input: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<string> {
+  const unknown = unknownParameterError(
+    input,
+    ["pattern", "path"],
+    "glob_search",
+  );
+  if (unknown) return `Error: ${unknown}`;
   const pattern = asString(input.pattern);
   if (!pattern) return "Error: No glob `pattern` provided.";
   const pathValue =
@@ -682,7 +735,7 @@ export async function globSearchTool(
 export const grepSearchToolDef: Tool = {
   name: "grep_search",
   description:
-    "Search file contents by pattern, recursively. Relative paths resolve from the project directory. Output format: `path:line_number: content`. When *show_file* is False, each match line omits the file path prefix (`line_number:> content`). For multi-file searches, the file path is printed once before that file's matches, with `---` separating file groups.",
+    "Search file contents by pattern, recursively. Relative paths resolve from the project directory. Output format: `path:line_number: content`. When *show_file* is False, each match line omits the file path prefix (`line_number:> content`). For multi-file searches, the file path is printed once before that file's matches, with `---` separating file groups. Results stop at `max_results` entries (default 200, hard cap 200) and end with a [truncated=true] marker when cut off; binary files are skipped and counted in a [skipped N binary file(s)] note.",
   parameters: {
     type: "object",
     properties: {
@@ -693,6 +746,7 @@ export const grepSearchToolDef: Tool = {
       context_lines: { type: "integer" },
       include_pattern: { type: ["string", "null"] },
       show_file: { type: "boolean" },
+      max_results: { type: "integer" },
     },
     required: ["pattern"],
   },

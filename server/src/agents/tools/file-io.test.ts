@@ -185,7 +185,7 @@ describe("edit_file", () => {
   test("replaces all occurrences, preserves CRLF, reports raw path", async () => {
     writeFileSync(join(dir, "c.txt"), "a\r\nb\r\nb\r\n");
     const result = await editFileTool(
-      { file_path: "c.txt", old_text: "b", new_text: "c" },
+      { file_path: "c.txt", old_text: "b", new_text: "c", replace_all: true },
       ctx,
     );
     expect(result).toBe("Successfully replaced text in c.txt.");
@@ -216,5 +216,76 @@ describe("resolveFilePath", () => {
       "/p1/x/y.txt",
     );
     expect(resolveFilePath("/abs/y.txt", ctx)).toBe("/abs/y.txt");
+  });
+});
+
+describe("read_file line counting and bounds", () => {
+  test("trailing newline does not invent a ghost line", async () => {
+    writeFileSync(join(dir, "a.txt"), "a1\na2\na3\na4\na5\n");
+    const ranged = await readFileTool(
+      { file_path: "a.txt", start_line: 1, end_line: 2 },
+      ctx,
+    );
+    expect(ranged).toContain("contains 5 lines in total");
+    writeFileSync(join(dir, "one.txt"), "single\n");
+    expect(await readFileTool({ file_path: "one.txt" }, ctx)).toBe("single");
+    writeFileSync(join(dir, "empty.txt"), "");
+    expect(await readFileTool({ file_path: "empty.txt" }, ctx)).toBe("");
+  });
+
+  test("start_line below 1 errors, end_line past EOF clamps", async () => {
+    writeFileSync(join(dir, "a.txt"), "l1\nl2\nl3\n");
+    await expectToolError(
+      readFileTool({ file_path: "a.txt", start_line: 0 }, ctx),
+      "Error: start_line must be at least 1, got 0.",
+    );
+    await expectToolError(
+      readFileTool({ file_path: "a.txt", start_line: -5 }, ctx),
+      "Error: start_line must be at least 1, got -5.",
+    );
+    expect(await readFileTool({ file_path: "a.txt", end_line: 99 }, ctx)).toBe(
+      "l1\nl2\nl3",
+    );
+  });
+
+  test("unknown parameters are rejected", async () => {
+    writeFileSync(join(dir, "a.txt"), "x\n");
+    await expectToolError(
+      readFileTool({ file_path: "a.txt", bogus_key: 1 }, ctx),
+      'Error: unknown parameter "bogus_key" for read_file. Allowed parameters: file_path, start_line, end_line.',
+    );
+  });
+});
+
+describe("edit_file guards", () => {
+  test("empty old_text is rejected and the file is untouched", async () => {
+    writeFileSync(join(dir, "one.txt"), "single\n");
+    await expectToolError(
+      editFileTool({ file_path: "one.txt", old_text: "", new_text: "X" }, ctx),
+      "Error: `old_text` must not be empty.",
+    );
+    expect(readFileSync(join(dir, "one.txt"), "utf8")).toBe("single\n");
+  });
+
+  test("multiple matches require replace_all", async () => {
+    writeFileSync(join(dir, "m.txt"), "same\nsame\nsame\n");
+    await expectToolError(
+      editFileTool(
+        { file_path: "m.txt", old_text: "same", new_text: "X" },
+        ctx,
+      ),
+      "Error: `old_text` matches 3 times in m.txt. Add more context to match exactly once, or pass replace_all=true.",
+    );
+    expect(readFileSync(join(dir, "m.txt"), "utf8")).toBe("same\nsame\nsame\n");
+    await editFileTool(
+      {
+        file_path: "m.txt",
+        old_text: "same",
+        new_text: "X",
+        replace_all: true,
+      },
+      ctx,
+    );
+    expect(readFileSync(join(dir, "m.txt"), "utf8")).toBe("X\nX\nX\n");
   });
 });

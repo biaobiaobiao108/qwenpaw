@@ -175,3 +175,37 @@ describe("fnmatch / compileSearchPattern", () => {
     expect(regex.test("axb")).toBe(true);
   });
 });
+
+describe("grep_search limits and binary skipping", () => {
+  test("max_results caps matches and marks truncation", async () => {
+    const text = await grepSearchTool({ pattern: "foo", max_results: 2 }, ctx);
+    expect(text).toContain("[truncated=true]");
+    expect(text).toContain("a.txt:2:> foo bar");
+    expect(await grepSearchTool({ pattern: "foo", max_results: 0 }, ctx)).toBe(
+      "Error: `max_results` must be an integer between 1 and 200.",
+    );
+    expect(
+      await grepSearchTool({ pattern: "foo", max_results: 201 }, ctx),
+    ).toBe("Error: `max_results` must be an integer between 1 and 200.");
+  });
+
+  test("unknown parameters are rejected", async () => {
+    expect(await grepSearchTool({ pattern: "foo", bogus: 1 }, ctx)).toContain(
+      'unknown parameter "bogus" for grep_search',
+    );
+    expect(await globSearchTool({ pattern: "*.txt", bogus: 1 }, ctx)).toContain(
+      'unknown parameter "bogus" for glob_search',
+    );
+  });
+
+  test("binary files are skipped and counted", async () => {
+    writeFileSync(
+      join(dir, "binreal"),
+      Buffer.from([0x66, 0x6f, 0x6f, 0x00, 0x62, 0x61, 0x72, 0x0a]),
+    );
+    const text = await grepSearchTool({ pattern: "foo" }, ctx);
+    expect(text).toContain("[skipped 1 binary file(s)]");
+    expect(text).not.toContain("binreal");
+    expect(text).not.toContain("\0");
+  });
+});
