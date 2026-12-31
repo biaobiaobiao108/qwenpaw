@@ -162,6 +162,22 @@ describe("model pool switches", () => {
     expect(screen.getByText("New")).toBeInTheDocument();
     expect(screen.getByText(/1M/)).toBeInTheDocument();
   });
+  it("falls back to the auto-detected context length when no effective value is present", async () => {
+    serverProvider = {
+      ...provider,
+      discovered_models: [
+        {
+          id: "vendor/detected",
+          name: "Detected candidate",
+          billing: "free",
+          max_input_length_auto_detected: 400000,
+          max_output_length: 32000,
+        } as ModelInfo,
+      ],
+    };
+    await render();
+    expect(screen.getByText(/400K/)).toBeInTheDocument();
+  });
   it("enables a candidate without removing its row", async () => {
     api.updateModelPool.mockImplementation((_p, _m, body) =>
       Promise.resolve(

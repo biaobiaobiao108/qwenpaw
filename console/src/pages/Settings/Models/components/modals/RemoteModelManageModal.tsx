@@ -499,6 +499,8 @@ export function RemoteModelManageModal({
                               subscription
                                 ? model.max_input_length_auto_detected
                                 : (model.effective_max_input_length ??
+                                    model.max_input_length_auto_detected ??
+                                    model.automatic_max_input_length ??
                                     model.max_input_length),
                             )}
                           </span>

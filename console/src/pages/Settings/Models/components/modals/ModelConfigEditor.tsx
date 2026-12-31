@@ -67,7 +67,10 @@ export function ModelConfigEditor({
     configuredMaxTokens,
   );
   const resolvedContext =
-    model.effective_max_input_length ?? model.max_input_length;
+    model.effective_max_input_length ??
+    model.max_input_length_auto_detected ??
+    model.automatic_max_input_length ??
+    model.max_input_length;
   const [maxInputLength, setMaxInputLength] = useState<number | null>(
     resolvedContext,
   );
