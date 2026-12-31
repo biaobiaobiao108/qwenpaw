@@ -101,33 +101,109 @@ export function normalizeFetchUrl(raw: unknown): string {
   return parsed.href;
 }
 
-function isLoopbackIp(rawIp: string): boolean {
-  let ip = rawIp.trim().toLowerCase();
-  if (ip.startsWith("::ffff:")) ip = ip.slice("::ffff:".length);
-  const family = isIP(ip);
-  if (family === 4) {
-    const first = Number(ip.split(".")[0]);
-    return first === 0 || first === 127;
+// Parse an IPv6 literal into eight 16-bit groups. Handles "::"
+// compression, an embedded dotted quad in the last group, and zone
+// ids. URL normalization rewrites IPv4-mapped forms such as
+// ::ffff:127.0.0.1 to ::ffff:7f00:1, so string-prefix checks are not
+// enough: mapped and IPv4-compatible addresses must be classified by
+// their embedded IPv4 bytes.
+function parseIpv6Groups(rawIp: string): number[] | null {
+  let text = rawIp.trim().toLowerCase();
+  const zoneIndex = text.indexOf("%");
+  if (zoneIndex !== -1) text = text.slice(0, zoneIndex);
+  if (isIP(text) !== 6) return null;
+  const dotted = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(text);
+  if (dotted) {
+    const [a, b, c, d] = dotted[1]!.split(".").map((part) => Number(part));
+    const hi = ((a! << 8) | b!).toString(16);
+    const lo = ((c! << 8) | d!).toString(16);
+    text = `${text.slice(0, dotted.index)}${hi}:${lo}`;
   }
-  if (family === 6) return ip === "::1";
-  return false;
+  const halves = text.split("::");
+  if (halves.length > 2) return null;
+  const parseHalf = (half: string): number[] | null => {
+    if (half === "") return [];
+    const groups: number[] = [];
+    for (const part of half.split(":")) {
+      if (!/^[0-9a-f]{1,4}$/.test(part)) return null;
+      groups.push(Number.parseInt(part, 16));
+    }
+    return groups;
+  };
+  const head = parseHalf(halves[0] as string);
+  if (head === null) return null;
+  if (halves.length === 1) return head.length === 8 ? head : null;
+  const tail = parseHalf(halves[1] as string);
+  if (tail === null || head.length + tail.length > 8) return null;
+  return [
+    ...head,
+    ...Array<number>(8 - head.length - tail.length).fill(0),
+    ...tail,
+  ];
+}
+
+function ipv4FromGroups(
+  groups: number[],
+): [number, number, number, number] | null {
+  const hi = groups[6] as number;
+  const lo = groups[7] as number;
+  const v4: [number, number, number, number] = [
+    hi >> 8,
+    hi & 0xff,
+    lo >> 8,
+    lo & 0xff,
+  ];
+  const mapped =
+    groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
+  // :: and ::1 stay IPv6 forms; other ::a.b.c.d compat forms embed IPv4.
+  const compatible =
+    groups.slice(0, 6).every((g) => g === 0) &&
+    !(hi === 0 && (lo === 0 || lo === 1));
+  return mapped || compatible ? v4 : null;
+}
+
+function parseIpBytes(
+  rawIp: string,
+): [number, number, number, number] | number[] | null {
+  const text = rawIp.trim().toLowerCase().split("%")[0] as string;
+  if (isIP(text) === 4)
+    return text.split(".").map((part) => Number(part)) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+  return parseIpv6Groups(text);
+}
+
+function isLoopbackIp(rawIp: string): boolean {
+  const parsed = parseIpBytes(rawIp);
+  if (parsed === null) return false;
+  if (parsed.length === 4) return parsed[0] === 0 || parsed[0] === 127;
+  const groups = parsed as number[];
+  if (groups.every((g, i) => g === (i === 7 ? 1 : 0))) return true; // ::1
+  if (groups.every((g) => g === 0)) return true; // :: unspecified, like 0.0.0.0
+  const v4 = ipv4FromGroups(groups);
+  return v4 !== null && (v4[0] === 0 || v4[0] === 127);
 }
 
 function isPrivateIp(rawIp: string): boolean {
-  let ip = rawIp.trim().toLowerCase();
-  if (ip.startsWith("::ffff:")) ip = ip.slice("::ffff:".length);
-  const family = isIP(ip);
-  if (family === 4) {
-    const [a, b] = ip.split(".").map((part) => Number(part));
+  const parsed = parseIpBytes(rawIp);
+  if (parsed === null) return false;
+  if (parsed.length === 4) {
+    const [a, b] = parsed as [number, number, number, number];
     return (
       a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
     );
   }
-  if (family === 6) {
-    const first = Number.parseInt(ip.split(":")[0] ?? "", 16);
-    return Number.isFinite(first) && (first & 0xfe00) === 0xfc00;
-  }
-  return false;
+  const groups = parsed as number[];
+  if (((groups[0] as number) & 0xfe00) === 0xfc00) return true;
+  const v4 = ipv4FromGroups(groups);
+  if (v4 === null) return false;
+  const [a, b] = v4;
+  return (
+    a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+  );
 }
 
 // Loopback targets are blocked by default: in the container
@@ -160,9 +236,10 @@ export async function assertFetchTargetAllowed(
     if (blockLoopback) throw blocked("loopback");
     return;
   }
-  if (isIP(host) !== 0) {
-    if (blockLoopback && isLoopbackIp(host)) throw blocked("loopback");
-    if (blockPrivate && isPrivateIp(host)) throw blocked("private");
+  const ipHost = host.split("%")[0] as string;
+  if (isIP(ipHost) !== 0) {
+    if (blockLoopback && isLoopbackIp(ipHost)) throw blocked("loopback");
+    if (blockPrivate && isPrivateIp(ipHost)) throw blocked("private");
     return;
   }
   try {
@@ -449,12 +526,15 @@ export function formatWebFetchResult(
   const status = metadataText(metadata["statusCode"]);
   if (status !== null) lines.push(`Status: ${status}`);
   const body = extractBody(data, request.format).trim();
+  const statusCode = Number(metadata["statusCode"]);
   const emptyNotice =
     request.format === "links"
       ? "[No links found on this page.]"
       : request.includeTags !== undefined || request.excludeTags !== undefined
         ? "[web_fetch returned no readable content after applying the tag selectors; try different include_tags/exclude_tags, or none.]"
-        : EMPTY_BODY_NOTICE;
+        : Number.isFinite(statusCode) && statusCode >= 400
+          ? `[The server returned status ${statusCode} with no readable body.]`
+          : EMPTY_BODY_NOTICE;
   lines.push("", body === "" ? emptyNotice : body);
   return capTextOutput(lines.join("\n"));
 }
@@ -1006,7 +1086,7 @@ export const webFetchToolDef: Tool = {
 export const webMapToolDef: Tool = {
   name: "web_map",
   description:
-    "List the URLs of a site (optionally filtered by a `search` substring) without fetching page bodies. Use it to discover documentation or API pages before fetching or crawling them. Returns up to `limit` URLs (default 100, max 1000).",
+    "List the URLs of a site (optionally filtered by a `search` substring) without fetching page bodies. Use it to discover documentation or API pages before fetching or crawling them. Returns up to `limit` URLs (default 100, max 1000). Loopback addresses are blocked by default (set QWENPAW_WEB_ALLOW_LOOPBACK=1 to allow); other private addresses on your own network are allowed unless QWENPAW_WEB_BLOCK_PRIVATE=1.",
   parameters: {
     type: "object",
     properties: {
@@ -1031,7 +1111,7 @@ export const webMapToolDef: Tool = {
 export const webCrawlToolDef: Tool = {
   name: "web_crawl",
   description:
-    "Crawl a site (same host/path by default) and save each page as a Markdown file under `.qwenpaw-crawl/<timestamp>/` in the workspace; returns the saved file list. Bounded by `limit` pages (default 20, max 200), `max_depth` (default 2, max 5) and a 16 MiB total budget. `search` keeps only URLs containing the substring (the root page is always fetched). Use web_fetch for one page; use the browser tool for pages needing JavaScript.",
+    "Crawl a site (same host/path by default) and save each page as a Markdown file under `.qwenpaw-crawl/<timestamp>/` in the workspace; returns the saved file list. Bounded by `limit` pages (default 20, max 200), `max_depth` (default 2, max 5) and a 16 MiB total budget. `search` keeps only URLs containing the substring (the root page is always fetched). Use web_fetch for one page; use the browser tool for pages needing JavaScript. Loopback addresses are blocked by default (set QWENPAW_WEB_ALLOW_LOOPBACK=1 to allow); other private addresses on your own network are allowed unless QWENPAW_WEB_BLOCK_PRIVATE=1.",
   parameters: {
     type: "object",
     properties: {

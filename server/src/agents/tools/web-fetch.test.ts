@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  assertFetchTargetAllowed,
   buildFcbArgv,
   buildFcbCrawlArgv,
   buildFcbMapArgv,
@@ -483,9 +484,52 @@ describe("formatWebFetchResult", () => {
     );
     expect(text).toContain("tag selectors");
   });
+
+  test("empty body with an error status does not blame JavaScript", () => {
+    const text = formatWebFetchResult(
+      {
+        success: true,
+        data: {
+          markdown: "",
+          metadata: {
+            title: "Example",
+            url: "https://example.com/",
+            statusCode: 503,
+          },
+        },
+      },
+      req,
+    );
+    expect(text).toContain("status 503 with no readable body");
+    expect(text).not.toContain("JavaScript");
+  });
 });
 
 describe("webFetchTool", () => {
+  test("IPv4-mapped and expanded IPv6 loopback forms are blocked", async () => {
+    const urls = [
+      "http://[::ffff:127.0.0.1]:18110/",
+      "http://[0:0:0:0:0:ffff:127.0.0.1]:18110/",
+      "http://[::ffff:7f00:1]:18110/",
+      "http://[::7f00:1]:18110/",
+      "http://[0:0:0:0:0:0:0:1]:18110/",
+    ];
+    for (const url of urls) {
+      await expect(assertFetchTargetAllowed(url, {})).rejects.toThrow(
+        /Blocked loopback fetch target/,
+      );
+    }
+    // Mapped public addresses stay allowed; mapped private follows
+    // the same BLOCK_PRIVATE switch as plain IPv4.
+    await assertFetchTargetAllowed("http://[::ffff:808:808]/", {});
+    await assertFetchTargetAllowed("http://[::ffff:10.0.0.9]/", {});
+    await expect(
+      assertFetchTargetAllowed("http://[::ffff:10.0.0.9]/", {
+        QWENPAW_WEB_BLOCK_PRIVATE: "1",
+      }),
+    ).rejects.toThrow(/Blocked private fetch target/);
+  });
+
   test("loopback targets are blocked before fcb is consulted", async () => {
     const prev = process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
     delete process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
