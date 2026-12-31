@@ -642,7 +642,12 @@ describe("provider connection probes", () => {
     const s = await setupWithFetch(async () =>
       jsonResponse({
         data: [
-          { id: "remote-a", name: "Remote A" },
+          {
+            id: "remote-a",
+            name: "Remote A",
+            tool_call: true,
+            modalities: { input: ["text", "image"] },
+          },
           { id: "remote-b" },
           { id: "remote-a", name: "Dup" },
         ],
@@ -661,6 +666,12 @@ describe("provider connection probes", () => {
     expect(body.models.map((m: JsonObj) => m.id)).toEqual(
       expect.arrayContaining(["remote-a", "remote-b"]),
     );
+    const remoteA = body.models.find(
+      (m: JsonObj) => m.id === "remote-a",
+    ) as JsonObj;
+    expect(remoteA.supports_tool_calling).toBe(true);
+    expect(remoteA.supports_image).toBe(true);
+    expect(remoteA.supports_multimodal).toBe(true);
     const rec = s.providerStore.getById("deepseek")!;
     expect(rec.models_last_sync_error).toBeNull();
     expect(typeof rec.models_last_synced_at).toBe("string");

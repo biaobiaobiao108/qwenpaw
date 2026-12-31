@@ -338,6 +338,16 @@ function remoteFieldSet(remote: ModelInfo): Set<string> {
   if (remote.is_free !== undefined) explicit.add("is_free");
   if (remote.billing_source !== undefined && remote.billing_source !== null)
     explicit.add("billing_source");
+  for (const field of [
+    "supports_image",
+    "supports_video",
+    "supports_audio",
+    "supports_multimodal",
+    "supports_tool_calling",
+  ] as const) {
+    if (remote[field] !== undefined && remote[field] !== null)
+      explicit.add(field);
+  }
   return explicit;
 }
 function mergeDiscoveredModel(
