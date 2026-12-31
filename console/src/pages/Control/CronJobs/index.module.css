@@ -717,6 +717,11 @@
   }
   .toolbar {
     margin-inline: 0;
+    :global(.ant-segmented),
+    :global(.qwenpaw-segmented) {
+      max-width: 100%;
+      overflow-x: auto;
+    }
   }
   .tableCard,
   .calendarCard {
