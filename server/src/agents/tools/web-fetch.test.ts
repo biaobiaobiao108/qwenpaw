@@ -140,21 +140,54 @@ describe("parseWebFetchRequest", () => {
     expect(() =>
       parseWebFetchRequest({
         url: "example.com",
-        headers: { Authorization: "Bearer token" },
-      }),
-    ).toThrow(/only allows non-credential headers/);
-    expect(() =>
-      parseWebFetchRequest({
-        url: "example.com",
-        headers: { Cookie: "session=abc" },
-      }),
-    ).toThrow(/headerRefs/);
-    expect(() =>
-      parseWebFetchRequest({
-        url: "example.com",
         include_tags: "x".repeat(513),
       }),
     ).toThrow("at most 512 characters");
+  });
+
+  test("accepts credential header names with literal values", () => {
+    const req = parseWebFetchRequest({
+      url: "example.com",
+      headers: { Authorization: "Bearer token", Cookie: "session=abc" },
+    });
+    expect(req.headers).toEqual({
+      Authorization: "Bearer token",
+      Cookie: "session=abc",
+    });
+  });
+
+  test("resolves header_refs host-side and overrides literal headers", () => {
+    const env = { QWENPAW_BROWSER_HEADER_MYSITE: "Bearer secret-token" };
+    const req = parseWebFetchRequest(
+      {
+        url: "example.com",
+        headers: { Authorization: "placeholder" },
+        header_refs: { Authorization: "mysite" },
+      },
+      env,
+    );
+    expect(req.headers).toEqual({ Authorization: "Bearer secret-token" });
+  });
+
+  test("header_refs rejects unconfigured and malformed references", () => {
+    expect(() =>
+      parseWebFetchRequest(
+        { url: "example.com", header_refs: { Authorization: "missing" } },
+        {},
+      ),
+    ).toThrow(/QWENPAW_BROWSER_HEADER_MISSING/);
+    expect(() =>
+      parseWebFetchRequest(
+        { url: "example.com", header_refs: { Authorization: "bad ref!" } },
+        {},
+      ),
+    ).toThrow(/invalid header reference/);
+    expect(() =>
+      parseWebFetchRequest(
+        { url: "example.com", header_refs: { "Bad Name": "mysite" } },
+        { QWENPAW_BROWSER_HEADER_MYSITE: "x" },
+      ),
+    ).toThrow(/invalid header name/);
   });
 });
 

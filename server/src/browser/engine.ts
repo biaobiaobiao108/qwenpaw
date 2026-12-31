@@ -32,6 +32,7 @@ import {
   isBlockedBrowserIp,
 } from "./net-guard.ts";
 export { isBlockedBrowserIp };
+import { HeaderRefError, resolveHeaderRefs } from "./header-refs.ts";
 import {
   SNAPSHOT_CAVEAT,
   type ActionResult,
@@ -120,67 +121,35 @@ export function isBlockedBrowserUrlLiteral(
   return isIP(host) !== 0 && isBlockedBrowserIp(host);
 }
 
-// Credential references: model code names a header and a reference;
-// the value is resolved host-side from a dedicated server env var
-// (QWENPAW_BROWSER_HEADER_<REF>) so secrets never appear in model
-// code, transcripts, or process argv. Values travel to Chromium over
-// the Playwright CDP pipe as extraHTTPHeaders.
-const HEADER_NAME_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
-const HEADER_REF_RE = /^[A-Za-z0-9_-]{1,64}$/;
+// Credential references resolve host-side (see header-refs.ts); the
+// values travel to Chromium over the Playwright CDP pipe as
+// extraHTTPHeaders, never through process argv.
 
 export function resolveBrowserHeaderRefs(
   refs: Record<string, string>,
   env: NodeJS.ProcessEnv = process.env,
 ): Record<string, string> {
-  const entries = Object.entries(refs);
-  if (entries.length > 8) {
+  try {
+    return resolveHeaderRefs(refs, env);
+  } catch (err) {
+    if (!(err instanceof HeaderRefError)) throw err;
+    const suggestedAction =
+      err.code === "too_many"
+        ? "Pass at most 8 header references to Browser.connect()."
+        : err.code === "invalid_name"
+          ? "Use valid HTTP header names."
+          : err.code === "invalid_ref"
+            ? 'Reference a configured header secret by name, e.g. { Authorization: "mysite" }.'
+            : err.code === "not_configured"
+              ? `Set ${err.envKey} in the server environment, then reconnect.`
+              : `Fix the value of ${err.envKey} (no line breaks).`;
     throw new BrowserError({
       category: "FATAL",
       cause: "api_misuse",
-      suggestedAction: "Pass at most 8 header references to Browser.connect().",
-      reason: "too many header references",
+      suggestedAction,
+      reason: err.message,
     });
   }
-  const resolved: Record<string, string> = {};
-  for (const [name, ref] of entries) {
-    if (!HEADER_NAME_RE.test(name)) {
-      throw new BrowserError({
-        category: "FATAL",
-        cause: "api_misuse",
-        suggestedAction: "Use valid HTTP header names.",
-        reason: `invalid header name "${name}"`,
-      });
-    }
-    if (!HEADER_REF_RE.test(ref)) {
-      throw new BrowserError({
-        category: "FATAL",
-        cause: "api_misuse",
-        suggestedAction:
-          'Reference a configured header secret by name, e.g. { Authorization: "mysite" }.',
-        reason: `invalid header reference "${ref}"`,
-      });
-    }
-    const envKey = `QWENPAW_BROWSER_HEADER_${ref.toUpperCase().replace(/-/g, "_")}`;
-    const value = env[envKey]?.trim();
-    if (value === undefined || value === "") {
-      throw new BrowserError({
-        category: "FATAL",
-        cause: "api_misuse",
-        suggestedAction: `Set ${envKey} in the server environment, then reconnect.`,
-        reason: `header reference "${ref}" is not configured`,
-      });
-    }
-    if (/[\0\r\n]/.test(value)) {
-      throw new BrowserError({
-        category: "FATAL",
-        cause: "api_misuse",
-        suggestedAction: `Fix the value of ${envKey} (no line breaks).`,
-        reason: `header reference "${ref}" has an invalid value`,
-      });
-    }
-    resolved[name] = value;
-  }
-  return resolved;
 }
 
 function teachingFromStrictViolation(err: unknown): BrowserError | null {

@@ -13,6 +13,10 @@ import {
 } from "../../agentscope/toolkit.ts";
 import { defineToolDescriptor } from "../../runtime/tool-registry.ts";
 import { filterEnvForChild } from "../../utils/child-env.ts";
+import {
+  HeaderRefError,
+  resolveHeaderRefs,
+} from "../../browser/header-refs.ts";
 import { DEFAULT_MAX_BYTES } from "./utils.ts";
 
 const FCB_TIMEOUT_MS = 30_000;
@@ -24,16 +28,11 @@ const DEFAULT_FCB_PATH = "/usr/local/bin/fcb";
 const HEADER_NAME_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const SCHEME_WITH_SLASHES_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
 const WEB_FETCH_FORMATS = ["markdown", "html", "links"] as const;
-// Only non-credential headers may travel in fcb's argv. Credential
-// headers (Authorization, Cookie, X-Api-Key, ...) are rejected here;
-// authenticated pages go through the browser tool, whose headerRefs
-// resolve host-side and never enter argv or the transcript.
-const ALLOWED_HEADER_NAMES = new Set([
-  "accept",
-  "accept-encoding",
-  "accept-language",
-  "user-agent",
-]);
+// `headers` values are supplied by the model itself, so the model
+// already knows them; only their syntax is validated. Secrets the
+// operator holds on the server side go through `header_refs`, whose
+// values resolve host-side from QWENPAW_BROWSER_HEADER_<REF> and
+// never enter model code or the transcript.
 
 export type WebFetchFormat = (typeof WEB_FETCH_FORMATS)[number];
 
@@ -112,12 +111,6 @@ function validateHeaders(value: unknown): Record<string, string> {
     if (!HEADER_NAME_RE.test(name)) {
       throw new ToolResultError(`Invalid header name "${name}".`);
     }
-    if (!ALLOWED_HEADER_NAMES.has(name.toLowerCase())) {
-      throw new ToolResultError(
-        `\`headers\` only allows non-credential headers (${[...ALLOWED_HEADER_NAMES].join(", ")}). ` +
-          "For Authorization/Cookie credentials use the browser tool with headerRefs instead.",
-      );
-    }
     if (typeof rawValue !== "string") {
       throw new ToolResultError(`Header "${name}" value must be a string.`);
     }
@@ -129,6 +122,39 @@ function validateHeaders(value: unknown): Record<string, string> {
     headers[name] = rawValue;
   }
   return headers;
+}
+
+function validateHeaderRefs(
+  value: unknown,
+  env: NodeJS.ProcessEnv,
+): Record<string, string> {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new ToolResultError(
+      "`header_refs` must be an object mapping header names to reference names.",
+    );
+  }
+  const refs: Record<string, string> = {};
+  for (const [name, ref] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof ref !== "string") {
+      throw new ToolResultError(
+        `Header reference for "${name}" must be a string.`,
+      );
+    }
+    refs[name] = ref;
+  }
+  try {
+    return resolveHeaderRefs(refs, env);
+  } catch (err) {
+    if (err instanceof HeaderRefError) {
+      const hint =
+        err.code === "not_configured"
+          ? ` Set ${err.envKey} in the server environment first.`
+          : "";
+      throw new ToolResultError(`\`header_refs\`: ${err.message}.${hint}`);
+    }
+    throw err;
+  }
 }
 
 function validateFormat(value: unknown): WebFetchFormat {
@@ -146,13 +172,18 @@ function validateFormat(value: unknown): WebFetchFormat {
 
 export function parseWebFetchRequest(
   input: Record<string, unknown>,
+  env: NodeJS.ProcessEnv = process.env,
 ): WebFetchRequest {
   return {
     url: normalizeFetchUrl(input["url"]),
     format: validateFormat(input["format"]),
     includeTags: optionalTagSelector(input["include_tags"], "include_tags"),
     excludeTags: optionalTagSelector(input["exclude_tags"], "exclude_tags"),
-    headers: validateHeaders(input["headers"]),
+    // header_refs win over a same-named literal header.
+    headers: {
+      ...validateHeaders(input["headers"]),
+      ...validateHeaderRefs(input["header_refs"], env),
+    },
   };
 }
 
@@ -160,11 +191,12 @@ export function buildFcbArgv(
   request: WebFetchRequest,
   fcbPath: string,
 ): string[] {
-  // fcb accepts headers only via --header argv, so credential-bearing
-  // values are visible in /proc/<pid>/cmdline to same-uid processes
-  // for the (<=30s) duration of the fetch. validateHeaders restricts
-  // this channel to non-credential headers, so nothing secret rides
-  // argv; User-Agent uses fcb's dedicated flag instead.
+  // fcb accepts headers only via --header argv, so header values are
+  // visible in /proc/<pid>/cmdline to same-uid processes for the
+  // (<=30s) duration of the fetch. Literal headers are model-known
+  // values; header_refs values are operator secrets, so this is the
+  // one place a server-held secret rides argv — fcb offers no other
+  // channel. User-Agent uses fcb's dedicated flag instead.
   const argv = [fcbPath, "scrape", request.url, "--format", request.format];
   if (request.includeTags !== undefined) {
     argv.push("--include-tags", request.includeTags);
@@ -483,7 +515,7 @@ export async function webFetchTool(
 export const webFetchToolDef: Tool = {
   name: "web_fetch",
   description:
-    "Fetch one web page and return its main content as Markdown (or html/links). Fast, static fetch without JavaScript execution: pages that require scripts, login, or interaction will come back empty or failed, in which case use the browser tool (with headerRefs for credentials). Non-credential headers only (Accept, Accept-Encoding, Accept-Language, User-Agent). Private and loopback addresses on your own network are allowed; cloud metadata addresses are always blocked.",
+    "Fetch one web page and return its main content as Markdown (or html/links). Fast, static fetch without JavaScript execution: pages that require scripts, login, or interaction will come back empty or failed, in which case use the browser tool. `headers` sends literal header values. `header_refs` maps header names to operator-configured secrets (resolved server-side from QWENPAW_BROWSER_HEADER_<REF>); use it for Authorization/Cookie values you were not given. Private and loopback addresses on your own network are allowed; cloud metadata addresses are always blocked.",
   parameters: {
     type: "object",
     properties: {
@@ -492,6 +524,10 @@ export const webFetchToolDef: Tool = {
       include_tags: { type: "string" },
       exclude_tags: { type: "string" },
       headers: {
+        type: "object",
+        additionalProperties: { type: "string" },
+      },
+      header_refs: {
         type: "object",
         additionalProperties: { type: "string" },
       },
