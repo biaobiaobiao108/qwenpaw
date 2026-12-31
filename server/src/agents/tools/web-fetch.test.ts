@@ -122,6 +122,23 @@ describe("normalizeFetchUrl", () => {
     expect(() => normalizeFetchUrl("")).toThrow("No `url` provided");
     expect(() => normalizeFetchUrl(undefined)).toThrow("No `url` provided");
   });
+
+  test("scheme-less single-label hosts are invalid, schemed ones pass", () => {
+    expect(() => normalizeFetchUrl("not-a-url")).toThrow(
+      'Invalid URL "not-a-url"',
+    );
+    expect(normalizeFetchUrl("http://router")).toBe("http://router/");
+    expect(normalizeFetchUrl("router.local")).toBe("https://router.local/");
+  });
+
+  test("unknown parameters are rejected", () => {
+    expect(() =>
+      parseWebFetchRequest({ url: "example.com", bogus: 1 }),
+    ).toThrow('unknown parameter "bogus" for web_fetch');
+    expect(() => parseWebMapRequest({ url: "example.com", bogus: 1 })).toThrow(
+      'unknown parameter "bogus" for web_map',
+    );
+  });
 });
 
 describe("parseWebFetchRequest", () => {
@@ -429,9 +446,75 @@ describe("formatWebFetchResult", () => {
       ),
     ).toThrow("BLOCKED_TARGET: no");
   });
+
+  test("timeout failures do not blame missing JavaScript", () => {
+    let message = "";
+    try {
+      formatWebFetchResult(
+        { success: false, code: "TIMEOUT", error: "slow" },
+        req,
+      );
+    } catch (err) {
+      message = err instanceof Error ? err.message : String(err);
+    }
+    expect(message).toContain("TIMEOUT: slow");
+    expect(message).toContain("timed out");
+    expect(message).not.toContain("browser tool");
+  });
+
+  test("empty body after tag selectors names the selectors", () => {
+    const filtered = parseWebFetchRequest({
+      url: "example.com",
+      exclude_tags: "p",
+    });
+    const text = formatWebFetchResult(
+      {
+        success: true,
+        data: {
+          markdown: "",
+          metadata: {
+            title: "Example",
+            url: "https://example.com/",
+            statusCode: 200,
+          },
+        },
+      },
+      filtered,
+    );
+    expect(text).toContain("tag selectors");
+  });
 });
 
 describe("webFetchTool", () => {
+  test("loopback targets are blocked before fcb is consulted", async () => {
+    const prev = process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
+    delete process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
+    try {
+      await expect(
+        webFetchTool({ url: "http://127.0.0.1:18766/" }, { workingDir: dir }),
+      ).rejects.toThrow(/Blocked loopback fetch target/);
+    } finally {
+      if (prev !== undefined) process.env["QWENPAW_WEB_ALLOW_LOOPBACK"] = prev;
+    }
+  });
+
+  test("QWENPAW_WEB_ALLOW_LOOPBACK=1 permits loopback targets", async () => {
+    const prev = process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
+    process.env["QWENPAW_WEB_ALLOW_LOOPBACK"] = "1";
+    try {
+      await withFcbEnv(async () => {
+        const text = await webFetchTool(
+          { url: "http://127.0.0.1:18766/" },
+          { workingDir: dir },
+        );
+        expect(text).toContain("# Hello body");
+      });
+    } finally {
+      if (prev === undefined) delete process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
+      else process.env["QWENPAW_WEB_ALLOW_LOOPBACK"] = prev;
+    }
+  });
+
   test("runs fcb directly with cloud off and no leaked API key", async () => {
     await withFcbEnv(async () => {
       const text = await webFetchTool(

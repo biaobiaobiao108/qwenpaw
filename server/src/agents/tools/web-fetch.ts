@@ -5,6 +5,7 @@
 // credentialed URLs out of the argv entirely.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { lookup } from "node:dns/promises";
 import {
   existsSync,
   mkdirSync,
@@ -12,6 +13,7 @@ import {
   readFileSync,
   statSync,
 } from "node:fs";
+import { isIP } from "node:net";
 import { delimiter, join } from "node:path";
 import {
   ToolResultError,
@@ -24,7 +26,7 @@ import {
   HeaderRefError,
   resolveHeaderRefs,
 } from "../../browser/header-refs.ts";
-import { DEFAULT_MAX_BYTES } from "./utils.ts";
+import { DEFAULT_MAX_BYTES, unknownParameterError } from "./utils.ts";
 
 const FCB_TIMEOUT_MS = 30_000;
 const FCB_CRAWL_TIMEOUT_MS = 300_000;
@@ -63,6 +65,8 @@ export function normalizeFetchUrl(raw: unknown): string {
     throw new ToolResultError("No `url` provided.");
   }
   let text = raw.trim();
+  const schemeLess =
+    !text.startsWith("//") && !SCHEME_WITH_SLASHES_RE.test(text);
   if (text.startsWith("//")) text = `https:${text}`;
   else if (!SCHEME_WITH_SLASHES_RE.test(text)) text = `https://${text}`;
   let parsed: URL;
@@ -76,12 +80,102 @@ export function normalizeFetchUrl(raw: unknown): string {
       `Only http and https URLs can be fetched, not "${parsed.protocol}//".`,
     );
   }
+  if (schemeLess) {
+    const host = parsed.hostname.toLowerCase();
+    const hostOk =
+      host.includes(".") ||
+      isIP(host) !== 0 ||
+      host === "localhost" ||
+      host.endsWith(".localhost");
+    if (!hostOk) {
+      throw new ToolResultError(
+        `Invalid URL "${raw}": a scheme-less URL must contain a dot, be localhost, or be an IP address.`,
+      );
+    }
+  }
   if (parsed.username !== "" || parsed.password !== "") {
     throw new ToolResultError(
       "URL must not contain credentials. Send them with the `headers` parameter instead.",
     );
   }
   return parsed.href;
+}
+
+function isLoopbackIp(rawIp: string): boolean {
+  let ip = rawIp.trim().toLowerCase();
+  if (ip.startsWith("::ffff:")) ip = ip.slice("::ffff:".length);
+  const family = isIP(ip);
+  if (family === 4) {
+    const first = Number(ip.split(".")[0]);
+    return first === 0 || first === 127;
+  }
+  if (family === 6) return ip === "::1";
+  return false;
+}
+
+function isPrivateIp(rawIp: string): boolean {
+  let ip = rawIp.trim().toLowerCase();
+  if (ip.startsWith("::ffff:")) ip = ip.slice("::ffff:".length);
+  const family = isIP(ip);
+  if (family === 4) {
+    const [a, b] = ip.split(".").map((part) => Number(part));
+    return (
+      a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+    );
+  }
+  if (family === 6) {
+    const first = Number.parseInt(ip.split(":")[0] ?? "", 16);
+    return Number.isFinite(first) && (first & 0xfe00) === 0xfc00;
+  }
+  return false;
+}
+
+// Loopback targets are blocked by default: in the container
+// deployment 127.0.0.1 is QwenPaw itself, not a dev server the user
+// pointed at. LAN addresses stay allowed (documented policy);
+// QWENPAW_WEB_BLOCK_PRIVATE=1 blocks them too, and
+// QWENPAW_WEB_ALLOW_LOOPBACK=1 opts back in. fcb itself refuses
+// metadata/link-local targets, including after redirects.
+export async function assertFetchTargetAllowed(
+  url: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
+  const blockLoopback = env["QWENPAW_WEB_ALLOW_LOOPBACK"] !== "1";
+  const blockPrivate = env["QWENPAW_WEB_BLOCK_PRIVATE"] === "1";
+  if (!blockLoopback && !blockPrivate) return;
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  } catch {
+    return;
+  }
+  const blocked = (kind: string): ToolResultError =>
+    new ToolResultError(
+      `Blocked ${kind} fetch target ${url}. ` +
+        (kind === "loopback"
+          ? "Set QWENPAW_WEB_ALLOW_LOOPBACK=1 to allow loopback targets."
+          : "Private-network targets are blocked by QWENPAW_WEB_BLOCK_PRIVATE=1."),
+    );
+  if (host === "localhost" || host.endsWith(".localhost")) {
+    if (blockLoopback) throw blocked("loopback");
+    return;
+  }
+  if (isIP(host) !== 0) {
+    if (blockLoopback && isLoopbackIp(host)) throw blocked("loopback");
+    if (blockPrivate && isPrivateIp(host)) throw blocked("private");
+    return;
+  }
+  try {
+    const answers = await lookup(host, { all: true, verbatim: true });
+    for (const answer of answers) {
+      if (blockLoopback && isLoopbackIp(answer.address))
+        throw blocked("loopback");
+      if (blockPrivate && isPrivateIp(answer.address)) throw blocked("private");
+    }
+  } catch (err) {
+    if (err instanceof ToolResultError) throw err;
+    // DNS failures surface from fcb itself.
+  }
 }
 
 function optionalTagSelector(
@@ -188,6 +282,12 @@ export function parseWebFetchRequest(
   input: Record<string, unknown>,
   env: NodeJS.ProcessEnv = process.env,
 ): WebFetchRequest {
+  const unknown = unknownParameterError(
+    input,
+    ["url", "format", "include_tags", "exclude_tags", "headers", "header_refs"],
+    "web_fetch",
+  );
+  if (unknown) throw new ToolResultError(unknown);
   return {
     url: normalizeFetchUrl(input["url"]),
     format: validateFormat(input["format"]),
@@ -279,6 +379,24 @@ function envelopeError(envelope: FcbEnvelope, fallback: string): string {
   return code === "" ? error : `${code}: ${error}`;
 }
 
+function fetchFailureHint(code: string, error: string): string {
+  const text = `${code} ${error}`.toUpperCase();
+  if (text.includes("TIMEOUT") || text.includes("TIMED OUT"))
+    return "The fetch timed out; check the server or retry.";
+  if (text.includes("UNSUPPORTED") && text.includes("CONTENT"))
+    return "This content type cannot be converted to readable text.";
+  if (text.includes("ECONNREFUSED") || text.includes("CONNECTION REFUSED"))
+    return "The server refused the connection; check the URL, port and host.";
+  if (
+    text.includes("ENOTFOUND") ||
+    text.includes("GETADDRINFO") ||
+    text.includes("DNS")
+  )
+    return "The host could not be resolved; check the URL spelling.";
+  if (text.includes("CERT")) return "TLS verification failed for this host.";
+  return "If this page needs JavaScript, use the browser tool instead.";
+}
+
 function metadataText(value: unknown): string | null {
   if (typeof value === "string" && value !== "") return value;
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
@@ -311,9 +429,14 @@ export function formatWebFetchResult(
   request: WebFetchRequest,
 ): string {
   if (envelope.success !== true || asRecord(envelope.data) === null) {
+    const code = typeof envelope.code === "string" ? envelope.code : "";
+    const error =
+      typeof envelope.error === "string" && envelope.error !== ""
+        ? envelope.error
+        : "unknown error";
     throw new ToolResultError(
-      `web_fetch failed (${envelopeError(envelope, "unknown error")}). ` +
-        "If this page needs JavaScript, use the browser tool instead.",
+      `web_fetch failed (${envelopeError(envelope, error)}). ` +
+        fetchFailureHint(code, error),
     );
   }
   const data = envelope.data as Record<string, unknown>;
@@ -329,7 +452,9 @@ export function formatWebFetchResult(
   const emptyNotice =
     request.format === "links"
       ? "[No links found on this page.]"
-      : EMPTY_BODY_NOTICE;
+      : request.includeTags !== undefined || request.excludeTags !== undefined
+        ? "[web_fetch returned no readable content after applying the tag selectors; try different include_tags/exclude_tags, or none.]"
+        : EMPTY_BODY_NOTICE;
   lines.push("", body === "" ? emptyNotice : body);
   return capTextOutput(lines.join("\n"));
 }
@@ -530,6 +655,12 @@ export interface WebMapRequest {
 export function parseWebMapRequest(
   input: Record<string, unknown>,
 ): WebMapRequest {
+  const unknown = unknownParameterError(
+    input,
+    ["url", "search", "limit", "entire_domain", "headers", "header_refs"],
+    "web_map",
+  );
+  if (unknown) throw new ToolResultError(unknown);
   const searchRaw = input["search"];
   if (
     searchRaw !== undefined &&
@@ -593,6 +724,7 @@ export async function webMapTool(
 ): Promise<string> {
   ctx.signal?.throwIfAborted();
   const request = parseWebMapRequest(input);
+  await assertFetchTargetAllowed(request.url);
   const fcbPath = resolveFcbPath();
   const argv = buildFcbMapArgv(request, fcbPath);
   let outcome: FcbRunOutcome;
@@ -637,6 +769,20 @@ export interface WebCrawlRequest {
 export function parseWebCrawlRequest(
   input: Record<string, unknown>,
 ): WebCrawlRequest {
+  const unknown = unknownParameterError(
+    input,
+    [
+      "url",
+      "limit",
+      "max_depth",
+      "search",
+      "entire_domain",
+      "headers",
+      "header_refs",
+    ],
+    "web_crawl",
+  );
+  if (unknown) throw new ToolResultError(unknown);
   const searchRaw = input["search"];
   if (
     searchRaw !== undefined &&
@@ -727,6 +873,7 @@ export async function webCrawlTool(
 ): Promise<string> {
   ctx.signal?.throwIfAborted();
   const request = parseWebCrawlRequest(input);
+  await assertFetchTargetAllowed(request.url);
   const fcbPath = resolveFcbPath();
   const workspace =
     ctx.workspaceDir ?? ctx.projectDirs?.[0] ?? ctx.workingDir ?? process.cwd();
@@ -791,6 +938,7 @@ export async function webFetchTool(
 ): Promise<string> {
   ctx.signal?.throwIfAborted();
   const request = parseWebFetchRequest(input);
+  await assertFetchTargetAllowed(request.url);
   const fcbPath = resolveFcbPath();
   const argv = buildFcbArgv(request, fcbPath);
   let outcome: FcbRunOutcome;
@@ -805,7 +953,7 @@ export async function webFetchTool(
   if (outcome.timedOut) {
     throw new ToolResultError(
       `web_fetch timed out after ${FCB_TIMEOUT_MS} ms fetching ${request.url}. ` +
-        "If this page needs JavaScript, use the browser tool instead.",
+        fetchFailureHint("timeout", ""),
     );
   }
   const envelope = parseEnvelope(outcome.stdout);
@@ -813,13 +961,18 @@ export async function webFetchTool(
     const detail = outcome.stderr.trim().slice(0, 500);
     throw new ToolResultError(
       `web_fetch failed (exit ${outcome.exitCode})${detail === "" ? "" : `: ${detail}`}. ` +
-        "If this page needs JavaScript, use the browser tool instead.",
+        fetchFailureHint("", detail),
     );
   }
   if (outcome.exitCode !== 0 && envelope.success !== true) {
+    const code = typeof envelope.code === "string" ? envelope.code : "";
+    const error =
+      typeof envelope.error === "string" && envelope.error !== ""
+        ? envelope.error
+        : `exit ${outcome.exitCode}`;
     throw new ToolResultError(
-      `web_fetch failed (${envelopeError(envelope, `exit ${outcome.exitCode}`)}). ` +
-        "If this page needs JavaScript, use the browser tool instead.",
+      `web_fetch failed (${envelopeError(envelope, error)}). ` +
+        fetchFailureHint(code, error),
     );
   }
   return formatWebFetchResult(envelope, request);
@@ -828,7 +981,7 @@ export async function webFetchTool(
 export const webFetchToolDef: Tool = {
   name: "web_fetch",
   description:
-    "Fetch one web page or PDF and return its main content as Markdown (or html/links). Fast, static fetch without JavaScript execution: pages that require scripts, login, or interaction will come back empty or failed, in which case use the browser tool. `headers` sends literal header values. `header_refs` maps header names to operator-configured secrets (resolved server-side from QWENPAW_BROWSER_HEADER_<REF>); use it for Authorization/Cookie values you were not given. Private and loopback addresses on your own network are allowed; cloud metadata addresses are always blocked.",
+    "Fetch one web page or PDF and return its main content as Markdown (or html/links). Fast, static fetch without JavaScript execution: pages that require scripts, login, or interaction will come back empty or failed, in which case use the browser tool. `headers` sends literal header values. `header_refs` maps header names to operator-configured secrets (resolved server-side from QWENPAW_BROWSER_HEADER_<REF>); use it for Authorization/Cookie values you were not given. Loopback addresses are blocked by default (set QWENPAW_WEB_ALLOW_LOOPBACK=1 to allow); other private addresses on your own network are allowed unless QWENPAW_WEB_BLOCK_PRIVATE=1; cloud metadata addresses are always blocked.",
   parameters: {
     type: "object",
     properties: {

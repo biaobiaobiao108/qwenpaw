@@ -276,6 +276,7 @@ interface HostResult {
   returncode: number;
   stdout: string;
   stderr: string;
+  timedOut: boolean;
 }
 
 async function executeSpawnHost(
@@ -390,7 +391,7 @@ async function executeSpawnHost(
     if (stderrSuffix) {
       stderrStr = stderrStr ? `${stderrStr}\n${stderrSuffix}` : stderrSuffix;
     }
-    return { returncode, stdout: stdoutStr, stderr: stderrStr };
+    return { returncode, stdout: stdoutStr, stderr: stderrStr, timedOut };
   } finally {
     for (const p of [outPath, errPath]) {
       try {
@@ -406,9 +407,17 @@ function formatShellResult(
   returncode: number,
   stdoutStr: string,
   stderrStr: string,
+  timedOut = false,
+  timeoutSeconds?: number,
 ): string {
   if (returncode === 0) {
     let text = stdoutStr || "Command executed successfully (no output).";
+    if (stderrStr) text += `\n[stderr]\n${stderrStr}`;
+    return text;
+  }
+  if (timedOut) {
+    let text = `Command failed with timeout after ${pythonFloat(timeoutSeconds ?? 0)} seconds and was killed. [timeout=true]`;
+    if (stdoutStr) text += `\n[stdout]\n${stdoutStr}`;
     if (stderrStr) text += `\n[stderr]\n${stderrStr}`;
     return text;
   }
@@ -467,6 +476,12 @@ async function executeShellCommandInner(
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
         const stderrMsg = cancelStderrMessage(timeout, ctx.signal?.reason);
+        if (ctx.signal?.reason === "timeout") {
+          return (
+            `Command failed with timeout after ${pythonFloat(timeout)} seconds and was killed. [timeout=true]\n` +
+            `[stderr]\n${stderrMsg}`
+          );
+        }
         return `Command failed with exit code -1.\n[stderr]\n${stderrMsg}`;
       }
       throw err;
@@ -481,14 +496,17 @@ async function executeShellCommandInner(
 
   try {
     const argv: string[] = [shellExecutable || "/bin/sh", "-c", cmd];
-    const { returncode, stdout, stderr } = await executeSpawnHost(argv, {
-      cwd: workingDir,
-      env,
-      timeout,
-      ctx,
-      guard,
-    });
-    return formatShellResult(returncode, stdout, stderr);
+    const { returncode, stdout, stderr, timedOut } = await executeSpawnHost(
+      argv,
+      {
+        cwd: workingDir,
+        env,
+        timeout,
+        ctx,
+        guard,
+      },
+    );
+    return formatShellResult(returncode, stdout, stderr, timedOut, timeout);
   } catch (err) {
     if (err instanceof ToolResultError) throw err;
     const message = err instanceof Error ? err.message : String(err);

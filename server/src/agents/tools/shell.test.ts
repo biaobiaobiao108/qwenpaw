@@ -123,7 +123,8 @@ describe("execute_shell_command", () => {
       { command: "sleep 5", timeout: 0.3 },
       ctx,
     );
-    expect(text).toContain("Command failed with exit code -1.");
+    expect(text).toContain("Command failed with timeout after 0.3 seconds");
+    expect(text).toContain("[timeout=true]");
     expect(text).toContain(
       "⚠️ TimeoutError: The command execution exceeded the timeout of 0.3 seconds.",
     );
