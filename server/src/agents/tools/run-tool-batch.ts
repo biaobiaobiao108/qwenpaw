@@ -20,6 +20,7 @@ import { defineToolDescriptor } from "../../runtime/tool-registry.ts";
 
 export const MAX_BATCH_STEPS = 50;
 export const DEFAULT_MAX_EXECUTION_STEPS = 500;
+export const MAX_PARALLEL_BATCH_STEPS = 4;
 
 const STEP_REF_RE = /^\$\{steps\.(\d+)(?:\.([A-Za-z0-9_.-]+))?\}$/;
 const STEP_REF_INLINE_RE = /\$\{steps\.(\d+)(?:\.([A-Za-z0-9_.-]+))?\}/g;
@@ -651,10 +652,74 @@ export interface RunStepsOutcome {
   lastTextBlock: TextBlockLike | null;
 }
 
+const PARALLEL_CONTROL_TOOLS = new Set([
+  "label",
+  "goto",
+  "set_var",
+  "run_tool_batch",
+]);
+
+function validateParallelActions(actions: unknown[]): string | null {
+  for (let index = 0; index < actions.length; index += 1) {
+    const step = actions[index];
+    if (!isPlainRecord(step))
+      return `parallel batch step ${index} must be an object`;
+    const toolName = actionToolName(step);
+    if (!toolName) return `parallel batch step ${index} must include tool_name`;
+    if (PARALLEL_CONTROL_TOOLS.has(toolName))
+      return `parallel batch does not support control-flow step "${toolName}" at step ${index}`;
+    if ("wait" in step) return `parallel batch step ${index} must not use wait`;
+    const args = actionArguments(step);
+    if (!isPlainRecord(args))
+      return `parallel batch step ${index} arguments must be an object`;
+    const serialized = JSON.stringify(args);
+    if (serialized.includes("${steps.") || serialized.includes("${vars."))
+      return `parallel batch step ${index} must not reference steps or vars`;
+  }
+  return null;
+}
+
+async function runParallelSteps(
+  actions: unknown[],
+  ctx: ToolContext,
+): Promise<RunStepsOutcome> {
+  const invalid = validateParallelActions(actions);
+  if (invalid) {
+    return { results: [{ ok: false, error: invalid }], lastTextBlock: null };
+  }
+  const results: StepResult[] = new Array(actions.length);
+  const textBlocks: Array<TextBlockLike | null> = new Array(actions.length);
+  let nextSlot = 0;
+  const workers = Array.from(
+    { length: Math.min(MAX_PARALLEL_BATCH_STEPS, actions.length) },
+    async () => {
+      while (nextSlot < actions.length) {
+        const slot = nextSlot;
+        nextSlot += 1;
+        const step = actions[slot] as Record<string, unknown>;
+        const toolName = actionToolName(step);
+        const args = resolveStepRefs(actionArguments(step), [], {}) as Record<
+          string,
+          unknown
+        >;
+        const { payload: rawPayload } = await callTool(toolName, args, ctx);
+        const { _raw_blocks: rawBlocks, ...payload } = rawPayload;
+        textBlocks[slot] = rawBlocks.find((b) => b.type === "text") ?? null;
+        results[slot] = { step: slot, tool_name: toolName, ...payload };
+      }
+    },
+  );
+  await Promise.all(workers);
+  return {
+    results,
+    lastTextBlock: textBlocks[textBlocks.length - 1] ?? null,
+  };
+}
+
 export async function runSteps(
   actions: unknown[],
   ctx: ToolContext,
-  opts: { stopOnError?: boolean; maxstep?: number } = {},
+  opts: { stopOnError?: boolean; maxstep?: number; parallel?: boolean } = {},
 ): Promise<RunStepsOutcome> {
   const stopOnError = opts.stopOnError ?? true;
   const maxstep = opts.maxstep ?? DEFAULT_MAX_EXECUTION_STEPS;
@@ -676,6 +741,8 @@ export async function runSteps(
       lastTextBlock: null,
     };
   }
+
+  if (opts.parallel) return runParallelSteps(actions, ctx);
 
   let pc = 0;
   let executionCount = 0;
@@ -867,20 +934,29 @@ export async function runSteps(
 export function buildBatchResponsePayload(
   actionsLength: number,
   results: StepResult[],
-  opts: { lastOnly?: boolean } = {},
+  opts: { lastOnly?: boolean; resultMode?: "all" | "last" } = {},
 ): Record<string, unknown> {
-  const completed = results.filter((r) => r.ok === true).length;
-  const failed = results.find((r) => r.ok !== true);
-  const allOk = failed === undefined && completed === results.length;
-  const payload: Record<string, unknown> = opts.lastOnly
-    ? {
-        ok: allOk,
-        total: actionsLength,
-        completed,
-        last_step_result: results[results.length - 1],
-      }
-    : { ok: allOk, total: actionsLength, completed, results };
-  if (failed && "error" in failed) payload.error = failed.error;
+  const succeeded = results.filter((r) => r.ok === true).length;
+  const executed = results.length;
+  const failedResult = results.find((r) => r.ok !== true);
+  const allOk = failedResult === undefined && succeeded === executed;
+  const mode = opts.resultMode ?? (opts.lastOnly ? "last" : "all");
+  // "last" only applies to a fully successful batch; a failure always
+  // returns every executed step so earlier successes are not lost.
+  const lastOnly = mode === "last" && allOk;
+  const counts = {
+    ok: allOk,
+    total: actionsLength,
+    succeeded,
+    executed,
+    failed: executed - succeeded,
+    completed: succeeded,
+  };
+  const payload: Record<string, unknown> = lastOnly
+    ? { ...counts, last_step_result: results[results.length - 1] }
+    : { ...counts, results };
+  if (failedResult && "error" in failedResult)
+    payload.error = failedResult.error;
   return payload;
 }
 
@@ -945,7 +1021,15 @@ export async function runToolBatchTool(
   const actionsInput = input.actions;
   const filePath = typeof input.file_path === "string" ? input.file_path : "";
   const stopOnError = Boolean(input.stop_on_error ?? true);
-  const lastOnly = Boolean(input.last_only ?? false);
+  const parallel = Boolean(input.parallel ?? false);
+  let resultMode: "all" | "last";
+  if (input.result_mode === undefined) {
+    resultMode = Boolean(input.last_only ?? false) ? "last" : "all";
+  } else if (input.result_mode === "all" || input.result_mode === "last") {
+    resultMode = input.result_mode;
+  } else {
+    return fail('result_mode must be "all" or "last"');
+  }
   const maxstepInput = input.maxstep ?? DEFAULT_MAX_EXECUTION_STEPS;
 
   let actions: unknown[];
@@ -969,15 +1053,15 @@ export async function runToolBatchTool(
   const { results, lastTextBlock } = await runSteps(actions, ctx, {
     stopOnError,
     maxstep,
+    parallel,
   });
   const payload = buildBatchResponsePayload(actions.length, results, {
-    lastOnly,
+    resultMode,
   });
   const text = jsonStringify(payload);
   if (payload.ok === true) return text;
-  // last_only keeps the last text block when it is not already
-  // represented in the payload; the string contract carries only the
-  // JSON text, so nothing extra is appended.
+  // The string contract carries only the JSON text, so nothing extra
+  // is appended for the last text block.
   void lastTextBlock;
   throw new ToolResultError(text);
 }
@@ -985,7 +1069,7 @@ export async function runToolBatchTool(
 export const runToolBatchToolDef: Tool = {
   name: "run_tool_batch",
   description:
-    "Execute a batch of tool calls from a JSON file. Load actions from a JSON batch file and execute them sequentially. Supports control-flow tools label, goto and set_var, ${args.<name>}, ${steps.<index>.<path>} and ${vars.<name>} references.",
+    "Execute a batch of tool calls from a JSON file or inline actions, sequentially by default. Supports control-flow tools label, goto and set_var, ${args.<name>}, ${steps.<index>.<path>} and ${vars.<name>} references. Set parallel=true to run independent tool calls concurrently (max 4 at a time): parallel batches cannot use label, goto, set_var, wait, or steps/vars references, and every step runs even if one fails. result_mode='last' returns only the last step result on full success; any failure returns all executed steps.",
   parameters: {
     type: "object",
     properties: {
@@ -993,6 +1077,8 @@ export const runToolBatchToolDef: Tool = {
       file_path: { type: "string" },
       args: { type: ["object", "string", "null"] },
       stop_on_error: { type: "boolean" },
+      parallel: { type: "boolean" },
+      result_mode: { type: "string", enum: ["all", "last"] },
       last_only: { type: "boolean" },
       maxstep: { type: "integer" },
     },

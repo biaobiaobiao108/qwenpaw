@@ -45,6 +45,16 @@ function toolkitWithFakeTools(): {
       description: "returns JSON payload",
       parameters: { type: "object", properties: {} },
       execute: () => JSON.stringify({ value: 42, extra: "x" }),
+    })
+    .register({
+      name: "slow",
+      description: "sleeps args.ms then returns args.label",
+      parameters: { type: "object", properties: {} },
+      execute: async (input) => {
+        const ms = typeof input.ms === "number" ? input.ms : 0;
+        await new Promise((resolve) => setTimeout(resolve, ms));
+        return JSON.stringify({ label: String(input.label ?? "") });
+      },
     });
   return { toolkit, state };
 }
@@ -308,6 +318,125 @@ describe("run_tool_batch execution", () => {
     expect(payload.results).toBeUndefined();
     const last = payload.last_step_result as Record<string, unknown>;
     expect(last.text).toBe("echo:two");
+  });
+
+  test("payload reports succeeded, executed and failed counts", async () => {
+    const { toolkit } = toolkitWithFakeTools();
+    const payload = await runBatch(
+      {
+        stop_on_error: false,
+        actions: [
+          { tool_name: "echo", arguments: { text: "one" } },
+          { tool_name: "fail_tool" },
+          { tool_name: "echo", arguments: { text: "two" } },
+        ],
+      },
+      { toolkit },
+    );
+    expect(payload.ok).toBe(false);
+    expect(payload.succeeded).toBe(2);
+    expect(payload.executed).toBe(3);
+    expect(payload.failed).toBe(1);
+    expect(payload.completed).toBe(2);
+  });
+
+  test("result_mode last still returns every step when a step fails", async () => {
+    const { toolkit } = toolkitWithFakeTools();
+    const payload = await runBatch(
+      {
+        stop_on_error: false,
+        result_mode: "last",
+        actions: [
+          { tool_name: "echo", arguments: { text: "one" } },
+          { tool_name: "fail_tool" },
+          { tool_name: "echo", arguments: { text: "two" } },
+        ],
+      },
+      { toolkit },
+    );
+    expect(payload.ok).toBe(false);
+    expect(payload.last_step_result).toBeUndefined();
+    const results = payload.results as Array<Record<string, unknown>>;
+    expect(results).toHaveLength(3);
+    expect(results[0]?.text).toBe("echo:one");
+    expect(results[2]?.text).toBe("echo:two");
+  });
+
+  test("parallel batch runs concurrently and keeps step order", async () => {
+    const { toolkit } = toolkitWithFakeTools();
+    const started = performance.now();
+    const payload = await runBatch(
+      {
+        parallel: true,
+        actions: [
+          { tool_name: "slow", arguments: { ms: 150, label: "a" } },
+          { tool_name: "slow", arguments: { ms: 150, label: "b" } },
+        ],
+      },
+      { toolkit },
+    );
+    const elapsed = performance.now() - started;
+    expect(elapsed).toBeLessThan(270);
+    expect(payload.ok).toBe(true);
+    expect(payload.succeeded).toBe(2);
+    const results = payload.results as Array<Record<string, unknown>>;
+    expect(results.map((r) => r.step)).toEqual([0, 1]);
+    expect(results[0]?.label).toBe("a");
+    expect(results[1]?.label).toBe("b");
+  });
+
+  test("parallel batch aggregates failures without dropping successes", async () => {
+    const { toolkit } = toolkitWithFakeTools();
+    const payload = await runBatch(
+      {
+        parallel: true,
+        actions: [
+          { tool_name: "echo", arguments: { text: "one" } },
+          { tool_name: "fail_tool" },
+          { tool_name: "echo", arguments: { text: "two" } },
+        ],
+      },
+      { toolkit },
+    );
+    expect(payload.ok).toBe(false);
+    expect(payload.succeeded).toBe(2);
+    expect(payload.executed).toBe(3);
+    const results = payload.results as Array<Record<string, unknown>>;
+    expect(results[0]?.text).toBe("echo:one");
+    expect(results[2]?.text).toBe("echo:two");
+  });
+
+  test("parallel batch rejects control steps, waits and step references", async () => {
+    const { toolkit } = toolkitWithFakeTools();
+    const control = await runBatch(
+      {
+        parallel: true,
+        actions: [{ tool_name: "set_var", arguments: { expr: "x=1" } }],
+      },
+      { toolkit },
+    );
+    expect(control.ok).toBe(false);
+    expect(String(control.error)).toContain("control-flow step");
+    const ref = await runBatch(
+      {
+        parallel: true,
+        actions: [
+          { tool_name: "echo", arguments: { text: "${steps.0.text}" } },
+        ],
+      },
+      { toolkit },
+    );
+    expect(ref.ok).toBe(false);
+    expect(String(ref.error)).toContain("must not reference steps or vars");
+    const wait = await runBatch(
+      {
+        parallel: true,
+        actions: [{ tool_name: "echo", arguments: { text: "x" }, wait: 1 }],
+      },
+      { toolkit },
+    );
+    expect(wait.ok).toBe(false);
+    expect(String(wait.error)).toContain("must not use wait");
   });
 });
 
