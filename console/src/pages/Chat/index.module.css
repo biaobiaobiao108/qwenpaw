@@ -494,21 +494,30 @@
     }
   }
 
-  /* Custom scrollbar */
-  &::-webkit-scrollbar {
-    width: 8px;
-  }
+  /* The SDK list element is the scroller; this container does not
+   * scroll. Style it directly or the browser default scrollbar shows.
+   * The SDK reserves a gutter on both edges, which detaches the bar
+   * from the viewport edge; keep only the right gutter. */
+  :global(.qwenpaw-bubble-list-scroll) {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-scrollbar-thumb) transparent;
 
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
+    &::-webkit-scrollbar {
+      width: 8px;
+    }
 
-  &::-webkit-scrollbar-thumb {
-    background: var(--app-scrollbar-thumb);
-    border-radius: 4px;
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
 
-    &:hover {
-      background: var(--app-scrollbar-thumb-hover);
+    &::-webkit-scrollbar-thumb {
+      background: var(--app-scrollbar-thumb);
+      border-radius: 4px;
+
+      &:hover {
+        background: var(--app-scrollbar-thumb-hover);
+      }
     }
   }
 
