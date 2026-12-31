@@ -8,8 +8,8 @@ import { readFileSync } from "node:fs";
 // cannot: a child cannot signal the server regardless of how the
 // target pid is produced, and the server (CAP_KILL) can still
 // reclaim its children. Without those capabilities this resolves
-// to null and callers fall back to same-uid spawns plus the static
-// shell guard.
+// to null and callers spawn under the server uid (development
+// only; the production container always carries the capabilities).
 export interface ChildIdentity {
   uid: number;
   gid: number;
@@ -75,9 +75,8 @@ export function resolveChildIdentity(
 
 // Set by the container entrypoint after it installs owner-match
 // egress rules for the fetch uid. When active, the kernel judges
-// every outbound connection by destination IP, so the app-layer
-// DNS pre-check in web-fetch is redundant and skipped on the
-// direct spawn path (sandboxed runs keep the pre-check).
+// every outbound connection by destination IP; in the container
+// the web tools refuse to run without this marker.
 export function egressFirewallActive(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {

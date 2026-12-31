@@ -10,7 +10,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  assertFetchTargetAllowed,
   buildFcbArgv,
   buildFcbCrawlArgv,
   buildFcbMapArgv,
@@ -506,73 +505,29 @@ describe("formatWebFetchResult", () => {
 });
 
 describe("webFetchTool", () => {
-  test("IPv4-mapped and expanded IPv6 loopback forms are blocked", async () => {
-    const urls = [
-      "http://[::ffff:127.0.0.1]:18110/",
-      "http://[0:0:0:0:0:ffff:127.0.0.1]:18110/",
-      "http://[::ffff:7f00:1]:18110/",
-      "http://[::7f00:1]:18110/",
-      "http://[0:0:0:0:0:0:0:1]:18110/",
-    ];
-    for (const url of urls) {
-      await expect(assertFetchTargetAllowed(url, {})).rejects.toThrow(
-        /Blocked loopback fetch target/,
-      );
-    }
-    // Mapped public addresses stay allowed; mapped private follows
-    // the same BLOCK_PRIVATE switch as plain IPv4.
-    await assertFetchTargetAllowed("http://[::ffff:808:808]/", {});
-    await assertFetchTargetAllowed("http://[::ffff:10.0.0.9]/", {});
-    await expect(
-      assertFetchTargetAllowed("http://[::ffff:10.0.0.9]/", {
-        QWENPAW_WEB_BLOCK_PRIVATE: "1",
-      }),
-    ).rejects.toThrow(/Blocked private fetch target/);
-    // NAT64 well-known and IPv4-translated embeds classify by their
-    // embedded IPv4 address too.
-    await expect(
-      assertFetchTargetAllowed("http://[64:ff9b::7f00:1]/", {}),
-    ).rejects.toThrow(/Blocked loopback fetch target/);
-    await expect(
-      assertFetchTargetAllowed("http://[::ffff:0:127.0.0.1]/", {}),
-    ).rejects.toThrow(/Blocked loopback fetch target/);
-    await assertFetchTargetAllowed("http://[64:ff9b::808:808]/", {});
-  });
-
-  test("loopback targets are blocked before fcb is consulted", async () => {
-    const prev = process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
-    delete process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
+  test("container mode without egress firewall fails closed", async () => {
+    const prevContainer = process.env["QWENPAW_RUNNING_IN_CONTAINER"];
+    const prevMarker = process.env["QWENPAW_EGRESS_FIREWALL"];
+    process.env["QWENPAW_RUNNING_IN_CONTAINER"] = "1";
+    delete process.env["QWENPAW_EGRESS_FIREWALL"];
     try {
       await expect(
-        webFetchTool({ url: "http://127.0.0.1:18766/" }, { workingDir: dir }),
-      ).rejects.toThrow(/Blocked loopback fetch target/);
+        webFetchTool({ url: "https://example.com/" }, { workingDir: dir }),
+      ).rejects.toThrow(/egress firewall is not installed/);
     } finally {
-      if (prev !== undefined) process.env["QWENPAW_WEB_ALLOW_LOOPBACK"] = prev;
+      if (prevContainer === undefined)
+        delete process.env["QWENPAW_RUNNING_IN_CONTAINER"];
+      else process.env["QWENPAW_RUNNING_IN_CONTAINER"] = prevContainer;
+      if (prevMarker !== undefined)
+        process.env["QWENPAW_EGRESS_FIREWALL"] = prevMarker;
     }
   });
 
-  test("QWENPAW_WEB_ALLOW_LOOPBACK=1 permits loopback targets", async () => {
-    const prev = process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
-    process.env["QWENPAW_WEB_ALLOW_LOOPBACK"] = "1";
-    try {
-      await withFcbEnv(async () => {
-        const text = await webFetchTool(
-          { url: "http://127.0.0.1:18766/" },
-          { workingDir: dir },
-        );
-        expect(text).toContain("# Hello body");
-      });
-    } finally {
-      if (prev === undefined) delete process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
-      else process.env["QWENPAW_WEB_ALLOW_LOOPBACK"] = prev;
-    }
-  });
-
-  test("egress firewall marker skips the app-layer pre-check", async () => {
-    const prev = process.env["QWENPAW_EGRESS_FIREWALL"];
-    const prevAllow = process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
+  test("container mode with egress firewall runs the fetch", async () => {
+    const prevContainer = process.env["QWENPAW_RUNNING_IN_CONTAINER"];
+    const prevMarker = process.env["QWENPAW_EGRESS_FIREWALL"];
+    process.env["QWENPAW_RUNNING_IN_CONTAINER"] = "1";
     process.env["QWENPAW_EGRESS_FIREWALL"] = "1";
-    delete process.env["QWENPAW_WEB_ALLOW_LOOPBACK"];
     try {
       await withFcbEnv(async () => {
         const text = await webFetchTool(
@@ -581,11 +536,19 @@ describe("webFetchTool", () => {
         );
         expect(text).toContain("# Hello body");
       });
+      await expect(
+        webFetchTool(
+          { url: "https://example.com/" },
+          { workingDir: dir, sandboxConfig: {} },
+        ),
+      ).rejects.toThrow(/Sandboxed web fetch is unavailable/);
     } finally {
-      if (prev === undefined) delete process.env["QWENPAW_EGRESS_FIREWALL"];
-      else process.env["QWENPAW_EGRESS_FIREWALL"] = prev;
-      if (prevAllow !== undefined)
-        process.env["QWENPAW_WEB_ALLOW_LOOPBACK"] = prevAllow;
+      if (prevContainer === undefined)
+        delete process.env["QWENPAW_RUNNING_IN_CONTAINER"];
+      else process.env["QWENPAW_RUNNING_IN_CONTAINER"] = prevContainer;
+      if (prevMarker === undefined)
+        delete process.env["QWENPAW_EGRESS_FIREWALL"];
+      else process.env["QWENPAW_EGRESS_FIREWALL"] = prevMarker;
     }
   });
 

@@ -24,7 +24,7 @@ describe("child identity capabilities", () => {
 
   test("identity resolves null without capabilities", () => {
     // CI/dev runners hold no effective capabilities, so the
-    // fallback path (same uid + static guard) must be selected.
+    // development path (same uid, no kernel separation) applies.
     expect(resolveChildIdentity("shell")).toBeNull();
     expect(resolveChildIdentity("fetch")).toBeNull();
   });
