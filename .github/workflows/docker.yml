@@ -75,7 +75,24 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max,ignore-error=true
 
-      - name: Smoke test arm64 image under QEMU
+  smoke-arm64:
+    name: Smoke test arm64 image
+    needs: publish
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Native arm64 runner: Chromium under QEMU user-mode emulation
+      # dies in its zygote/GPU children (SIGTRAP, then a hung main
+      # process), so the arm64 smoke cannot run emulated. Timeouts
+      # stay as a backstop against a wedged process.
+      - name: Smoke test arm64 image (native)
         env:
           IMAGE: ghcr.io/${{ github.repository }}
           VERSION: ${{ github.ref_name }}
@@ -83,20 +100,26 @@ jobs:
         run: |
           set -euo pipefail
           image_name="$(printf '%s' "$IMAGE" | tr '[:upper:]' '[:lower:]')"
-          # QEMU user-mode can wedge Chromium's GPU process (crash loop,
-          # then a hung main process), so every emulated run carries a
-          # hard timeout: fail in minutes instead of burning the job.
-          timeout --signal=TERM --kill-after=10s 180s \
+          timeout --signal=TERM --kill-after=10s 120s \
             docker run --rm --platform linux/arm64 "$image_name:$VERSION" \
             /usr/lib/chrome-headless-shell/chrome-headless-shell --headless --no-sandbox \
               --disable-gpu --disable-software-rasterizer --disable-dev-shm-usage \
               --dump-dom about:blank >/dev/null
-          timeout --signal=TERM --kill-after=10s 120s \
+          timeout --signal=TERM --kill-after=10s 60s \
             docker run --rm --platform linux/arm64 --entrypoint fcb "$image_name:$VERSION" --help >/dev/null
 
+  release:
+    name: Create GitHub Release
+    needs: smoke-arm64
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           VERSION: ${{ github.ref_name }}
           IMAGE: ghcr.io/${{ github.repository }}
         shell: bash
