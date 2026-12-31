@@ -6,7 +6,7 @@ ARG BUN_IMAGE=oven/bun:1.5.0-slim
 # (see node_modules/playwright-core/browsers.json: chromium-headless-shell).
 ARG CHROME_VERSION=161.0.8219.4
 # firecrawl-blood releases: https://github.com/firecrawl/firecrawl-blood/releases
-ARG FCB_VERSION=v0.5.0
+ARG FCB_VERSION=v0.6.0
 ARG FCB_LICENSE_SHA256=9b4649365c4f29d8f41301f4cda1e5bd9da51cf1bbb19ab9d568ff57d56e3b33
 
 # Stage 1: build frontend and server bundles with Bun.build.
@@ -92,13 +92,13 @@ RUN apt-get update \
        chrome_zip=chrome-headless-shell-linux-arm64.zip; \
        chrome_sha=92677b97e77ff53aea4b4711b03521179adb880d199b90ba0b838e17273ec5e9; \
        fcb_bin=fcb-linux-arm64; \
-       fcb_sha=0ca78277a20dd172c989075c9e089c06840c89f468b653f40dd85bbc50eeb2fa; \
+       fcb_sha=7f36679a43de3a6745033fd2a0742d861fcdd44e8f379a858d4c71321032b713; \
      elif [ "$TARGETARCH" = "amd64" ]; then \
        chrome_dir=linux64; \
        chrome_zip=chrome-headless-shell-linux64.zip; \
        chrome_sha=5a72bbd73f9031eaca95a604d8e0c2a88286bf35109f2036928ca28c0152a430; \
        fcb_bin=fcb-linux-x86_64; \
-       fcb_sha=793ef28b7f3018c0bc078afa49a71a897ff0befd49ced2f35c38c728f44e4c3b; \
+       fcb_sha=7b2d6ae937367aa9c533ebf787353dd3ceb74aa8651978db4c5eccce11101062; \
      else \
        echo "unsupported TARGETARCH: $TARGETARCH (expected amd64 or arm64)" >&2; \
        exit 1; \
