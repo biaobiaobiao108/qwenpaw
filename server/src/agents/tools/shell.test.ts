@@ -59,6 +59,26 @@ describe("helpers (Python semantics)", () => {
     expect(isDangerousSelfKill("kill -TERM $(cat /tmp/pid)")).toBe(false);
   });
 
+  test("variable targets are resolved by value, not by variable name", () => {
+    const self = process.pid;
+    expect(isDangerousSelfKill(`v=${self}; kill -TERM "$v"`)).toBe(true);
+    expect(isDangerousSelfKill(`t=$((${self}-1+1)); kill -TERM $t`)).toBe(true);
+    expect(isDangerousSelfKill(`pid=999999; kill -0 "$pid"`)).toBe(false);
+    expect(isDangerousSelfKill(`kill -0 "$pid"`)).toBe(false);
+    expect(isDangerousSelfKill(`p=$$; kill -9 $p`)).toBe(true);
+    expect(isDangerousSelfKill("kill -0 $$")).toBe(false);
+    expect(isDangerousSelfKill("kill -0 $PPID")).toBe(true);
+  });
+
+  test("nested shells and eval bodies are checked recursively", () => {
+    const self = process.pid;
+    expect(isDangerousSelfKill(`sh -c 'kill -0 ${self}'`)).toBe(true);
+    expect(isDangerousSelfKill(`eval "kill -0 ${self}"`)).toBe(true);
+    expect(isDangerousSelfKill(`/bin/kill -0 ${self}`)).toBe(true);
+    expect(isDangerousSelfKill(`v=${self} sh -c 'kill -TERM $v'`)).toBe(true);
+    expect(isDangerousSelfKill("sh -c 'kill -TERM 999999'")).toBe(false);
+  });
+
   test("smartDecode strips CR/LF ends", () => {
     expect(smartDecode(new TextEncoder().encode("hi\r\n"))).toBe("hi");
     expect(smartDecode(new TextEncoder().encode("\n\nhi\n"))).toBe("hi");

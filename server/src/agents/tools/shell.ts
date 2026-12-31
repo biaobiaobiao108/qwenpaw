@@ -172,8 +172,15 @@ const KILL_WRAPPERS = new Set([
   "nohup",
   "nice",
   "setsid",
+  "busybox",
 ]);
-const SHELL_PID_VARS = ["$$", "$ppid", "$pid"];
+const SHELL_INTERPRETERS = new Set(["sh", "bash", "dash", "ash", "zsh", "ksh"]);
+
+// Values the guard can prove for a shell variable without running
+// the shell: a literal integer, the shell's own pid ("shell"), or
+// its parent pid ("parent", which is the QwenPaw process).
+type ShellVarValue = number | "shell" | "parent";
+type ShellEnv = Map<string, ShellVarValue>;
 
 function splitShellSegments(cmd: string): string[] {
   const segments: string[] = [];
@@ -216,6 +223,22 @@ function tokenizeSegment(segment: string): string[] {
       continue;
     }
     if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === "$" && (segment[i + 1] === "(" || segment[i + 1] === "{")) {
+      // Keep $(...) and ${...} as one token even with spaces inside.
+      const close = segment[i + 1] === "(" ? ")" : "}";
+      const open = segment[i + 1] as string;
+      let depth = 0;
+      while (i < segment.length) {
+        const c = segment[i] as string;
+        current += c;
+        if (c === open) depth += 1;
+        else if (c === close) {
+          depth -= 1;
+          if (depth === 0) break;
+        }
+        i += 1;
+      }
+    } else if (ch === "(" || ch === ")") flush();
     else if (/\s/.test(ch)) flush();
     else current += ch;
   }
@@ -229,41 +252,183 @@ function baseCommandName(token: string): string {
   return parts[parts.length - 1] as string;
 }
 
-// Returns the tokens after the kill-family command word in a segment,
-// skipping leading env assignments and wrapper commands such as
-// sudo/env/command. Returns null when the segment does not run one.
-function killCommandArgs(tokens: string[]): string[] | null {
+function evalArithmetic(expr: string, env: ShellEnv): number | undefined {
+  let pos = 0;
+  const skipWs = () => {
+    while (pos < expr.length && /\s/.test(expr[pos] as string)) pos += 1;
+  };
+  const parsePrimary = (): number => {
+    skipWs();
+    const ch = expr[pos] as string;
+    if (ch === "(") {
+      pos += 1;
+      const value = parseExpr();
+      skipWs();
+      if (expr[pos] !== ")") throw new Error("paren");
+      pos += 1;
+      return value;
+    }
+    if (ch === "-") {
+      pos += 1;
+      return -parsePrimary();
+    }
+    if (ch === "+") {
+      pos += 1;
+      return parsePrimary();
+    }
+    const varMatch = /^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/.exec(expr.slice(pos));
+    if (varMatch) {
+      pos += varMatch[0].length;
+      const value = env.get(varMatch[1] as string);
+      return typeof value === "number" ? value : 0;
+    }
+    const numMatch = /^\d+/.exec(expr.slice(pos));
+    if (numMatch) {
+      pos += numMatch[0].length;
+      return Number.parseInt(numMatch[0], 10);
+    }
+    throw new Error("operand");
+  };
+  const parseTerm = (): number => {
+    let value = parsePrimary();
+    for (;;) {
+      skipWs();
+      const op = expr[pos];
+      if (op === "*") {
+        pos += 1;
+        value *= parsePrimary();
+      } else if (op === "/") {
+        pos += 1;
+        const divisor = parsePrimary();
+        if (divisor === 0) throw new Error("div0");
+        value = Math.trunc(value / divisor);
+      } else if (op === "%") {
+        pos += 1;
+        const divisor = parsePrimary();
+        if (divisor === 0) throw new Error("div0");
+        value %= divisor;
+      } else return value;
+    }
+  };
+  const parseExpr = (): number => {
+    let value = parseTerm();
+    for (;;) {
+      skipWs();
+      const op = expr[pos];
+      if (op === "+") {
+        pos += 1;
+        value += parseTerm();
+      } else if (op === "-") {
+        pos += 1;
+        value -= parseTerm();
+      } else return value;
+    }
+  };
+  try {
+    const value = parseExpr();
+    skipWs();
+    return pos === expr.length ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// Resolve a whole token to a provable value: literal integers,
+// $((arithmetic)), whole-token $VAR/${VAR} lookups, $$ and $PPID.
+// Anything else (command substitution, unknown variables, embedded
+// text) is unprovable and returns undefined.
+function resolveShellValue(
+  token: string,
+  env: ShellEnv,
+): ShellVarValue | undefined {
+  if (token === "$$" || token === "${$}") return "shell";
+  if (token === "$PPID" || token === "${PPID}") return "parent";
+  if (token.startsWith("$((") && token.endsWith("))"))
+    return evalArithmetic(token.slice(3, -2), env);
+  const plainVar = /^\$([A-Za-z_][A-Za-z0-9_]*)$/.exec(token);
+  if (plainVar) return env.get(plainVar[1] as string);
+  const braceVar = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/.exec(token);
+  if (braceVar) return env.get(braceVar[1] as string);
+  if (/^-?\d+$/.test(token)) return Number.parseInt(token, 10);
+  return undefined;
+}
+
+function setShellVar(env: ShellEnv, name: string, rawValue: string): void {
+  const value = resolveShellValue(rawValue, env);
+  if (value === undefined) env.delete(name);
+  else env.set(name, value);
+}
+
+// Consume leading assignments and wrapper commands (sudo/env/...)
+// in a segment, recording assignments into env, and return the
+// actual command word with its remaining args.
+function parseSegmentCommand(
+  tokens: string[],
+  env: ShellEnv,
+): { command: string; args: string[] } | null {
   let i = 0;
+  let declaration = false;
   while (i < tokens.length) {
     const token = tokens[i] as string;
-    if (/^[a-z_][a-z0-9_]*=/i.test(token)) {
+    const assign = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s.exec(token);
+    if (assign) {
+      setShellVar(env, assign[1] as string, assign[2] as string);
       i += 1;
       continue;
     }
     const name = baseCommandName(token);
+    if (
+      name === "export" ||
+      name === "local" ||
+      name === "readonly" ||
+      name === "declare"
+    ) {
+      declaration = true;
+      i += 1;
+      continue;
+    }
+    if (declaration && token.startsWith("-")) {
+      i += 1;
+      continue;
+    }
     if (KILL_WRAPPERS.has(name)) {
+      declaration = false;
       i += 1;
       while (i < tokens.length && (tokens[i] as string).startsWith("-")) i += 1;
       continue;
     }
-    return KILL_FAMILY.has(name) ? tokens.slice(i + 1) : null;
+    if (i >= tokens.length) return null;
+    return { command: name, args: tokens.slice(i + 1) };
   }
   return null;
 }
 
-function isDangerousTarget(token: string, protectedPids: Set<number>): boolean {
-  const lower = token.toLowerCase();
-  if (SHELL_PID_VARS.some((v) => lower.includes(v))) return true;
-  if (/^-?\d+$/.test(token)) {
-    const value = Number.parseInt(token, 10);
+type KillSignal = number | string;
+
+function isDangerousTarget(
+  token: string,
+  env: ShellEnv,
+  signal: KillSignal,
+  protectedPids: Set<number>,
+): boolean {
+  const resolved = resolveShellValue(token, env);
+  if (typeof resolved === "number")
     // -1 as a target is the process-group broadcast form.
-    return value === -1 || protectedPids.has(Math.abs(value));
-  }
+    return resolved === -1 || protectedPids.has(Math.abs(resolved));
+  if (resolved === "parent") return true;
+  // $$ is the child shell itself; signal 0 is a harmless probe.
+  if (resolved === "shell") return signal !== 0;
+  // Unresolved expansions ($(cmd), unknown variables) cannot be
+  // proven dangerous statically; do not guess by variable name.
+  if (token.startsWith("$")) return false;
   const name = baseCommandName(token).replace(/\.exe$/, "");
   return DANGER_NAMES.has(name);
 }
 
-function killTargets(command: string, args: string[]): string[] {
+function killTargets(
+  command: string,
+  args: string[],
+): { targets: string[]; signal: KillSignal } {
   if (command === "taskkill") {
     const targets: string[] = [];
     for (let i = 0; i < args.length; i++) {
@@ -277,7 +442,7 @@ function killTargets(command: string, args: string[]): string[] {
       else if (lower.startsWith("/im:"))
         targets.push((args[i] as string).slice(4));
     }
-    return targets;
+    return { targets, signal: "TERM" };
   }
   if (command === "stop-process") {
     const targets: string[] = [];
@@ -287,7 +452,7 @@ function killTargets(command: string, args: string[]): string[] {
         targets.push(args[++i] as string);
       else if (!lower.startsWith("-")) targets.push(args[i] as string);
     }
-    return targets;
+    return { targets, signal: "TERM" };
   }
   const argOptions =
     command === "pkill"
@@ -309,6 +474,9 @@ function killTargets(command: string, args: string[]): string[] {
         : new Set(["-s", "-n", "--signal"]);
   const targets: string[] = [];
   let seenSignal = false;
+  let signal: KillSignal = "TERM";
+  const readSignal = (raw: string): KillSignal =>
+    /^\d+$/.test(raw) ? Number.parseInt(raw, 10) : raw.toUpperCase();
   for (let i = 0; i < args.length; i++) {
     const token = args[i] as string;
     if (token === "--") {
@@ -316,6 +484,8 @@ function killTargets(command: string, args: string[]): string[] {
       break;
     }
     if (argOptions.has(token.toLowerCase())) {
+      const value = args[i + 1];
+      if (value !== undefined) signal = readSignal(value);
       seenSignal = true;
       i += 1;
       continue;
@@ -325,32 +495,66 @@ function killTargets(command: string, args: string[]): string[] {
       // -f, ...), so a later -<digits> token is a negative group
       // target (kill -TERM -1), not another signal (kill -1 pid).
       if (seenSignal && /^-\d+$/.test(token)) targets.push(token);
+      if (!seenSignal) signal = readSignal(token.slice(1));
       seenSignal = true;
       continue;
     }
     targets.push(token);
   }
-  return targets;
+  return { targets, signal };
 }
 
 // Hard guard, independent of the approval guardian: refuse only
 // commands that would signal QwenPaw, its parent, a protected
 // process name, or the whole process group. Ordinary numeric kills
-// (own children, stale pids) pass through here.
-export function isDangerousSelfKill(cmd: string): boolean {
-  const protectedPids = new Set([process.pid, process.ppid]);
+// (own children, stale pids) pass through here. Variable targets
+// are resolved from assignments earlier in the same command text;
+// nested sh -c and eval bodies are checked recursively. Values the
+// guard cannot prove (command substitution, unknown variables,
+// base64 pipelines, interpreters) are left to runtime permissions.
+function checkCommandText(
+  cmd: string,
+  env: ShellEnv,
+  protectedPids: Set<number>,
+  depth: number,
+): boolean {
+  if (depth > 4) return false;
   for (const segment of splitShellSegments(cmd)) {
     const tokens = tokenizeSegment(segment);
     if (tokens.length === 0) continue;
-    const args = killCommandArgs(tokens);
-    if (args === null) continue;
-    const commandIndex = tokens.length - args.length - 1;
-    const command = baseCommandName(tokens[commandIndex] as string);
-    for (const target of killTargets(command, args)) {
-      if (isDangerousTarget(target, protectedPids)) return true;
+    const parsed = parseSegmentCommand(tokens, env);
+    if (parsed === null) continue;
+    const { command, args } = parsed;
+    if (KILL_FAMILY.has(command)) {
+      const { targets, signal } = killTargets(command, args);
+      for (const target of targets) {
+        if (isDangerousTarget(target, env, signal, protectedPids)) return true;
+      }
+      continue;
+    }
+    if (SHELL_INTERPRETERS.has(command)) {
+      const cIndex = args.indexOf("-c");
+      const script = cIndex >= 0 ? args[cIndex + 1] : undefined;
+      if (
+        script !== undefined &&
+        checkCommandText(script, new Map(env), protectedPids, depth + 1)
+      )
+        return true;
+      continue;
+    }
+    if (command === "eval") {
+      if (
+        checkCommandText(args.join(" "), new Map(env), protectedPids, depth + 1)
+      )
+        return true;
     }
   }
   return false;
+}
+
+export function isDangerousSelfKill(cmd: string): boolean {
+  const protectedPids = new Set([process.pid, process.ppid]);
+  return checkCommandText(cmd, new Map(), protectedPids, 0);
 }
 
 export function cancelStderrMessage(timeout: number, reason: unknown): string {
