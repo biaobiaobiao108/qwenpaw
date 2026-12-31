@@ -13,8 +13,7 @@ services:
     restart: always
     # Lets the entrypoint install per-uid egress rules for the
     # fetch child (kernel-enforced destination policy). Without
-    # it the entrypoint warns and the app-layer fetch guard
-    # applies instead.
+    # it web fetch tools refuse to run in the container.
     cap_add:
       - NET_ADMIN
     ports:

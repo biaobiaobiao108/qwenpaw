@@ -558,7 +558,7 @@ governance decision: tool=Bash target="..." action=sandbox_fallback sandbox=bubb
 
 容器镜像中服务端二进制带有文件能力 `cap_kill,cap_setuid,cap_setgid`。服务端持有这些能力时，Shell 工具子进程以 uid 10002 运行，网页抓取（`fcb`）子进程以 uid 10003 运行，均不同于服务端的 uid 10001。此时由内核强制执行静态命令分析无法保证的边界：子进程无论如何构造目标 PID 都无法向服务端发信号，服务端仍可回收其子进程。入口脚本通过 ACL 授予两个子进程 uid 对工作区的访问（绝不授予密钥目录）。
 
-对抓取 uid，入口脚本还在容器网络命名空间安装按属主匹配的出网规则：回环目标默认丢弃（`QWENPAW_WEB_ALLOW_LOOPBACK=1` 时除外），链路本地、云元数据网段与 NAT64/翻译前缀恒丢弃，RFC1918 目标在 `QWENPAW_WEB_BLOCK_PRIVATE=1` 时丢弃。fcb 打开的每一次连接（含重定向）都由内核按目标 IP 判定。安装规则需要 `CAP_NET_ADMIN`（仓库 compose 已添加）；缺失时入口脚本打印警告，改由应用层抓取守卫生效。无能力位时（如开发运行）子进程与服务端同 uid，静态 Shell 守卫继续作为兜底。
+对抓取 uid，入口脚本还在容器网络命名空间安装按属主匹配的出网规则：回环目标默认丢弃（`QWENPAW_WEB_ALLOW_LOOPBACK=1` 时除外），链路本地、云元数据网段与 NAT64/翻译前缀恒丢弃，RFC1918 目标在 `QWENPAW_WEB_BLOCK_PRIVATE=1` 时丢弃。fcb 打开的每一次连接（含重定向）都由内核按目标 IP 判定。安装规则需要 `CAP_NET_ADMIN`（仓库 compose 已添加）；缺失时入口脚本打印警告，网页工具在容器内拒绝执行（失败关闭，不再有应用层 IP 过滤兜底）。沙箱网页运行不以抓取 uid 执行、规则无法覆盖，容器内同样失败关闭。容器外（开发运行）无内核强制：子进程与服务端同 uid，网页抓取不作 IP 过滤。
 
 ---
 

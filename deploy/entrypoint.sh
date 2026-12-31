@@ -63,7 +63,7 @@ if [ "$(id -u)" = "0" ] && [ -z "${QWENPAW_DROPPED:-}" ]; then
   # Kernel egress rules for the fetch uid: every connection fcb
   # opens is judged by destination IP, covering redirects and
   # rebinding resolutions. Needs CAP_NET_ADMIN (compose cap_add);
-  # without it the server keeps its app-layer fetch guard.
+  # without it the server refuses web fetch tools entirely.
   QWENPAW_EGRESS_FIREWALL=""
   add_egress_rule() {
     _table="$1"; shift
@@ -96,7 +96,7 @@ if [ "$(id -u)" = "0" ] && [ -z "${QWENPAW_DROPPED:-}" ]; then
   if install_egress_rules 2>/dev/null; then
     QWENPAW_EGRESS_FIREWALL=1
   else
-    echo "WARN: egress firewall unavailable (needs CAP_NET_ADMIN); app-layer fetch guard applies." >&2
+    echo "WARN: egress firewall unavailable (needs CAP_NET_ADMIN); web fetch tools will refuse to run." >&2
   fi
   exec gosu qwenpaw env QWENPAW_DROPPED=1 "QWENPAW_EGRESS_FIREWALL=${QWENPAW_EGRESS_FIREWALL}" /entrypoint.sh
 fi

@@ -153,11 +153,12 @@ COPY --chmod=755 deploy/entrypoint.sh /entrypoint.sh
 
 EXPOSE 8088
 
-# Run unprivileged. Named volumes copy up ownership from the image
-# directories created above; bind-mounted host directories must be
-# writable by uid 10001. If started as root, the entrypoint fixes
-# volume ownership and drops to this user via gosu.
-USER qwenpaw
+# No USER directive: the entrypoint starts as root only to fix
+# volume ownership, install workspace ACLs for the low-privilege
+# child uids, and install per-uid egress rules, then drops to
+# qwenpaw via gosu before anything else runs. Named volumes copy
+# up ownership from the image directories created above;
+# bind-mounted host directories must be writable by uid 10001.
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD curl -fsS "http://127.0.0.1:${QWENPAW_PORT}/api/healthz" || exit 1
