@@ -65,6 +65,8 @@ test("required sandbox and denied tools remain enforced even with approval promp
     "execute_shell_command",
     "browser",
     "web_fetch",
+    "web_map",
+    "web_crawl",
   ]) {
     const tool = policy.wrap({
       name,
@@ -96,7 +98,12 @@ test("browser requires a sandbox config even when sandboxing is not required", a
   await expect(Promise.resolve(browser.execute({}, {}))).rejects.toThrow(
     "Sandbox required but unavailable",
   );
-  for (const name of ["execute_shell_command", "web_fetch"]) {
+  for (const name of [
+    "execute_shell_command",
+    "web_fetch",
+    "web_map",
+    "web_crawl",
+  ]) {
     const tool = policy.wrap({
       name,
       description: "test",

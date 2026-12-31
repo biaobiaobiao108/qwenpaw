@@ -51,7 +51,9 @@ export function executionPolicy(opts: {
           tool.name === "browser" ||
           (opts.sandboxRequired &&
             (tool.name === "execute_shell_command" ||
-              tool.name === "web_fetch"));
+              tool.name === "web_fetch" ||
+              tool.name === "web_map" ||
+              tool.name === "web_crawl"));
         if (needsSandbox && !ctx.sandboxConfig)
           throw new ToolResultError(
             "Sandbox required but unavailable. Execution blocked.",

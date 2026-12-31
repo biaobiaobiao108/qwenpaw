@@ -4,7 +4,14 @@
 // after redirects) and non-http(s) schemes; URL prechecks here keep
 // credentialed URLs out of the argv entirely.
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
 import { delimiter, join } from "node:path";
 import {
   ToolResultError,
@@ -20,10 +27,17 @@ import {
 import { DEFAULT_MAX_BYTES } from "./utils.ts";
 
 const FCB_TIMEOUT_MS = 30_000;
+const FCB_CRAWL_TIMEOUT_MS = 300_000;
 const MAX_HEADERS = 8;
 const MAX_HEADER_VALUE_BYTES = 1024;
 const MAX_TAG_SELECTOR_CHARS = 512;
 const MAX_CAPTURE_BYTES = 8 * 1024 * 1024;
+const MAX_MAP_LINKS = 1000;
+const DEFAULT_MAP_LIMIT = 100;
+const MAX_CRAWL_PAGES = 200;
+const DEFAULT_CRAWL_LIMIT = 20;
+const MAX_CRAWL_DEPTH = 5;
+const MAX_CRAWL_BYTES = 16 * 1024 * 1024;
 const DEFAULT_FCB_PATH = "/usr/local/bin/fcb";
 const HEADER_NAME_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const SCHEME_WITH_SLASHES_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
@@ -180,10 +194,7 @@ export function parseWebFetchRequest(
     includeTags: optionalTagSelector(input["include_tags"], "include_tags"),
     excludeTags: optionalTagSelector(input["exclude_tags"], "exclude_tags"),
     // header_refs win over a same-named literal header.
-    headers: {
-      ...validateHeaders(input["headers"]),
-      ...validateHeaderRefs(input["header_refs"], env),
-    },
+    headers: headersWithRefs(input, env),
   };
 }
 
@@ -351,6 +362,7 @@ interface FcbRunOutcome {
 async function runFcbDirect(
   argv: string[],
   ctx: ToolContext,
+  timeoutMs: number = FCB_TIMEOUT_MS,
 ): Promise<FcbRunOutcome> {
   const env = filterEnvForChild(process.env);
   delete env["FIRECRAWL_API_KEY"];
@@ -394,7 +406,7 @@ async function runFcbDirect(
     const timer = setTimeout(() => {
       timedOut = true;
       kill();
-    }, FCB_TIMEOUT_MS);
+    }, timeoutMs);
     timer.unref?.();
     ctx.signal?.addEventListener("abort", onAbort, { once: true });
     child.stdout?.on("data", (chunk: Buffer) => {
@@ -429,9 +441,10 @@ async function runFcbDirect(
 async function runFcb(
   argv: string[],
   ctx: ToolContext,
+  timeoutMs: number = FCB_TIMEOUT_MS,
 ): Promise<FcbRunOutcome> {
   if (ctx.sandboxConfig === undefined || ctx.sandboxConfig === null) {
-    return await runFcbDirect(argv, ctx);
+    return await runFcbDirect(argv, ctx, timeoutMs);
   }
   if (!ctx.sandboxExecutor) {
     throw new ToolResultError(
@@ -446,7 +459,7 @@ async function runFcb(
   const result = await ctx.sandboxExecutor({
     command,
     cwd,
-    timeoutSeconds: Math.ceil(FCB_TIMEOUT_MS / 1000),
+    timeoutSeconds: Math.ceil(timeoutMs / 1000),
     env: { PATH: process.env["PATH"] ?? "" },
   });
   if (result.sandboxViolation) {
@@ -470,6 +483,306 @@ function parseEnvelope(stdout: string): FcbEnvelope | null {
   } catch {
     return null;
   }
+}
+
+function intParam(
+  value: unknown,
+  field: string,
+  fallback: number,
+  max: number,
+): number {
+  if (value === undefined || value === null) return fallback;
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > max
+  ) {
+    throw new ToolResultError(
+      `\`${field}\` must be an integer between 1 and ${max}.`,
+    );
+  }
+  return value;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function headersWithRefs(
+  input: Record<string, unknown>,
+  env: NodeJS.ProcessEnv = process.env,
+): Record<string, string> {
+  return {
+    ...validateHeaders(input["headers"]),
+    ...validateHeaderRefs(input["header_refs"], env),
+  };
+}
+
+export interface WebMapRequest {
+  url: string;
+  search?: string;
+  limit: number;
+  entireDomain: boolean;
+  headers: Record<string, string>;
+}
+
+export function parseWebMapRequest(
+  input: Record<string, unknown>,
+): WebMapRequest {
+  const searchRaw = input["search"];
+  if (
+    searchRaw !== undefined &&
+    searchRaw !== null &&
+    (typeof searchRaw !== "string" || searchRaw.trim() === "")
+  ) {
+    throw new ToolResultError("`search` must be a non-empty string.");
+  }
+  return {
+    url: normalizeFetchUrl(input["url"]),
+    search: typeof searchRaw === "string" ? searchRaw.trim() : undefined,
+    limit: intParam(input["limit"], "limit", DEFAULT_MAP_LIMIT, MAX_MAP_LINKS),
+    entireDomain: input["entire_domain"] === true,
+    headers: headersWithRefs(input),
+  };
+}
+
+export function buildFcbMapArgv(
+  request: WebMapRequest,
+  fcbPath: string,
+): string[] {
+  const argv = [fcbPath, "map", request.url, "--limit", String(request.limit)];
+  if (request.search !== undefined) argv.push("--search", request.search);
+  if (request.entireDomain) argv.push("--entire-domain");
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (name.toLowerCase() === "user-agent") argv.push("--user-agent", value);
+    else argv.push("--header", `${name}: ${value}`);
+  }
+  return argv;
+}
+
+export function formatWebMapResult(
+  envelope: FcbEnvelope & { links?: unknown },
+  request: WebMapRequest,
+): string {
+  if (envelope.success !== true) {
+    throw new ToolResultError(
+      `web_map failed (${envelopeError(envelope, "unknown error")}).`,
+    );
+  }
+  const links = envelope["links"];
+  if (!Array.isArray(links)) {
+    throw new ToolResultError("web_map failed: unexpected fcb output.");
+  }
+  const urls = links.filter(
+    (link): link is string => typeof link === "string" && link !== "",
+  );
+  const lines = [`${urls.length} URL(s) under ${request.url}:`, "", ...urls];
+  if (urls.length >= request.limit) {
+    lines.push(
+      "",
+      `[Hit the limit of ${request.limit}. Pass \`search\` to narrow, or raise \`limit\` (max ${MAX_MAP_LINKS}).]`,
+    );
+  }
+  return capTextOutput(lines.join("\n"));
+}
+
+export async function webMapTool(
+  input: Record<string, unknown>,
+  ctx: ToolContext,
+): Promise<string> {
+  ctx.signal?.throwIfAborted();
+  const request = parseWebMapRequest(input);
+  const fcbPath = resolveFcbPath();
+  const argv = buildFcbMapArgv(request, fcbPath);
+  let outcome: FcbRunOutcome;
+  try {
+    outcome = await runFcb(argv, ctx);
+  } catch (err) {
+    if (err instanceof ToolResultError) throw err;
+    throw new ToolResultError(
+      `web_map failed to run fcb: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  if (outcome.timedOut) {
+    throw new ToolResultError(
+      `web_map timed out after ${FCB_TIMEOUT_MS} ms mapping ${request.url}.`,
+    );
+  }
+  const envelope = parseEnvelope(outcome.stdout) as
+    (FcbEnvelope & { links?: unknown }) | null;
+  if (envelope === null) {
+    const detail = outcome.stderr.trim().slice(0, 500);
+    throw new ToolResultError(
+      `web_map failed (exit ${outcome.exitCode})${detail === "" ? "" : `: ${detail}`}.`,
+    );
+  }
+  if (outcome.exitCode !== 0 && envelope.success !== true) {
+    throw new ToolResultError(
+      `web_map failed (${envelopeError(envelope, `exit ${outcome.exitCode}`)}).`,
+    );
+  }
+  return formatWebMapResult(envelope, request);
+}
+
+export interface WebCrawlRequest {
+  url: string;
+  limit: number;
+  maxDepth: number;
+  search?: string;
+  entireDomain: boolean;
+  headers: Record<string, string>;
+}
+
+export function parseWebCrawlRequest(
+  input: Record<string, unknown>,
+): WebCrawlRequest {
+  const searchRaw = input["search"];
+  if (
+    searchRaw !== undefined &&
+    searchRaw !== null &&
+    (typeof searchRaw !== "string" || searchRaw.trim() === "")
+  ) {
+    throw new ToolResultError("`search` must be a non-empty string.");
+  }
+  return {
+    url: normalizeFetchUrl(input["url"]),
+    limit: intParam(
+      input["limit"],
+      "limit",
+      DEFAULT_CRAWL_LIMIT,
+      MAX_CRAWL_PAGES,
+    ),
+    maxDepth: intParam(input["max_depth"], "max_depth", 2, MAX_CRAWL_DEPTH),
+    search: typeof searchRaw === "string" ? searchRaw.trim() : undefined,
+    entireDomain: input["entire_domain"] === true,
+    headers: headersWithRefs(input),
+  };
+}
+
+export function buildFcbCrawlArgv(
+  request: WebCrawlRequest,
+  fcbPath: string,
+  outDir: string,
+): string[] {
+  const argv = [
+    fcbPath,
+    "crawl",
+    request.url,
+    "--limit",
+    String(request.limit),
+    "--max-depth",
+    String(request.maxDepth),
+    "--out",
+    outDir,
+  ];
+  if (request.search !== undefined) {
+    // fcb has no --search for crawl; --include is a regex over the
+    // full URL and the root page is always fetched.
+    argv.push("--include", `(?i).*${escapeRegExp(request.search)}.*`);
+  }
+  if (request.entireDomain) argv.push("--entire-domain");
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (name.toLowerCase() === "user-agent") argv.push("--user-agent", value);
+    else argv.push("--header", `${name}: ${value}`);
+  }
+  return argv;
+}
+
+interface CrawledFile {
+  path: string;
+  url: string;
+  bytes: number;
+}
+
+function readCrawledFiles(outDir: string): CrawledFile[] {
+  let names: string[];
+  try {
+    names = readdirSync(outDir).sort();
+  } catch {
+    return [];
+  }
+  const files: CrawledFile[] = [];
+  for (const name of names) {
+    if (!name.endsWith(".md")) continue;
+    const path = join(outDir, name);
+    let bytes: number;
+    let url = "";
+    try {
+      bytes = statSync(path).size;
+      const head = readFileSync(path, "utf8").slice(0, 1024);
+      const match = /^url:\s*"?([^"\n]+)"?/m.exec(head);
+      if (match !== null) url = match[1].trim();
+    } catch {
+      continue;
+    }
+    files.push({ path, url, bytes });
+  }
+  return files;
+}
+
+export async function webCrawlTool(
+  input: Record<string, unknown>,
+  ctx: ToolContext,
+): Promise<string> {
+  ctx.signal?.throwIfAborted();
+  const request = parseWebCrawlRequest(input);
+  const fcbPath = resolveFcbPath();
+  const workspace =
+    ctx.workspaceDir ?? ctx.projectDirs?.[0] ?? ctx.workingDir ?? process.cwd();
+  const stamp = `${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID().slice(0, 8)}`;
+  const relDir = join(".qwenpaw-crawl", stamp);
+  const outDir = join(workspace, relDir);
+  mkdirSync(outDir, { recursive: true });
+  const argv = buildFcbCrawlArgv(request, fcbPath, outDir);
+  let outcome: FcbRunOutcome;
+  try {
+    outcome = await runFcb(argv, ctx, FCB_CRAWL_TIMEOUT_MS);
+  } catch (err) {
+    if (err instanceof ToolResultError) throw err;
+    throw new ToolResultError(
+      `web_crawl failed to run fcb: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  const files = readCrawledFiles(outDir);
+  const totalBytes = files.reduce((sum, f) => sum + f.bytes, 0);
+  const overLimit =
+    files.length > request.limit || totalBytes > MAX_CRAWL_BYTES;
+  if (outcome.timedOut) {
+    throw new ToolResultError(
+      `web_crawl timed out after ${FCB_CRAWL_TIMEOUT_MS} ms crawling ${request.url}. ` +
+        `${files.length} page(s) were saved under ${relDir}/ before the timeout; read them there, or re-run with a smaller limit/depth.`,
+    );
+  }
+  if (outcome.exitCode !== 0 && files.length === 0) {
+    const detail = outcome.stderr.trim().slice(0, 500);
+    throw new ToolResultError(
+      `web_crawl failed (exit ${outcome.exitCode})${detail === "" ? "" : `: ${detail}`}.`,
+    );
+  }
+  if (files.length === 0) {
+    throw new ToolResultError(
+      `web_crawl found no readable pages under ${request.url}.`,
+    );
+  }
+  const lines = [
+    `Crawled ${files.length} page(s) from ${request.url} into ${relDir}/ (${totalBytes} bytes):`,
+    "",
+    ...files.map((f) => `- ${f.path} (${f.bytes} bytes) ${f.url}`),
+  ];
+  if (overLimit) {
+    lines.push(
+      "",
+      `[Output exceeds the crawl budget (max ${MAX_CRAWL_PAGES} pages / ${MAX_CRAWL_BYTES} bytes). Delete ${relDir}/ or re-run with a smaller limit, depth or search.]`,
+    );
+  }
+  if (files.length >= request.limit) {
+    lines.push(
+      "",
+      `[Hit the page limit of ${request.limit}. Raise \`limit\` (max ${MAX_CRAWL_PAGES}) or add \`search\` to narrow.]`,
+    );
+  }
+  return lines.join("\n");
 }
 
 export async function webFetchTool(
@@ -515,7 +828,7 @@ export async function webFetchTool(
 export const webFetchToolDef: Tool = {
   name: "web_fetch",
   description:
-    "Fetch one web page and return its main content as Markdown (or html/links). Fast, static fetch without JavaScript execution: pages that require scripts, login, or interaction will come back empty or failed, in which case use the browser tool. `headers` sends literal header values. `header_refs` maps header names to operator-configured secrets (resolved server-side from QWENPAW_BROWSER_HEADER_<REF>); use it for Authorization/Cookie values you were not given. Private and loopback addresses on your own network are allowed; cloud metadata addresses are always blocked.",
+    "Fetch one web page or PDF and return its main content as Markdown (or html/links). Fast, static fetch without JavaScript execution: pages that require scripts, login, or interaction will come back empty or failed, in which case use the browser tool. `headers` sends literal header values. `header_refs` maps header names to operator-configured secrets (resolved server-side from QWENPAW_BROWSER_HEADER_<REF>); use it for Authorization/Cookie values you were not given. Private and loopback addresses on your own network are allowed; cloud metadata addresses are always blocked.",
   parameters: {
     type: "object",
     properties: {
@@ -537,6 +850,57 @@ export const webFetchToolDef: Tool = {
   execute: webFetchTool,
 };
 
+export const webMapToolDef: Tool = {
+  name: "web_map",
+  description:
+    "List the URLs of a site (optionally filtered by a `search` substring) without fetching page bodies. Use it to discover documentation or API pages before fetching or crawling them. Returns up to `limit` URLs (default 100, max 1000).",
+  parameters: {
+    type: "object",
+    properties: {
+      url: { type: "string" },
+      search: { type: "string" },
+      limit: { type: "integer" },
+      entire_domain: { type: "boolean" },
+      headers: {
+        type: "object",
+        additionalProperties: { type: "string" },
+      },
+      header_refs: {
+        type: "object",
+        additionalProperties: { type: "string" },
+      },
+    },
+    required: ["url"],
+  },
+  execute: webMapTool,
+};
+
+export const webCrawlToolDef: Tool = {
+  name: "web_crawl",
+  description:
+    "Crawl a site (same host/path by default) and save each page as a Markdown file under `.qwenpaw-crawl/<timestamp>/` in the workspace; returns the saved file list. Bounded by `limit` pages (default 20, max 200), `max_depth` (default 2, max 5) and a 16 MiB total budget. `search` keeps only URLs containing the substring (the root page is always fetched). Use web_fetch for one page; use the browser tool for pages needing JavaScript.",
+  parameters: {
+    type: "object",
+    properties: {
+      url: { type: "string" },
+      limit: { type: "integer" },
+      max_depth: { type: "integer" },
+      search: { type: "string" },
+      entire_domain: { type: "boolean" },
+      headers: {
+        type: "object",
+        additionalProperties: { type: "string" },
+      },
+      header_refs: {
+        type: "object",
+        additionalProperties: { type: "string" },
+      },
+    },
+    required: ["url"],
+  },
+  execute: webCrawlTool,
+};
+
 defineToolDescriptor(webFetchTool, {
   name: "web_fetch",
   side_effect: "external",
@@ -548,4 +912,30 @@ defineToolDescriptor(webFetchTool, {
   async_execution: true,
   ui_description: "Fetch a web page as Markdown",
   ui_icon: "🌐",
+});
+
+defineToolDescriptor(webMapTool, {
+  name: "web_map",
+  side_effect: "external",
+  module: "server/src/agents/tools/web-fetch.ts",
+  tool_type: "network",
+  target_param: "url",
+  policy_name: "Web Map",
+  requires_sandbox: ["shell_exec"],
+  async_execution: true,
+  ui_description: "List a site's URLs",
+  ui_icon: "🗺️",
+});
+
+defineToolDescriptor(webCrawlTool, {
+  name: "web_crawl",
+  side_effect: "write",
+  module: "server/src/agents/tools/web-fetch.ts",
+  tool_type: "network",
+  target_param: "url",
+  policy_name: "Web Crawl",
+  requires_sandbox: ["shell_exec"],
+  async_execution: true,
+  ui_description: "Crawl a site into workspace Markdown files",
+  ui_icon: "🕷️",
 });

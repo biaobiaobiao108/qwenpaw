@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
   chmodSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -10,11 +11,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   buildFcbArgv,
+  buildFcbCrawlArgv,
+  buildFcbMapArgv,
   formatWebFetchResult,
   normalizeFetchUrl,
+  parseWebCrawlRequest,
   parseWebFetchRequest,
+  parseWebMapRequest,
   resolveFcbPath,
   webFetchTool,
+  webCrawlTool,
+  webMapTool,
 } from "./web-fetch.ts";
 
 const FAKE_FCB = `#!/bin/sh
@@ -31,6 +38,18 @@ case " $* " in
     ;;
   *"big.example"*)
     python3 -c "import json,sys; print(json.dumps({'success':True,'data':{'markdown':'x'*60000,'metadata':{'title':'Big','url':'https://big.example/','statusCode':200}}}))"
+    exit 0
+    ;;
+  *"map.example"*)
+    printf '{"success":true,"links":["https://map.example/","https://map.example/docs/a","https://map.example/docs/b"]}'
+    exit 0
+    ;;
+  *"crawl.example"*)
+    out=""; prev=""
+    for a in "$@"; do if [ "$prev" = "--out" ]; then out="$a"; fi; prev="$a"; done
+    printf -- '---\\nurl: "https://crawl.example/"\\n---\\n\\n# Home\\n' > "$out/0001-home.md"
+    printf -- '---\\nurl: "https://crawl.example/a"\\n---\\n\\n# A\\n' > "$out/0002-a.md"
+    printf '2 pages saved\\n'
     exit 0
     ;;
 esac
@@ -218,6 +237,147 @@ describe("buildFcbArgv", () => {
       "--user-agent",
       "probe/1",
     ]);
+  });
+});
+
+describe("web_map", () => {
+  test("parses and builds map argv with search and limit", () => {
+    const req = parseWebMapRequest({
+      url: "example.com/docs",
+      search: " api ",
+      limit: 50,
+    });
+    expect(req).toEqual({
+      url: "https://example.com/docs",
+      search: "api",
+      limit: 50,
+      entireDomain: false,
+      headers: {},
+    });
+    expect(buildFcbMapArgv(req, "/usr/local/bin/fcb")).toEqual([
+      "/usr/local/bin/fcb",
+      "map",
+      "https://example.com/docs",
+      "--limit",
+      "50",
+      "--search",
+      "api",
+    ]);
+  });
+
+  test("rejects empty search and out-of-range limit", () => {
+    expect(() =>
+      parseWebMapRequest({ url: "example.com", search: "  " }),
+    ).toThrow("non-empty string");
+    expect(() =>
+      parseWebMapRequest({ url: "example.com", limit: 1001 }),
+    ).toThrow("between 1 and 1000");
+    expect(() =>
+      parseWebMapRequest({ url: "example.com", limit: 1.5 }),
+    ).toThrow("between 1 and 1000");
+  });
+
+  test("lists urls from the map envelope", async () => {
+    await withFcbEnv(async () => {
+      const text = await webMapTool(
+        { url: "https://map.example/" },
+        {
+          workingDir: dir,
+        },
+      );
+      expect(text).toContain("https://map.example/docs/a");
+      expect(text).toContain("https://map.example/docs/b");
+    });
+  });
+
+  test("failure envelope surfaces the fcb error", async () => {
+    await withFcbEnv(async () => {
+      await expect(
+        webMapTool({ url: "https://fail.example/" }, { workingDir: dir }),
+      ).rejects.toThrow(/web_map failed \(FETCH_FAILED: boom\)/);
+    });
+  });
+});
+
+describe("web_crawl", () => {
+  test("builds crawl argv with escaped include regex", () => {
+    const req = parseWebCrawlRequest({
+      url: "example.com/docs",
+      search: "a.b",
+      limit: 10,
+      max_depth: 3,
+    });
+    const argv = buildFcbCrawlArgv(req, "/usr/local/bin/fcb", "/tmp/out");
+    expect(argv).toEqual([
+      "/usr/local/bin/fcb",
+      "crawl",
+      "https://example.com/docs",
+      "--limit",
+      "10",
+      "--max-depth",
+      "3",
+      "--out",
+      "/tmp/out",
+      "--include",
+      "(?i).*a\\.b.*",
+    ]);
+  });
+
+  test("rejects out-of-range limit and depth", () => {
+    expect(() =>
+      parseWebCrawlRequest({ url: "example.com", limit: 201 }),
+    ).toThrow("between 1 and 200");
+    expect(() =>
+      parseWebCrawlRequest({ url: "example.com", max_depth: 6 }),
+    ).toThrow("between 1 and 5");
+  });
+
+  test("saves pages under .qwenpaw-crawl and lists them", async () => {
+    await withFcbEnv(async () => {
+      const text = await webCrawlTool(
+        { url: "https://crawl.example/", limit: 10 },
+        { workspaceDir: dir },
+      );
+      expect(text).toContain("Crawled 2 page(s)");
+      expect(text).toContain(".qwenpaw-crawl");
+      expect(text).toContain("https://crawl.example/a");
+      const crawlDir = join(dir, ".qwenpaw-crawl");
+      const stampDir = join(crawlDir, readdirSync(crawlDir)[0] as string);
+      expect(readdirSync(stampDir).sort()).toEqual([
+        "0001-home.md",
+        "0002-a.md",
+      ]);
+    });
+  });
+
+  test("sandbox seam quotes the crawl output path into one command", async () => {
+    await withFcbEnv(async () => {
+      const seen: string[] = [];
+      const text = await webCrawlTool(
+        { url: "https://crawl.example/", limit: 5 },
+        {
+          workspaceDir: dir,
+          sandboxConfig: {},
+          sandboxExecutor: async (req) => {
+            seen.push(req.command);
+            expect(req.timeoutSeconds).toBe(300);
+            const match = /'--out'\s+'([^']+)'/.exec(req.command);
+            expect(match).not.toBeNull();
+            const outDir = (match as RegExpExecArray)[1] as string;
+            writeFileSync(
+              join(outDir, "0001-home.md"),
+              '---\nurl: "https://crawl.example/"\n---\n\n# Home\n',
+            );
+            return { exitCode: 0, stdout: "2 pages saved\n", stderr: "" };
+          },
+        },
+      );
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toContain("FIRECRAWL_CLOUD=off");
+      expect(seen[0]).toContain("crawl");
+      expect(seen[0]).toContain(".qwenpaw-crawl");
+      expect(text).toContain("Crawled 1 page(s)");
+    });
   });
 });
 

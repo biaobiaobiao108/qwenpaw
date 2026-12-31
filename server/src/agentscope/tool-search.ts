@@ -20,6 +20,7 @@ export const CORE_DIRECT_TOOLS: ReadonlySet<string> = new Set([
   "execute_shell_command",
   "browser",
   "web_fetch",
+  "web_map",
   "run_tool_batch",
   "update_plan",
   "recall_history",
@@ -46,6 +47,7 @@ export const CORE_DIRECT_TOOLS: ReadonlySet<string> = new Set([
 // tool must be in CORE_DIRECT_TOOLS or here; the tools catalog test
 // fails when a new tool is added to BUILTIN_TOOL_DEFS unclassified.
 export const DEFERRABLE_BUILTIN_TOOLS: ReadonlySet<string> = new Set([
+  "web_crawl",
   "activate_f1_exploration_mode",
   "get_token_usage",
   "migration_compat_finalize",

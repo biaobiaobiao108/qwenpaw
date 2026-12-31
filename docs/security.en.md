@@ -519,7 +519,7 @@ cat /proc/sys/kernel/unprivileged_userns_clone
 bwrap --ro-bind / / --dev /dev --unshare-user --unshare-pid --proc /proc -- /bin/echo OK
 ```
 
-Current Linux container deployments use Bubblewrap, not Landlock. Installing `bwrap` alone is insufficient: the container runtime and host must permit the namespace and mount operations used by the probe. If the probe fails, the sandbox status reports `enabled: true`, `effective: false`, `reason: "unsupported"` while sandboxing is enabled. Shell and `web_fetch` calls that require the sandbox are blocked; the browser tool always requires a working sandbox. Do not treat a successful standalone Chromium launch as proof that the browser tool is available, and do not disable sandboxing solely to work around a failed probe.
+Current Linux container deployments use Bubblewrap, not Landlock. Installing `bwrap` alone is insufficient: the container runtime and host must permit the namespace and mount operations used by the probe. If the probe fails, the sandbox status reports `enabled: true`, `effective: false`, `reason: "unsupported"` while sandboxing is enabled. Shell, `web_fetch`, `web_map` and `web_crawl` calls that require the sandbox are blocked; the browser tool always requires a working sandbox. Do not treat a successful standalone Chromium launch as proof that the browser tool is available, and do not disable sandboxing solely to work around a failed probe.
 
 **Windows: AppContainer ACL setup failed**
 

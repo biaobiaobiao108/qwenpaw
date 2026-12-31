@@ -518,7 +518,7 @@ cat /proc/sys/kernel/unprivileged_userns_clone
 bwrap --ro-bind / / --dev /dev --unshare-user --unshare-pid --proc /proc -- /bin/echo OK
 ```
 
-当前 Linux 容器部署使用 Bubblewrap，而非 Landlock。仅安装 `bwrap` 并不足够：容器运行时和宿主机必须允许探测所需的命名空间与挂载操作。探测失败且沙箱保持开启时，状态接口返回 `enabled: true`、`effective: false`、`reason: "unsupported"`。需要沙箱的 Shell 和 `web_fetch` 调用会被拒绝；浏览器工具始终要求有效的沙箱。不要把 Chromium 单独启动成功当作浏览器工具可用的证明，也不要仅为绕过探测失败而关闭沙箱。
+当前 Linux 容器部署使用 Bubblewrap，而非 Landlock。仅安装 `bwrap` 并不足够：容器运行时和宿主机必须允许探测所需的命名空间与挂载操作。探测失败且沙箱保持开启时，状态接口返回 `enabled: true`、`effective: false`、`reason: "unsupported"`。需要沙箱的 Shell、`web_fetch`、`web_map` 和 `web_crawl` 调用会被拒绝；浏览器工具始终要求有效的沙箱。不要把 Chromium 单独启动成功当作浏览器工具可用的证明，也不要仅为绕过探测失败而关闭沙箱。
 
 **Windows: AppContainer ACL 设置失败**
 

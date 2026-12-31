@@ -37,7 +37,11 @@ import { sendFileToUserToolDef } from "./send-file.ts";
 import { agentManagementTools } from "./agent-management.ts";
 import { viewMediaTools } from "./view-media.ts";
 import { browserToolDef } from "../../browser/tool.ts";
-import { webFetchToolDef } from "./web-fetch.ts";
+import {
+  webCrawlToolDef,
+  webFetchToolDef,
+  webMapToolDef,
+} from "./web-fetch.ts";
 
 // Side-effect imports above register descriptors via
 // defineToolDescriptor (module tag "server/src/agents/tools/...").
@@ -67,6 +71,8 @@ export const BUILTIN_TOOL_DEFS: Tool[] = [
   ...viewMediaTools,
   browserToolDef,
   webFetchToolDef,
+  webMapToolDef,
+  webCrawlToolDef,
 ];
 
 export const BUILTIN_TOOL_DEF_MAP: Map<string, Tool> = new Map(
